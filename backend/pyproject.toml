@@ -1,0 +1,66 @@
+[project]
+name = "delivery-platform-backend"
+version = "0.1.0"
+description = "Backend API and workers for the Adama multi-vendor delivery platform"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi==0.166.0",
+    "uvicorn[standard]==0.56.0",
+    "sqlalchemy[asyncio]==2.1.10",
+    "asyncpg==0.32.0",
+    "alembic==1.20.1",
+    "geoalchemy2==0.21.0",
+    "pydantic-settings==2.16.4",
+    "redis==8.2.0",
+    "celery[redis]==5.7.0",
+    "httpx==0.29.0",
+    "pyjwt==2.15.1",
+    "argon2-cffi==25.1.0",
+    "boto3==1.44.21",
+    "structlog==26.1.0",
+    "sentry-sdk==3.0.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+]
+
+[tool.uv]
+# This is an application, not a library: install dependencies only.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-third-party = ["alembic"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests", "alembic"]
+explicit_package_bases = true
+exclude = ["alembic/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["celery", "celery.*", "geoalchemy2", "geoalchemy2.*", "boto3", "boto3.*"]
+ignore_missing_imports = true

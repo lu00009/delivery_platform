@@ -80,3 +80,15 @@ A task is done only when it includes:
 5. A short note appended to `CHANGELOG.md`.
 
 Do not implement anything outside the task.
+
+## 8. Git and CI/CD rules
+
+- **Branches:** work on short-lived branches cut from `main` (e.g. `feat/order-checkout`, `fix/otp-expiry`). Never commit directly to `main`.
+- **Merging:** changes reach `main` only through a pull request. CI must pass before merging.
+- **Commit titles:** use the Conventional Commits format, `type(scope): summary`, e.g. `feat(orders): add idempotent checkout endpoint`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `perf`, `build`.
+- **No secrets in the repo:** no real credentials, API keys, tokens, private keys or `.env` files. Put new variables in `.env.example` with placeholder values. Real values live only in the deployment environment or CI secret store.
+- **Build once, deploy everywhere:** each Docker image is built once in CI, tagged with the commit SHA, and the same image is promoted through every environment (dev, staging, production). Only environment variables differ between environments. Never rebuild an image per environment.
+- **Backward-compatible migrations:** every database migration must work with both the new code and the previous release, so a release can be rolled back without rolling back the database. Use expand/contract:
+  - add new columns or tables as nullable or with defaults first;
+  - never rename or drop a column or table in the same release that stops using it; drop it in a later release once no deployed code reads it;
+  - backfill data in a separate step, not inside a blocking migration.

@@ -1,0 +1,41 @@
+COMPOSE := docker compose -f infra/docker-compose.dev.yml --env-file .env
+
+# Build the dev image with the host user's IDs so files written into the
+# mounted source tree (e.g. new migrations) stay owned by you.
+export APP_UID := $(shell id -u)
+export APP_GID := $(shell id -g)
+
+.DEFAULT_GOAL := help
+.PHONY: help up down logs migrate makemigration test lint shell
+
+help: ## List targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
+
+.env:
+	cp .env.example .env
+	@echo "Created .env from .env.example"
+
+up: .env ## Build and start the dev stack in the background
+	$(COMPOSE) up -d --build
+
+down: ## Stop the dev stack (data volumes are kept)
+	$(COMPOSE) down
+
+logs: ## Follow logs; one service with s=<service>, e.g. make logs s=api
+	$(COMPOSE) logs -f $(s)
+
+migrate: .env ## Apply all migrations
+	$(COMPOSE) run --rm api alembic upgrade head
+
+makemigration: .env ## Autogenerate a migration: make makemigration name="add orders table"
+	@test -n "$(name)" || { echo 'usage: make makemigration name="short description"'; exit 1; }
+	$(COMPOSE) run --rm api alembic revision --autogenerate -m "$(name)"
+
+test: .env ## Run the backend test suite
+	$(COMPOSE) run --rm api pytest
+
+lint: .env ## Run ruff (lint + format check) and mypy
+	$(COMPOSE) run --rm --no-deps api sh -c "ruff check . && ruff format --check . && mypy"
+
+shell: .env ## Open a shell in the running api container
+	$(COMPOSE) exec api bash

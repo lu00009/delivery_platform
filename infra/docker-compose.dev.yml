@@ -5,12 +5,21 @@ name: delivery-dev
 
 # api, worker and beat share one image. Only api declares `build`, so the
 # image is built once; worker and beat reuse the same tag.
+#
+# They also share two named volumes, so a dependency change never needs an
+# image rebuild: `make lock && make sync` installs into backend-venv, and
+# uv-cache keeps downloaded packages so only new or changed ones are fetched.
+# backend-venv is filled from the image the first time it is created.
 x-backend: &backend
   image: delivery-backend:dev
   pull_policy: never
   env_file: ../.env
+  environment:
+    UV_CACHE_DIR: /opt/uv-cache
   volumes:
     - ../backend:/app
+    - backend-venv:/opt/venv # UV_PROJECT_ENVIRONMENT in backend/Dockerfile
+    - uv-cache:/opt/uv-cache
   restart: unless-stopped
   depends_on:
     db:
@@ -110,3 +119,5 @@ volumes:
   db-data:
   redis-data:
   minio-data:
+  backend-venv:
+  uv-cache:

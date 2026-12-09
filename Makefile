@@ -8,10 +8,13 @@ export APP_UID := $(shell id -u)
 export APP_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs migrate makemigration test lint shell ci hooks
+.PHONY: help up down logs migrate makemigration test lint shell lock sync ci hooks
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
+	@echo
+	@echo "After changing dependencies run: make lock && make sync"
+	@echo "Rebuild the image only when backend/Dockerfile changes."
 
 .env:
 	cp .env.example .env
@@ -41,6 +44,13 @@ lint: .env ## Run ruff (lint + format check) and mypy
 
 shell: .env ## Open a shell in the running api container
 	$(COMPOSE) exec api bash
+
+lock: .env ## Update backend/uv.lock after editing pyproject.toml (in the running api container)
+	$(COMPOSE) exec api uv lock
+
+sync: .env ## Install uv.lock into the dev venv volume, then restart api, worker and beat
+	$(COMPOSE) exec api uv sync --frozen
+	$(COMPOSE) restart api worker beat
 
 ci: ## Run the backend CI job locally against a throwaway database
 	$(CI_COMPOSE) build backend

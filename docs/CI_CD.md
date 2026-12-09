@@ -21,6 +21,27 @@ How code gets from a branch to `main`, what CI checks, and how to run the same c
 | `make ci` | Runs the **backend** CI job in Docker. It rebuilds the dev image, starts a throwaway PostGIS and Redis (`infra/docker-compose.ci.yml`, in-memory, separate from the dev stack), runs `backend/scripts/ci.sh`, then removes the containers. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
 | `make lint`, `make test` | Faster subsets that run against the dev stack. |
 
+### Changing backend dependencies
+
+**After changing dependencies run `make lock && make sync`. Rebuild the image only when `backend/Dockerfile` changes.**
+
+1. Edit `backend/pyproject.toml` (pin an exact version).
+2. `make lock` runs `uv lock` in the running `api` container and updates `backend/uv.lock`.
+3. `make sync` runs `uv sync --frozen` in the `api` container, then restarts `api`, `worker` and `beat`.
+
+This works because the dev stack (`infra/docker-compose.dev.yml`) keeps two named volumes, shared by api, worker and beat:
+
+- `backend-venv` at `/opt/venv` holds the virtualenv. It is filled from the image when first created, and `make sync` updates it in place.
+- `uv-cache` at `/opt/uv-cache` (`UV_CACHE_DIR`) holds uv's download cache, so a sync downloads only new or changed packages.
+
+The dev containers run as the non-root `app` user, which is why the cache is not at `/root/.cache/uv`. The image builds also keep uv's cache, in a BuildKit cache mount, so a rebuild after a lock change downloads only what changed. That requires `docker buildx` (Ubuntu: `sudo apt-get install docker-buildx`).
+
+Commit `pyproject.toml` and `uv.lock` together. After pulling a branch that changed `uv.lock`, run `make sync`. If the venv volume ever gets out of step with the image (for example after the Python base image changes): `make down && docker volume rm delivery-dev_backend-venv && make up`.
+
+The production (`runtime`) image is unaffected: no volumes, no dev tools, built in CI.
+
+### CI checks and the dev database
+
 `make ci` does not touch your dev database. The reversibility step runs `alembic downgrade base`, which drops every table, so it only ever runs against the throwaway database.
 
 The local equivalents of the `docker` and `security` jobs are optional:

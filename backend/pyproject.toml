@@ -27,6 +27,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "ruff==0.17.6",
     "mypy==2.4.1",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.uv]
@@ -38,6 +39,16 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+# CI and `make ci` fail below this line coverage percentage.
+fail_under = 70
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 100

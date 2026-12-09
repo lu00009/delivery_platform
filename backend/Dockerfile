@@ -5,13 +5,13 @@
 #
 # CI builds the default (runtime) target once per commit and promotes that image.
 
-ARG PYTHON_IMAGE=python:3.12-slim
 ARG UV_VERSION=0.13.13
 ARG APP_UID=1000
 ARG APP_GID=1000
 
 # ---------------------------------------------------------------------------
-FROM ${PYTHON_IMAGE} AS base
+# Base image is written literally (not via ARG) so Dependabot can update it.
+FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     VIRTUAL_ENV=/opt/venv \

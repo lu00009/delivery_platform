@@ -99,7 +99,7 @@ jobs:
           --health-retries 20
     # Throwaway CI-only values; nothing here is a real secret.
     env:
-      APP_ENV: test
+      ENV: dev
       DATABASE_URL: postgresql+asyncpg://delivery:delivery_ci_password@localhost:5432/delivery_ci
       REDIS_URL: redis://localhost:6379/0
       CELERY_BROKER_URL: redis://localhost:6379/1
@@ -109,6 +109,8 @@ jobs:
       S3_SECRET_ACCESS_KEY: ci-secret-key
       S3_PUBLIC_BUCKET: public-media
       S3_PRIVATE_BUCKET: private-docs
+      JWT_ACCESS_SECRET: ci-access-secret-not-a-real-secret-000000
+      JWT_REFRESH_SECRET: ci-refresh-secret-not-a-real-secret-00000
       UV_PYTHON_DOWNLOADS: never
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

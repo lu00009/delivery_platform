@@ -1,0 +1,109 @@
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+from app.core.sentry import init_sentry
+
+LONG_SECRET = "s" * 32
+
+
+def make_settings(**overrides: Any) -> Settings:
+    """Build settings from explicit values only, ignoring the environment."""
+    values: dict[str, Any] = {
+        "env": "dev",
+        "database_url": "postgresql+asyncpg://u:p@db:5432/x",
+        "redis_url": "redis://redis:6379/0",
+        "celery_broker_url": "redis://redis:6379/1",
+        "celery_result_backend": "redis://redis:6379/2",
+        "jwt_access_secret": LONG_SECRET,
+        "jwt_refresh_secret": LONG_SECRET,
+        "s3_region": "us-east-1",
+        "s3_access_key_id": "key",
+        "s3_secret_access_key": "secret",
+        "s3_public_bucket": "public",
+        "s3_private_bucket": "private",
+    }
+    return Settings.model_validate(values | overrides)
+
+
+def test_prod_accepts_long_secrets_without_debug() -> None:
+    settings = make_settings(env="prod")
+
+    assert settings.env == "prod"
+    assert settings.debug is False
+
+
+@pytest.mark.parametrize("field", ["jwt_access_secret", "jwt_refresh_secret"])
+def test_prod_refuses_short_jwt_secret(field: str) -> None:
+    with pytest.raises(ValidationError, match=f"{field.upper()} must be at least 32"):
+        make_settings(env="prod", **{field: "s" * 31})
+
+
+def test_validation_errors_do_not_echo_secrets() -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        make_settings(env="prod", jwt_access_secret="tiny-but-secret")
+
+    assert "tiny-but-secret" not in str(excinfo.value)
+
+
+def test_prod_refuses_debug() -> None:
+    with pytest.raises(ValidationError, match="DEBUG must be false"):
+        make_settings(env="prod", debug=True)
+
+
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_non_prod_allows_short_secret_and_debug(env: str) -> None:
+    settings = make_settings(env=env, debug=True, jwt_access_secret="short")
+
+    assert settings.debug is True
+
+
+def test_rejects_unknown_env() -> None:
+    with pytest.raises(ValidationError):
+        make_settings(env="production")
+
+
+def test_cors_origins_are_comma_separated() -> None:
+    settings = make_settings(cors_origins=" https://a.example , https://b.example ,")
+
+    assert settings.cors_origins == ["https://a.example", "https://b.example"]
+
+
+def test_cors_origins_reject_wildcard() -> None:
+    with pytest.raises(ValidationError, match="not '\\*'"):
+        make_settings(cors_origins="*")
+
+
+def test_secrets_are_hidden_in_repr() -> None:
+    text = repr(make_settings(jwt_access_secret="visible-jwt-secret-value-123456789"))
+
+    assert "visible-jwt-secret-value" not in text
+    assert "u:p@db" not in text
+
+
+def test_empty_sentry_dsn_means_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    sentry_init = MagicMock()
+    monkeypatch.setattr("app.core.sentry.sentry_sdk.init", sentry_init)
+
+    assert init_sentry(make_settings(sentry_dsn="")) is False
+    sentry_init.assert_not_called()
+
+
+def test_sentry_initialised_when_dsn_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    sentry_init = MagicMock()
+    monkeypatch.setattr("app.core.sentry.sentry_sdk.init", sentry_init)
+
+    assert init_sentry(make_settings(env="staging", sentry_dsn="https://k@sentry.example/1"))
+
+    sentry_init.assert_called_once()
+    kwargs = sentry_init.call_args.kwargs
+    assert kwargs["dsn"] == "https://k@sentry.example/1"
+    assert kwargs["environment"] == "staging"
+    assert kwargs["data_collection"] == {
+        "user_info": False,
+        "http_bodies": [],
+        "stack_frame_variables": False,
+    }

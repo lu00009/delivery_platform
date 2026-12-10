@@ -1,33 +1,89 @@
 """Application settings, read only from environment variables.
 
 Instantiating ``Settings`` fails with a ``ValidationError`` when a required
-variable is missing, so the app refuses to start without its configuration.
+variable is missing or a production safety check fails, so the app refuses to
+start without a valid configuration.
 """
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+Environment = Literal["dev", "staging", "prod"]
+
+MIN_PROD_JWT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(case_sensitive=False, extra="ignore")
+    # hide_input_in_errors: a startup error must not print secret values.
+    model_config = SettingsConfigDict(
+        case_sensitive=False, extra="ignore", hide_input_in_errors=True
+    )
 
-    app_env: Literal["development", "test", "staging", "production"]
+    env: Environment
+    debug: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    database_url: str
-    redis_url: str
-    celery_broker_url: str
-    celery_result_backend: str
+    # URLs carry credentials, so they are kept out of repr() and logs.
+    database_url: str = Field(repr=False)
+    redis_url: str = Field(repr=False)
+    celery_broker_url: str = Field(repr=False)
+    celery_result_backend: str = Field(repr=False)
+
+    jwt_access_secret: SecretStr
+    jwt_refresh_secret: SecretStr
 
     s3_endpoint_url: str | None = None
     s3_region: str
     s3_access_key_id: str = Field(repr=False)
-    s3_secret_access_key: str = Field(repr=False)
+    s3_secret_access_key: SecretStr
     s3_public_bucket: str
     s3_private_bucket: str
+
+    sentry_dsn: SecretStr | None = None
+
+    # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
+    cors_origins: Annotated[list[str], NoDecode] = []
+
+    @field_validator("sentry_dsn", "s3_endpoint_url", mode="before")
+    @classmethod
+    def _empty_string_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_cors_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _reject_wildcard_origin(cls, value: list[str]) -> list[str]:
+        # Credentials (auth cookies) are allowed cross-origin, so a wildcard
+        # would let any site make authenticated requests.
+        if "*" in value:
+            raise ValueError("CORS_ORIGINS must list explicit origins, not '*'")
+        return value
+
+    @model_validator(mode="after")
+    def _check_production_safety(self) -> "Settings":
+        if self.env != "prod":
+            return self
+        if self.debug:
+            raise ValueError("DEBUG must be false when ENV=prod")
+        for name in ("jwt_access_secret", "jwt_refresh_secret"):
+            secret: SecretStr = getattr(self, name)
+            if len(secret.get_secret_value()) < MIN_PROD_JWT_SECRET_LENGTH:
+                raise ValueError(
+                    f"{name.upper()} must be at least {MIN_PROD_JWT_SECRET_LENGTH} "
+                    "characters when ENV=prod"
+                )
+        return self
 
 
 @lru_cache

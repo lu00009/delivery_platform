@@ -19,7 +19,7 @@ How code gets from a branch to `main`, what CI checks, and how to run the same c
 | `make hooks` | One-time: installs [pre-commit](https://pre-commit.com) (via `uv tool install`) and the git hook. After that, every `git commit` runs ruff, ruff-format, end-of-file-fixer, check-yaml and gitleaks on the staged files. Requires [uv](https://docs.astral.sh/uv/) on the host. |
 | `pre-commit run --all-files` | Runs the same hooks on the whole repo. |
 | `make ci` | Runs the **backend** CI job in Docker. It rebuilds the dev image, starts a throwaway PostGIS and Redis (`infra/docker-compose.ci.yml`, in-memory, separate from the dev stack), runs `backend/scripts/ci.sh`, then removes the containers. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
-| `make lint`, `make test` | Faster subsets that run against the dev stack. |
+| `make lint`, `make test` | Faster subsets that run against the dev stack. `make test` starts `db` and `redis` if needed (never builds the image) and uses a separate `<db>_test` database, recreated and migrated each run; your dev data is untouched. |
 
 ### Changing backend dependencies
 

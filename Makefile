@@ -1,6 +1,7 @@
 COMPOSE := docker compose -f infra/docker-compose.dev.yml --env-file .env
 CI_COMPOSE := docker compose -f infra/docker-compose.ci.yml
 PRE_COMMIT_VERSION := 4.7.0
+BACKEND_IMAGE := delivery-backend:dev # image name in infra/docker-compose.dev.yml
 
 # Build the dev image with the host user's IDs so files written into the
 # mounted source tree (e.g. new migrations) stay owned by you.
@@ -36,8 +37,10 @@ makemigration: .env ## Autogenerate a migration: make makemigration name="add or
 	@test -n "$(name)" || { echo 'usage: make makemigration name="short description"'; exit 1; }
 	$(COMPOSE) run --rm api alembic revision --autogenerate -m "$(name)"
 
-test: .env ## Run the backend test suite
-	$(COMPOSE) run --rm api pytest
+test: .env ## Run the backend tests (starts db and redis if needed; never builds)
+	@docker image inspect $(BACKEND_IMAGE) >/dev/null 2>&1 || { echo "Image $(BACKEND_IMAGE) not found. Run 'make up' (or 'make rebuild') first."; exit 1; }
+	$(COMPOSE) up -d --wait --no-build db redis
+	$(COMPOSE) run --rm --no-deps api pytest
 
 lint: .env ## Run ruff (lint + format check) and mypy
 	$(COMPOSE) run --rm --no-deps api sh -c "ruff check . && ruff format --check . && mypy"

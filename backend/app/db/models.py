@@ -1,0 +1,10 @@
+"""Imports every module that defines ORM models, so ``Base.metadata`` is complete.
+
+Alembic (``alembic/env.py``) imports this module. Add each new
+``app/modules/<module>/models.py`` here, or autogenerate will not see its tables.
+"""
+
+from app.db.base import Base
+from app.modules.users import models as users_models
+
+__all__ = ["Base", "users_models"]

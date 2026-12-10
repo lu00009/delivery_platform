@@ -4,10 +4,23 @@ import pytest
 from fastapi import APIRouter, FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
+from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
+from app.modules.users.models import User, UserRole
+from tests.database import create_test_database, run_migrations, use_test_database
+from tests.factories import UserFactory, make_user_factory
+
+# Everything in the test session (app settings, engine, Alembic) uses the
+# separate test database. Importing app.main above already read the settings,
+# so drop the cached settings and engine built from the dev DATABASE_URL.
+TEST_DATABASE_URL = use_test_database()
+get_settings.cache_clear()
+get_engine.cache_clear()
+get_sessionmaker.cache_clear()
 
 TEST_ROUTES_PREFIX = "/api/v1/_test"
 LEAKY_MESSAGE = "db password is hunter2"
@@ -29,6 +42,10 @@ class BodySize(BaseModel):
 
 class Text(BaseModel):
     text: str
+
+
+class UserCreated(BaseModel):
+    phone: str
 
 
 # Routes that exist only in tests, to exercise error handling and middleware.
@@ -60,15 +77,94 @@ async def large() -> Text:
     return Text(text="x" * 5000)
 
 
+def _add_user(session: AsyncSession, phone: str) -> None:
+    session.add(User(phone=phone, role=UserRole.CUSTOMER))
+
+
+@test_router.post("/users/{phone}", response_model=UserCreated)
+async def create_user(phone: str, session: SessionDep) -> UserCreated:
+    # No flush: the INSERT runs when get_session commits.
+    _add_user(session, phone)
+    return UserCreated(phone=phone)
+
+
+@test_router.post("/users/{phone}/then-fail")
+async def create_user_then_fail(phone: str, session: SessionDep) -> None:
+    _add_user(session, phone)
+    await session.flush()
+    raise Conflict("Something failed after the write.")
+
+
+# ---------------------------------------------------------------------------
+# Database
+
+
+@pytest.fixture(scope="session")
+async def test_database() -> AsyncIterator[None]:
+    """Create the test database once per session and migrate it to head."""
+    await create_test_database(TEST_DATABASE_URL)
+    engine = get_engine()
+    async with engine.begin() as connection:
+        await connection.run_sync(run_migrations)
+    yield
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db_connection(test_database: None) -> AsyncIterator[AsyncConnection]:
+    """A connection whose transaction is rolled back after the test.
+
+    Every session in the test (the ``db_session`` fixture and the app's
+    per-request sessions) is bound to this connection with
+    ``join_transaction_mode="create_savepoint"``: their commits and rollbacks
+    act on savepoints, and nothing outlives the test.
+    """
+    async with get_engine().connect() as connection:
+        transaction = await connection.begin()
+        try:
+            yield connection
+        finally:
+            await transaction.rollback()
+
+
+@pytest.fixture
+def db_sessionmaker(db_connection: AsyncConnection) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(
+        bind=db_connection,
+        join_transaction_mode="create_savepoint",
+        expire_on_commit=False,
+    )
+
+
+@pytest.fixture
+async def db_session(
+    db_sessionmaker: async_sessionmaker[AsyncSession],
+) -> AsyncIterator[AsyncSession]:
+    async with db_sessionmaker() as session:
+        yield session
+
+
+@pytest.fixture
+def user_factory(db_session: AsyncSession) -> UserFactory:
+    """``await user_factory(role=UserRole.ADMIN, ...)`` inserts and flushes a user."""
+    return make_user_factory(db_session)
+
+
+# ---------------------------------------------------------------------------
+# App and client
+
+
 @pytest.fixture
 def settings() -> Settings:
     return get_settings()
 
 
 @pytest.fixture
-def app(settings: Settings) -> Iterator[FastAPI]:
+def app(settings: Settings, db_sessionmaker: async_sessionmaker[AsyncSession]) -> Iterator[FastAPI]:
     application = create_app(settings)
     application.include_router(test_router)
+    # Requests get the real get_session (commit / rollback) on the test transaction.
+    application.dependency_overrides[get_sessionmaker] = lambda: db_sessionmaker
     yield application
     application.dependency_overrides.clear()
 

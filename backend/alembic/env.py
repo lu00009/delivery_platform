@@ -9,12 +9,17 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import get_settings
-from app.db.base import Base
+from app.db.models import Base
 
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# configparser treats "%" as interpolation, e.g. in a URL-encoded password.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
-if config.config_file_name is not None:
+# A caller that runs migrations programmatically (the test suite) passes its own
+# connection here and keeps its own logging setup.
+external_connection: Connection | None = config.attributes.get("connection")
+
+if config.config_file_name is not None and external_connection is None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
@@ -72,12 +77,17 @@ async def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
-    async with connectable.connect() as connection:
+    # begin(), not connect(): the extension-table query in do_run_migrations
+    # autobegins a transaction, so Alembic leaves committing it to us. begin()
+    # commits when the migrations succeed and rolls back if one fails.
+    async with connectable.begin() as connection:
         await connection.run_sync(do_run_migrations)
     await connectable.dispose()
 
 
 if context.is_offline_mode():
     run_migrations_offline()
+elif external_connection is not None:
+    do_run_migrations(external_connection)
 else:
     asyncio.run(run_migrations_online())

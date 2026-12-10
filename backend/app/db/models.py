@@ -5,6 +5,7 @@ Alembic (``alembic/env.py``) imports this module. Add each new
 """
 
 from app.db.base import Base
+from app.modules.auth import models as auth_models
 from app.modules.users import models as users_models
 
-__all__ = ["Base", "users_models"]
+__all__ = ["Base", "auth_models", "users_models"]

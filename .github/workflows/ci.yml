@@ -111,6 +111,7 @@ jobs:
       S3_PRIVATE_BUCKET: private-docs
       JWT_ACCESS_SECRET: ci-access-secret-not-a-real-secret-000000
       JWT_REFRESH_SECRET: ci-refresh-secret-not-a-real-secret-00000
+      OTP_HASH_SECRET: ci-otp-hash-secret-not-a-real-secret-0000
       UV_PYTHON_DOWNLOADS: never
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

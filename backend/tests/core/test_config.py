@@ -20,6 +20,8 @@ def make_settings(**overrides: Any) -> Settings:
         "celery_result_backend": "redis://redis:6379/2",
         "jwt_access_secret": LONG_SECRET,
         "jwt_refresh_secret": LONG_SECRET,
+        "otp_hash_secret": LONG_SECRET,
+        "sms_provider": "gateway",
         "s3_region": "us-east-1",
         "s3_access_key_id": "key",
         "s3_secret_access_key": "secret",
@@ -36,8 +38,8 @@ def test_prod_accepts_long_secrets_without_debug() -> None:
     assert settings.debug is False
 
 
-@pytest.mark.parametrize("field", ["jwt_access_secret", "jwt_refresh_secret"])
-def test_prod_refuses_short_jwt_secret(field: str) -> None:
+@pytest.mark.parametrize("field", ["jwt_access_secret", "jwt_refresh_secret", "otp_hash_secret"])
+def test_prod_refuses_short_secret(field: str) -> None:
     with pytest.raises(ValidationError, match=f"{field.upper()} must be at least 32"):
         make_settings(env="prod", **{field: "s" * 31})
 
@@ -59,6 +61,33 @@ def test_non_prod_allows_short_secret_and_debug(env: str) -> None:
     settings = make_settings(env=env, debug=True, jwt_access_secret="short")
 
     assert settings.debug is True
+
+
+def test_otp_hash_secret_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OTP_HASH_SECRET", raising=False)
+    values = make_settings().model_dump()
+    del values["otp_hash_secret"]
+
+    with pytest.raises(ValidationError, match="otp_hash_secret"):
+        Settings.model_validate(values)
+
+
+def test_sms_provider_defaults_to_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SMS_PROVIDER", raising=False)
+    values = make_settings().model_dump()
+    del values["sms_provider"]
+
+    assert Settings.model_validate(values).sms_provider == "console"
+
+
+def test_prod_refuses_console_sms() -> None:
+    with pytest.raises(ValidationError, match="SMS_PROVIDER must not be 'console'"):
+        make_settings(env="prod", sms_provider="console")
+
+
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_non_prod_allows_console_sms(env: str) -> None:
+    assert make_settings(env=env, sms_provider="console").sms_provider == "console"
 
 
 def test_rejects_unknown_env() -> None:

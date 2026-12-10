@@ -9,6 +9,7 @@ Alembic, so tests run against the schema the migrations produce, not
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from alembic import command
 from alembic.config import Config
@@ -18,6 +19,8 @@ from sqlalchemy.pool import NullPool
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 TEST_DATABASE_SUFFIX = "_test"
+# Tests flush this Redis database; the app uses 0 and Celery 1 and 2.
+TEST_REDIS_DB = 15
 # Connect here to create or drop the test database; it always exists.
 MAINTENANCE_DATABASE = "postgres"
 
@@ -31,6 +34,14 @@ def use_test_database() -> str:
         url = url.set(database=url.database + TEST_DATABASE_SUFFIX)
     test_url = url.render_as_string(hide_password=False)
     os.environ["DATABASE_URL"] = test_url
+    return test_url
+
+
+def use_test_redis() -> str:
+    """Point REDIS_URL at the Redis database reserved for tests and return the new URL."""
+    parts = urlsplit(os.environ["REDIS_URL"])
+    test_url = urlunsplit(parts._replace(path=f"/{TEST_REDIS_DB}"))
+    os.environ["REDIS_URL"] = test_url
     return test_url
 
 

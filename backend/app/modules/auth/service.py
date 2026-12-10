@@ -1,0 +1,343 @@
+"""Authentication: phone OTP login, refresh-token rotation, admin password login."""
+
+import uuid
+from datetime import UTC, datetime
+
+import structlog
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import rate_limit
+from app.core.config import Settings
+from app.core.errors import Conflict, Unauthorized, ValidationFailed
+from app.core.phone import mask_phone, normalize_phone
+from app.core.rate_limit import Limit
+from app.core.sms import SmsAdapter
+from app.db.ids import uuid7
+from app.modules.auth import redis_store, repository, security
+from app.modules.auth.errors import (
+    AccountLocked,
+    AccountSuspended,
+    AdminOtpLoginNotAllowed,
+    InvalidCredentials,
+    InvalidRefreshToken,
+    OtpAttemptsExceeded,
+    OtpExpired,
+    OtpInvalid,
+    RefreshTokenExpired,
+    RefreshTokenReused,
+)
+from app.modules.auth.redis_store import OtpCheck
+from app.modules.auth.schemas import (
+    AuthUserOut,
+    OtpRequestOut,
+    OtpVerifyOut,
+    RoleHint,
+    TokenPairOut,
+)
+from app.modules.users import repository as users_repository
+from app.modules.users.models import User, UserRole, UserStatus
+
+logger = structlog.get_logger(__name__)
+
+# OTP request limits.
+OTP_RESEND_SECONDS = 60
+OTP_PHONE_HOURLY_LIMIT = 5
+OTP_IP_HOURLY_LIMIT = 20
+HOUR_SECONDS = 3600
+
+# ENV=dev only: this phone accepts this code, so mobile builds can sign in
+# without reading SMS. Never active in staging or prod.
+DEV_TEST_PHONE = "+251900000000"
+DEV_TEST_CODE = "000000"
+
+MIN_ADMIN_PASSWORD_LENGTH = 12
+
+OTP_SMS_TEXT = "Your verification code is {code}. It expires in {minutes} minutes."
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def ensure_can_sign_in(user: User) -> None:
+    """Raise unless ``user`` may hold a session. Checked on every authenticated call."""
+    if user.status is UserStatus.SUSPENDED:
+        raise AccountSuspended()
+    if user.status is not UserStatus.ACTIVE:
+        raise Unauthorized()
+
+
+async def _issue_tokens(
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+    *,
+    device_id: str | None,
+    family_id: uuid.UUID | None = None,
+) -> tuple[TokenPairOut, uuid.UUID]:
+    """Create an access token and a stored refresh token. Returns the pair and the token row id."""
+    now = _now()
+    refresh_token = security.generate_refresh_token()
+    row = await repository.add_refresh_token(
+        session,
+        user_id=user.id,
+        token_hash=security.hash_refresh_token(refresh_token),
+        family_id=family_id or uuid7(),
+        device_id=device_id,
+        expires_at=now + security.REFRESH_TOKEN_TTL,
+    )
+    pair = TokenPairOut(
+        access_token=security.create_access_token(
+            settings, user_id=user.id, role=user.role, now=now
+        ),
+        access_token_expires_in=int(security.ACCESS_TOKEN_TTL.total_seconds()),
+        refresh_token=refresh_token,
+        refresh_token_expires_in=int(security.REFRESH_TOKEN_TTL.total_seconds()),
+        user=AuthUserOut(
+            id=user.id,
+            phone=user.phone,
+            role=user.role,
+            status=user.status,
+            full_name=user.full_name,
+        ),
+    )
+    return pair, row.id
+
+
+# ---------------------------------------------------------------------------
+# Phone OTP
+
+
+async def request_otp(
+    redis: Redis,
+    sms: SmsAdapter,
+    settings: Settings,
+    *,
+    phone: str,
+    purpose: str,
+    client_ip: str,
+) -> OtpRequestOut:
+    """Send a login code. The response is the same whether or not the phone has an account."""
+    phone = normalize_phone(phone)
+    await rate_limit.hit(
+        redis,
+        Limit(f"rl:otp:phone:resend:{phone}", 1, OTP_RESEND_SECONDS),
+        Limit(f"rl:otp:phone:hour:{phone}", OTP_PHONE_HOURLY_LIMIT, HOUR_SECONDS),
+        Limit(f"rl:otp:ip:hour:{client_ip}", OTP_IP_HOURLY_LIMIT, HOUR_SECONDS),
+    )
+
+    code = security.generate_otp_code()
+    await redis_store.store_otp(
+        redis,
+        purpose=purpose,
+        phone=phone,
+        code_hash=security.hash_otp(settings, purpose=purpose, phone=phone, code=code),
+    )
+    text = OTP_SMS_TEXT.format(code=code, minutes=redis_store.OTP_TTL_SECONDS // 60)
+    try:
+        await sms.send_sms(phone, text)
+    except Exception:
+        await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
+        raise
+    logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose)
+    return OtpRequestOut(expires_in=redis_store.OTP_TTL_SECONDS, resend_after=OTP_RESEND_SECONDS)
+
+
+def _is_dev_test_login(settings: Settings, phone: str, code: str) -> bool:
+    return settings.env == "dev" and phone == DEV_TEST_PHONE and code == DEV_TEST_CODE
+
+
+async def _check_code(redis: Redis, settings: Settings, *, phone: str, code: str) -> None:
+    purpose = "login"
+    if _is_dev_test_login(settings, phone, code):
+        await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
+        return
+    result, remaining = await redis_store.check_otp(
+        redis,
+        purpose=purpose,
+        phone=phone,
+        code_hash=security.hash_otp(settings, purpose=purpose, phone=phone, code=code),
+    )
+    if result is OtpCheck.MATCH:
+        return
+    if result is OtpCheck.MISSING:
+        raise OtpExpired()
+    if result is OtpCheck.EXHAUSTED:
+        raise OtpAttemptsExceeded()
+    raise OtpInvalid(details={"attempts_remaining": remaining})
+
+
+async def verify_otp(
+    session: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    *,
+    phone: str,
+    code: str,
+    role_hint: RoleHint,
+    device_id: str | None,
+) -> OtpVerifyOut:
+    """Check the code, create the user if the phone is new, and start a session.
+
+    ``role_hint`` is used only for a new user; an existing user keeps their role.
+    """
+    phone = normalize_phone(phone)
+    await _check_code(redis, settings, phone=phone, code=code)
+
+    user, created = await users_repository.get_or_create_by_phone(
+        session, phone, UserRole(role_hint)
+    )
+    if user.role is UserRole.ADMIN:
+        raise AdminOtpLoginNotAllowed()
+    ensure_can_sign_in(user)
+    user.last_login_at = _now()
+
+    pair, _ = await _issue_tokens(session, settings, user, device_id=device_id)
+    logger.info("otp_login", user_id=str(user.id), is_new_user=created)
+    return OtpVerifyOut(**pair.model_dump(), is_new_user=created)
+
+
+# ---------------------------------------------------------------------------
+# Refresh tokens
+
+
+async def refresh(session: AsyncSession, settings: Settings, *, refresh_token: str) -> TokenPairOut:
+    """Rotate a refresh token: revoke it and issue a new pair in the same family.
+
+    Presenting a token that was already revoked means it was copied (the
+    legitimate client would hold its replacement), so every token in its
+    family is revoked and the user must sign in again.
+    """
+    now = _now()
+    token = await repository.get_refresh_token_for_update(
+        session, security.hash_refresh_token(refresh_token)
+    )
+    if token is None:
+        raise InvalidRefreshToken()
+    if token.revoked_at is not None:
+        await repository.revoke_family(session, token.family_id, now)
+        # Commit now: raising below makes the request session roll back.
+        await session.commit()
+        logger.warning(
+            "refresh_token_reuse_detected",
+            user_id=str(token.user_id),
+            family_id=str(token.family_id),
+        )
+        raise RefreshTokenReused()
+    if token.expires_at <= now:
+        raise RefreshTokenExpired()
+
+    user = await users_repository.get_by_id(session, token.user_id)
+    if user is None:
+        raise InvalidRefreshToken()
+    ensure_can_sign_in(user)
+
+    pair, new_id = await _issue_tokens(
+        session, settings, user, device_id=token.device_id, family_id=token.family_id
+    )
+    token.revoked_at = now
+    token.replaced_by = new_id
+    await session.flush()
+    return pair
+
+
+async def logout(session: AsyncSession, user: User, *, refresh_token: str) -> None:
+    """Revoke the caller's refresh token. Unknown or already revoked tokens are ignored."""
+    await repository.revoke_user_token(
+        session,
+        user_id=user.id,
+        token_hash=security.hash_refresh_token(refresh_token),
+        now=_now(),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Access tokens
+
+
+async def authenticate(session: AsyncSession, settings: Settings, access_token: str) -> User:
+    """Return the active user an access token belongs to."""
+    claims = security.decode_access_token(settings, access_token)
+    user = await users_repository.get_by_id(session, claims.user_id)
+    if user is None:
+        raise security.InvalidToken()
+    ensure_can_sign_in(user)
+    return user
+
+
+# ---------------------------------------------------------------------------
+# Admins
+
+
+async def admin_login(
+    session: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    *,
+    email: str,
+    password: str,
+    device_id: str | None,
+) -> TokenPairOut:
+    """Email + password login for admins, locked for 15 min after 10 failures.
+
+    Unknown emails count failures and cost the same time as known ones, so the
+    response does not reveal which emails belong to admins.
+    """
+    locked_for = await redis_store.admin_lock_remaining(redis, email)
+    if locked_for:
+        raise AccountLocked(details={"retry_after": locked_for})
+
+    user = await users_repository.get_by_email(session, email)
+    password_hash = user.password_hash if user and user.role is UserRole.ADMIN else None
+    if (
+        user is None
+        or password_hash is None
+        or not await security.verify_password(password_hash, password)
+    ):
+        if password_hash is None:
+            await security.verify_password(None, password)  # same cost as a real check
+        locked_for = await redis_store.record_admin_failure(redis, email)
+        if locked_for:
+            raise AccountLocked(details={"retry_after": locked_for})
+        raise InvalidCredentials()
+
+    await redis_store.clear_admin_failures(redis, email)
+    ensure_can_sign_in(user)
+    if security.password_needs_rehash(password_hash):
+        user.password_hash = await security.hash_password(password)
+    user.last_login_at = _now()
+
+    pair, _ = await _issue_tokens(session, settings, user, device_id=device_id)
+    logger.info("admin_login", user_id=str(user.id))
+    return pair
+
+
+async def create_admin(
+    session: AsyncSession, *, email: str, phone: str, full_name: str | None, password: str
+) -> User:
+    """Create an active admin. Used by ``python -m app.cli create-admin``."""
+    phone = normalize_phone(phone)
+    email = email.strip()
+    if "@" not in email:
+        raise ValidationFailed("Enter a valid email address.", code="INVALID_EMAIL")
+    if len(password) < MIN_ADMIN_PASSWORD_LENGTH:
+        raise ValidationFailed(
+            f"The password must be at least {MIN_ADMIN_PASSWORD_LENGTH} characters.",
+            code="PASSWORD_TOO_SHORT",
+        )
+    if await users_repository.get_by_email(session, email) is not None:
+        raise Conflict("A user with this email already exists.", code="EMAIL_TAKEN")
+    if await users_repository.get_by_phone(session, phone) is not None:
+        raise Conflict("A user with this phone already exists.", code="PHONE_TAKEN")
+
+    user = User(
+        phone=phone,
+        email=email,
+        full_name=full_name,
+        role=UserRole.ADMIN,
+        password_hash=await security.hash_password(password),
+    )
+    session.add(user)
+    await session.flush()
+    return user

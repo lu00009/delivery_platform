@@ -12,6 +12,8 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["dev", "staging", "prod"]
+# console: log messages (dev only). gateway: the Ethiopian SMS provider (placeholder).
+SmsProvider = Literal["console", "gateway"]
 
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
@@ -34,6 +36,11 @@ class Settings(BaseSettings):
 
     jwt_access_secret: SecretStr
     jwt_refresh_secret: SecretStr
+    # HMAC key for the OTP hashes kept in Redis. Without it, a Redis dump would
+    # let anyone brute-force the 10^6 possible codes offline.
+    otp_hash_secret: SecretStr
+
+    sms_provider: SmsProvider = "console"
 
     s3_endpoint_url: str | None = None
     s3_region: str
@@ -76,13 +83,16 @@ class Settings(BaseSettings):
             return self
         if self.debug:
             raise ValueError("DEBUG must be false when ENV=prod")
-        for name in ("jwt_access_secret", "jwt_refresh_secret"):
+        for name in ("jwt_access_secret", "jwt_refresh_secret", "otp_hash_secret"):
             secret: SecretStr = getattr(self, name)
             if len(secret.get_secret_value()) < MIN_PROD_JWT_SECRET_LENGTH:
                 raise ValueError(
                     f"{name.upper()} must be at least {MIN_PROD_JWT_SECRET_LENGTH} "
                     "characters when ENV=prod"
                 )
+        # The console adapter logs the message text, which holds the OTP code.
+        if self.sms_provider == "console":
+            raise ValueError("SMS_PROVIDER must not be 'console' when ENV=prod")
         return self
 
 

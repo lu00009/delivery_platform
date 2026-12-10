@@ -4,23 +4,33 @@ import pytest
 from fastapi import APIRouter, FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, Field
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.errors import Conflict, NotFound
+from app.core.redis import get_redis
 from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
 from app.modules.users.models import User, UserRole
-from tests.database import create_test_database, run_migrations, use_test_database
+from tests.database import (
+    create_test_database,
+    run_migrations,
+    use_test_database,
+    use_test_redis,
+)
 from tests.factories import UserFactory, make_user_factory
 
-# Everything in the test session (app settings, engine, Alembic) uses the
-# separate test database. Importing app.main above already read the settings,
-# so drop the cached settings and engine built from the dev DATABASE_URL.
+# Everything in the test session (app settings, engine, Alembic, Redis) uses
+# the separate test database and Redis database. Importing app.main above
+# already read the settings, so drop the cached settings, engine and Redis
+# client built from the dev DATABASE_URL and REDIS_URL.
 TEST_DATABASE_URL = use_test_database()
+use_test_redis()
 get_settings.cache_clear()
 get_engine.cache_clear()
 get_sessionmaker.cache_clear()
+get_redis.cache_clear()
 
 TEST_ROUTES_PREFIX = "/api/v1/_test"
 LEAKY_MESSAGE = "db password is hunter2"
@@ -148,6 +158,15 @@ async def db_session(
 def user_factory(db_session: AsyncSession) -> UserFactory:
     """``await user_factory(role=UserRole.ADMIN, ...)`` inserts and flushes a user."""
     return make_user_factory(db_session)
+
+
+@pytest.fixture
+async def redis() -> AsyncIterator[Redis]:
+    """The app's Redis client on the test Redis database, emptied before and after the test."""
+    client = get_redis()
+    await client.flushdb()
+    yield client
+    await client.flushdb()
 
 
 # ---------------------------------------------------------------------------

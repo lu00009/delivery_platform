@@ -53,6 +53,7 @@ services:
       S3_PRIVATE_BUCKET: private-docs
       JWT_ACCESS_SECRET: ci-access-secret-not-a-real-secret-000000
       JWT_REFRESH_SECRET: ci-refresh-secret-not-a-real-secret-00000
+      OTP_HASH_SECRET: ci-otp-hash-secret-not-a-real-secret-0000
     command: ["sh", "scripts/ci.sh"]
     depends_on:
       db:

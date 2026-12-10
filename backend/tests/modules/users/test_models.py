@@ -104,3 +104,11 @@ async def test_only_admins_may_have_password_hash(
 ) -> None:
     with pytest.raises(IntegrityError, match="ck_users_password_hash_admin_only"):
         await user_factory(role=role, password_hash="$argon2id$fake")
+
+
+async def test_many_users_may_have_no_phone(user_factory: UserFactory) -> None:
+    first = await user_factory(phone=None)
+    second = await user_factory(phone=None)
+
+    assert first.phone is second.phone is None
+    assert first.phone_verified is False

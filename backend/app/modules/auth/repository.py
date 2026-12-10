@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import RefreshToken
+from app.modules.auth.models import IdentityProvider, RefreshToken, UserIdentity
 
 
 async def add_refresh_token(
@@ -61,3 +61,50 @@ async def revoke_user_token(
         )
         .values(revoked_at=now)
     )
+
+
+async def get_identity(
+    session: AsyncSession, provider: IdentityProvider, subject: str
+) -> UserIdentity | None:
+    return await session.scalar(
+        select(UserIdentity).where(
+            UserIdentity.provider == provider, UserIdentity.provider_subject == subject
+        )
+    )
+
+
+async def get_user_identity(
+    session: AsyncSession, user_id: uuid.UUID, provider: IdentityProvider
+) -> UserIdentity | None:
+    return await session.scalar(
+        select(UserIdentity).where(
+            UserIdentity.user_id == user_id, UserIdentity.provider == provider
+        )
+    )
+
+
+async def add_identity(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    provider: IdentityProvider,
+    subject: str,
+    email: str | None,
+    email_verified: bool,
+) -> UserIdentity:
+    """Insert and flush. Raises ``IntegrityError`` if the subject or the user's slot is taken."""
+    identity = UserIdentity(
+        user_id=user_id,
+        provider=provider,
+        provider_subject=subject,
+        email=email,
+        email_verified=email_verified,
+    )
+    session.add(identity)
+    await session.flush()
+    return identity
+
+
+async def delete_identity(session: AsyncSession, identity: UserIdentity) -> None:
+    await session.delete(identity)
+    await session.flush()

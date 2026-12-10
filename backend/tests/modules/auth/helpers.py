@@ -11,6 +11,10 @@ OTP_VERIFY_URL = "/api/v1/auth/otp/verify"
 REFRESH_URL = "/api/v1/auth/refresh"
 LOGOUT_URL = "/api/v1/auth/logout"
 ADMIN_LOGIN_URL = "/api/v1/auth/admin/login"
+GOOGLE_LOGIN_URL = "/api/v1/auth/google"
+ME_PHONE_OTP_REQUEST_URL = "/api/v1/me/phone/otp/request"
+ME_PHONE_OTP_VERIFY_URL = "/api/v1/me/phone/otp/verify"
+ME_GOOGLE_IDENTITY_URL = "/api/v1/me/identities/google"
 
 _CODE_IN_SMS = re.compile(r"\b(\d{6})\b")
 
@@ -56,6 +60,17 @@ async def login(
 ) -> dict[str, Any]:
     code = await request_code(client, sms, phone)
     response = await verify(client, phone, code, role_hint=role_hint, device_id=device_id)
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+async def google_login(
+    client: AsyncClient, id_token: str, *, role_hint: str = "customer"
+) -> dict[str, Any]:
+    response = await client.post(
+        GOOGLE_LOGIN_URL, json={"id_token": id_token, "role_hint": role_hint}
+    )
     assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()
     return body

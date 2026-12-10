@@ -1,15 +1,18 @@
-"""Authentication: phone OTP login, refresh-token rotation, admin password login."""
+"""Authentication: phone OTP and Google login, refresh-token rotation, admin password login,
+and the signed-in user's login methods (verify a phone, link or unlink Google)."""
 
 import uuid
 from datetime import UTC, datetime
 
 import structlog
 from redis.asyncio import Redis
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
 from app.core.config import Settings
 from app.core.errors import Conflict, Unauthorized, ValidationFailed
+from app.core.google_auth import GoogleIdentity, GoogleTokenVerifier
 from app.core.phone import mask_phone, normalize_phone
 from app.core.rate_limit import Limit
 from app.core.sms import SmsAdapter
@@ -18,18 +21,28 @@ from app.modules.auth import redis_store, repository, security
 from app.modules.auth.errors import (
     AccountLocked,
     AccountSuspended,
+    AdminGoogleLoginNotAllowed,
     AdminOtpLoginNotAllowed,
+    GoogleAccountInUse,
+    GoogleAlreadyLinked,
+    IdentityNotFound,
     InvalidCredentials,
     InvalidRefreshToken,
+    LastLoginMethod,
     OtpAttemptsExceeded,
     OtpExpired,
     OtpInvalid,
+    PhoneAlreadyVerified,
+    PhoneInUse,
     RefreshTokenExpired,
     RefreshTokenReused,
 )
+from app.modules.auth.models import IdentityProvider, UserIdentity
 from app.modules.auth.redis_store import OtpCheck
 from app.modules.auth.schemas import (
     AuthUserOut,
+    GoogleLoginOut,
+    IdentityOut,
     OtpRequestOut,
     OtpVerifyOut,
     RoleHint,
@@ -55,9 +68,26 @@ MIN_ADMIN_PASSWORD_LENGTH = 12
 
 OTP_SMS_TEXT = "Your verification code is {code}. It expires in {minutes} minutes."
 
+# OTP purposes. A code sent for one purpose is never accepted for another.
+LOGIN_PURPOSE = "login"
+PHONE_LINK_PURPOSE = "phone_link"
+
+FULL_NAME_MAX_LENGTH = 200
+
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def auth_user_out(user: User) -> AuthUserOut:
+    return AuthUserOut(
+        id=user.id,
+        phone=user.phone,
+        phone_verified=user.phone_verified,
+        role=user.role,
+        status=user.status,
+        full_name=user.full_name,
+    )
 
 
 def ensure_can_sign_in(user: User) -> None:
@@ -94,13 +124,7 @@ async def _issue_tokens(
         access_token_expires_in=int(security.ACCESS_TOKEN_TTL.total_seconds()),
         refresh_token=refresh_token,
         refresh_token_expires_in=int(security.REFRESH_TOKEN_TTL.total_seconds()),
-        user=AuthUserOut(
-            id=user.id,
-            phone=user.phone,
-            role=user.role,
-            status=user.status,
-            full_name=user.full_name,
-        ),
+        user=auth_user_out(user),
     )
     return pair, row.id
 
@@ -118,7 +142,10 @@ async def request_otp(
     purpose: str,
     client_ip: str,
 ) -> OtpRequestOut:
-    """Send a login code. The response is the same whether or not the phone has an account."""
+    """Send a code. The response is the same whether or not the phone has an account.
+
+    The rate limits count per phone and per IP across every purpose.
+    """
     phone = normalize_phone(phone)
     await rate_limit.hit(
         redis,
@@ -148,8 +175,9 @@ def _is_dev_test_login(settings: Settings, phone: str, code: str) -> bool:
     return settings.env == "dev" and phone == DEV_TEST_PHONE and code == DEV_TEST_CODE
 
 
-async def _check_code(redis: Redis, settings: Settings, *, phone: str, code: str) -> None:
-    purpose = "login"
+async def _check_code(
+    redis: Redis, settings: Settings, *, purpose: str, phone: str, code: str
+) -> None:
     if _is_dev_test_login(settings, phone, code):
         await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
         return
@@ -183,7 +211,7 @@ async def verify_otp(
     ``role_hint`` is used only for a new user; an existing user keeps their role.
     """
     phone = normalize_phone(phone)
-    await _check_code(redis, settings, phone=phone, code=code)
+    await _check_code(redis, settings, purpose=LOGIN_PURPOSE, phone=phone, code=code)
 
     user, created = await users_repository.get_or_create_by_phone(
         session, phone, UserRole(role_hint)
@@ -196,6 +224,196 @@ async def verify_otp(
     pair, _ = await _issue_tokens(session, settings, user, device_id=device_id)
     logger.info("otp_login", user_id=str(user.id), is_new_user=created)
     return OtpVerifyOut(**pair.model_dump(), is_new_user=created)
+
+
+# ---------------------------------------------------------------------------
+# Google
+
+
+def _full_name_from(google: GoogleIdentity) -> str | None:
+    return google.name.strip()[:FULL_NAME_MAX_LENGTH] if google.name else None
+
+
+async def _get_or_create_google_user(
+    session: AsyncSession, google: GoogleIdentity, role: UserRole
+) -> tuple[User, UserIdentity, bool]:
+    """Return ``(user, identity, created)`` for the Google subject.
+
+    Safe when two first logins of one Google account race: the loser's insert
+    hits the unique (provider, provider_subject) constraint, its savepoint is
+    rolled back (no orphan user), and it reads the winner's rows.
+    """
+    identity = await repository.get_identity(session, IdentityProvider.GOOGLE, google.subject)
+    created = False
+    if identity is None:
+        try:
+            async with session.begin_nested():
+                new_user = await users_repository.create_without_phone(
+                    session, role=role, full_name=_full_name_from(google)
+                )
+                identity = await repository.add_identity(
+                    session,
+                    user_id=new_user.id,
+                    provider=IdentityProvider.GOOGLE,
+                    subject=google.subject,
+                    email=google.email,
+                    email_verified=google.email_verified,
+                )
+            created = True
+        except IntegrityError:
+            identity = await repository.get_identity(
+                session, IdentityProvider.GOOGLE, google.subject
+            )
+            if identity is None:
+                raise
+    user = await users_repository.get_by_id(session, identity.user_id)
+    if user is None:  # impossible: the foreign key cascades deletes
+        raise RuntimeError("identity without user")
+    return user, identity, created
+
+
+async def google_login(
+    session: AsyncSession,
+    settings: Settings,
+    verifier: GoogleTokenVerifier,
+    *,
+    id_token: str,
+    role_hint: RoleHint,
+    device_id: str | None,
+) -> GoogleLoginOut:
+    """Verify a Google ID token and start a session; create the user if the account is new.
+
+    The account is found by Google's ``sub`` only. Email and name come from the
+    verified token, never from the client. ``role_hint`` is used only for a new
+    user, who has no phone yet (``phone_verified`` false) until they verify one.
+    """
+    google = await verifier.verify(id_token)
+    user, identity, created = await _get_or_create_google_user(session, google, UserRole(role_hint))
+    if user.role is UserRole.ADMIN:
+        raise AdminGoogleLoginNotAllowed()
+    ensure_can_sign_in(user)
+
+    identity.email = google.email
+    identity.email_verified = google.email_verified
+    user.last_login_at = _now()
+
+    pair, _ = await _issue_tokens(session, settings, user, device_id=device_id)
+    logger.info("google_login", user_id=str(user.id), is_new_user=created)
+    return GoogleLoginOut(**pair.model_dump(), is_new_user=created)
+
+
+# ---------------------------------------------------------------------------
+# The signed-in user's login methods
+
+
+async def _lock_user(session: AsyncSession, user: User) -> User:
+    locked = await users_repository.get_by_id_for_update(session, user.id)
+    if locked is None:  # deleted after authentication
+        raise Unauthorized()
+    return locked
+
+
+async def request_phone_otp(
+    redis: Redis,
+    sms: SmsAdapter,
+    settings: Settings,
+    user: User,
+    *,
+    phone: str,
+    client_ip: str,
+) -> OtpRequestOut:
+    """Send a code to the phone the user wants to add, with the login rate limits.
+
+    Whether the phone belongs to another account is checked only once the
+    code is verified, so this endpoint cannot be used to discover registered phones.
+    """
+    if user.phone is not None:
+        raise PhoneAlreadyVerified()
+    return await request_otp(
+        redis, sms, settings, phone=phone, purpose=PHONE_LINK_PURPOSE, client_ip=client_ip
+    )
+
+
+async def verify_phone_otp(
+    session: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    user: User,
+    *,
+    phone: str,
+    code: str,
+) -> AuthUserOut:
+    """Check the code and attach the phone. Never merges accounts: a taken phone is refused."""
+    phone = normalize_phone(phone)
+    await _check_code(redis, settings, purpose=PHONE_LINK_PURPOSE, phone=phone, code=code)
+
+    user = await _lock_user(session, user)
+    if user.phone is not None:
+        raise PhoneAlreadyVerified()
+    owner = await users_repository.get_by_phone(session, phone)
+    if owner is not None:
+        raise PhoneInUse()
+    try:
+        async with session.begin_nested():
+            user.phone = phone
+            await session.flush()
+    except IntegrityError as exc:  # another account took the phone just now
+        raise PhoneInUse() from exc
+    logger.info("phone_verified", user_id=str(user.id), phone=mask_phone(phone))
+    return auth_user_out(user)
+
+
+def _identity_out(identity: UserIdentity) -> IdentityOut:
+    return IdentityOut(
+        provider=identity.provider,
+        email=identity.email,
+        email_verified=identity.email_verified,
+        created_at=identity.created_at,
+    )
+
+
+async def link_google(
+    session: AsyncSession, verifier: GoogleTokenVerifier, user: User, *, id_token: str
+) -> IdentityOut:
+    """Link a Google account to the signed-in user. Linking the same account again is a no-op."""
+    if user.role is UserRole.ADMIN:
+        raise AdminGoogleLoginNotAllowed()
+    google = await verifier.verify(id_token)
+    user = await _lock_user(session, user)
+
+    existing = await repository.get_identity(session, IdentityProvider.GOOGLE, google.subject)
+    if existing is not None:
+        if existing.user_id != user.id:
+            raise GoogleAccountInUse()
+        return _identity_out(existing)
+    if await repository.get_user_identity(session, user.id, IdentityProvider.GOOGLE):
+        raise GoogleAlreadyLinked()
+    try:
+        async with session.begin_nested():
+            identity = await repository.add_identity(
+                session,
+                user_id=user.id,
+                provider=IdentityProvider.GOOGLE,
+                subject=google.subject,
+                email=google.email,
+                email_verified=google.email_verified,
+            )
+    except IntegrityError as exc:  # another user linked this Google account just now
+        raise GoogleAccountInUse() from exc
+    logger.info("google_linked", user_id=str(user.id))
+    return _identity_out(identity)
+
+
+async def unlink_google(session: AsyncSession, user: User) -> None:
+    """Remove the user's Google login, unless it is the only way left to sign in."""
+    user = await _lock_user(session, user)
+    identity = await repository.get_user_identity(session, user.id, IdentityProvider.GOOGLE)
+    if identity is None:
+        raise IdentityNotFound()
+    if user.phone is None:
+        raise LastLoginMethod()
+    await repository.delete_identity(session, identity)
+    logger.info("google_unlinked", user_id=str(user.id))
 
 
 # ---------------------------------------------------------------------------

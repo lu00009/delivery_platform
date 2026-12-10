@@ -39,12 +39,13 @@ def _pg_enum(enum_cls: type[StrEnum], name: str) -> Enum:
 class User(IdTimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
+        # NULL until a user who signed up with Google verifies a phone.
         CheckConstraint(f"phone ~ '{E164_PATTERN}'", name="phone_e164"),
-        # Only admins sign in with a password; everyone else uses phone OTP.
+        # Only admins sign in with a password; everyone else uses phone OTP or Google.
         CheckConstraint("password_hash IS NULL OR role = 'admin'", name="password_hash_admin_only"),
     )
 
-    phone: Mapped[str] = mapped_column(String(16), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(16), unique=True)
     full_name: Mapped[str | None] = mapped_column(String(200))
     # citext: unique regardless of case, so A@x.com and a@x.com cannot both exist.
     email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
@@ -61,3 +62,8 @@ class User(IdTimestampMixin, Base):
         server_default=Language.EN.value,
     )
     last_login_at: Mapped[datetime | None]
+
+    @property
+    def phone_verified(self) -> bool:
+        """Phones are only ever stored after an OTP check (or by an admin via the CLI)."""
+        return self.phone is not None

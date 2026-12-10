@@ -1,4 +1,4 @@
-from app.core.errors import AppError, Forbidden, Unauthorized
+from app.core.errors import AppError, Conflict, Forbidden, NotFound, Unauthorized
 
 
 class AccountSuspended(Forbidden):
@@ -9,6 +9,46 @@ class AccountSuspended(Forbidden):
 class AdminOtpLoginNotAllowed(Forbidden):
     default_code = "ADMIN_OTP_LOGIN_NOT_ALLOWED"
     default_message = "Admins sign in with email and password."
+
+
+class AdminGoogleLoginNotAllowed(Forbidden):
+    default_code = "ADMIN_GOOGLE_LOGIN_NOT_ALLOWED"
+    default_message = "Admins sign in with email and password."
+
+
+class PhoneRequired(Forbidden):
+    default_code = "PHONE_REQUIRED"
+    default_message = "Verify your phone number to continue."
+
+
+class PhoneInUse(Conflict):
+    default_code = "PHONE_IN_USE"
+    default_message = "This phone number belongs to another account."
+
+
+class PhoneAlreadyVerified(Conflict):
+    default_code = "PHONE_ALREADY_VERIFIED"
+    default_message = "This account already has a verified phone number."
+
+
+class GoogleAccountInUse(Conflict):
+    default_code = "GOOGLE_ACCOUNT_IN_USE"
+    default_message = "This Google account is linked to another account."
+
+
+class GoogleAlreadyLinked(Conflict):
+    default_code = "GOOGLE_ALREADY_LINKED"
+    default_message = "A different Google account is already linked. Unlink it first."
+
+
+class IdentityNotFound(NotFound):
+    default_code = "IDENTITY_NOT_FOUND"
+    default_message = "No Google account is linked."
+
+
+class LastLoginMethod(Conflict):
+    default_code = "LAST_LOGIN_METHOD"
+    default_message = "This is your only way to sign in. Verify a phone number first."
 
 
 class OtpInvalid(Unauthorized):

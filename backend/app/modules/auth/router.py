@@ -5,6 +5,7 @@ from redis.asyncio import Redis
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorResponse
+from app.core.google_auth import GoogleVerifierDep
 from app.core.redis import get_redis
 from app.core.sms import SmsAdapterDep
 from app.db.session import SessionDep
@@ -12,16 +13,25 @@ from app.modules.auth import service
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.schemas import (
     AdminLoginIn,
+    AuthUserOut,
+    GoogleLoginIn,
+    GoogleLoginOut,
+    IdentityOut,
+    LinkGoogleIn,
     LogoutIn,
     OtpRequestIn,
     OtpRequestOut,
     OtpVerifyIn,
     OtpVerifyOut,
+    PhoneOtpRequestIn,
+    PhoneOtpVerifyIn,
     RefreshIn,
     TokenPairOut,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+# The signed-in user's own login methods.
+me_router = APIRouter(prefix="/me", tags=["me"])
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 RedisDep = Annotated[Redis, Depends(get_redis)]
@@ -78,6 +88,30 @@ async def verify_otp(
     )
 
 
+@router.post("/google", response_model=GoogleLoginOut, responses=_errors(401, 403, 422, 502))
+async def google_login(
+    body: GoogleLoginIn,
+    session: SessionDep,
+    settings: SettingsDep,
+    verifier: GoogleVerifierDep,
+) -> GoogleLoginOut:
+    """Exchange a Google ID token for tokens; creates the user (with ``role_hint``) if new.
+
+    The token is verified on the server (signature, expiry, issuer, audience).
+    A new user has ``phone_verified: false`` and gets 403 ``PHONE_REQUIRED``
+    on checkout and courier/merchant submission until they verify a phone
+    with ``/me/phone/otp/*``.
+    """
+    return await service.google_login(
+        session,
+        settings,
+        verifier,
+        id_token=body.id_token,
+        role_hint=body.role_hint,
+        device_id=body.device_id,
+    )
+
+
 @router.post("/refresh", response_model=TokenPairOut, responses=_errors(401, 403, 422))
 async def refresh(body: RefreshIn, session: SessionDep, settings: SettingsDep) -> TokenPairOut:
     """Rotate a refresh token. Reusing a rotated token ends the whole session family."""
@@ -103,3 +137,69 @@ async def admin_login(
         password=body.password,
         device_id=body.device_id,
     )
+
+
+@me_router.post(
+    "/phone/otp/request",
+    response_model=OtpRequestOut,
+    responses=_errors(401, 403, 409, 422, 429, 502),
+)
+async def request_phone_otp(
+    body: PhoneOtpRequestIn,
+    request: Request,
+    user: CurrentUser,
+    redis: RedisDep,
+    sms: SmsAdapterDep,
+    settings: SettingsDep,
+) -> OtpRequestOut:
+    """Send a code to the phone to add to this account (same limits as ``/auth/otp/request``).
+
+    409 ``PHONE_ALREADY_VERIFIED`` if the account already has a phone.
+    """
+    return await service.request_phone_otp(
+        redis, sms, settings, user, phone=body.phone, client_ip=_client_ip(request)
+    )
+
+
+@me_router.post(
+    "/phone/otp/verify", response_model=AuthUserOut, responses=_errors(401, 403, 409, 422, 429)
+)
+async def verify_phone_otp(
+    body: PhoneOtpVerifyIn,
+    user: CurrentUser,
+    session: SessionDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> AuthUserOut:
+    """Attach the phone after checking its code.
+
+    409 ``PHONE_IN_USE`` if another account has this phone: accounts are never
+    merged automatically.
+    """
+    return await service.verify_phone_otp(
+        session, redis, settings, user, phone=body.phone, code=body.code
+    )
+
+
+@me_router.post(
+    "/identities/google", response_model=IdentityOut, responses=_errors(401, 403, 409, 422, 502)
+)
+async def link_google(
+    body: LinkGoogleIn, user: CurrentUser, session: SessionDep, verifier: GoogleVerifierDep
+) -> IdentityOut:
+    """Link a Google account so it can be used to sign in.
+
+    409 ``GOOGLE_ACCOUNT_IN_USE`` if it is linked to another account,
+    409 ``GOOGLE_ALREADY_LINKED`` if this account has a different one.
+    """
+    return await service.link_google(session, verifier, user, id_token=body.id_token)
+
+
+@me_router.delete(
+    "/identities/google",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_errors(401, 403, 404, 409),
+)
+async def unlink_google(user: CurrentUser, session: SessionDep) -> None:
+    """Unlink Google. 409 ``LAST_LOGIN_METHOD`` if the account has no verified phone."""
+    await service.unlink_google(session, user)

@@ -5,8 +5,15 @@
 
     @router.post("/couriers/shift", dependencies=[Depends(require_roles(UserRole.COURIER))])
 
+    @router.post("/orders/checkout")
+    async def checkout(user: PhoneVerifiedUser) -> ...
+
 Every authenticated call loads the user, so a suspended user is refused
 (403 ``ACCOUNT_SUSPENDED``) even while holding an unexpired access token.
+
+``PhoneVerifiedUser`` (403 ``PHONE_REQUIRED`` while the user has no verified
+phone) guards every action that needs a reachable phone: checkout, courier
+application submit and merchant application submit.
 """
 
 from collections.abc import Awaitable, Callable
@@ -19,6 +26,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import Forbidden, Unauthorized
 from app.db.session import SessionDep
 from app.modules.auth import service
+from app.modules.auth.errors import PhoneRequired
 from app.modules.users.models import User, UserRole
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /auth endpoints.")
@@ -35,6 +43,16 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def require_verified_phone(user: CurrentUser) -> User:
+    """Return the current user if they have a verified phone, else 403 ``PHONE_REQUIRED``."""
+    if not user.phone_verified:
+        raise PhoneRequired()
+    return user
+
+
+PhoneVerifiedUser = Annotated[User, Depends(require_verified_phone)]
 
 
 def require_roles(*roles: UserRole) -> Callable[[User], Awaitable[User]]:

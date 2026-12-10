@@ -14,6 +14,8 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 Environment = Literal["dev", "staging", "prod"]
 # console: log messages (dev only). gateway: the Ethiopian SMS provider (placeholder).
 SmsProvider = Literal["console", "gateway"]
+# google: verify ID tokens against Google's keys. fake: accept dev tokens (dev only).
+GoogleAuthProvider = Literal["google", "fake"]
 
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
@@ -42,6 +44,11 @@ class Settings(BaseSettings):
 
     sms_provider: SmsProvider = "console"
 
+    google_auth_provider: GoogleAuthProvider = "fake"
+    # OAuth client IDs (Android, iOS, web) a Google ID token may be issued to.
+    # Comma-separated in the environment. Required when GOOGLE_AUTH_PROVIDER=google.
+    google_client_ids: Annotated[list[str], NoDecode] = []
+
     s3_endpoint_url: str | None = None
     s3_region: str
     s3_access_key_id: str = Field(repr=False)
@@ -61,9 +68,9 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "google_client_ids", mode="before")
     @classmethod
-    def _split_cors_origins(cls, value: object) -> object:
+    def _split_comma_separated(cls, value: object) -> object:
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
@@ -76,6 +83,15 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("CORS_ORIGINS must list explicit origins, not '*'")
         return value
+
+    @model_validator(mode="after")
+    def _check_google_auth(self) -> "Settings":
+        if self.google_auth_provider == "google" and not self.google_client_ids:
+            raise ValueError("GOOGLE_CLIENT_IDS is required when GOOGLE_AUTH_PROVIDER=google")
+        # The fake verifier signs anyone in as any Google account.
+        if self.google_auth_provider == "fake" and self.env != "dev":
+            raise ValueError("GOOGLE_AUTH_PROVIDER must be 'google' unless ENV=dev")
+        return self
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":

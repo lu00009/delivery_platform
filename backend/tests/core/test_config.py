@@ -22,6 +22,8 @@ def make_settings(**overrides: Any) -> Settings:
         "jwt_refresh_secret": LONG_SECRET,
         "otp_hash_secret": LONG_SECRET,
         "sms_provider": "gateway",
+        "google_auth_provider": "google",
+        "google_client_ids": "android.apps.googleusercontent.com",
         "s3_region": "us-east-1",
         "s3_access_key_id": "key",
         "s3_secret_access_key": "secret",
@@ -136,3 +138,26 @@ def test_sentry_initialised_when_dsn_set(monkeypatch: pytest.MonkeyPatch) -> Non
         "http_bodies": [],
         "stack_frame_variables": False,
     }
+
+
+def test_google_client_ids_are_comma_separated() -> None:
+    settings = make_settings(google_client_ids=" a.apps , b.apps,,c.apps ")
+
+    assert settings.google_client_ids == ["a.apps", "b.apps", "c.apps"]
+
+
+def test_google_provider_requires_client_ids() -> None:
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_IDS is required"):
+        make_settings(google_client_ids="")
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+def test_fake_google_provider_refused_outside_dev(env: str) -> None:
+    with pytest.raises(ValidationError, match="GOOGLE_AUTH_PROVIDER must be 'google'"):
+        make_settings(env=env, google_auth_provider="fake")
+
+
+def test_fake_google_provider_allowed_in_dev() -> None:
+    settings = make_settings(google_auth_provider="fake", google_client_ids="")
+
+    assert settings.google_auth_provider == "fake"

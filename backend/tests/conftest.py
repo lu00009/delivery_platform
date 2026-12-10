@@ -1,4 +1,5 @@
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import APIRouter, FastAPI, Request
@@ -12,6 +13,7 @@ from app.core.errors import Conflict, NotFound
 from app.core.redis import get_redis
 from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
+from app.modules.auth.security import create_access_token
 from app.modules.users.models import User, UserRole
 from tests.database import (
     create_test_database,
@@ -192,3 +194,16 @@ def app(settings: Settings, db_sessionmaker: async_sessionmaker[AsyncSession]) -
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
+
+
+@pytest.fixture
+def auth_headers(settings: Settings) -> Callable[[User], dict[str, str]]:
+    """``auth_headers(user)``: a bearer header with a fresh access token for ``user``."""
+
+    def make(user: User) -> dict[str, str]:
+        token = create_access_token(
+            settings, user_id=user.id, role=user.role, now=datetime.now(UTC)
+        )
+        return {"Authorization": f"Bearer {token}"}
+
+    return make

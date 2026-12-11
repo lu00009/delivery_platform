@@ -87,12 +87,12 @@ from app.modules.checkout.schemas import (
 from app.modules.idempotency import service as idempotency
 from app.modules.merchants.models import Merchant, MerchantStatus
 from app.modules.orders import repository as orders_repository
+from app.modules.orders import state_machine
 from app.modules.orders.models import (
     CheckoutGroup,
     CheckoutGroupStatus,
     Order,
     OrderItem,
-    OrderStatus,
 )
 from app.modules.platform_settings.schemas import PlatformSettingsSnapshot
 from app.modules.platform_settings.service import get_current_settings, quote_delivery_fee
@@ -532,7 +532,7 @@ async def _create_orders(
                 checkout_group_id=group_row.id,
                 customer_id=customer.id,
                 merchant_id=group.merchant.id,
-                status=OrderStatus.PENDING_PAYMENT,
+                # status: pending_payment, the model's default.
                 delivery_location=point(address.latitude, address.longitude),
                 delivery_address_text=address.address_text,
                 delivery_landmark=address.landmark,
@@ -550,6 +550,7 @@ async def _create_orders(
                 merchant_prep_min=group.merchant.prep_time_default_min,
             ),
         )
+        await state_machine.record_created(session, order, state_machine.Actor.from_user(customer))
         items = _order_items(order, group)
         await orders_repository.add_items(session, items)
         orders_out.append(_order_out(order, group.merchant, items, address))

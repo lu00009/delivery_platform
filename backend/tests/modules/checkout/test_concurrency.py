@@ -31,7 +31,13 @@ from app.modules.cart.models import CartItem
 from app.modules.catalog.models import MenuSection, Product
 from app.modules.checkout import repository as checkout_repository
 from app.modules.merchants.models import Merchant
-from app.modules.orders.models import CheckoutGroup, Order, OrderItem
+from app.modules.orders.models import (
+    CheckoutGroup,
+    Order,
+    OrderEvent,
+    OrderItem,
+    OrderStatusHistory,
+)
 from app.modules.promos.models import PromoCode
 from app.modules.users.models import User, UserRole
 from app.modules.zones.models import DeliveryZone
@@ -74,6 +80,10 @@ async def _delete_committed(live: Live) -> None:
     async with live.sessionmaker() as session:
         users, merchants = live.user_ids, live.merchant_ids
         orders = select(Order.id).where(Order.customer_id.in_(users))
+        await session.execute(delete(OrderEvent).where(OrderEvent.order_id.in_(orders)))
+        await session.execute(
+            delete(OrderStatusHistory).where(OrderStatusHistory.order_id.in_(orders))
+        )
         await session.execute(delete(OrderItem).where(OrderItem.order_id.in_(orders)))
         await session.execute(delete(Order).where(Order.customer_id.in_(users)))
         await session.execute(delete(CheckoutGroup).where(CheckoutGroup.customer_id.in_(users)))

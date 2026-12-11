@@ -16,6 +16,7 @@ from app.modules.couriers.router import router as couriers_router
 from app.modules.devices.router import router as devices_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
 from app.modules.merchants.router import router as merchants_router
+from app.modules.orders.router import router as orders_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
 from app.modules.system.router import router as system_router
@@ -47,4 +48,5 @@ api_router.include_router(admin_zones_router)
 api_router.include_router(zones_router)
 api_router.include_router(cart_router)
 api_router.include_router(checkout_router)
+api_router.include_router(orders_router)
 api_router.include_router(admin_promos_router)

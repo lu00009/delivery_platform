@@ -1,6 +1,7 @@
 """Celery application used by the ``worker`` and ``beat`` services.
 
-No tasks are registered yet; modules will add them under ``app.modules``.
+Task modules live under ``app.modules``; list each in ``TASK_MODULES`` so the
+worker registers its tasks.
 """
 
 from celery import Celery
@@ -8,6 +9,11 @@ from celery import Celery
 from app.core.config import get_settings
 
 settings = get_settings()
+
+TASK_MODULES = ["app.modules.orders.tasks"]
+# Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
+# would load the ORM models into beat).
+ORDER_EVENTS_RELAY_SECONDS = 2.0
 
 celery_app = Celery(
     "delivery_platform",
@@ -23,4 +29,13 @@ celery_app.conf.update(
     task_acks_late=True,
     worker_prefetch_multiplier=1,
     broker_connection_retry_on_startup=True,
+    include=TASK_MODULES,
+    beat_schedule={
+        "relay-order-events": {
+            "task": "orders.relay_order_events",
+            "schedule": ORDER_EVENTS_RELAY_SECONDS,
+            # A run queued while no worker is up is pointless once the next is due.
+            "options": {"expires": ORDER_EVENTS_RELAY_SECONDS * 5},
+        },
+    },
 )

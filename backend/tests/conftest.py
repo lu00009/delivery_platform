@@ -15,6 +15,7 @@ from app.core.storage import InMemoryStorage, get_storage
 from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
 from app.modules.auth.security import create_access_token
+from app.modules.orders import outbox
 from app.modules.users.models import User, UserRole
 from tests.database import (
     create_test_database,
@@ -161,6 +162,14 @@ async def db_session(
 def user_factory(db_session: AsyncSession) -> UserFactory:
     """``await user_factory(role=UserRole.ADMIN, ...)`` inserts and flushes a user."""
     return make_user_factory(db_session)
+
+
+@pytest.fixture(autouse=True)
+def relay_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
+    """Tests never queue Celery tasks: each after-commit relay request is recorded here."""
+    requests: list[None] = []
+    monkeypatch.setattr(outbox, "request_relay", lambda: requests.append(None))
+    return requests
 
 
 @pytest.fixture

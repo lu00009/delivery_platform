@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, ClassVar
 
@@ -45,9 +46,50 @@ class CheckoutGroupStatus(StrEnum):
 
 
 class OrderStatus(StrEnum):
-    # Later tasks (payment, dispatch) add the rest of the lifecycle.
+    """The merchant- and customer-facing lifecycle (SRS 4.2).
+
+    Only ``app.modules.orders.state_machine`` changes it; see the transition
+    table there. ``delivered``, ``cancelled``, ``rejected`` and ``failed`` are
+    final.
+    """
+
     PENDING_PAYMENT = "pending_payment"
+    PAYMENT_CONFIRMED = "payment_confirmed"
+    ACCEPTED = "accepted"
+    PREPARING = "preparing"
+    READY_FOR_PICKUP = "ready_for_pickup"
+    COURIER_ASSIGNED = "courier_assigned"
+    PICKED_UP = "picked_up"
+    ON_THE_WAY = "on_the_way"
+    DELIVERED = "delivered"
     CANCELLED = "cancelled"
+    REJECTED = "rejected"
+    FAILED = "failed"
+
+
+class DispatchStatus(StrEnum):
+    """The courier search, which runs alongside the merchant's preparation.
+
+    A courier may be assigned (``assigned``, with ``orders.courier_id`` set)
+    while the order is still ``accepted`` or ``preparing``; ``order.status``
+    becomes ``courier_assigned`` only when the courier is assigned after the
+    order is ``ready_for_pickup``. The dispatch module owns these values.
+    """
+
+    NOT_STARTED = "not_started"
+    SEARCHING = "searching"
+    ASSIGNED = "assigned"
+
+
+class ActorRole(StrEnum):
+    """Who changed an order's status. Merchant owners and staff are both ``merchant``."""
+
+    CUSTOMER = "customer"
+    MERCHANT = "merchant"
+    COURIER = "courier"
+    ADMIN = "admin"
+    # The platform itself: payment callbacks, timeouts, dispatch.
+    SYSTEM = "system"
 
 
 class CheckoutGroup(IdTimestampMixin, Base):
@@ -128,7 +170,15 @@ class Order(IdTimestampMixin, Base):
     courier_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("couriers.id", ondelete="RESTRICT")
     )
-    status: Mapped[OrderStatus] = mapped_column(_pg_enum(OrderStatus, "order_status"))
+    # Set only by app.modules.orders.state_machine; new orders start at pending_payment.
+    status: Mapped[OrderStatus] = mapped_column(
+        _pg_enum(OrderStatus, "order_status"), default=OrderStatus.PENDING_PAYMENT
+    )
+    dispatch_status: Mapped[DispatchStatus] = mapped_column(
+        _pg_enum(DispatchStatus, "dispatch_status"),
+        default=DispatchStatus.NOT_STARTED,
+        server_default=DispatchStatus.NOT_STARTED.value,
+    )
 
     # Delivery address, copied from the customer's saved address.
     delivery_location: Mapped[object] = mapped_column(
@@ -154,6 +204,7 @@ class Order(IdTimestampMixin, Base):
     merchant_prep_min: Mapped[int] = mapped_column(SmallInteger)
     # Set when the delivery code is issued (a later task).
     delivery_otp_hash: Mapped[str | None] = mapped_column(String(255))
+    # The reason given for the move to cancelled, rejected or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
@@ -195,3 +246,56 @@ class OrderItem(IdTimestampMixin, Base):
     quantity: Mapped[int] = mapped_column(SmallInteger)
     line_total_santim: Mapped[int] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(NOTE_MAX_LENGTH))
+
+
+class OrderStatusHistory(IdTimestampMixin, Base):
+    """One row per status change, written by the state machine in the same transaction.
+
+    The row for the order's creation has ``from_status`` null. Rows are only
+    ever inserted; ``actor_user_id`` is null when the platform acted (``system``).
+    """
+
+    __tablename__ = "order_status_history"
+    __table_args__ = (
+        CheckConstraint(
+            "(actor_role = 'system') = (actor_user_id IS NULL)", name="actor_user_matches_role"
+        ),
+        Index("ix_order_status_history_order_id_created_at", "order_id", "created_at"),
+        Index("ix_order_status_history_actor_user_id", "actor_user_id"),
+    )
+
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
+    from_status: Mapped[OrderStatus | None] = mapped_column(_pg_enum(OrderStatus, "order_status"))
+    to_status: Mapped[OrderStatus] = mapped_column(_pg_enum(OrderStatus, "order_status"))
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    actor_role: Mapped[ActorRole] = mapped_column(_pg_enum(ActorRole, "order_actor_role"))
+    reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+
+class OrderEvent(IdTimestampMixin, Base):
+    """Transactional outbox: domain events about orders, waiting to be published.
+
+    Written in the same transaction as the change they describe;
+    ``app.modules.orders.outbox`` publishes them to Redis and then sets
+    ``processed_at``. Publishing is at-least-once: consumers dedupe on
+    ``payload["event_id"]``.
+    """
+
+    __tablename__ = "order_events"
+    __table_args__ = (
+        Index("ix_order_events_order_id", "order_id"),
+        # The relay's queue: only unprocessed rows, in id (time) order.
+        Index(
+            "ix_order_events_unprocessed",
+            "id",
+            postgresql_where="processed_at IS NULL",
+        ),
+    )
+
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
+    event_type: Mapped[str] = mapped_column(String(64))  # e.g. "order.status_changed"
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    processed_at: Mapped[datetime | None]

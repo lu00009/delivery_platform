@@ -119,7 +119,7 @@ def unit_price(product: Product, selected: Sequence[ProductOption]) -> int:
     return product.price_santim + sum(o.price_delta_santim for o in selected)
 
 
-def _is_public(product: Product, merchant: Merchant, settings: Settings) -> bool:
+def is_public(product: Product, merchant: Merchant, settings: Settings) -> bool:
     """The same rule as public browsing, apart from availability and stock."""
     return (
         merchant.status == MerchantStatus.APPROVED
@@ -128,7 +128,7 @@ def _is_public(product: Product, merchant: Merchant, settings: Settings) -> bool
     )
 
 
-def _in_stock(product: Product, quantity: int) -> bool:
+def in_stock(product: Product, quantity: int) -> bool:
     return product.stock_qty is None or product.stock_qty >= quantity
 
 
@@ -158,9 +158,9 @@ def _problems(
     problems: list[CartItemProblemOut] = []
     if not merchant_open:
         problems.append(CartItemProblemOut(code=CartProblemCode.MERCHANT_CLOSED))
-    if not (_is_public(product, merchant, settings) and product.is_available):
+    if not (is_public(product, merchant, settings) and product.is_available):
         problems.append(CartItemProblemOut(code=CartProblemCode.PRODUCT_UNAVAILABLE))
-    elif not _in_stock(product, item.quantity):
+    elif not in_stock(product, item.quantity):
         problems.append(
             CartItemProblemOut(code=CartProblemCode.OUT_OF_STOCK, available_qty=product.stock_qty)
         )
@@ -293,7 +293,7 @@ async def _validated_price(
                 ]
             }
         )
-    if not _in_stock(product, quantity):
+    if not in_stock(product, quantity):
         raise OutOfStock(details={"available_qty": product.stock_qty})
     return unit_price(product, check.selected)
 
@@ -323,7 +323,7 @@ async def add_item(
 
     row = await repository.get_product_with_merchant(session, data.product_id)
     # A product customers cannot see is a 404, as in browsing.
-    if row is None or not _is_public(row[0], row[1], settings):
+    if row is None or not is_public(row[0], row[1], settings):
         raise ProductNotFound()
     product, merchant = row
     if not product.is_available:
@@ -388,7 +388,7 @@ async def update_item(
 ) -> CartOut:
     cart, item = await _lock_cart_and_item(session, user, item_id)
     row = await repository.get_product_with_merchant(session, item.product_id)
-    if row is None or not (_is_public(row[0], row[1], settings) and row[0].is_available):
+    if row is None or not (is_public(row[0], row[1], settings) and row[0].is_available):
         raise ProductUnavailable()
     product = row[0]
 

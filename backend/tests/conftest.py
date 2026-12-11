@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionm
 from app.core.config import Settings, get_settings
 from app.core.errors import Conflict, NotFound
 from app.core.redis import get_redis
+from app.core.storage import InMemoryStorage, get_storage
 from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
 from app.modules.auth.security import create_access_token
@@ -181,11 +182,23 @@ def settings() -> Settings:
 
 
 @pytest.fixture
-def app(settings: Settings, db_sessionmaker: async_sessionmaker[AsyncSession]) -> Iterator[FastAPI]:
+def storage() -> InMemoryStorage:
+    """The object storage every request uses; ``storage.put(...)`` stands in for a client upload."""
+    return InMemoryStorage()
+
+
+@pytest.fixture
+def app(
+    settings: Settings,
+    db_sessionmaker: async_sessionmaker[AsyncSession],
+    storage: InMemoryStorage,
+) -> Iterator[FastAPI]:
     application = create_app(settings)
     application.include_router(test_router)
     # Requests get the real get_session (commit / rollback) on the test transaction.
     application.dependency_overrides[get_sessionmaker] = lambda: db_sessionmaker
+    # Tests never reach real object storage.
+    application.dependency_overrides[get_storage] = lambda: storage
     yield application
     application.dependency_overrides.clear()
 

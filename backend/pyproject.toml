@@ -75,5 +75,5 @@ explicit_package_bases = true
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["celery", "celery.*", "geoalchemy2", "geoalchemy2.*", "boto3", "boto3.*"]
+module = ["celery", "celery.*", "geoalchemy2", "geoalchemy2.*", "boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true

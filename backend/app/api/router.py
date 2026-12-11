@@ -6,7 +6,10 @@ from app.modules.addresses.router import router as addresses_router
 from app.modules.auth.router import me_router
 from app.modules.auth.router import router as auth_router
 from app.modules.devices.router import router as devices_router
+from app.modules.merchants.router import admin_router as admin_merchants_router
+from app.modules.merchants.router import router as merchants_router
 from app.modules.system.router import router as system_router
+from app.modules.uploads.router import router as uploads_router
 from app.modules.users.router import router as users_router
 
 API_V1_PREFIX = "/api/v1"
@@ -18,3 +21,6 @@ api_router.include_router(me_router)
 api_router.include_router(users_router)
 api_router.include_router(addresses_router)
 api_router.include_router(devices_router)
+api_router.include_router(uploads_router)
+api_router.include_router(merchants_router)
+api_router.include_router(admin_merchants_router)

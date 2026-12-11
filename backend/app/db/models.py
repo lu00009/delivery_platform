@@ -6,8 +6,20 @@ Alembic (``alembic/env.py``) imports this module. Add each new
 
 from app.db.base import Base
 from app.modules.addresses import models as addresses_models
+from app.modules.audit import models as audit_models
 from app.modules.auth import models as auth_models
 from app.modules.devices import models as devices_models
+from app.modules.merchants import models as merchants_models
+from app.modules.uploads import models as uploads_models
 from app.modules.users import models as users_models
 
-__all__ = ["Base", "addresses_models", "auth_models", "devices_models", "users_models"]
+__all__ = [
+    "Base",
+    "addresses_models",
+    "audit_models",
+    "auth_models",
+    "devices_models",
+    "merchants_models",
+    "uploads_models",
+    "users_models",
+]

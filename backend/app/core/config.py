@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     google_client_ids: Annotated[list[str], NoDecode] = []
 
     s3_endpoint_url: str | None = None
+    # Endpoint used in URLs handed to clients (presigned and public). Defaults to
+    # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
+    s3_public_endpoint_url: str | None = None
     s3_region: str
     s3_access_key_id: str = Field(repr=False)
     s3_secret_access_key: SecretStr
@@ -61,7 +64,7 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
     cors_origins: Annotated[list[str], NoDecode] = []
 
-    @field_validator("sentry_dsn", "s3_endpoint_url", mode="before")
+    @field_validator("sentry_dsn", "s3_endpoint_url", "s3_public_endpoint_url", mode="before")
     @classmethod
     def _empty_string_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

@@ -12,8 +12,10 @@ from app.modules.catalog import models as catalog_models
 from app.modules.couriers import models as couriers_models
 from app.modules.devices import models as devices_models
 from app.modules.merchants import models as merchants_models
+from app.modules.platform_settings import models as platform_settings_models
 from app.modules.uploads import models as uploads_models
 from app.modules.users import models as users_models
+from app.modules.zones import models as zones_models
 
 __all__ = [
     "Base",
@@ -24,6 +26,8 @@ __all__ = [
     "couriers_models",
     "devices_models",
     "merchants_models",
+    "platform_settings_models",
     "uploads_models",
     "users_models",
+    "zones_models",
 ]

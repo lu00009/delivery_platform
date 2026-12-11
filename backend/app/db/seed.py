@@ -7,7 +7,8 @@ Creates, in one transaction:
   opening hours, menu sections and 10 products (burgers with option groups);
 - two approved couriers;
 - one customer on the dev test phone (+251900000000, OTP 000000 in dev) with
-  a default address.
+  a default address;
+- an active delivery zone covering central Adama, so checkout has a zone.
 
 Running it again changes nothing: it stops if the seed merchants exist.
 Users are matched by phone, so a phone already used by someone with another
@@ -40,6 +41,8 @@ from app.modules.merchants.models import (
     MerchantStatus,
 )
 from app.modules.users.models import User, UserRole
+from app.modules.zones.models import DeliveryZone
+from app.modules.zones.repository import polygon_element, polygon_wkt
 
 ETB = 100  # santim
 
@@ -267,6 +270,7 @@ class SeedResult:
     products: int = 0
     couriers: int = 0
     customers: int = 0
+    zones: int = 0
 
 
 async def _user(session: AsyncSession, phone: str, role: UserRole, full_name: str) -> User:
@@ -409,6 +413,21 @@ async def _customer(session: AsyncSession) -> None:
         await session.flush()
 
 
+# Central Adama, (longitude, latitude); covers every seed merchant and the customer.
+ADAMA_ZONE_NAME = "Adama"
+ADAMA_ZONE_RING = [(39.20, 8.48), (39.34, 8.48), (39.34, 8.60), (39.20, 8.60), (39.20, 8.48)]
+
+
+async def _zone(session: AsyncSession) -> int:
+    if await session.scalar(select(DeliveryZone.id).where(DeliveryZone.name == ADAMA_ZONE_NAME)):
+        return 0
+    session.add(
+        DeliveryZone(name=ADAMA_ZONE_NAME, polygon=polygon_element(polygon_wkt([ADAMA_ZONE_RING])))
+    )
+    await session.flush()
+    return 1
+
+
 async def seed_dev(session: AsyncSession) -> SeedResult:
     """Insert the development data in ``session`` (the caller commits)."""
     slugs = [m.slug for m in MERCHANTS]
@@ -420,10 +439,12 @@ async def seed_dev(session: AsyncSession) -> SeedResult:
         products += await _merchant(session, spec, categories)
     couriers = await _couriers(session)
     await _customer(session)
+    zones = await _zone(session)
     return SeedResult(
         created=True,
         merchants=len(MERCHANTS),
         products=products,
         couriers=couriers,
         customers=1,
+        zones=zones,
     )

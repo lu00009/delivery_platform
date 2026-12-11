@@ -100,7 +100,8 @@ def _seed_dev_command() -> int:
     else:
         print(
             f"Seeded {result.merchants} merchants ({result.products} products), "
-            f"{result.couriers} couriers and {result.customers} customer."
+            f"{result.couriers} couriers, {result.customers} customer "
+            f"and {result.zones} delivery zone."
         )
     return 0
 

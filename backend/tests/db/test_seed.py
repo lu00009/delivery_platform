@@ -35,6 +35,7 @@ async def test_seed_dev_creates_the_dev_data(
 
     assert result.created is True
     assert (result.merchants, result.products, result.couriers, result.customers) == (3, 30, 2, 1)
+    assert result.zones == 1
     merchants = list(await db_session.scalars(select(Merchant).order_by(Merchant.slug)))
     assert [(m.slug, m.category.value, m.status) for m in merchants] == [
         ("adama-burger-house", "food", MerchantStatus.APPROVED),
@@ -106,6 +107,18 @@ async def test_seeded_merchants_are_browsable(
     products = [p["name"] for s in pharmacy.json()["sections"] for p in s["products"]]
     # The two prescription medicines stay hidden.
     assert len(products) == 8
+
+
+async def test_seeded_zone_covers_the_seed_merchants_and_customer(
+    db_sessionmaker: async_sessionmaker[AsyncSession], client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await cli.run_seed_dev(db_sessionmaker)
+
+    points = [(m.latitude, m.longitude) for m in await db_session.scalars(select(Merchant))]
+    points += [(a.latitude, a.longitude) for a in await db_session.scalars(select(Address))]
+    for lat, lng in points:
+        response = await client.get("/api/v1/zones/check", params={"lat": lat, "lng": lng})
+        assert response.json() == {"inside": True}, (lat, lng)
 
 
 def test_seed_dev_command_refuses_outside_dev(

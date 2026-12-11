@@ -14,9 +14,12 @@ from app.modules.couriers.router import router as couriers_router
 from app.modules.devices.router import router as devices_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
 from app.modules.merchants.router import router as merchants_router
+from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.system.router import router as system_router
 from app.modules.uploads.router import router as uploads_router
 from app.modules.users.router import router as users_router
+from app.modules.zones.router import admin_router as admin_zones_router
+from app.modules.zones.router import public_router as zones_router
 
 API_V1_PREFIX = "/api/v1"
 
@@ -36,3 +39,6 @@ api_router.include_router(merchant_catalog_router)
 api_router.include_router(admin_categories_router)
 api_router.include_router(categories_router)
 api_router.include_router(browse_router)
+api_router.include_router(admin_settings_router)
+api_router.include_router(admin_zones_router)
+api_router.include_router(zones_router)

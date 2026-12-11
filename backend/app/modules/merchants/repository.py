@@ -52,6 +52,22 @@ async def get_for_owner(
     return await session.scalar(statement)
 
 
+async def get_for_member(
+    session: AsyncSession, user_id: uuid.UUID, merchant_id: uuid.UUID
+) -> Merchant | None:
+    """The merchant only if ``user_id`` is on its staff (owner or staff)."""
+    return await session.scalar(
+        select(Merchant)
+        .join(MerchantStaff, MerchantStaff.merchant_id == Merchant.id)
+        .where(Merchant.id == merchant_id, MerchantStaff.user_id == user_id)
+    )
+
+
+async def slug_exists(session: AsyncSession, slug: str) -> bool:
+    found = await session.scalar(select(Merchant.id).where(Merchant.slug == slug))
+    return found is not None
+
+
 async def list_all(
     session: AsyncSession, *, status: MerchantStatus | None, limit: int, offset: int
 ) -> list[Merchant]:

@@ -1,5 +1,6 @@
 import uuid
 from datetime import time
+from decimal import Decimal
 from enum import StrEnum
 
 from geoalchemy2 import Geography
@@ -9,6 +10,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Numeric,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -22,6 +24,9 @@ from app.modules.uploads.models import OBJECT_KEY_MAX_LENGTH
 from app.modules.users.models import E164_PATTERN
 
 DEFAULT_PREP_TIME_MIN = 20
+SLUG_MAX_LENGTH = 80
+# Lowercase words of ASCII letters and digits joined by single hyphens.
+SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
 
 class MerchantCategory(StrEnum):
@@ -77,11 +82,26 @@ class Merchant(IdTimestampMixin, Base):
         Index("ix_merchants_status", "status"),
         # For "merchants near me" queries.
         Index("ix_merchants_location", "location", postgresql_using="gist"),
+        CheckConstraint(f"slug ~ '{SLUG_PATTERN}'", name="slug_format"),
+        CheckConstraint("rating_count >= 0", name="rating_count_non_negative"),
+        CheckConstraint(
+            "rating_avg IS NULL OR rating_avg BETWEEN 1 AND 5", name="rating_avg_range"
+        ),
+        # Typo-tolerant name search (pg_trgm).
+        Index(
+            "ix_merchants_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
     )
 
     # RESTRICT: a merchant (and later its orders) never disappears with a user.
     owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     name: Mapped[str] = mapped_column(String(120))
+    # Public URL name, set once at creation and never changed. Null only for
+    # merchants created before slugs existed.
+    slug: Mapped[str | None] = mapped_column(String(SLUG_MAX_LENGTH), unique=True)
     category: Mapped[MerchantCategory] = mapped_column(
         _pg_enum(MerchantCategory, "merchant_category")
     )
@@ -107,6 +127,9 @@ class Merchant(IdTimestampMixin, Base):
     )
     # Basis points (1250 = 12.5 %). Null: the platform default applies.
     commission_rate_bps: Mapped[int | None] = mapped_column(SmallInteger)
+    # Null until the first rating.
+    rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
 
     # Read-only coordinates computed by PostGIS (null without a location).
     latitude: Mapped[float | None] = column_property(

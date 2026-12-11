@@ -5,6 +5,10 @@ from fastapi import APIRouter
 from app.modules.addresses.router import router as addresses_router
 from app.modules.auth.router import me_router
 from app.modules.auth.router import router as auth_router
+from app.modules.browse.router import router as browse_router
+from app.modules.catalog.router import admin_router as admin_categories_router
+from app.modules.catalog.router import merchant_router as merchant_catalog_router
+from app.modules.catalog.router import public_router as categories_router
 from app.modules.couriers.router import admin_router as admin_couriers_router
 from app.modules.couriers.router import router as couriers_router
 from app.modules.devices.router import router as devices_router
@@ -28,3 +32,7 @@ api_router.include_router(merchants_router)
 api_router.include_router(admin_merchants_router)
 api_router.include_router(couriers_router)
 api_router.include_router(admin_couriers_router)
+api_router.include_router(merchant_catalog_router)
+api_router.include_router(admin_categories_router)
+api_router.include_router(categories_router)
+api_router.include_router(browse_router)

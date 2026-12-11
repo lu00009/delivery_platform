@@ -17,6 +17,7 @@ An owner only ever sees their own merchants: another owner's merchant id gets
 the same 404 ``MERCHANT_NOT_FOUND`` as an id that does not exist.
 """
 
+import re
 import uuid
 from typing import Any
 
@@ -24,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.phone import normalize_phone
 from app.core.storage import Storage
+from app.db.ids import uuid7
 from app.modules.addresses.errors import OutOfRange
 from app.modules.addresses.repository import point
 from app.modules.addresses.service import LATITUDE_RANGE, LONGITUDE_RANGE
@@ -39,6 +41,7 @@ from app.modules.merchants.errors import (
     MerchantNotFound,
 )
 from app.modules.merchants.models import (
+    SLUG_MAX_LENGTH,
     Merchant,
     MerchantCategory,
     MerchantDocument,
@@ -114,6 +117,7 @@ def _base_fields(
     return {
         "id": merchant.id,
         "name": merchant.name,
+        "slug": merchant.slug,
         "category": merchant.category,
         "description": merchant.description,
         "phone": merchant.phone,
@@ -254,6 +258,30 @@ async def _apply_fields(
         setattr(merchant, name, value)
 
 
+_NON_SLUG_CHARS = re.compile(r"[^a-z0-9]+")
+# Room for "-" and the 6-character suffix added on a collision.
+_SLUG_BASE_MAX_LENGTH = SLUG_MAX_LENGTH - 7
+
+
+def slug_base(name: str) -> str:
+    """``"Adama Burger House!"`` -> ``"adama-burger-house"``; ``"merchant"`` if nothing is left.
+
+    Non-ASCII names (Amharic) have no ASCII letters, so they fall back to
+    ``merchant`` and get the id suffix.
+    """
+    base = _NON_SLUG_CHARS.sub("-", name.lower()).strip("-")[:_SLUG_BASE_MAX_LENGTH].strip("-")
+    return base or "merchant"
+
+
+async def _new_slug(session: AsyncSession, merchant: Merchant) -> str:
+    base = slug_base(merchant.name)
+    if base != "merchant" and not await repository.slug_exists(session, base):
+        return base
+    # The id's last hex digits are random (UUIDv7), so the suffixed slug is unique
+    # in practice; the unique index is the final guard.
+    return f"{base}-{merchant.id.hex[-6:]}"
+
+
 # ---------------------------------------------------------------------------
 # Owner
 
@@ -263,8 +291,12 @@ async def create_merchant(
 ) -> MerchantOut:
     fields = data.model_dump(exclude_unset=True, exclude={"hours"})
     merchant = Merchant(
-        owner_user_id=user.id, name=fields.pop("name"), category=fields.pop("category")
+        id=uuid7(),
+        owner_user_id=user.id,
+        name=fields.pop("name"),
+        category=fields.pop("category"),
     )
+    merchant.slug = await _new_slug(session, merchant)
     await _apply_fields(session, user, merchant, fields)
     merchant = await repository.add(session, merchant)
     await repository.add_staff(

@@ -61,6 +61,10 @@ class Settings(BaseSettings):
 
     sentry_dsn: SecretStr | None = None
 
+    # Catalog rule 13 (restricted products): products that require a
+    # prescription stay out of every public listing until this is enabled.
+    public_prescription_products_enabled: bool = False
+
     # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
     cors_origins: Annotated[list[str], NoDecode] = []
 

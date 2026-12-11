@@ -155,6 +155,7 @@ class AdminDocumentOut(DocumentOut):
 class _MerchantBaseOut(BaseModel):
     id: uuid.UUID
     name: str
+    slug: str | None = Field(description="Public URL name, fixed at creation.")
     category: MerchantCategory
     description: str | None
     phone: str | None

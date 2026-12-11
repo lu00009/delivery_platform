@@ -6,6 +6,7 @@ from app.modules.addresses.router import router as addresses_router
 from app.modules.auth.router import me_router
 from app.modules.auth.router import router as auth_router
 from app.modules.browse.router import router as browse_router
+from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import admin_router as admin_categories_router
 from app.modules.catalog.router import merchant_router as merchant_catalog_router
 from app.modules.catalog.router import public_router as categories_router
@@ -42,3 +43,4 @@ api_router.include_router(browse_router)
 api_router.include_router(admin_settings_router)
 api_router.include_router(admin_zones_router)
 api_router.include_router(zones_router)
+api_router.include_router(cart_router)

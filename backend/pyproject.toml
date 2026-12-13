@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Backend API and workers for the Adama multi-vendor delivery platform"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.166.0",
+    "fastapi==0.167.0",
     "uvicorn[standard]==0.56.0",
     "sqlalchemy[asyncio]==2.1.10",
     "asyncpg==0.32.0",
@@ -15,21 +15,21 @@ dependencies = [
     "celery[redis]==5.7.0",
     "httpx==0.29.0",
     "pyjwt==2.15.1",
-    "google-auth==2.63.4",
+    "google-auth==2.63.5",
     "argon2-cffi==25.1.0",
-    "boto3==1.44.21",
+    "boto3==1.44.23",
     "structlog==26.1.0",
-    "sentry-sdk==3.0.2",
+    "sentry-sdk==3.1.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
     "pytest-cov==7.1.0",
-    "respx==0.22.0",
+    "respx==0.23.1",
 ]
 
 [tool.uv]

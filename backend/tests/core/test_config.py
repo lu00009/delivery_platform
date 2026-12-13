@@ -29,6 +29,11 @@ def make_settings(**overrides: Any) -> Settings:
         "s3_secret_access_key": "secret",
         "s3_public_bucket": "public",
         "s3_private_bucket": "private",
+        "payment_provider": "chapa",
+        "chapa_secret_key": "CHASECK_TEST-key",
+        "chapa_webhook_secret": "webhook-secret",
+        "payment_return_url": "https://app.example/payments/return",
+        "payment_callback_url": "https://api.example/api/v1/payments/callbacks/chapa",
     }
     return Settings.model_validate(values | overrides)
 
@@ -161,3 +166,31 @@ def test_fake_google_provider_allowed_in_dev() -> None:
     settings = make_settings(google_auth_provider="fake", google_client_ids="")
 
     assert settings.google_auth_provider == "fake"
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["chapa_secret_key", "chapa_webhook_secret", "payment_return_url", "payment_callback_url"],
+)
+def test_chapa_provider_requires_its_settings(missing: str) -> None:
+    with pytest.raises(ValidationError, match=missing.upper()):
+        make_settings(**{missing: ""})
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+def test_fake_payment_provider_refused_outside_dev(env: str) -> None:
+    with pytest.raises(ValidationError, match="PAYMENT_PROVIDER must not be 'fake'"):
+        make_settings(env=env, payment_provider="fake")
+
+
+def test_fake_payment_provider_allowed_in_dev_without_chapa_settings() -> None:
+    settings = make_settings(
+        payment_provider="fake",
+        chapa_secret_key="",
+        chapa_webhook_secret="",
+        payment_return_url="",
+        payment_callback_url="",
+    )
+
+    assert settings.payment_provider == "fake"
+    assert settings.chapa_secret_key is None

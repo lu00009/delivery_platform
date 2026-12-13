@@ -40,8 +40,10 @@ class PaymentMethod(StrEnum):
 
 
 class CheckoutGroupStatus(StrEnum):
-    # Later tasks (payment) add the states after payment.
     PENDING_PAYMENT = "pending_payment"
+    # The payment succeeded and at least one order was confirmed.
+    PAID = "paid"
+    # The payment failed or timed out; the orders were cancelled.
     CANCELLED = "cancelled"
 
 

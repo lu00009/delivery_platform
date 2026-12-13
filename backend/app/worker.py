@@ -10,10 +10,12 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-TASK_MODULES = ["app.modules.orders.tasks"]
+TASK_MODULES = ["app.modules.orders.tasks", "app.modules.payments.tasks"]
 # Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
 # would load the ORM models into beat).
 ORDER_EVENTS_RELAY_SECONDS = 2.0
+# Re-verify open payments whose webhook may have been missed (app.modules.payments.service).
+PAYMENTS_RECONCILE_SECONDS = 120.0
 
 celery_app = Celery(
     "delivery_platform",
@@ -36,6 +38,11 @@ celery_app.conf.update(
             "schedule": ORDER_EVENTS_RELAY_SECONDS,
             # A run queued while no worker is up is pointless once the next is due.
             "options": {"expires": ORDER_EVENTS_RELAY_SECONDS * 5},
+        },
+        "reconcile-payments": {
+            "task": "payments.reconcile",
+            "schedule": PAYMENTS_RECONCILE_SECONDS,
+            "options": {"expires": PAYMENTS_RECONCILE_SECONDS},
         },
     },
 )

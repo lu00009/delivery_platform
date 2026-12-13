@@ -16,6 +16,8 @@ Environment = Literal["dev", "staging", "prod"]
 SmsProvider = Literal["console", "gateway"]
 # google: verify ID tokens against Google's keys. fake: accept dev tokens (dev only).
 GoogleAuthProvider = Literal["google", "fake"]
+# chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
+PaymentProviderSetting = Literal["chapa", "fake"]
 
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
@@ -49,6 +51,20 @@ class Settings(BaseSettings):
     # Comma-separated in the environment. Required when GOOGLE_AUTH_PROVIDER=google.
     google_client_ids: Annotated[list[str], NoDecode] = []
 
+    payment_provider: PaymentProviderSetting = "fake"
+    # Where customers' browsers reach this API; the fake checkout page lives here.
+    public_api_base_url: str = "http://localhost:8000"
+    # Where the provider sends the customer after paying (the app or web page,
+    # which then polls GET /payments/{id}/status). Required for chapa.
+    payment_return_url: str | None = None
+    # Chapa calls this (GET) after a payment; point it at
+    # <public API>/api/v1/payments/callbacks/chapa. Required for chapa.
+    payment_callback_url: str | None = None
+    chapa_base_url: str = "https://api.chapa.co/v1"
+    chapa_secret_key: SecretStr | None = None
+    # HMAC-SHA256 key for webhook signatures (Chapa dashboard > Webhooks).
+    chapa_webhook_secret: SecretStr | None = None
+
     s3_endpoint_url: str | None = None
     # Endpoint used in URLs handed to clients (presigned and public). Defaults to
     # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
@@ -68,7 +84,16 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
     cors_origins: Annotated[list[str], NoDecode] = []
 
-    @field_validator("sentry_dsn", "s3_endpoint_url", "s3_public_endpoint_url", mode="before")
+    @field_validator(
+        "sentry_dsn",
+        "s3_endpoint_url",
+        "s3_public_endpoint_url",
+        "payment_return_url",
+        "payment_callback_url",
+        "chapa_secret_key",
+        "chapa_webhook_secret",
+        mode="before",
+    )
     @classmethod
     def _empty_string_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
@@ -98,6 +123,26 @@ class Settings(BaseSettings):
         # The fake verifier signs anyone in as any Google account.
         if self.google_auth_provider == "fake" and self.env != "dev":
             raise ValueError("GOOGLE_AUTH_PROVIDER must be 'google' unless ENV=dev")
+        return self
+
+    @model_validator(mode="after")
+    def _check_payments(self) -> "Settings":
+        if self.payment_provider == "chapa":
+            missing = [
+                name.upper()
+                for name in (
+                    "chapa_secret_key",
+                    "chapa_webhook_secret",
+                    "payment_return_url",
+                    "payment_callback_url",
+                )
+                if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(f"PAYMENT_PROVIDER=chapa requires {', '.join(missing)}")
+        # The fake provider lets anyone mark a payment as paid.
+        if self.payment_provider == "fake" and self.env != "dev":
+            raise ValueError("PAYMENT_PROVIDER must not be 'fake' unless ENV=dev")
         return self
 
     @model_validator(mode="after")

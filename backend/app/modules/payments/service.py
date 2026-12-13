@@ -406,6 +406,30 @@ async def expire_if_stale(session: AsyncSession, payment_id: uuid.UUID, now: dat
 
 
 # ---------------------------------------------------------------------------
+# For other modules that change a paid order
+
+
+async def lock_payment_of_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
+    """Lock the checkout group, then its payment (None if it has none), until the transaction ends.
+
+    The lock order ``apply_verification`` uses: call this before locking any
+    of the group's orders, so a payment update and an order change never
+    deadlock.
+    """
+    if await repository.lock_group(session, group_id) is None:
+        return None
+    payment = await repository.payment_for_group(session, group_id)
+    if payment is None:
+        return None
+    return await repository.lock_payment(session, payment.id)
+
+
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
+    """Put the orders' quantities back on tracked stock."""
+    await repository.restore_stock(session, order_ids)
+
+
+# ---------------------------------------------------------------------------
 # Refunds
 
 

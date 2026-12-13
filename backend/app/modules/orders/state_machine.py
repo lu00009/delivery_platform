@@ -18,7 +18,9 @@ Every change goes through ``transition``, which in the caller's transaction:
 6. sets the status (and ``cancel_reason`` for the three final failures);
    the ORM increments ``version``;
 7. inserts an ``order_status_history`` row and an ``order_events`` outbox row,
-   which ``app.modules.orders.outbox`` publishes after the commit.
+   which ``app.modules.orders.outbox`` publishes after the commit;
+8. for a move to ``payment_confirmed``, schedules the merchant accept timeout
+   (``app.modules.orders.accept_timeout``), queued after the commit.
 
 ``record_created`` writes the same history and outbox rows for a new order.
 
@@ -36,7 +38,7 @@ writes ``Order.status``.
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, Self
 
@@ -44,7 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden
 from app.db.ids import uuid7
-from app.modules.orders import outbox, repository
+from app.modules.orders import accept_timeout, outbox, repository
 from app.modules.orders.errors import (
     CourierNotAssigned,
     InvalidTransition,
@@ -275,12 +277,20 @@ async def transition(
     actor: Actor,
     reason: str | None = None,
     meta: Mapping[str, Any] | None = None,
+    extra_changes: Callable[[Order], None] | None = None,
 ) -> Order:
     """Move the order to ``to_status`` as ``actor``, in the caller's transaction.
 
     The row stays locked until the caller commits or rolls back. Returns the
     updated order. ``meta`` (JSON-serialisable) is stored with the history row
     and sent with the event, e.g. a payment reference.
+
+    ``extra_changes`` sets other columns of the locked order once the move is
+    allowed, written in the same UPDATE as the status (it cannot change the
+    status). Use it instead of a second UPDATE afterwards: Postgres re-checks
+    the foreign keys of a row the transaction itself wrote, which takes
+    ``FOR KEY SHARE`` on the order's checkout group and deadlocks with a
+    payment or timeout holding that group (group, payment, order lock order).
     """
     reason = _clean_reason(to_status, reason)
     order = await repository.lock_order(session, order_id)
@@ -304,9 +314,13 @@ async def transition(
     ):
         raise CourierNotAssigned()
 
+    if extra_changes is not None:
+        extra_changes(order)
     order.status = to_status
     if to_status in REASON_REQUIRED_STATUSES:
         order.cancel_reason = reason
     await repository.save(session)  # UPDATE ... WHERE version = n; version becomes n + 1
     await _record(session, order, EVENT_STATUS_CHANGED, current, actor, reason, meta)
+    if to_status == S.PAYMENT_CONFIRMED:
+        await accept_timeout.schedule(session, order.id)
     return order

@@ -1,24 +1,89 @@
-"""Customer views of their orders, and customer cancellation.
+"""Orders as customers and merchants see them, and the moves they make.
 
-Status changes go through ``state_machine.transition``; this module only reads.
+Status changes go through ``state_machine.transition``; this module only
+reads orders and asks for moves.
+
+**Customers** list and read their own orders and cancel before the merchant
+accepts.
+
+**Merchants** (owner or staff of the order's merchant) see an order once it
+is paid. Another merchant's order is 404 ``ORDER_NOT_FOUND``, like a missing
+one. The customer's phone is always masked; the delivery address is shown
+only once the order has been accepted. They accept (with their preparation
+time), reject, start preparing and mark ready.
+
+**Rejecting** (by the merchant, or by the accept timeout as ``system`` with
+``MERCHANT_TIMEOUT``) locks the checkout group and its payment, then the
+order: the lock order payments use. The order moves to ``rejected``, its
+tracked stock is restored and its total is refunded with
+``payments.service.request_refund``, all in one transaction. The customer is
+told through the ``order.status_changed`` event the state machine writes.
+
+**The accept timeout** (``expire_unaccepted``, the Celery task scheduled at
+``payment_confirmed``) re-reads the order under its lock and rejects it only
+if it is still ``payment_confirmed``: a merchant who has just accepted wins.
 """
 
 import uuid
+from datetime import date, datetime, time, timedelta
 
-from sqlalchemy.ext.asyncio import AsyncSession
+import structlog
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.pagination import Page, PageParams
+from app.core.phone import mask_phone
+from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut, OrderItemOut
+from app.modules.merchants import service as merchants_service
 from app.modules.orders import repository, state_machine
 from app.modules.orders.errors import OrderNotFound
-from app.modules.orders.models import OrderStatus
+from app.modules.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.modules.orders.schemas import (
     CancelIn,
+    MerchantAcceptIn,
+    MerchantDeliveryAddressOut,
+    MerchantOrderDetailOut,
+    MerchantOrderSummaryOut,
+    MerchantRejectIn,
     OrderDetailOut,
     OrderSummaryOut,
     StatusChangeOut,
 )
+from app.modules.payments import service as payments_service
+from app.modules.payments.models import Payment
+from app.modules.payments.providers import PaymentProvider
 from app.modules.users.models import User
+
+logger = structlog.get_logger(__name__)
+
+REASON_MERCHANT_TIMEOUT = "MERCHANT_TIMEOUT"
+REFUND_REASON_PREFIX = "ORDER_REJECTED"
+
+
+def _item_out(item: OrderItem) -> OrderItemOut:
+    return OrderItemOut(
+        id=item.id,
+        product_id=item.product_id,
+        product_name=item.product_name,
+        options=[OrderItemOptionOut.model_validate(o) for o in item.options],
+        unit_price_santim=item.unit_price_santim,
+        quantity=item.quantity,
+        line_total_santim=item.line_total_santim,
+        note=item.note,
+    )
+
+
+def _history_out(history: list[OrderStatusHistory]) -> list[StatusChangeOut]:
+    return [
+        StatusChangeOut(
+            from_status=h.from_status,
+            to_status=h.to_status,
+            actor_role=h.actor_role,
+            reason=h.reason,
+            created_at=h.created_at,
+        )
+        for h in history
+    ]
 
 
 async def list_orders(
@@ -74,31 +139,10 @@ async def get_order(session: AsyncSession, customer: User, order_id: uuid.UUID) 
         service_fee_santim=order.service_fee_santim,
         discount_santim=order.discount_santim,
         total_santim=order.total_santim,
-        items=[
-            OrderItemOut(
-                id=item.id,
-                product_id=item.product_id,
-                product_name=item.product_name,
-                options=[OrderItemOptionOut.model_validate(o) for o in item.options],
-                unit_price_santim=item.unit_price_santim,
-                quantity=item.quantity,
-                line_total_santim=item.line_total_santim,
-                note=item.note,
-            )
-            for item in items
-        ],
+        items=[_item_out(item) for item in items],
         created_at=order.created_at,
         updated_at=order.updated_at,
-        history=[
-            StatusChangeOut(
-                from_status=h.from_status,
-                to_status=h.to_status,
-                actor_role=h.actor_role,
-                reason=h.reason,
-                created_at=h.created_at,
-            )
-            for h in history
-        ],
+        history=_history_out(history),
     )
 
 
@@ -119,3 +163,254 @@ async def cancel_order(
         reason=data.reason,
     )
     return await get_order(session, customer, order_id)
+
+
+# ---------------------------------------------------------------------------
+# Merchant views
+
+
+def _local_day_utc(day: date) -> tuple[datetime, datetime]:
+    """The UTC instants where ``day`` in Africa/Addis_Ababa starts and the next day starts."""
+    start = datetime.combine(day, time.min, tzinfo=LOCAL_TIMEZONE)
+    return start, start + timedelta(days=1)
+
+
+async def list_merchant_orders(
+    session: AsyncSession,
+    user: User,
+    merchant_id: uuid.UUID | None,
+    status: OrderStatus | None,
+    day: date | None,
+    page: PageParams,
+) -> Page[MerchantOrderSummaryOut]:
+    merchant = await merchants_service.resolve_staff_merchant(session, user, merchant_id)
+    created_from, created_before = _local_day_utc(day) if day else (None, None)
+    rows = await repository.list_for_merchant(
+        session,
+        merchant.id,
+        status=status,
+        created_from=created_from,
+        created_before=created_before,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build(
+        [
+            MerchantOrderSummaryOut(
+                id=order.id,
+                short_code=order.short_code,
+                status=order.status,
+                dispatch_status=order.dispatch_status,
+                item_count=item_count,
+                subtotal_santim=order.subtotal_santim,
+                total_santim=order.total_santim,
+                prep_minutes=order.merchant_prep_min,
+                created_at=order.created_at,
+                accepted_at=accepted_at,
+                updated_at=order.updated_at,
+            )
+            for order, item_count, accepted_at in rows
+        ]
+    )
+
+
+async def get_merchant_order(
+    session: AsyncSession, user: User, order_id: uuid.UUID
+) -> MerchantOrderDetailOut:
+    """404 ``ORDER_NOT_FOUND`` unless ``user`` works for the order's merchant and it is paid."""
+    row = await repository.get_for_merchant_staff(session, user.id, order_id)
+    if row is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    order, latitude, longitude, accepted_at = row
+    items = await repository.items_of(session, order.id)
+    history = await repository.history_of(session, order.id)
+    address = (
+        MerchantDeliveryAddressOut(
+            latitude=latitude,
+            longitude=longitude,
+            address_text=order.delivery_address_text,
+            landmark=order.delivery_landmark,
+            instructions=order.delivery_instructions,
+        )
+        if accepted_at is not None
+        else None
+    )
+    return MerchantOrderDetailOut(
+        id=order.id,
+        short_code=order.short_code,
+        merchant_id=order.merchant_id,
+        status=order.status,
+        dispatch_status=order.dispatch_status,
+        cancel_reason=order.cancel_reason,
+        customer_phone_masked=mask_phone(order.contact_phone),
+        delivery_address=address,
+        distance_m=order.delivery_distance_m,
+        prep_minutes=order.merchant_prep_min,
+        subtotal_santim=order.subtotal_santim,
+        commission_santim=order.commission_santim,
+        total_santim=order.total_santim,
+        items=[_item_out(item) for item in items],
+        created_at=order.created_at,
+        accepted_at=accepted_at,
+        updated_at=order.updated_at,
+        history=_history_out(history),
+    )
+
+
+async def _require_merchant_order(session: AsyncSession, user: User, order_id: uuid.UUID) -> None:
+    if await repository.get_for_merchant_staff(session, user.id, order_id) is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+
+
+# ---------------------------------------------------------------------------
+# Merchant moves
+
+
+async def accept_order(
+    session: AsyncSession, user: User, order_id: uuid.UUID, data: MerchantAcceptIn
+) -> MerchantOrderDetailOut:
+    """``payment_confirmed`` -> ``accepted``; ``prep_minutes`` replaces the default estimate."""
+    await _require_merchant_order(session, user, order_id)
+
+    def set_prep_time(order: Order) -> None:
+        order.merchant_prep_min = data.prep_minutes
+
+    await state_machine.transition(
+        session,
+        order_id,
+        OrderStatus.ACCEPTED,
+        state_machine.Actor.from_user(user),
+        meta={"prep_minutes": data.prep_minutes},
+        extra_changes=set_prep_time,
+    )
+    return await get_merchant_order(session, user, order_id)
+
+
+async def mark_preparing(
+    session: AsyncSession, user: User, order_id: uuid.UUID
+) -> MerchantOrderDetailOut:
+    await _require_merchant_order(session, user, order_id)
+    await state_machine.transition(
+        session, order_id, OrderStatus.PREPARING, state_machine.Actor.from_user(user)
+    )
+    return await get_merchant_order(session, user, order_id)
+
+
+async def mark_ready(
+    session: AsyncSession, user: User, order_id: uuid.UUID
+) -> MerchantOrderDetailOut:
+    await _require_merchant_order(session, user, order_id)
+    await state_machine.transition(
+        session, order_id, OrderStatus.READY_FOR_PICKUP, state_machine.Actor.from_user(user)
+    )
+    return await get_merchant_order(session, user, order_id)
+
+
+async def _lock_for_reject(
+    session: AsyncSession, order_id: uuid.UUID
+) -> tuple[Order, Payment | None]:
+    """Lock the order's checkout group and payment, then the order (the payments lock order)."""
+    unlocked = await repository.get_order(session, order_id)
+    if unlocked is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    payment = await payments_service.lock_payment_of_group(session, unlocked.checkout_group_id)
+    order = await repository.lock_order(session, order_id)
+    if order is None:  # orders are never deleted
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    return order, payment
+
+
+async def _reject_locked(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    order: Order,
+    payment: Payment | None,
+    actor: state_machine.Actor,
+    reason_code: str,
+    note: str | None,
+    now: datetime,
+) -> None:
+    """Reject the locked order, restore its stock and refund its total."""
+    meta: dict[str, object] = {"reason_code": reason_code, "refund_santim": order.total_santim}
+    if note is not None:
+        meta["note"] = note
+    if payment is not None:
+        meta["payment_id"] = str(payment.id)
+    await state_machine.transition(
+        session, order.id, OrderStatus.REJECTED, actor, reason=reason_code, meta=meta
+    )
+    await payments_service.restore_stock(session, [order.id])
+    if payment is None:
+        # Only an order confirmed by hand, without a payment row, gets here.
+        logger.error("order.rejected_without_payment", order_id=str(order.id))
+        return
+    await payments_service.request_refund(
+        session,
+        provider,
+        payment.id,
+        amount_santim=order.total_santim,
+        reason=f"{REFUND_REASON_PREFIX}: {reason_code}",
+        order_id=order.id,
+        now=now,
+    )
+
+
+async def reject_order(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    user: User,
+    order_id: uuid.UUID,
+    data: MerchantRejectIn,
+    now: datetime,
+) -> MerchantOrderDetailOut:
+    """``payment_confirmed`` -> ``rejected``; stock restored, total refunded."""
+    await _require_merchant_order(session, user, order_id)
+    order, payment = await _lock_for_reject(session, order_id)
+    await _reject_locked(
+        session,
+        provider,
+        order,
+        payment,
+        state_machine.Actor.from_user(user),
+        data.reason_code.value,
+        data.note,
+        now,
+    )
+    return await get_merchant_order(session, user, order_id)
+
+
+# ---------------------------------------------------------------------------
+# Accept timeout (Celery)
+
+
+async def expire_unaccepted(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    order_id: uuid.UUID,
+    now: datetime,
+) -> bool:
+    """Reject the order with ``MERCHANT_TIMEOUT`` if, under its lock, it is still unaccepted.
+
+    True if it did. Running it again, or after the merchant answered, changes nothing.
+    """
+    async with sessionmaker() as session:
+        unlocked = await repository.get_order(session, order_id)
+        if unlocked is None or unlocked.status != OrderStatus.PAYMENT_CONFIRMED:
+            return False
+        order, payment = await _lock_for_reject(session, order_id)
+        # Re-read under the lock: the merchant may have accepted since the read above.
+        if order.status != OrderStatus.PAYMENT_CONFIRMED:
+            return False
+        await _reject_locked(
+            session,
+            provider,
+            order,
+            payment,
+            state_machine.Actor.system(),
+            REASON_MERCHANT_TIMEOUT,
+            None,
+            now,
+        )
+        await session.commit()
+    logger.info("order.accept_timeout_rejected", order_id=str(order_id))
+    return True

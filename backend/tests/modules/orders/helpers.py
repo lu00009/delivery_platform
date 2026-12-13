@@ -8,6 +8,7 @@ the transition table.
 import uuid
 from collections import deque
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from httpx import Response
 from sqlalchemy import select
@@ -30,17 +31,29 @@ from app.modules.orders.models import (
     PaymentMethod,
 )
 from app.modules.orders.state_machine import Actor
+from app.modules.payments.models import (
+    CURRENCY_ETB,
+    Payment,
+    PaymentProviderName,
+    PaymentStatus,
+)
 from app.modules.users.models import User, UserRole
 from tests.factories import make_user_factory
 from tests.modules.catalog.helpers import API, insert_merchant
 from tests.modules.couriers.helpers import insert_courier
 
 ORDERS_URL = f"{API}/orders"
+MERCHANT_ORDERS_URL = f"{API}/merchant/orders"
+STORE_URL = f"{API}/merchant/store"
 REASON = "Changed my mind"
 
 
 def order_url(order_id: object, action: str = "") -> str:
     return f"{ORDERS_URL}/{order_id}{'/' + action if action else ''}"
+
+
+def merchant_order_url(order_id: object, action: str = "") -> str:
+    return f"{MERCHANT_ORDERS_URL}/{order_id}{'/' + action if action else ''}"
 
 
 def error_code(response: Response) -> str:
@@ -206,3 +219,31 @@ async def event_rows(session: AsyncSession, order_id: uuid.UUID) -> list[OrderEv
         select(OrderEvent).where(OrderEvent.order_id == order_id).order_by(OrderEvent.id)
     )
     return list(result)
+
+
+async def insert_succeeded_payment(session: AsyncSession, group_id: uuid.UUID) -> Payment:
+    """The checkout group's payment, already verified as paid with the fake provider."""
+    group = await session.get_one(CheckoutGroup, group_id)
+    payment_id = uuid.uuid4()
+    payment = Payment(
+        id=payment_id,
+        checkout_group_id=group.id,
+        provider=PaymentProviderName.FAKE,
+        tx_ref=f"DP-{payment_id.hex}",
+        amount_santim=group.total_santim,
+        currency=CURRENCY_ETB,
+        status=PaymentStatus.SUCCEEDED,
+        paid_at=datetime.now(UTC),
+    )
+    session.add(payment)
+    group.status = CheckoutGroupStatus.PAID
+    await session.flush()
+    return payment
+
+
+async def confirm_paid(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
+    """Move the orders to ``payment_confirmed`` as the payment callback does."""
+    for order_id in order_ids:
+        await state_machine.transition(
+            session, order_id, OrderStatus.PAYMENT_CONFIRMED, Actor.system()
+        )

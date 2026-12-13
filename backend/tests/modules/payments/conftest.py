@@ -74,7 +74,7 @@ def use_chapa(app: FastAPI, chapa: ChapaProvider) -> ChapaProvider:
 def queued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[Any, ...]]]:
     """Celery tasks requested after a commit, recorded instead of sent."""
     sent: list[tuple[str, tuple[Any, ...]]] = []
-    monkeypatch.setattr(queue, "send", lambda name, args: sent.append((name, args)))
+    monkeypatch.setattr(queue, "send", lambda name, args, countdown=None: sent.append((name, args)))
     return sent
 
 

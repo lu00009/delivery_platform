@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Float, Row, exists, func, select
+from sqlalchemy import ColumnElement, Float, Row, ScalarSelect, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from app.modules.orders.models import (
     Order,
     OrderEvent,
     OrderItem,
+    OrderStatus,
     OrderStatusHistory,
 )
 
@@ -190,3 +191,99 @@ async def history_of(session: AsyncSession, order_id: uuid.UUID) -> list[OrderSt
         .order_by(OrderStatusHistory.created_at, OrderStatusHistory.id)
     )
     return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Merchant reads
+
+
+async def get_order(session: AsyncSession, order_id: uuid.UUID) -> Order | None:
+    """The order, fresh from the database, not locked."""
+    order: Order | None = await session.scalar(
+        select(Order).where(Order.id == order_id).execution_options(populate_existing=True)
+    )
+    return order
+
+
+def _reached(status: OrderStatus) -> ColumnElement[bool]:
+    """The order has been in ``status`` at some point."""
+    return exists().where(
+        OrderStatusHistory.order_id == Order.id, OrderStatusHistory.to_status == status
+    )
+
+
+def _accepted_at() -> ScalarSelect[datetime]:
+    """When the order was accepted; NULL in SQL if it never was."""
+    return (
+        select(func.min(OrderStatusHistory.created_at))
+        .where(
+            OrderStatusHistory.order_id == Order.id,
+            OrderStatusHistory.to_status == OrderStatus.ACCEPTED,
+        )
+        .scalar_subquery()
+    )
+
+
+def _item_count() -> ScalarSelect[int]:
+    return (
+        select(func.coalesce(func.sum(OrderItem.quantity), 0))
+        .where(OrderItem.order_id == Order.id)
+        .scalar_subquery()
+    )
+
+
+# Merchants see an order once it is paid; unpaid and abandoned checkouts never show.
+MERCHANT_VISIBLE_FROM = OrderStatus.PAYMENT_CONFIRMED
+
+
+async def list_for_merchant(
+    session: AsyncSession,
+    merchant_id: uuid.UUID,
+    *,
+    status: OrderStatus | None,
+    created_from: datetime | None,
+    created_before: datetime | None,
+    limit: int,
+    offset: int,
+) -> list[Row[Order, int, datetime | None]]:
+    """The merchant's paid orders, newest first, with the item count and the acceptance time."""
+    query = select(Order, _item_count(), _accepted_at()).where(
+        Order.merchant_id == merchant_id, _reached(MERCHANT_VISIBLE_FROM)
+    )
+    if status is not None:
+        query = query.where(Order.status == status)
+    if created_from is not None:
+        query = query.where(Order.created_at >= created_from)
+    if created_before is not None:
+        query = query.where(Order.created_at < created_before)
+    result = await session.execute(
+        query.order_by(Order.created_at.desc(), Order.id.desc()).limit(limit).offset(offset)
+    )
+    return list(result.all())
+
+
+async def get_for_merchant_staff(
+    session: AsyncSession, user_id: uuid.UUID, order_id: uuid.UUID
+) -> Row[Order, float, float, datetime | None] | None:
+    """The order with its drop-off latitude / longitude and acceptance time.
+
+    None unless ``user_id`` is on the staff of the order's merchant and the
+    order is visible to merchants (it was paid).
+    """
+    drop_off = func.geometry(Order.delivery_location)
+    result = await session.execute(
+        select(
+            Order,
+            func.ST_Y(drop_off, type_=Float),
+            func.ST_X(drop_off, type_=Float),
+            _accepted_at(),
+        )
+        .join(MerchantStaff, MerchantStaff.merchant_id == Order.merchant_id)
+        .where(
+            Order.id == order_id,
+            MerchantStaff.user_id == user_id,
+            _reached(MERCHANT_VISIBLE_FROM),
+        )
+        .execution_options(populate_existing=True)
+    )
+    return result.one_or_none()

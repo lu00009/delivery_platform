@@ -23,6 +23,7 @@ from app.modules.orders.models import (
     OrderItem,
     OrderStatusHistory,
 )
+from app.modules.payments.models import Payment, Refund
 from app.modules.users.models import User
 from tests.modules.orders.helpers import Parties, insert_parties
 
@@ -44,6 +45,10 @@ class LiveData:
         merchant_ids = [p.merchant.id for p in self.parties]
         async with self.sessionmaker() as session:
             orders = select(Order.id).where(Order.customer_id.in_(user_ids))
+            groups = select(CheckoutGroup.id).where(CheckoutGroup.customer_id.in_(user_ids))
+            payments = select(Payment.id).where(Payment.checkout_group_id.in_(groups))
+            await session.execute(delete(Refund).where(Refund.payment_id.in_(payments)))
+            await session.execute(delete(Payment).where(Payment.checkout_group_id.in_(groups)))
             for table in (OrderEvent, OrderStatusHistory, OrderItem):
                 await session.execute(delete(table).where(table.order_id.in_(orders)))
             await session.execute(delete(Order).where(Order.customer_id.in_(user_ids)))

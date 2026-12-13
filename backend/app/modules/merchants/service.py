@@ -15,6 +15,11 @@ Status machine (admin actions are audited)::
 
 An owner only ever sees their own merchants: another owner's merchant id gets
 the same 404 ``MERCHANT_NOT_FOUND`` as an id that does not exist.
+
+Store switch (``POST /merchant/store/open|close``, owner or staff): turns
+``is_open`` on or off. Closing pauses new orders only, because checkout
+refuses a closed merchant; orders already placed carry on. Opening needs an
+approved merchant.
 """
 
 import re
@@ -37,6 +42,7 @@ from app.modules.merchants.errors import (
     DocumentAlreadyAttached,
     InvalidMerchantStatus,
     LicenseDocumentRequired,
+    MerchantIdRequired,
     MerchantIncomplete,
     MerchantNotFound,
 )
@@ -64,6 +70,7 @@ from app.modules.merchants.schemas import (
     MerchantSummaryOut,
     MerchantUpdateIn,
     RejectIn,
+    StoreStatusOut,
 )
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
@@ -449,3 +456,43 @@ async def change_status(
         after=_audit_snapshot(merchant),
     )
     return await _merchant_admin_out(session, storage, merchant)
+
+
+# ---------------------------------------------------------------------------
+# Staff: which merchant, and the store switch
+
+
+async def resolve_staff_merchant(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID | None, *, for_update: bool = False
+) -> Merchant:
+    """The merchant ``user`` works for: ``merchant_id``, or their only one when it is omitted.
+
+    404 ``MERCHANT_NOT_FOUND`` for a merchant they are not on the staff of (or
+    none at all); 422 ``MERCHANT_ID_REQUIRED`` when they work for several and
+    sent no ``merchant_id``.
+    """
+    if merchant_id is None:
+        member_of = await repository.merchant_ids_for_member(session, user.id)
+        if not member_of:
+            raise MerchantNotFound()
+        if len(member_of) > 1:
+            raise MerchantIdRequired(details={"merchant_ids": [str(m) for m in member_of]})
+        merchant_id = member_of[0]
+    merchant = await repository.get_for_member(session, user.id, merchant_id, for_update=for_update)
+    if merchant is None:
+        raise MerchantNotFound()
+    return merchant
+
+
+async def set_store_open(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID | None, *, is_open: bool
+) -> StoreStatusOut:
+    """Switch the store on or off. Opening needs ``approved`` (409 ``INVALID_MERCHANT_STATUS``)."""
+    merchant = await resolve_staff_merchant(session, user, merchant_id, for_update=True)
+    if is_open:
+        _require_status(merchant, frozenset({MerchantStatus.APPROVED}))
+    merchant.is_open = is_open
+    merchant = await repository.save(session, merchant)
+    return StoreStatusOut(
+        merchant_id=merchant.id, is_open=merchant.is_open, updated_at=merchant.updated_at
+    )

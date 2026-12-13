@@ -53,14 +53,27 @@ async def get_for_owner(
 
 
 async def get_for_member(
-    session: AsyncSession, user_id: uuid.UUID, merchant_id: uuid.UUID
+    session: AsyncSession, user_id: uuid.UUID, merchant_id: uuid.UUID, *, for_update: bool = False
 ) -> Merchant | None:
     """The merchant only if ``user_id`` is on its staff (owner or staff)."""
-    return await session.scalar(
+    statement = (
         select(Merchant)
         .join(MerchantStaff, MerchantStaff.merchant_id == Merchant.id)
         .where(Merchant.id == merchant_id, MerchantStaff.user_id == user_id)
     )
+    if for_update:
+        statement = statement.with_for_update(of=Merchant).execution_options(populate_existing=True)
+    return await session.scalar(statement)
+
+
+async def merchant_ids_for_member(session: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
+    """The merchants ``user_id`` is on the staff of, oldest membership first."""
+    result = await session.scalars(
+        select(MerchantStaff.merchant_id)
+        .where(MerchantStaff.user_id == user_id)
+        .order_by(MerchantStaff.created_at, MerchantStaff.id)
+    )
+    return list(result)
 
 
 async def slug_exists(session: AsyncSession, slug: str) -> bool:

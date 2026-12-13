@@ -30,3 +30,9 @@ class LicenseDocumentRequired(ValidationFailed):
 class DocumentAlreadyAttached(Conflict):
     default_code = "DOCUMENT_ALREADY_ATTACHED"
     default_message = "This file is already attached as a document."
+
+
+class MerchantIdRequired(ValidationFailed):
+    # details: merchant_ids (the merchants the caller works for)
+    default_code = "MERCHANT_ID_REQUIRED"
+    default_message = "You work for several merchants: pass merchant_id."

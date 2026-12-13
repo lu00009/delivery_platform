@@ -199,3 +199,12 @@ class MerchantListOut(BaseModel):
     items: list[MerchantSummaryOut] = Field(
         description="Least recently updated first, so the longest-waiting submissions lead."
     )
+
+
+class StoreStatusOut(BaseModel):
+    merchant_id: uuid.UUID
+    is_open: bool = Field(
+        description="The manual switch. Customers can order only while it is on, the merchant "
+        "is approved and its opening hours say open."
+    )
+    updated_at: datetime

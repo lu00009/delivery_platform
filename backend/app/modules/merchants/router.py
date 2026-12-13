@@ -20,11 +20,13 @@ from app.modules.merchants.schemas import (
     MerchantOut,
     MerchantUpdateIn,
     RejectIn,
+    StoreStatusOut,
 )
 from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/merchants", tags=["merchants"])
 admin_router = APIRouter(prefix="/admin/merchants", tags=["admin: merchants"])
+store_router = APIRouter(prefix="/merchant/store", tags=["merchant store"])
 
 # Only merchant owners register merchants; other roles get 403 FORBIDDEN.
 Owner = Annotated[User, Depends(require_roles(UserRole.MERCHANT_OWNER))]
@@ -37,6 +39,15 @@ async def _phone_verified_owner(user: Owner) -> User:
 
 
 PhoneVerifiedOwner = Annotated[User, Depends(_phone_verified_owner)]
+
+# Merchant owners and staff; other roles get 403 FORBIDDEN.
+MerchantMember = Annotated[
+    User, Depends(require_roles(UserRole.MERCHANT_OWNER, UserRole.MERCHANT_STAFF))
+]
+MerchantIdQuery = Annotated[
+    uuid.UUID | None,
+    Query(description="Which merchant; may be omitted by someone who works for only one."),
+]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -183,3 +194,30 @@ async def reactivate_merchant(
 ) -> MerchantAdminOut:
     """``suspended`` -> ``approved``. Audited."""
     return await service.change_status(session, storage, actor, merchant_id, "reactivate")
+
+
+# ---------------------------------------------------------------------------
+# Store switch (owner or staff)
+
+
+@store_router.post(
+    "/open", response_model=StoreStatusOut, responses=_errors(401, 403, 404, 409, 422)
+)
+async def open_store(
+    user: MerchantMember, session: SessionDep, merchant_id: MerchantIdQuery = None
+) -> StoreStatusOut:
+    """Take new orders again. 409 ``INVALID_MERCHANT_STATUS`` unless approved.
+
+    Customers can order only within the opening hours as well. 404
+    ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work for; 422
+    ``MERCHANT_ID_REQUIRED`` when they work for several and sent none.
+    """
+    return await service.set_store_open(session, user, merchant_id, is_open=True)
+
+
+@store_router.post("/close", response_model=StoreStatusOut, responses=_errors(401, 403, 404, 422))
+async def close_store(
+    user: MerchantMember, session: SessionDep, merchant_id: MerchantIdQuery = None
+) -> StoreStatusOut:
+    """Pause new orders: checkout refuses the merchant. Orders already placed carry on."""
+    return await service.set_store_open(session, user, merchant_id, is_open=False)

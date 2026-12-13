@@ -1,5 +1,7 @@
 from collections.abc import AsyncIterator, Callable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from fastapi import APIRouter, FastAPI, Request
@@ -16,6 +18,7 @@ from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
 from app.modules.auth.security import create_access_token
 from app.modules.orders import outbox
+from app.modules.payments import queue
 from app.modules.users.models import User, UserRole
 from tests.database import (
     create_test_database,
@@ -170,6 +173,25 @@ def relay_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
     requests: list[None] = []
     monkeypatch.setattr(outbox, "request_relay", lambda: requests.append(None))
     return requests
+
+
+@dataclass(frozen=True)
+class SentTask:
+    name: str
+    args: tuple[Any, ...]
+    countdown: float | None
+
+
+@pytest.fixture(autouse=True)
+def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[SentTask]:
+    """Tests never send Celery tasks queued after a commit: each is recorded here."""
+    sent: list[SentTask] = []
+
+    def record(name: str, args: tuple[Any, ...], countdown: float | None = None) -> None:
+        sent.append(SentTask(name, args, countdown))
+
+    monkeypatch.setattr(queue, "send", record)
+    return sent
 
 
 @pytest.fixture

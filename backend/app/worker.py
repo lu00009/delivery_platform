@@ -12,6 +12,7 @@ settings = get_settings()
 
 TASK_MODULES = [
     "app.modules.dispatch.tasks",
+    "app.modules.notifications.tasks",
     "app.modules.orders.tasks",
     "app.modules.payments.tasks",
 ]

@@ -6,6 +6,7 @@ bound by ``RequestContextMiddleware`` (``null`` outside a request).
 """
 
 import logging
+import re
 import sys
 
 import structlog
@@ -17,6 +18,21 @@ from app.core.config import Settings
 def _ensure_request_id(_: WrappedLogger, __: str, event_dict: EventDict) -> EventDict:
     event_dict.setdefault("request_id", None)
     return event_dict
+
+
+_TOKEN_IN_QUERY = re.compile(r"([?&]token=)[^&\s\"']+")
+
+
+class _RedactQueryTokens(logging.Filter):
+    """Uvicorn logs each WebSocket handshake with its query string (``/ws?token=...``)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.args:
+            record.msg = record.getMessage()
+            record.args = None
+        if isinstance(record.msg, str):
+            record.msg = _TOKEN_IN_QUERY.sub(r"\1[redacted]", record.msg)
+        return True
 
 
 class _AppLogHandler(logging.StreamHandler):  # type: ignore[type-arg]
@@ -50,6 +66,7 @@ def configure_logging(settings: Settings) -> None:
         final += [structlog.dev.ConsoleRenderer()]
 
     handler = _AppLogHandler(sys.stdout)
+    handler.addFilter(_RedactQueryTokens())
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(foreign_pre_chain=shared, processors=final)
     )

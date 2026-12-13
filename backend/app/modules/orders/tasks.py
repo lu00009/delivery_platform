@@ -11,6 +11,7 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 from app.core.redis import REDIS_TIMEOUT_SECONDS
+from app.modules.notifications.enqueue import enqueue_for_event
 from app.modules.orders import outbox, service
 from app.modules.orders.accept_timeout import ACCEPT_TIMEOUT_TASK
 from app.modules.payments.providers import build_provider
@@ -33,6 +34,7 @@ async def _relay() -> int:
         return await outbox.relay_all(
             async_sessionmaker(engine, expire_on_commit=False),
             outbox.RedisEventPublisher(redis),
+            after_publish=enqueue_for_event,
         )
     finally:
         await redis.aclose()
@@ -41,7 +43,10 @@ async def _relay() -> int:
 
 @celery_app.task(name=RELAY_TASK_NAME, ignore_result=True)  # type: ignore[untyped-decorator]
 def relay_order_events() -> int:
-    """Publish unprocessed ``order_events`` to Redis. Runs every 2 s and after each commit."""
+    """Publish unprocessed ``order_events`` to Redis and queue their push notifications.
+
+    Runs every 2 s and after each commit.
+    """
     return asyncio.run(_relay())
 
 

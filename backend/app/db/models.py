@@ -16,6 +16,7 @@ from app.modules.devices import models as devices_models
 from app.modules.dispatch import models as dispatch_models
 from app.modules.idempotency import models as idempotency_models
 from app.modules.merchants import models as merchants_models
+from app.modules.notifications import models as notifications_models
 from app.modules.orders import models as orders_models
 from app.modules.payments import models as payments_models
 from app.modules.platform_settings import models as platform_settings_models
@@ -37,6 +38,7 @@ __all__ = [
     "dispatch_models",
     "idempotency_models",
     "merchants_models",
+    "notifications_models",
     "orders_models",
     "payments_models",
     "platform_settings_models",

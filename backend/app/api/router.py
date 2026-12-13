@@ -20,6 +20,7 @@ from app.modules.dispatch.router import router as dispatch_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
 from app.modules.merchants.router import router as merchants_router
 from app.modules.merchants.router import store_router as merchant_store_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import admin_router as admin_orders_router
 from app.modules.orders.router import merchant_router as merchant_orders_router
 from app.modules.orders.router import router as orders_router
@@ -42,6 +43,7 @@ api_router.include_router(me_router)
 api_router.include_router(users_router)
 api_router.include_router(addresses_router)
 api_router.include_router(devices_router)
+api_router.include_router(notifications_router)
 api_router.include_router(uploads_router)
 api_router.include_router(merchants_router)
 api_router.include_router(admin_merchants_router)

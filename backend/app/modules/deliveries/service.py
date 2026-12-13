@@ -50,7 +50,7 @@ from app.modules.deliveries.schemas import (
     IssueIn,
     IssueOut,
 )
-from app.modules.orders import attention, state_machine
+from app.modules.orders import attention, event_types, state_machine
 from app.modules.orders import repository as orders_repository
 from app.modules.orders.errors import OrderNotFound
 from app.modules.orders.models import AttentionReason, Order, OrderStatus
@@ -59,7 +59,7 @@ from app.modules.uploads.models import UploadPurpose
 from app.modules.users.models import User
 
 S = OrderStatus
-EVENT_COURIER_ARRIVED = "order.courier_arrived"
+EVENT_COURIER_ARRIVED = event_types.COURIER_ARRIVED
 
 # The order is still at the merchant's.
 AT_MERCHANT_STATUSES = frozenset({S.ACCEPTED, S.PREPARING, S.READY_FOR_PICKUP, S.COURIER_ASSIGNED})

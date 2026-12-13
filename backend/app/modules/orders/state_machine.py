@@ -30,7 +30,8 @@ Every change goes through ``transition``, which in the caller's transaction:
 
 ``record_created`` writes the same history and outbox rows for a new order;
 ``record_event`` writes an outbox event that is not a status change (courier
-assigned or arrived, order flagged for an admin).
+offered, assigned or arrived, offer revoked, order flagged for an admin,
+refund requested); ``app.modules.orders.event_types`` lists them all.
 
 The courier search runs alongside the merchant's preparation and is tracked
 in ``orders.courier_id`` and ``orders.dispatch_status``, which the dispatch
@@ -46,7 +47,7 @@ writes ``Order.status``.
 """
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, Self
@@ -57,7 +58,7 @@ from app.core.errors import Forbidden
 from app.db.ids import uuid7
 from app.modules.couriers import repository as couriers_repository
 from app.modules.dispatch import start as dispatch_start
-from app.modules.orders import accept_timeout, outbox, repository
+from app.modules.orders import accept_timeout, event_types, outbox, repository
 from app.modules.orders.errors import (
     CourierNotAssigned,
     InvalidTransition,
@@ -143,8 +144,8 @@ REASON_REQUIRED_STATUSES: Final = frozenset({S.CANCELLED, S.REJECTED, S.FAILED})
 # Moves that need orders.courier_id set by dispatch.
 COURIER_REQUIRED_STATUSES: Final = frozenset({S.COURIER_ASSIGNED, S.PICKED_UP})
 
-EVENT_ORDER_CREATED = "order.created"
-EVENT_STATUS_CHANGED = "order.status_changed"
+EVENT_ORDER_CREATED = event_types.ORDER_CREATED
+EVENT_STATUS_CHANGED = event_types.STATUS_CHANGED
 
 _USER_ACTOR_ROLES: Final[Mapping[UserRole, ActorRole]] = {
     UserRole.CUSTOMER: CUSTOMER,
@@ -300,6 +301,27 @@ async def record_event(
         OrderEvent(id=event_id, order_id=order.id, event_type=event_type, payload=payload),
     )
     outbox.mark_pending(session)
+
+
+async def record_offers_revoked(
+    session: AsyncSession,
+    order: Order,
+    offers: Sequence[tuple[uuid.UUID, uuid.UUID]],
+    reason: str,
+    actor: Actor,
+) -> None:
+    """One ``order.offer_revoked`` per (offer id, courier id) that ended without an answer.
+
+    ``reason`` is ``event_types.REVOKED_EXPIRED`` or ``REVOKED_WITHDRAWN``.
+    """
+    for offer_id, courier_id in offers:
+        await record_event(
+            session,
+            order,
+            event_types.OFFER_REVOKED,
+            actor,
+            {"offer_id": str(offer_id), "offered_courier_id": str(courier_id), "reason": reason},
+        )
 
 
 async def record_created(session: AsyncSession, order: Order, actor: Actor) -> None:

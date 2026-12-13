@@ -11,8 +11,10 @@ declined (``COURIER_OFFLINE``) and its order moves to the next courier.
 newer than the stored one, is ignored (200 with ``accepted: false``). A
 future ``recorded_at`` counts as now. The point is stored in
 ``couriers.last_location`` / ``last_location_at`` and, while online, in the
-Redis GEO set. A courier with no point newer than ``STALE_AFTER`` is never
-offered an order, even while online.
+Redis GEO set. While the courier carries an order (``picked_up`` or
+``on_the_way``) the point also goes to its customer's WebSocket, at most
+every 5 s (``app.modules.realtime.service``). A courier with no point newer
+than ``STALE_AFTER`` is never offered an order, even while online.
 
 **The engine** (``advance``) runs for one order with the order row locked,
 so one run at a time works on it. It is queued when the merchant accepts
@@ -91,7 +93,7 @@ from app.modules.dispatch.schemas import (
     ReassignIn,
 )
 from app.modules.merchants.models import Merchant
-from app.modules.orders import attention, state_machine
+from app.modules.orders import attention, event_types, state_machine
 from app.modules.orders import repository as orders_repository
 from app.modules.orders import service as orders_service
 from app.modules.orders.errors import OrderNotFound
@@ -99,6 +101,7 @@ from app.modules.orders.models import AttentionReason, DispatchStatus, Order, Or
 from app.modules.orders.schemas import AdminOrderOut
 from app.modules.platform_settings import repository as settings_repository
 from app.modules.platform_settings.models import DEFAULT_VALUES
+from app.modules.realtime import service as realtime_service
 from app.modules.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -122,9 +125,9 @@ SWEEP_BATCH: Final = 500
 _DEFAULT_OFFER_TIMEOUT_SEC: Final = int(str(DEFAULT_VALUES["courier_offer_timeout_sec"]))
 
 DECLINE_REASON_OFFLINE = "COURIER_OFFLINE"
-EVENT_COURIER_OFFERED = "order.courier_offered"
-EVENT_COURIER_ASSIGNED = "order.courier_assigned"
-EVENT_DISPATCH_RESTARTED = "order.dispatch_restarted"
+EVENT_COURIER_OFFERED = event_types.COURIER_OFFERED
+EVENT_COURIER_ASSIGNED = event_types.COURIER_ASSIGNED
+EVENT_DISPATCH_RESTARTED = event_types.DISPATCH_RESTARTED
 AUDIT_ENTITY_TYPE = "order"
 
 # An admin may change the courier until the order leaves the merchant.
@@ -253,6 +256,19 @@ async def update_location(
     await couriers_repository.save(session, courier)
     if courier.is_online:
         await geo.update(courier.id, data.lat, data.lng)
+    try:
+        await realtime_service.publish_courier_location(
+            session,
+            redis,
+            courier.id,
+            lat=data.lat,
+            lng=data.lng,
+            recorded_at=recorded_at,
+            now=now,
+        )
+    except Exception:
+        # The customer's map misses one point; the location itself is saved.
+        logger.warning("dispatch.location_publish_failed", exc_info=True)
     return LocationOut(accepted=True, ignored_reason=None, last_location_at=recorded_at)
 
 
@@ -512,7 +528,10 @@ async def advance(
         order.dispatch_status != DispatchStatus.SEARCHING
         or order.status not in DISPATCHABLE_STATUSES
     ):
-        await repository.withdraw_offers_of_order(session, order.id)
+        withdrawn = await repository.withdraw_offers_of_order(session, order.id)
+        await state_machine.record_offers_revoked(
+            session, order, withdrawn, event_types.REVOKED_WITHDRAWN, state_machine.Actor.system()
+        )
         return AdvanceResult(Outcome.STOPPED)
 
     job = await repository.get_job(session, order.id)
@@ -529,6 +548,13 @@ async def advance(
             if current.expires_at > now:
                 return AdvanceResult(Outcome.WAITING, current)
             current.status = OfferStatus.EXPIRED
+            await state_machine.record_offers_revoked(
+                session,
+                order,
+                [(current.id, current.courier_id)],
+                event_types.REVOKED_EXPIRED,
+                state_machine.Actor.system(),
+            )
     elif job.last_round_at is not None and now < job.last_round_at + RETRY_INTERVAL:
         return AdvanceResult(Outcome.NOT_DUE)
 
@@ -605,7 +631,10 @@ async def reassign(
     before = _audit_snapshot(order)
     previous = order.courier_id
     admin = state_machine.Actor.from_user(actor.user)
-    await repository.withdraw_offers_of_order(session, order.id)
+    withdrawn = await repository.withdraw_offers_of_order(session, order.id)
+    await state_machine.record_offers_revoked(
+        session, order, withdrawn, event_types.REVOKED_WITHDRAWN, admin
+    )
 
     if data.courier_id is not None:
         courier = await couriers_repository.get(session, data.courier_id, for_update=True)

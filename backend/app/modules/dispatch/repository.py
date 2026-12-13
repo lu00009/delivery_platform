@@ -156,14 +156,21 @@ async def expire_dead_offers_of_courier(
     )
 
 
-async def withdraw_offers_of_order(session: AsyncSession, order_id: uuid.UUID) -> None:
-    """Expire the order's open offers (it was reassigned, cancelled or failed)."""
-    await session.execute(
+async def withdraw_offers_of_order(
+    session: AsyncSession, order_id: uuid.UUID
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """Expire the order's open offers (it was reassigned, cancelled or failed).
+
+    Returns the (offer id, courier id) of each offer withdrawn.
+    """
+    result = await session.execute(
         update(DeliveryOffer)
         .where(DeliveryOffer.order_id == order_id, DeliveryOffer.status == OfferStatus.OFFERED)
         .values(status=OfferStatus.EXPIRED)
+        .returning(DeliveryOffer.id, DeliveryOffer.courier_id)
         .execution_options(synchronize_session="fetch")
     )
+    return [(row[0], row[1]) for row in result.all()]
 
 
 async def offered_courier_ids(session: AsyncSession, order_id: uuid.UUID) -> set[uuid.UUID]:

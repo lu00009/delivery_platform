@@ -13,14 +13,17 @@ from app.core.middleware import REQUEST_ID_HEADER, BodySizeLimitMiddleware, Requ
 from app.core.redis import get_redis
 from app.core.sentry import init_sentry
 from app.db.session import get_engine
+from app.modules.realtime.hub import Hub
+from app.modules.realtime.router import router as realtime_router
 
 MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024  # 10 MB
 GZIP_MINIMUM_SIZE = 1000
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    await app.state.realtime_hub.stop()
     await get_engine().dispose()
     await get_redis().aclose()
 
@@ -38,6 +41,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     register_exception_handlers(app)
     app.include_router(api_router)
+    app.include_router(realtime_router)
+    # One per process; it subscribes to Redis when the first socket connects.
+    app.state.realtime_hub = Hub(settings.redis_url)
 
     # The last middleware added runs first. Request order:
     # CORS -> RequestContext -> GZip -> BodySizeLimit -> exception handlers -> routes.

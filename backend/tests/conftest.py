@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -17,6 +17,7 @@ from app.core.storage import InMemoryStorage, get_storage
 from app.db.session import SessionDep, get_engine, get_sessionmaker
 from app.main import create_app
 from app.modules.auth.security import create_access_token
+from app.modules.notifications import enqueue as notifications_enqueue
 from app.modules.orders import outbox
 from app.modules.payments import queue
 from app.modules.users.models import User, UserRole
@@ -194,6 +195,14 @@ def sent_tasks(monkeypatch: pytest.MonkeyPatch) -> list[SentTask]:
     return sent
 
 
+@pytest.fixture(autouse=True)
+def push_tasks(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Tests never queue the push task: each payload the relay would queue is recorded here."""
+    queued: list[dict[str, Any]] = []
+    monkeypatch.setattr(notifications_enqueue, "_send", queued.append)
+    return queued
+
+
 @pytest.fixture
 async def redis() -> AsyncIterator[Redis]:
     """The app's Redis client on the test Redis database, emptied before and after the test."""
@@ -219,11 +228,11 @@ def storage() -> InMemoryStorage:
 
 
 @pytest.fixture
-def app(
+async def app(
     settings: Settings,
     db_sessionmaker: async_sessionmaker[AsyncSession],
     storage: InMemoryStorage,
-) -> Iterator[FastAPI]:
+) -> AsyncIterator[FastAPI]:
     application = create_app(settings)
     application.include_router(test_router)
     # Requests get the real get_session (commit / rollback) on the test transaction.
@@ -232,6 +241,8 @@ def app(
     application.dependency_overrides[get_storage] = lambda: storage
     yield application
     application.dependency_overrides.clear()
+    # Its WebSocket hub, if a test connected one (the lifespan does this in production).
+    await application.state.realtime_hub.stop()
 
 
 @pytest.fixture

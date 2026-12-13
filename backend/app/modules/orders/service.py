@@ -46,7 +46,7 @@ from app.modules.deliveries import service as deliveries_service
 from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.dispatch import repository as dispatch_repository
 from app.modules.merchants import service as merchants_service
-from app.modules.orders import repository, state_machine
+from app.modules.orders import event_types, repository, state_machine
 from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid
 from app.modules.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.modules.orders.schemas import (
@@ -477,6 +477,17 @@ async def admin_order_out(
     )
 
 
+async def _withdraw_offers(session: AsyncSession, order: Order, actor: AdminActor) -> None:
+    withdrawn = await dispatch_repository.withdraw_offers_of_order(session, order.id)
+    await state_machine.record_offers_revoked(
+        session,
+        order,
+        withdrawn,
+        event_types.REVOKED_WITHDRAWN,
+        state_machine.Actor.from_user(actor.user),
+    )
+
+
 async def admin_fail(
     session: AsyncSession, actor: AdminActor, order_id: uuid.UUID, data: AdminFailIn
 ) -> AdminOrderOut:
@@ -492,7 +503,7 @@ async def admin_fail(
         state_machine.Actor.from_user(actor.user),
         reason=data.reason,
     )
-    await dispatch_repository.withdraw_offers_of_order(session, order.id)
+    await _withdraw_offers(session, order, actor)
     await record_admin_action(
         session,
         actor,
@@ -538,7 +549,7 @@ async def admin_cancel(
         reason=data.reason,
         meta=meta,
     )
-    await dispatch_repository.withdraw_offers_of_order(session, order.id)
+    await _withdraw_offers(session, order, actor)
     await payments_service.restore_stock(session, [order.id])
     if amount is not None:
         if payment is None:

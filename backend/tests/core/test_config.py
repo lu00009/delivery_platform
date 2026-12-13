@@ -1,3 +1,4 @@
+import json
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -8,6 +9,15 @@ from app.core.config import Settings
 from app.core.sentry import init_sentry
 
 LONG_SECRET = "s" * 32
+# Only parsed as JSON here; the FCM adapter tests use a real key.
+SERVICE_ACCOUNT_JSON = json.dumps(
+    {
+        "type": "service_account",
+        "project_id": "adama-delivery",
+        "client_email": "push@adama-delivery.iam.gserviceaccount.com",
+        "private_key": "-----BEGIN PRIVATE KEY-----\nsecret-key-material\n-----END ...",
+    }
+)
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -34,6 +44,8 @@ def make_settings(**overrides: Any) -> Settings:
         "chapa_webhook_secret": "webhook-secret",
         "payment_return_url": "https://app.example/payments/return",
         "payment_callback_url": "https://api.example/api/v1/payments/callbacks/chapa",
+        "push_provider": "fcm",
+        "fcm_service_account_json": SERVICE_ACCOUNT_JSON,
     }
     return Settings.model_validate(values | overrides)
 
@@ -194,3 +206,39 @@ def test_fake_payment_provider_allowed_in_dev_without_chapa_settings() -> None:
 
     assert settings.payment_provider == "fake"
     assert settings.chapa_secret_key is None
+
+
+def test_fcm_provider_requires_a_service_account() -> None:
+    with pytest.raises(ValidationError, match="FCM_SERVICE_ACCOUNT_JSON is required"):
+        make_settings(fcm_service_account_json="")
+
+
+def test_fcm_service_account_must_be_json() -> None:
+    with pytest.raises(ValidationError, match="not valid JSON") as excinfo:
+        make_settings(fcm_service_account_json="{not json secret-key-material")
+
+    assert "secret-key-material" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize("missing", ["project_id", "client_email", "private_key"])
+def test_fcm_service_account_needs_its_keys(missing: str) -> None:
+    account = json.loads(SERVICE_ACCOUNT_JSON)
+    del account[missing]
+
+    with pytest.raises(ValidationError, match=f"lacks {missing}") as excinfo:
+        make_settings(fcm_service_account_json=json.dumps(account))
+
+    assert "secret-key-material" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+def test_fake_push_provider_refused_outside_dev(env: str) -> None:
+    with pytest.raises(ValidationError, match="PUSH_PROVIDER must not be 'fake'"):
+        make_settings(env=env, push_provider="fake")
+
+
+def test_fake_push_provider_allowed_in_dev_without_a_service_account() -> None:
+    settings = make_settings(push_provider="fake", fcm_service_account_json="")
+
+    assert settings.push_provider == "fake"
+    assert settings.fcm_service_account_json is None

@@ -45,7 +45,8 @@ from app.core.config import Settings
 from app.core.pagination import Page, PageParams
 from app.db.ids import uuid7
 from app.modules.idempotency import service as idempotency
-from app.modules.orders import state_machine
+from app.modules.orders import event_types, state_machine
+from app.modules.orders import repository as orders_repository
 from app.modules.orders.models import CheckoutGroup, CheckoutGroupStatus, OrderStatus
 from app.modules.payments import queue, repository
 from app.modules.payments.errors import (
@@ -501,6 +502,8 @@ async def request_refund(
             else PaymentStatus.PARTIALLY_REFUNDED
         )
     await repository.save(session)
+    if order_id is not None and refund.status != RefundStatus.FAILED:
+        await _record_refund_event(session, order_id, refund)
     logger.info(
         "refund.requested",
         refund_id=str(refund.id),
@@ -508,6 +511,24 @@ async def request_refund(
         status=refund.status.value,
     )
     return refund
+
+
+async def _record_refund_event(session: AsyncSession, order_id: uuid.UUID, refund: Refund) -> None:
+    """``order.refund_requested``: tells the customer (push and WebSocket) money is coming back."""
+    order = await orders_repository.get_order(session, order_id)
+    if order is None:  # orders are never deleted
+        return
+    await state_machine.record_event(
+        session,
+        order,
+        event_types.REFUND_REQUESTED,
+        state_machine.Actor.system(),
+        {
+            "refund_id": str(refund.id),
+            "amount_santim": refund.amount_santim,
+            "refund_status": refund.status.value,
+        },
+    )
 
 
 def _refund_out(refund: Refund) -> RefundOut:

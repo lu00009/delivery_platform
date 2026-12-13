@@ -12,10 +12,10 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.orders import repository, state_machine
+from app.modules.orders import event_types, repository, state_machine
 from app.modules.orders.models import Order
 
-EVENT_NEEDS_ATTENTION = "order.needs_attention"
+EVENT_NEEDS_ATTENTION = event_types.NEEDS_ATTENTION
 
 
 def set_flag(order: Order, reason: str, now: datetime) -> None:

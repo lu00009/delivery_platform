@@ -534,7 +534,9 @@ async def test_reject_refunds_restores_stock_and_tells_the_customer(
     assert (await fresh(db_session, paid.product)).stock_qty == STOCK_LEFT + QUANTITY
     assert await _status(db_session, paid.orders[1].id) == S.PAYMENT_CONFIRMED
 
-    event = (await event_rows(db_session, order.id))[-1]
+    event, refunded = (await event_rows(db_session, order.id))[-2:]
+    assert refunded.event_type == "order.refund_requested"
+    assert refunded.payload["meta"]["amount_santim"] == order.total_santim
     assert event.event_type == "order.status_changed"
     assert event.payload["to_status"] == "rejected"
     assert event.payload["customer_id"] == str(order.customer_id)

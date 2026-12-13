@@ -18,6 +18,8 @@ SmsProvider = Literal["console", "gateway"]
 GoogleAuthProvider = Literal["google", "fake"]
 # chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
 PaymentProviderSetting = Literal["chapa", "fake"]
+# fcm: Firebase Cloud Messaging HTTP v1. fake: log and record pushes (dev only).
+PushProviderSetting = Literal["fcm", "fake"]
 
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
@@ -65,6 +67,11 @@ class Settings(BaseSettings):
     # HMAC-SHA256 key for webhook signatures (Chapa dashboard > Webhooks).
     chapa_webhook_secret: SecretStr | None = None
 
+    push_provider: PushProviderSetting = "fake"
+    # The Firebase service account key file's JSON, on one line. Required for fcm;
+    # its project_id names the Firebase project.
+    fcm_service_account_json: SecretStr | None = None
+
     s3_endpoint_url: str | None = None
     # Endpoint used in URLs handed to clients (presigned and public). Defaults to
     # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
@@ -92,6 +99,7 @@ class Settings(BaseSettings):
         "payment_callback_url",
         "chapa_secret_key",
         "chapa_webhook_secret",
+        "fcm_service_account_json",
         mode="before",
     )
     @classmethod
@@ -143,6 +151,20 @@ class Settings(BaseSettings):
         # The fake provider lets anyone mark a payment as paid.
         if self.payment_provider == "fake" and self.env != "dev":
             raise ValueError("PAYMENT_PROVIDER must not be 'fake' unless ENV=dev")
+        return self
+
+    @model_validator(mode="after")
+    def _check_push(self) -> "Settings":
+        if self.push_provider == "fcm":
+            if self.fcm_service_account_json is None:
+                raise ValueError("FCM_SERVICE_ACCOUNT_JSON is required when PUSH_PROVIDER=fcm")
+            # Imported here: app.core.push imports this module.
+            from app.core.push import parse_service_account
+
+            parse_service_account(self.fcm_service_account_json.get_secret_value())
+        # The fake adapter never reaches a phone.
+        if self.push_provider == "fake" and self.env != "dev":
+            raise ValueError("PUSH_PROVIDER must not be 'fake' unless ENV=dev")
         return self
 
     @model_validator(mode="after")

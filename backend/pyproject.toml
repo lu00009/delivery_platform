@@ -15,6 +15,7 @@ dependencies = [
     "celery[redis]==5.7.0",
     "httpx==0.29.0",
     "pyjwt==2.15.1",
+    "google-auth==2.63.4",
     "argon2-cffi==25.1.0",
     "boto3==1.44.21",
     "structlog==26.1.0",
@@ -27,6 +28,8 @@ dev = [
     "pytest-asyncio==1.5.0",
     "ruff==0.17.6",
     "mypy==2.4.1",
+    "pytest-cov==7.1.0",
+    "respx==0.22.0",
 ]
 
 [tool.uv]
@@ -39,6 +42,16 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+# CI and `make ci` fail below this line coverage percentage.
+fail_under = 70
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -47,7 +60,8 @@ target-version = "py312"
 select = ["E", "W", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# Tests use assert and fake credentials.
+"tests/**" = ["S101", "S105", "S106"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
@@ -62,5 +76,5 @@ explicit_package_bases = true
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["celery", "celery.*", "geoalchemy2", "geoalchemy2.*", "boto3", "boto3.*"]
+module = ["celery", "celery.*", "geoalchemy2", "geoalchemy2.*", "boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true

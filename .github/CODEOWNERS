@@ -1,0 +1,6 @@
+# Owners are requested for review automatically on PRs touching these paths.
+
+/backend/  @lu00009
+/web/      @lu00009
+/mobile/   @lu00009
+/infra/    @lu00009

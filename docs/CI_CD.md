@@ -1,0 +1,148 @@
+# CI/CD
+
+How code gets from a branch to `main`, what CI checks, and how to run the same checks on your machine. Deployment is not set up yet. The Environments below are created now so later prompts can use them.
+
+## Branches, commits and pull requests
+
+- Cut a short-lived branch from `main`, named `<type>/<short-topic>`:
+  - `feat/order-checkout`, `fix/otp-expiry`, `refactor/payment-adapter`, `ci/sast-js`, `docs/api-errors`, `chore/bump-ruff`.
+  - Use the same types as commit titles: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `perf`, `build`.
+- Commit titles follow Conventional Commits: `type(scope): summary`, e.g. `feat(orders): add idempotent checkout endpoint`.
+- Never push to `main`. Open a pull request. The PR template asks for the prompt number, testing notes, whether a migration is included, and the checklist.
+- PRs are squash-merged, so the **PR title** becomes the commit on `main`. Write it in Conventional Commits format.
+- The branch is deleted automatically after merge.
+
+## Running the checks locally
+
+| Command | What it does |
+| --- | --- |
+| `make hooks` | One-time: installs [pre-commit](https://pre-commit.com) (via `uv tool install`) and the git hook. After that, every `git commit` runs ruff, ruff-format, end-of-file-fixer, check-yaml and gitleaks on the staged files. Requires [uv](https://docs.astral.sh/uv/) on the host. |
+| `pre-commit run --all-files` | Runs the same hooks on the whole repo. |
+| `make ci` | Runs the **backend** CI job in Docker. It rebuilds the dev image, starts a throwaway PostGIS and Redis (`infra/docker-compose.ci.yml`, in-memory, separate from the dev stack), runs `backend/scripts/ci.sh`, then removes the containers. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
+| `make lint`, `make test` | Faster subsets that run against the dev stack. `make test` starts `db` and `redis` if needed (never builds the image) and uses a separate `<db>_test` database, recreated and migrated each run; your dev data is untouched. |
+
+### Changing backend dependencies
+
+**After changing dependencies run `make lock && make sync`. Rebuild the image only when `backend/Dockerfile` changes.**
+
+1. Edit `backend/pyproject.toml` (pin an exact version).
+2. `make lock` runs `uv lock` in the running `api` container and updates `backend/uv.lock`.
+3. `make sync` runs `uv sync --frozen` in the `api` container, then restarts `api`, `worker` and `beat`.
+
+This works because the dev stack (`infra/docker-compose.dev.yml`) keeps two named volumes, shared by api, worker and beat:
+
+- `backend-venv` at `/opt/venv` holds the virtualenv. It is filled from the image when first created, and `make sync` updates it in place.
+- `uv-cache` at `/opt/uv-cache` (`UV_CACHE_DIR`) holds uv's download cache, so a sync downloads only new or changed packages.
+
+The dev containers run as the non-root `app` user, which is why the cache is not at `/root/.cache/uv`. The image builds also keep uv's cache, in a BuildKit cache mount, so a rebuild after a lock change downloads only what changed. That requires `docker buildx` (Ubuntu: `sudo apt-get install docker-buildx`).
+
+Commit `pyproject.toml` and `uv.lock` together. After pulling a branch that changed `uv.lock`, run `make sync`. If the venv volume ever gets out of step with the image (for example after the Python base image changes): `make down && docker volume rm delivery-dev_backend-venv && make up`.
+
+The production (`runtime`) image is unaffected: no volumes, no dev tools, built in CI.
+
+### CI checks and the dev database
+
+`make ci` does not touch your dev database. The reversibility step runs `alembic downgrade base`, which drops every table, so it only ever runs against the throwaway database.
+
+The local equivalents of the `docker` and `security` jobs are optional:
+
+```sh
+docker build -t delivery-backend:local backend
+trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 delivery-backend:local
+gitleaks git --redact .
+```
+
+## Workflows
+
+### `.github/workflows/ci.yml`: every pull request and every push to `main`
+
+A new push to the same branch cancels the run still in progress for it. Every job has a timeout (backend 20 min, others 15). The workflow token has `contents: read` only. `changes` also gets `pull-requests: read`, which it needs to list a PR's files.
+
+| Job | Runs when | What it does |
+| --- | --- | --- |
+| `changes` | always | `dorny/paths-filter` sets `backend`, `web`, `mobile` and `infra` flags from the changed paths. A change to `ci.yml` itself sets every flag. |
+| `backend` | `backend/` changed, or on `main` | Python 3.12 + uv (cached on `uv.lock`), with PostGIS 16-3.4 and Redis 7 service containers. Steps: `uv sync --frozen` → `ruff check` → `ruff format --check` → `mypy` → `alembic upgrade head` → `alembic check` (fails if models and migrations differ) → `alembic downgrade base` then `upgrade head` (every migration must be reversible) → `pytest` with coverage. Fails below 70% (`fail_under` in `backend/pyproject.toml`). Uploads `coverage.xml` and the HTML report as the `backend-coverage` artifact. |
+| `docker` | `backend/` changed, or on `main` | Builds the runtime target of `backend/Dockerfile` with BuildKit and the GitHub Actions cache. Nothing is pushed. Trivy scans the image and fails on **CRITICAL** vulnerabilities that **have a fix**. |
+| `security` | always | gitleaks scans the **full git history** for secrets. `pip-audit` checks every package in `backend/uv.lock` (all groups, hash-checked) against known vulnerabilities. |
+| `web` | *(P3.1)* | Placeholder comment in the workflow. |
+| `mobile` | *(P4.1)* | Placeholder comment in the workflow. |
+
+**Skipped jobs:** a job skipped by its `if:` shows as *Skipped*, and branch protection treats that as passing. So a docs-only PR does not wait for the backend job. `changes` is a required check too, so if the path filter itself breaks, the PR is still blocked.
+
+### `.github/workflows/sast.yml`: SAST (Semgrep)
+
+Runs Semgrep CE on every pull request, every push to `main`, and weekly (Monday 03:17 UTC, to pick up new registry rules). It uses the rulesets `p/python`, `p/security-audit`, `p/jwt`, `p/sql-injection`, `p/dockerfile` and `p/github-actions`, and skips `tests/` and `alembic/versions/`. Any finding fails the `sast (semgrep)` job and is printed in the log. The SARIF report is kept as the `semgrep-sarif` run artifact for 14 days.
+
+Everything runs inside the job (pinned `semgrep/semgrep` image, metrics off), so it needs no GitHub Code Security licence and works on a private repo. It replaces the earlier CodeQL workflow. Ruff's `S` rules already cover Bandit, so Bandit is not run separately.
+
+To run it locally:
+
+```sh
+docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
+  semgrep scan --metrics=off --config p/python --config p/security-audit --config p/jwt \
+  --config p/sql-injection --config p/dockerfile --config p/github-actions \
+  --exclude '**/tests/**' --exclude '**/alembic/versions/**' --error
+```
+
+To silence a false positive, add `# nosemgrep: <rule-id>` on the line with a short reason.
+
+### `.github/dependabot.yml`
+
+Weekly (Monday) updates for:
+
+- backend Python packages (`uv` ecosystem, so `uv.lock` is updated as well as `pyproject.toml`),
+- GitHub Actions (SHA pins and their version comments),
+- the backend Dockerfile base image.
+
+Minor and patch updates are grouped into one PR per ecosystem. Majors come one PR each. npm (P3.1) and pub (P4.1) entries are commented out for later.
+
+### Supply-chain rules
+
+- Third-party actions are pinned to a full commit SHA with the version in a comment. Dependabot updates both. Never replace a pin with a tag.
+- The gitleaks binary is downloaded at a fixed version and its SHA-256 is verified.
+- pre-commit hook revisions are pinned to SHAs (`pre-commit autoupdate --freeze`).
+- The Trivy action is pinned to v0.36.0, an immutable release published after the March 2026 tag compromise ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). The Trivy binary version is set explicitly.
+
+## GitHub settings to enable by hand
+
+The workflows cannot set these. An owner sets them once in the repository settings.
+
+> Branch protection, and Environments with required reviewers, on a **private** repository need a paid plan (GitHub Pro or above for personal accounts). On the free plan these settings are unavailable or not enforced for private repos.
+
+### 1. Branch protection for `main`
+
+Settings → Branches → Add branch ruleset (or classic rule) targeting `main`:
+
+- [x] Require a pull request before merging
+- [x] Require status checks to pass, with these required checks:
+  - `changes`
+  - `backend`
+  - `docker`
+  - `security`
+
+  A check appears in the search box only after it has run once, so open this PR first. Add `web` and `mobile` when P3.1/P4.1 add them.
+- [x] Require branches to be up to date before merging
+- [x] Block force pushes
+- [x] Restrict deletions
+
+### 2. Merge options
+
+Settings → General → Pull Requests:
+
+- [x] Allow squash merging (default message: *Pull request title and description*)
+- [ ] Allow merge commits: off
+- [ ] Allow rebase merging: off
+- [x] Automatically delete head branches
+
+### 3. Environments
+
+Settings → Environments → New environment:
+
+- **`staging`**: no protection rules for now.
+- **`production`**: **Required reviewers** = the repository owner. Leave *Prevent self-review* off while the owner is the only maintainer. Optionally restrict deployment branches to `main`.
+
+Deployment secrets go into these environments when deployment is added, never into the repo.
+
+### 4. Security features (recommended)
+
+Settings → Code security: enable Dependabot alerts, Dependabot security updates and secret scanning with push protection.

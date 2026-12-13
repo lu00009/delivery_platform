@@ -1,0 +1,2 @@
+# False positive: fake JWT test fixture (header {"alg":"HS256"}, empty payload, signature "x").
+0658a3afab1574d433ff5ccb3dd469f2ba9b04b2:backend/tests/modules/realtime/test_ws_auth.py:generic-api-key:20

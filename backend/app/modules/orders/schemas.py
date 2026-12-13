@@ -1,0 +1,201 @@
+import uuid
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.modules.checkout.schemas import OrderItemOut, OrderOut
+from app.modules.orders.models import (
+    CANCEL_REASON_MAX_LENGTH,
+    ActorRole,
+    DispatchStatus,
+    OrderStatus,
+)
+
+ReasonText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=CANCEL_REASON_MAX_LENGTH),
+]
+
+
+class CancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText = Field(description="Why the customer cancels; shown to the merchant.")
+
+
+class OrderSummaryOut(BaseModel):
+    id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    merchant_id: uuid.UUID
+    merchant_name: str
+    status: OrderStatus
+    item_count: int = Field(description="Sum of the line quantities.")
+    total_santim: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class StatusChangeOut(BaseModel):
+    from_status: OrderStatus | None = Field(description="Null for the order's creation.")
+    to_status: OrderStatus
+    actor_role: ActorRole
+    reason: str | None
+    created_at: datetime
+
+
+class OrderDetailOut(OrderOut):
+    dispatch_status: DispatchStatus = Field(
+        description="The courier search, which runs while the merchant prepares the order."
+    )
+    delivery_otp: str | None = Field(
+        default=None,
+        description="The 4-digit code to give the courier at the door; only while the order "
+        "is picked_up or on_the_way.",
+        examples=["4821"],
+    )
+    cancel_reason: str | None = Field(
+        description="Set when the order is cancelled, rejected or failed."
+    )
+    updated_at: datetime
+    history: list[StatusChangeOut] = Field(description="Every status change, oldest first.")
+
+
+# ---------------------------------------------------------------------------
+# Merchant side
+
+PREP_MINUTES_RANGE = (5, 120)
+
+
+class RejectReasonCode(StrEnum):
+    """Why a merchant rejects an order; stored as the order's ``cancel_reason``."""
+
+    OUT_OF_STOCK = "OUT_OF_STOCK"
+    CLOSING = "CLOSING"
+    TOO_BUSY = "TOO_BUSY"
+    OTHER = "OTHER"
+
+
+class MerchantAcceptIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prep_minutes: int = Field(
+        ge=PREP_MINUTES_RANGE[0],
+        le=PREP_MINUTES_RANGE[1],
+        description="How long the order will take to prepare; replaces the default estimate.",
+    )
+
+
+class MerchantRejectIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason_code: RejectReasonCode
+    note: ReasonText | None = Field(
+        default=None, description="Free text for the record; required with OTHER."
+    )
+
+    @model_validator(mode="after")
+    def _note_with_other(self) -> Self:
+        if self.reason_code == RejectReasonCode.OTHER and self.note is None:
+            raise ValueError("note is required when reason_code is OTHER")
+        return self
+
+
+class MerchantOrderSummaryOut(BaseModel):
+    id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    status: OrderStatus
+    dispatch_status: DispatchStatus
+    item_count: int = Field(description="Sum of the line quantities.")
+    subtotal_santim: int
+    total_santim: int
+    prep_minutes: int
+    created_at: datetime
+    accepted_at: datetime | None
+    updated_at: datetime
+
+
+class MerchantDeliveryAddressOut(BaseModel):
+    latitude: float
+    longitude: float
+    address_text: str
+    landmark: str | None
+    instructions: str | None
+
+
+class MerchantOrderDetailOut(BaseModel):
+    id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    merchant_id: uuid.UUID
+    status: OrderStatus
+    dispatch_status: DispatchStatus
+    cancel_reason: str | None = Field(
+        description="Set when the order is cancelled, rejected or failed; a reason code for "
+        "rejections (OUT_OF_STOCK, CLOSING, TOO_BUSY, OTHER, MERCHANT_TIMEOUT)."
+    )
+    customer_phone_masked: str = Field(examples=["+2519******12"])
+    delivery_address: MerchantDeliveryAddressOut | None = Field(
+        description="Null until the merchant has accepted the order."
+    )
+    distance_m: int
+    prep_minutes: int
+    subtotal_santim: int
+    commission_santim: int
+    total_santim: int
+    items: list[OrderItemOut]
+    created_at: datetime
+    accepted_at: datetime | None
+    updated_at: datetime
+    history: list[StatusChangeOut] = Field(description="Every status change, oldest first.")
+
+
+# ---------------------------------------------------------------------------
+# Admin side
+
+
+class RefundChoice(StrEnum):
+    FULL = "full"
+    PARTIAL = "partial"
+    NONE = "none"
+
+
+class AdminFailIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText
+
+
+class AdminCancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText
+    refund: RefundChoice
+    amount_santim: int | None = Field(
+        default=None,
+        gt=0,
+        description="Required with partial (less than the order total); not allowed otherwise.",
+    )
+
+    @model_validator(mode="after")
+    def _amount_with_partial(self) -> Self:
+        if (self.refund == RefundChoice.PARTIAL) != (self.amount_santim is not None):
+            raise ValueError("amount_santim is required with refund=partial and only then")
+        return self
+
+
+class AdminOrderOut(BaseModel):
+    id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    status: OrderStatus
+    dispatch_status: DispatchStatus
+    courier_id: uuid.UUID | None
+    needs_attention: bool
+    needs_attention_reason: str | None
+    needs_attention_at: datetime | None
+    cancel_reason: str | None
+    total_santim: int
+    refund_santim: int | None = Field(
+        default=None, description="What this action refunded, if anything."
+    )
+    updated_at: datetime

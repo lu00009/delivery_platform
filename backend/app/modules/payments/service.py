@@ -1,0 +1,727 @@
+"""Payments: one per checkout group, confirmed only by asking the provider.
+
+**Initiate** (``POST /payments/initiate``): the customer's checkout group,
+locked, with every order still ``pending_payment``. An open payment
+(``initiated``/``pending``) is handed out again instead of a second one.
+
+**Webhook** (``POST /payments/webhooks/chapa``): every call is stored in
+``payment_webhook_events``. A bad signature is 401; a good one is 200 at
+once and ``process_webhook_event`` runs in Celery. Nothing in the body is
+trusted: processing asks the provider (``verify``) and applies its answer.
+
+**Applying a verification** (``apply_verification``) locks the group, then
+the payment, then (through the state machine) the orders, then products:
+the same order everywhere. A settled payment is left alone, so duplicate
+webhooks and reconciliation runs are harmless.
+
+- Success for exactly ``amount_santim`` ETB: ``succeeded``; orders still
+  ``pending_payment`` become ``payment_confirmed``; an order already
+  cancelled (by the customer, or a timeout) is never revived: its total is
+  refunded instead (``request_refund``).
+- Success for another amount: held in ``pending`` with ``amount_mismatch``
+  for manual review, an alert is logged (and sent to Sentry), nothing else
+  changes.
+- Failure: ``failed``; open orders are cancelled (``PAYMENT_FAILED``) and
+  their tracked stock restored.
+
+**Reconciliation** (``reconcile``, Celery beat): open payments older than
+``RECONCILE_AFTER`` are verified again (a webhook may never come). Those
+still open after ``PAYMENT_TIMEOUT`` are failed with ``PAYMENT_TIMEOUT``,
+their orders cancelled and stock restored.
+"""
+
+import json
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Final
+
+import sentry_sdk
+import structlog
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.config import Settings
+from app.core.pagination import Page, PageParams
+from app.db.ids import uuid7
+from app.modules.idempotency import service as idempotency
+from app.modules.ledger import service as ledger
+from app.modules.orders import event_types, state_machine
+from app.modules.orders import repository as orders_repository
+from app.modules.orders.models import CheckoutGroup, CheckoutGroupStatus, OrderStatus
+from app.modules.payments import queue, repository
+from app.modules.payments.errors import (
+    CheckoutGroupNotFound,
+    InvalidWebhookSignature,
+    NothingToPay,
+    OrdersNotPayable,
+    PaymentAlreadyClosed,
+    PaymentNotFound,
+    PaymentNotRefundable,
+    PaymentProviderError,
+    RefundExceedsPayment,
+)
+from app.modules.payments.models import (
+    CURRENCY_ETB,
+    REASON_MAX_LENGTH,
+    TX_REF_MAX_LENGTH,
+    Payment,
+    PaymentProviderName,
+    PaymentStatus,
+    PaymentWebhookEvent,
+    Refund,
+    RefundStatus,
+)
+from app.modules.payments.providers import (
+    PaymentProvider,
+    VerifiedStatus,
+    VerifyResult,
+    chapa_signature_valid,
+)
+from app.modules.payments.schemas import (
+    PaymentInitiateIn,
+    PaymentInitiateOut,
+    PaymentStatusOut,
+    RefundOut,
+    WebhookAckOut,
+)
+from app.modules.users.models import User
+
+logger = structlog.get_logger(__name__)
+
+IDEMPOTENCY_SCOPE = "payments.initiate"
+RECONCILE_AFTER: Final = timedelta(minutes=3)
+PAYMENT_TIMEOUT: Final = timedelta(minutes=30)
+RECONCILE_BATCH_SIZE = 100
+
+REASON_PAYMENT_TIMEOUT = "PAYMENT_TIMEOUT"
+REASON_PAYMENT_FAILED = "PAYMENT_FAILED"
+REASON_PAID_AFTER_CANCELLATION = "PAID_AFTER_ORDER_CANCELLED"
+
+OPEN_STATUSES: Final = frozenset({PaymentStatus.INITIATED, PaymentStatus.PENDING})
+SETTLED_STATUSES: Final = frozenset(
+    {PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED}
+)
+REFUNDABLE_STATUSES: Final = frozenset({PaymentStatus.SUCCEEDED, PaymentStatus.PARTIALLY_REFUNDED})
+
+WEBHOOK_HEADERS_KEPT = (
+    "content-type",
+    "user-agent",
+    "chapa-signature",
+    "x-chapa-signature",
+    "x-forwarded-for",
+    "x-request-id",
+)
+
+
+def new_tx_ref(payment_id: uuid.UUID) -> str:
+    return f"DP-{payment_id.hex}"
+
+
+def _is_final(payment: Payment) -> bool:
+    return payment.status not in OPEN_STATUSES
+
+
+def _status_out(payment: Payment) -> PaymentStatusOut:
+    return PaymentStatusOut(
+        payment_id=payment.id,
+        checkout_group_id=payment.checkout_group_id,
+        provider=payment.provider,
+        status=payment.status,
+        is_final=_is_final(payment),
+        amount_santim=payment.amount_santim,
+        currency=payment.currency,
+        paid_at=payment.paid_at,
+        updated_at=payment.updated_at,
+    )
+
+
+def _initiate_out(payment: Payment) -> PaymentInitiateOut:
+    if payment.checkout_url is None:  # every open payment has one
+        raise RuntimeError("open payment without a checkout URL")
+    return PaymentInitiateOut(
+        payment_id=payment.id,
+        checkout_group_id=payment.checkout_group_id,
+        provider=payment.provider,
+        tx_ref=payment.tx_ref,
+        status=payment.status,
+        amount_santim=payment.amount_santim,
+        currency=payment.currency,
+        checkout_url=payment.checkout_url,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Initiate and status
+
+
+async def initiate(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    customer: User,
+    now: datetime,
+    idempotency_key: str,
+    data: PaymentInitiateIn,
+) -> PaymentInitiateOut:
+    claim = await idempotency.begin(
+        session,
+        user_id=customer.id,
+        scope=IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload=data.model_dump(mode="json"),
+        now=now,
+    )
+    if claim.replay is not None:
+        return PaymentInitiateOut.model_validate(claim.replay)
+
+    group = await repository.lock_group(session, data.checkout_group_id)
+    if group is None or group.customer_id != customer.id:
+        raise CheckoutGroupNotFound(details={"checkout_group_id": str(data.checkout_group_id)})
+    orders = await repository.orders_of_group(session, group.id)
+    if not orders or any(o.status != OrderStatus.PENDING_PAYMENT for o in orders):
+        raise OrdersNotPayable(
+            details={"order_statuses": {str(o.id): o.status.value for o in orders}}
+        )
+
+    payment = await repository.payment_for_group(session, group.id)
+    if payment is not None:
+        if payment.status not in OPEN_STATUSES:
+            raise PaymentAlreadyClosed(details={"status": payment.status.value})
+        out = _initiate_out(payment)  # reuse: never a second payment for one checkout
+    else:
+        if group.total_santim <= 0:
+            raise NothingToPay()
+        out = await _create_payment(session, provider, customer, group)
+    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+    return out
+
+
+async def _create_payment(
+    session: AsyncSession, provider: PaymentProvider, customer: User, group: CheckoutGroup
+) -> PaymentInitiateOut:
+    payment_id = uuid7()
+    payment = Payment(
+        id=payment_id,
+        checkout_group_id=group.id,
+        provider=provider.name,
+        tx_ref=new_tx_ref(payment_id),
+        amount_santim=group.total_santim,
+        currency=CURRENCY_ETB,
+        status=PaymentStatus.INITIATED,
+    )
+    # Not retried: if this fails nothing is saved and the next attempt uses a new tx_ref.
+    result = await provider.initialize(payment, customer)
+    payment.checkout_url = result.checkout_url
+    payment.raw_init_response = result.raw
+    await repository.add_payment(session, payment)
+    logger.info("payment.initiated", payment_id=str(payment.id), provider=provider.name.value)
+    return _initiate_out(payment)
+
+
+async def get_status(
+    session: AsyncSession, customer: User, payment_id: uuid.UUID
+) -> PaymentStatusOut:
+    """Read only: the status changes only through webhooks and reconciliation."""
+    payment = await repository.get_payment_for_customer(session, payment_id, customer.id)
+    if payment is None:
+        raise PaymentNotFound(details={"payment_id": str(payment_id)})
+    return _status_out(payment)
+
+
+# ---------------------------------------------------------------------------
+# Applying the provider's answer
+
+
+def _alert_amount_mismatch(payment: Payment, result: VerifyResult) -> None:
+    logger.error(
+        "payment.amount_mismatch",
+        payment_id=str(payment.id),
+        tx_ref=payment.tx_ref,
+        expected_santim=payment.amount_santim,
+        received_santim=result.amount_santim,
+        received_currency=result.currency,
+    )
+    sentry_sdk.capture_message(
+        f"Payment amount mismatch: payment {payment.id} held for manual review", level="error"
+    )
+
+
+async def _close_orders(
+    session: AsyncSession, group: CheckoutGroup, payment: Payment, reason: str
+) -> None:
+    """Cancel the group's orders still waiting for payment and put their stock back."""
+    cancelled: list[uuid.UUID] = []
+    for order in await repository.orders_of_group(session, group.id):
+        if order.status == OrderStatus.PENDING_PAYMENT:
+            await state_machine.transition(
+                session,
+                order.id,
+                OrderStatus.CANCELLED,
+                state_machine.Actor.system(),
+                reason=reason,
+                meta={"payment_id": str(payment.id), "tx_ref": payment.tx_ref},
+            )
+            cancelled.append(order.id)
+    await repository.restore_stock(session, cancelled)
+    group.status = CheckoutGroupStatus.CANCELLED
+    await repository.save(session)
+
+
+async def _fail(session: AsyncSession, group: CheckoutGroup, payment: Payment, reason: str) -> None:
+    payment.status = PaymentStatus.FAILED
+    payment.failure_reason = reason
+    await _close_orders(session, group, payment, reason)
+    logger.info("payment.failed", payment_id=str(payment.id), reason=reason)
+
+
+async def _succeed(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    group: CheckoutGroup,
+    payment: Payment,
+    now: datetime,
+) -> None:
+    payment.status = PaymentStatus.SUCCEEDED
+    payment.paid_at = now
+    payment.failure_reason = None
+    await repository.save(session)
+    meta = {"payment_id": str(payment.id), "tx_ref": payment.tx_ref}
+    confirmed = 0
+    to_refund = []
+    for order in await repository.orders_of_group(session, group.id):
+        # The money for every order arrived, including one refunded below.
+        await ledger.record_capture(session, order, payment.id)
+        if order.status == OrderStatus.PENDING_PAYMENT:
+            await state_machine.transition(
+                session,
+                order.id,
+                OrderStatus.PAYMENT_CONFIRMED,
+                state_machine.Actor.system(),
+                meta=meta,
+            )
+            confirmed += 1
+        else:
+            # Cancelled before the money arrived (by the customer or a timeout):
+            # never revived. The customer gets this order's total back.
+            to_refund.append(order)
+    if confirmed:
+        group.status = CheckoutGroupStatus.PAID
+        await repository.save(session)
+    for order in to_refund:
+        logger.warning(
+            "payment.paid_after_cancellation",
+            payment_id=str(payment.id),
+            order_id=str(order.id),
+            order_status=order.status.value,
+        )
+        await request_refund(
+            session,
+            provider,
+            payment.id,
+            amount_santim=order.total_santim,
+            reason=REASON_PAID_AFTER_CANCELLATION,
+            order_id=order.id,
+            now=now,
+        )
+    logger.info("payment.succeeded", payment_id=str(payment.id), orders_confirmed=confirmed)
+
+
+async def apply_verification(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    payment_id: uuid.UUID,
+    result: VerifyResult,
+    now: datetime,
+) -> Payment:
+    """Apply the provider's answer to the payment, in the caller's transaction. Idempotent."""
+    unlocked = await repository.get_payment(session, payment_id)
+    if unlocked is None:
+        raise PaymentNotFound(details={"payment_id": str(payment_id)})
+    group = await repository.lock_group(session, unlocked.checkout_group_id)
+    payment = await repository.lock_payment(session, payment_id)
+    if group is None or payment is None:  # rows are never deleted
+        raise PaymentNotFound(details={"payment_id": str(payment_id)})
+
+    if payment.status in SETTLED_STATUSES or payment.amount_mismatch:
+        return payment  # settled, or waiting for a person: nothing to do
+
+    payment.raw_verify_response = result.raw
+    payment.last_verified_at = now
+    if result.provider_reference:
+        payment.provider_reference = result.provider_reference[:128]
+
+    match result.status:
+        case VerifiedStatus.SUCCEEDED:
+            if result.amount_santim != payment.amount_santim or result.currency != CURRENCY_ETB:
+                payment.status = PaymentStatus.PENDING
+                payment.amount_mismatch = True
+                payment.failure_reason = (
+                    f"AMOUNT_MISMATCH: expected {payment.amount_santim} santim {CURRENCY_ETB}, "
+                    f"provider reported {result.amount_santim} santim {result.currency}"
+                )[:REASON_MAX_LENGTH]
+                _alert_amount_mismatch(payment, result)
+            else:
+                # Also after a timeout or failure: the money arrived, so record it;
+                # _succeed refunds the orders that were closed meanwhile.
+                await _succeed(session, provider, group, payment, now)
+        case VerifiedStatus.FAILED:
+            if payment.status in OPEN_STATUSES:
+                await _fail(session, group, payment, REASON_PAYMENT_FAILED)
+        case VerifiedStatus.PENDING:
+            if payment.status == PaymentStatus.INITIATED:
+                payment.status = PaymentStatus.PENDING
+        case VerifiedStatus.NOT_FOUND:
+            pass
+    await repository.save(session)
+    return payment
+
+
+async def verify_and_apply(
+    session: AsyncSession, provider: PaymentProvider, payment: Payment, now: datetime
+) -> Payment:
+    """Ask the provider about the payment and apply the answer.
+
+    The provider is called before any lock is taken. Settled payments and
+    those held for review are not verified again.
+    """
+    if payment.status in SETTLED_STATUSES or payment.amount_mismatch:
+        return payment
+    result = await provider.verify(payment.tx_ref)
+    return await apply_verification(session, provider, payment.id, result, now)
+
+
+async def expire_if_stale(session: AsyncSession, payment_id: uuid.UUID, now: datetime) -> bool:
+    """Fail a payment still open ``PAYMENT_TIMEOUT`` after it was created. True if it did."""
+    unlocked = await repository.get_payment(session, payment_id)
+    if unlocked is None:
+        return False
+    group = await repository.lock_group(session, unlocked.checkout_group_id)
+    payment = await repository.lock_payment(session, payment_id)
+    if (
+        group is None
+        or payment is None
+        or payment.status not in OPEN_STATUSES
+        or payment.amount_mismatch
+        or payment.created_at > now - PAYMENT_TIMEOUT
+    ):
+        return False
+    await _fail(session, group, payment, REASON_PAYMENT_TIMEOUT)
+    return True
+
+
+# ---------------------------------------------------------------------------
+# For other modules that change a paid order
+
+
+async def lock_payment_of_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
+    """Lock the checkout group, then its payment (None if it has none), until the transaction ends.
+
+    The lock order ``apply_verification`` uses: call this before locking any
+    of the group's orders, so a payment update and an order change never
+    deadlock.
+    """
+    if await repository.lock_group(session, group_id) is None:
+        return None
+    payment = await repository.payment_for_group(session, group_id)
+    if payment is None:
+        return None
+    return await repository.lock_payment(session, payment.id)
+
+
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
+    """Put the orders' quantities back on tracked stock."""
+    await repository.restore_stock(session, order_ids)
+
+
+# ---------------------------------------------------------------------------
+# Refunds
+
+
+async def request_refund(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    payment_id: uuid.UUID,
+    *,
+    amount_santim: int,
+    reason: str,
+    now: datetime,
+    order_id: uuid.UUID | None = None,
+) -> Refund:
+    """Refund part or all of a succeeded payment, in the caller's transaction.
+
+    Locks the payment. Refunds that did not fail may add up to the payment's
+    amount at most (409 ``REFUND_EXCEEDS_PAYMENT``). The provider is asked
+    once, never retried (a refund is not idempotent); a provider without a
+    refund API, or one whose answer is unclear, leaves the refund
+    ``manual_required`` for an admin (``GET /admin/refunds``). The payment
+    becomes ``refunded`` or ``partially_refunded`` as processed refunds add up.
+    """
+    payment = await repository.lock_payment(session, payment_id)
+    if payment is None:
+        raise PaymentNotFound(details={"payment_id": str(payment_id)})
+    if payment.status not in REFUNDABLE_STATUSES:
+        raise PaymentNotRefundable(details={"status": payment.status.value})
+    existing = await repository.refunds_of_payment(session, payment.id)
+    committed = sum(r.amount_santim for r in existing if r.status != RefundStatus.FAILED)
+    refundable = payment.amount_santim - committed
+    if amount_santim <= 0 or amount_santim > refundable:
+        raise RefundExceedsPayment(
+            details={"amount_santim": amount_santim, "refundable_santim": refundable}
+        )
+
+    refund = await repository.add_refund(
+        session,
+        Refund(
+            payment_id=payment.id,
+            order_id=order_id,
+            amount_santim=amount_santim,
+            reason=reason[:REASON_MAX_LENGTH],
+            status=RefundStatus.REQUESTED,
+        ),
+    )
+    if provider.name != payment.provider:
+        refund.status = RefundStatus.MANUAL_REQUIRED
+        refund.failure_reason = f"Paid with {payment.provider.value}; refund it there."
+    else:
+        try:
+            result = await provider.refund(payment, amount_santim)
+        except PaymentProviderError:
+            # Unknown whether money moved: a person must check before anything else.
+            refund.status = RefundStatus.MANUAL_REQUIRED
+            refund.failure_reason = "The provider did not answer; check its dashboard."
+        else:
+            refund.status = result.status
+            refund.provider_reference = result.provider_reference
+            refund.failure_reason = result.failure_reason
+            refund.raw_response = result.raw
+    if refund.status == RefundStatus.PROCESSED:
+        refund.processed_at = now
+        processed = refund.amount_santim + sum(
+            r.amount_santim for r in existing if r.status == RefundStatus.PROCESSED
+        )
+        payment.status = (
+            PaymentStatus.REFUNDED
+            if processed >= payment.amount_santim
+            else PaymentStatus.PARTIALLY_REFUNDED
+        )
+    await repository.save(session)
+    if refund.status != RefundStatus.FAILED:
+        await _post_refund(session, payment, refund)
+    if order_id is not None and refund.status != RefundStatus.FAILED:
+        await _record_refund_event(session, order_id, refund)
+    logger.info(
+        "refund.requested",
+        refund_id=str(refund.id),
+        payment_id=str(payment.id),
+        status=refund.status.value,
+    )
+    return refund
+
+
+async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) -> None:
+    """The refund's ledger entries: owed to the customer once it did not fail.
+
+    A ``manual_required`` refund is posted too: the platform owes the money
+    whether the provider or an admin sends it.
+    """
+    order = (
+        await orders_repository.get_order(session, refund.order_id)
+        if refund.order_id is not None
+        else None
+    )
+    customer_id = (
+        order.customer_id
+        if order is not None
+        else await repository.customer_of_group(session, payment.checkout_group_id)
+    )
+    if customer_id is None:  # groups are never deleted
+        raise PaymentNotFound(details={"payment_id": str(payment.id)})
+    await ledger.record_refund(
+        session,
+        refund_id=refund.id,
+        payment_id=payment.id,
+        amount_santim=refund.amount_santim,
+        customer_id=customer_id,
+        order=order,
+    )
+
+
+async def _record_refund_event(session: AsyncSession, order_id: uuid.UUID, refund: Refund) -> None:
+    """``order.refund_requested``: tells the customer (push and WebSocket) money is coming back."""
+    order = await orders_repository.get_order(session, order_id)
+    if order is None:  # orders are never deleted
+        return
+    await state_machine.record_event(
+        session,
+        order,
+        event_types.REFUND_REQUESTED,
+        state_machine.Actor.system(),
+        {
+            "refund_id": str(refund.id),
+            "amount_santim": refund.amount_santim,
+            "refund_status": refund.status.value,
+        },
+    )
+
+
+def _refund_out(refund: Refund) -> RefundOut:
+    return RefundOut(
+        id=refund.id,
+        payment_id=refund.payment_id,
+        order_id=refund.order_id,
+        amount_santim=refund.amount_santim,
+        reason=refund.reason,
+        status=refund.status,
+        provider_reference=refund.provider_reference,
+        failure_reason=refund.failure_reason,
+        processed_at=refund.processed_at,
+        created_at=refund.created_at,
+    )
+
+
+async def list_refunds(
+    session: AsyncSession, status: RefundStatus | None, page: PageParams
+) -> Page[RefundOut]:
+    rows = await repository.list_refunds(
+        session, status, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build([_refund_out(r) for r in rows])
+
+
+# ---------------------------------------------------------------------------
+# Webhooks and callbacks
+
+
+def _tx_ref_from(body: bytes) -> str | None:
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    tx_ref = data.get("tx_ref") or data.get("trx_ref")
+    if isinstance(tx_ref, str) and 0 < len(tx_ref) <= TX_REF_MAX_LENGTH:
+        return tx_ref
+    return None
+
+
+async def receive_chapa_webhook(
+    session: AsyncSession, settings: Settings, body: bytes, headers: Mapping[str, str]
+) -> WebhookAckOut:
+    """Store the call; 401 for a bad signature, else queue processing and answer at once."""
+    lowered = {k.lower(): v for k, v in headers.items()}
+    secret = settings.chapa_webhook_secret
+    valid = secret is not None and chapa_signature_valid(secret.get_secret_value(), body, lowered)
+    tx_ref = _tx_ref_from(body)
+    payment = await repository.get_payment_by_tx_ref(session, tx_ref) if tx_ref else None
+    event = await repository.add_webhook_event(
+        session,
+        PaymentWebhookEvent(
+            provider=PaymentProviderName.CHAPA,
+            tx_ref=tx_ref,
+            payment_id=payment.id if payment else None,
+            raw_body=body.decode("utf-8", errors="replace"),
+            headers={k: lowered[k] for k in WEBHOOK_HEADERS_KEPT if k in lowered},
+            signature_valid=valid,
+        ),
+    )
+    if not valid:
+        # Kept for investigation, then refused.
+        await repository.commit(session)
+        logger.warning("payment.webhook_signature_invalid", event_id=str(event.id))
+        raise InvalidWebhookSignature()
+    queue.after_commit(session, queue.PROCESS_WEBHOOK_TASK, str(event.id))
+    return WebhookAckOut()
+
+
+async def receive_chapa_callback(session: AsyncSession, tx_ref: str | None) -> WebhookAckOut:
+    """Chapa's (unsigned) callback: only queues a verification of a known open payment."""
+    if tx_ref and len(tx_ref) <= TX_REF_MAX_LENGTH:
+        payment = await repository.get_payment_by_tx_ref(session, tx_ref)
+        if payment is not None and payment.status in OPEN_STATUSES:
+            queue.after_commit(session, queue.VERIFY_PAYMENT_TASK, str(payment.id))
+    return WebhookAckOut()
+
+
+# ---------------------------------------------------------------------------
+# Background work (Celery tasks call these with their own sessionmaker)
+
+
+async def process_webhook_event(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    event_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    """Verify the event's payment with the provider and apply the answer, once.
+
+    The event row is locked, so two workers never process it together.
+    ``PaymentProviderError`` propagates (the task retries); the event then
+    stays unprocessed.
+    """
+    async with sessionmaker() as session:
+        event = await repository.lock_webhook_event(session, event_id)
+        if event is None or event.processed or not event.signature_valid:
+            return
+        payment = (
+            await repository.get_payment_by_tx_ref(session, event.tx_ref) if event.tx_ref else None
+        )
+        if payment is None:
+            event.note = "No payment has this tx_ref."
+        else:
+            event.payment_id = payment.id
+            await verify_and_apply(session, provider, payment, now)
+        event.processed = True
+        event.processed_at = now
+        await repository.commit(session)
+
+
+async def verify_payment(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    payment_id: uuid.UUID,
+    now: datetime,
+) -> PaymentStatus | None:
+    async with sessionmaker() as session:
+        payment = await repository.get_payment(session, payment_id)
+        if payment is None:
+            return None
+        payment = await verify_and_apply(session, provider, payment, now)
+        status = payment.status
+        await repository.commit(session)
+    return status
+
+
+@dataclass(frozen=True)
+class ReconcileReport:
+    verified: int = 0
+    expired: int = 0
+    errors: int = 0
+
+
+async def reconcile(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: PaymentProvider, now: datetime
+) -> ReconcileReport:
+    """Verify open payments older than ``RECONCILE_AFTER``; expire those past ``PAYMENT_TIMEOUT``.
+
+    One transaction per payment. A payment the provider could not be asked
+    about this run is not expired: its money may have arrived.
+    """
+    async with sessionmaker() as session:
+        ids = await repository.stale_open_payment_ids(
+            session, now - RECONCILE_AFTER, RECONCILE_BATCH_SIZE
+        )
+    verified = expired = errors = 0
+    for payment_id in ids:
+        try:
+            await verify_payment(sessionmaker, provider, payment_id, now)
+        except PaymentProviderError:
+            logger.warning("payment.reconcile_verify_failed", payment_id=str(payment_id))
+            errors += 1
+            continue
+        verified += 1
+        async with sessionmaker() as session:
+            if await expire_if_stale(session, payment_id, now):
+                expired += 1
+            await repository.commit(session)
+    return ReconcileReport(verified=verified, expired=expired, errors=errors)

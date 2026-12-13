@@ -1,0 +1,30 @@
+# Local git hooks that catch most CI failures before a push.
+# Install once with `make hooks`. Run on everything: `pre-commit run --all-files`.
+# Revs are pinned to commit SHAs (`pre-commit autoupdate --freeze` keeps them so).
+# Keep the ruff rev equal to the ruff version in backend/pyproject.toml.
+
+default_install_hook_types: [pre-commit]
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # frozen: v0.17.6
+    hooks:
+      # Ruff picks up backend/pyproject.toml for files under backend/.
+      - id: ruff
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: \.lock$
+      - id: check-yaml
+
+  # Scans the staged changes. pre-commit installs Go to build it on first run.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks

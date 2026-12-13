@@ -92,3 +92,10 @@ Do not implement anything outside the task.
   - add new columns or tables as nullable or with defaults first;
   - never rename or drop a column or table in the same release that stops using it; drop it in a later release once no deployed code reads it;
   - backfill data in a separate step, not inside a blocking migration.
+
+## 9. Docker and dev workflow rules
+
+- **Dockerfiles:** install packages with BuildKit cache mounts (`RUN --mount=type=cache,...`). Order the steps so that dependency files (lockfiles, manifests) are copied and installed before the application code is copied. A code change must never reinstall packages.
+- **Adding a Python package:** edit `pyproject.toml`, then run `make lock && make sync` inside the running container. Do not rebuild the image for this.
+- **Rebuilding:** run `make rebuild` only when a Dockerfile changes.
+- **No hidden builds:** `make test`, `make lint` and `make ci` never trigger an image build.

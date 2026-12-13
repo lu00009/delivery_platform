@@ -1,0 +1,423 @@
+"""The ledger: who is owed what, as append-only, balanced entries.
+
+Each business event posts entries under one ``event_key`` that sum to zero
+(``LedgerEntry`` explains the sign convention). Writing an event that already
+exists is a no-op, so retries never count money twice. The events:
+
+**Capture** (``capture:<order id>``, from ``payments.service`` when a payment
+succeeds, for every order of the group, including one cancelled before the
+money arrived): ``payment_gateway`` -total, ``customer`` +total. The
+customer's balance is money paid for orders neither delivered nor refunded.
+
+**Delivery** (``delivery:<order id>``, from ``state_machine.transition`` in
+the transaction that moves the order to ``delivered``)::
+
+    customer  order_payment  -total
+    merchant  order_payment  +subtotal
+    merchant  commission     -commission
+    platform  commission     +commission
+    courier   courier_fee    +courier_earning
+    platform  courier_fee    -courier_earning
+    platform  order_payment  +(delivery_fee + service_fee - discount)
+
+so the merchant nets ``subtotal - commission``, the courier
+``courier_earning`` and the platform ``commission + delivery_fee -
+courier_earning + service_fee - discount`` (the platform funds discounts).
+
+**Refund** (``refund:<refund id>``, from ``payments.service.request_refund``
+for a refund that did not fail; a ``manual_required`` refund is owed, so it
+is posted too):
+
+- order not delivered: ``customer`` -amount, ``payment_gateway`` +amount;
+- delivered, full total: the delivery is reversed (merchant, courier and
+  platform each give back what they got, as ``refund`` entries) and
+  ``payment_gateway`` +total;
+- delivered, part of the total: the platform funds it (``adjustment``:
+  platform -amount, customer +amount) and it goes back to the customer
+  (``refund``: customer -amount, payment_gateway +amount).
+
+**Payout** (``payout:<payout id>``, from ``payouts.service`` when an admin
+marks a payout paid): the party -amount, ``payment_gateway`` +amount.
+"""
+
+import uuid
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.browse.service import LOCAL_TIMEZONE
+from app.modules.couriers import repository as couriers_repository
+from app.modules.couriers.errors import CourierNotFound
+from app.modules.ledger import repository
+from app.modules.ledger.errors import InvalidDateRange
+from app.modules.ledger.models import (
+    GATEWAY_ACCOUNT,
+    PLATFORM_ACCOUNT,
+    LedgerEntry,
+    LedgerEntryType,
+)
+from app.modules.ledger.schemas import (
+    CourierEarningsOut,
+    EarningsDayOut,
+    EarningsOut,
+    EarningsTotalsOut,
+    MerchantEarningsOut,
+)
+from app.modules.merchants import service as merchants_service
+from app.modules.orders.models import Order, OrderStatus
+from app.modules.payouts import repository as payouts_repository
+from app.modules.payouts.models import PayoutPartyType
+from app.modules.users.models import User
+
+T = LedgerEntryType
+
+
+def merchant_account(merchant_id: uuid.UUID) -> str:
+    return f"merchant:{merchant_id}"
+
+
+def courier_account(courier_id: uuid.UUID) -> str:
+    return f"courier:{courier_id}"
+
+
+def customer_account(user_id: uuid.UUID) -> str:
+    return f"customer:{user_id}"
+
+
+def capture_key(order_id: uuid.UUID) -> str:
+    return f"capture:{order_id}"
+
+
+def delivery_key(order_id: uuid.UUID) -> str:
+    return f"delivery:{order_id}"
+
+
+def refund_key(refund_id: uuid.UUID) -> str:
+    return f"refund:{refund_id}"
+
+
+def payout_key(payout_id: uuid.UUID) -> str:
+    return f"payout:{payout_id}"
+
+
+@dataclass(frozen=True)
+class Posting:
+    account: str
+    entry_type: LedgerEntryType
+    amount_santim: int
+
+
+class UnbalancedEvent(RuntimeError):
+    """A bug: an event's postings do not sum to zero. Never shown to a client."""
+
+
+async def post(
+    session: AsyncSession,
+    event_key: str,
+    postings: Iterable[Posting],
+    *,
+    order_id: uuid.UUID | None = None,
+    payment_id: uuid.UUID | None = None,
+    refund_id: uuid.UUID | None = None,
+    payout_id: uuid.UUID | None = None,
+) -> bool:
+    """Write one balanced event, in the caller's transaction. False if it was already written.
+
+    Postings to the same account and type are merged; zero amounts are
+    dropped.
+    """
+    merged: dict[tuple[str, LedgerEntryType], int] = defaultdict(int)
+    for p in postings:
+        merged[(p.account, p.entry_type)] += p.amount_santim
+    if sum(merged.values()) != 0:
+        raise UnbalancedEvent(f"{event_key} sums to {sum(merged.values())}")
+    if await repository.event_exists(session, event_key):
+        return False
+    await repository.add_all(
+        session,
+        [
+            LedgerEntry(
+                event_key=event_key,
+                account=account,
+                entry_type=entry_type,
+                amount_santim=amount,
+                order_id=order_id,
+                payment_id=payment_id,
+                refund_id=refund_id,
+                payout_id=payout_id,
+            )
+            for (account, entry_type), amount in merged.items()
+            if amount != 0
+        ],
+    )
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Business events
+
+
+async def record_capture(session: AsyncSession, order: Order, payment_id: uuid.UUID) -> bool:
+    """The customer's money for ``order`` arrived at the payment gateway."""
+    return await post(
+        session,
+        capture_key(order.id),
+        [
+            Posting(GATEWAY_ACCOUNT, T.ORDER_PAYMENT, -order.total_santim),
+            Posting(customer_account(order.customer_id), T.ORDER_PAYMENT, order.total_santim),
+        ],
+        order_id=order.id,
+        payment_id=payment_id,
+    )
+
+
+def _delivery_postings(order: Order) -> list[Posting]:
+    courier_earning = order.courier_earning_santim if order.courier_id is not None else 0
+    postings = [
+        Posting(customer_account(order.customer_id), T.ORDER_PAYMENT, -order.total_santim),
+        Posting(merchant_account(order.merchant_id), T.ORDER_PAYMENT, order.subtotal_santim),
+        Posting(merchant_account(order.merchant_id), T.COMMISSION, -order.commission_santim),
+        Posting(PLATFORM_ACCOUNT, T.COMMISSION, order.commission_santim),
+        Posting(PLATFORM_ACCOUNT, T.COURIER_FEE, -courier_earning),
+        Posting(
+            PLATFORM_ACCOUNT,
+            T.ORDER_PAYMENT,
+            order.delivery_fee_santim + order.service_fee_santim - order.discount_santim,
+        ),
+    ]
+    if order.courier_id is not None:
+        postings.append(Posting(courier_account(order.courier_id), T.COURIER_FEE, courier_earning))
+    return postings
+
+
+async def record_delivery(session: AsyncSession, order: Order) -> bool:
+    """Share a delivered order's money between merchant, courier and platform."""
+    if order.status != OrderStatus.DELIVERED:
+        raise ValueError("only a delivered order is settled")
+    return await post(session, delivery_key(order.id), _delivery_postings(order), order_id=order.id)
+
+
+async def record_refund(
+    session: AsyncSession,
+    *,
+    refund_id: uuid.UUID,
+    payment_id: uuid.UUID,
+    amount_santim: int,
+    customer_id: uuid.UUID,
+    order: Order | None,
+) -> bool:
+    """Money owed back to the customer (see the module docstring for the three cases)."""
+    customer = customer_account(customer_id)
+    postings: list[Posting]
+    delivered = order is not None and await repository.event_exists(session, delivery_key(order.id))
+    if order is not None and delivered and amount_santim == order.total_santim:
+        net: dict[str, int] = defaultdict(int)
+        for p in _delivery_postings(order):
+            if p.account != customer:
+                net[p.account] += p.amount_santim
+        postings = [Posting(account, T.REFUND, -amount) for account, amount in net.items()]
+        postings.append(Posting(GATEWAY_ACCOUNT, T.REFUND, amount_santim))
+    else:
+        postings = [
+            Posting(customer, T.REFUND, -amount_santim),
+            Posting(GATEWAY_ACCOUNT, T.REFUND, amount_santim),
+        ]
+        if delivered:
+            postings += [
+                Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, -amount_santim),
+                Posting(customer, T.ADJUSTMENT, amount_santim),
+            ]
+    return await post(
+        session,
+        refund_key(refund_id),
+        postings,
+        order_id=order.id if order is not None else None,
+        payment_id=payment_id,
+        refund_id=refund_id,
+    )
+
+
+async def record_payout(
+    session: AsyncSession, payout_id: uuid.UUID, account: str, amount_santim: int
+) -> bool:
+    """Money transferred to a merchant or courier."""
+    return await post(
+        session,
+        payout_key(payout_id),
+        [
+            Posting(account, T.PAYOUT, -amount_santim),
+            Posting(GATEWAY_ACCOUNT, T.PAYOUT, amount_santim),
+        ],
+        payout_id=payout_id,
+    )
+
+
+async def balance(session: AsyncSession, account: str) -> int:
+    return await repository.balance(session, account)
+
+
+async def lock_account(session: AsyncSession, account: str) -> None:
+    await repository.lock_account(session, account)
+
+
+# ---------------------------------------------------------------------------
+# Earnings
+
+
+@dataclass
+class DayEarnings:
+    day: date
+    order_count: int = 0
+    gross_santim: int = 0
+    commission_santim: int = 0
+    refunds_santim: int = 0
+    adjustments_santim: int = 0
+    payouts_santim: int = 0
+
+    @property
+    def net_santim(self) -> int:
+        return (
+            self.gross_santim
+            - self.commission_santim
+            + self.refunds_santim
+            + self.adjustments_santim
+        )
+
+
+def local_range_utc(start: date, end: date) -> tuple[datetime, datetime]:
+    """Where local (Africa/Addis_Ababa) day ``start`` begins and the day after ``end`` begins."""
+    return (
+        datetime.combine(start, time.min, tzinfo=LOCAL_TIMEZONE),
+        datetime.combine(end + timedelta(days=1), time.min, tzinfo=LOCAL_TIMEZONE),
+    )
+
+
+async def daily_earnings(
+    session: AsyncSession, account: str, gross_type: LedgerEntryType, start: date, end: date
+) -> list[DayEarnings]:
+    """One row per local day from ``start`` to ``end`` (inclusive), days without entries too.
+
+    ``gross_type`` is what the party earns from: ``order_payment`` for a
+    merchant, ``courier_fee`` for a courier; ``order_count`` counts the
+    orders credited with it that day.
+    """
+    days = {
+        start + timedelta(days=i): DayEarnings(start + timedelta(days=i))
+        for i in range((end - start).days + 1)
+    }
+    range_start, range_end = local_range_utc(start, end)
+    for row in await repository.daily_totals(session, account, range_start, range_end):
+        day = days.get(row.day)
+        if day is None:  # only if the clock and the zone disagree at the edges
+            continue
+        match row.entry_type:
+            case _ if row.entry_type == gross_type:
+                day.gross_santim += row.amount_santim
+                day.order_count += row.credited_orders
+            case T.COMMISSION:
+                day.commission_santim -= row.amount_santim
+            case T.REFUND:
+                day.refunds_santim += row.amount_santim
+            case T.ADJUSTMENT:
+                day.adjustments_santim += row.amount_santim
+            case T.PAYOUT:
+                day.payouts_santim -= row.amount_santim
+            case _:
+                day.adjustments_santim += row.amount_santim
+    return [days[d] for d in sorted(days)]
+
+
+MAX_RANGE_DAYS = 366
+
+
+def _check_range(start: date, end: date) -> None:
+    if start > end or (end - start).days + 1 > MAX_RANGE_DAYS:
+        raise InvalidDateRange(
+            details={"from": start.isoformat(), "to": end.isoformat(), "max_days": MAX_RANGE_DAYS}
+        )
+
+
+def _totals(days: list[DayEarnings]) -> EarningsTotalsOut:
+    return EarningsTotalsOut(
+        order_count=sum(d.order_count for d in days),
+        gross_santim=sum(d.gross_santim for d in days),
+        commission_santim=sum(d.commission_santim for d in days),
+        refunds_santim=sum(d.refunds_santim for d in days),
+        adjustments_santim=sum(d.adjustments_santim for d in days),
+        net_santim=sum(d.net_santim for d in days),
+        payouts_santim=sum(d.payouts_santim for d in days),
+    )
+
+
+def _day_out(day: DayEarnings) -> EarningsDayOut:
+    return EarningsDayOut(
+        date=day.day,
+        order_count=day.order_count,
+        gross_santim=day.gross_santim,
+        commission_santim=day.commission_santim,
+        refunds_santim=day.refunds_santim,
+        adjustments_santim=day.adjustments_santim,
+        net_santim=day.net_santim,
+        payouts_santim=day.payouts_santim,
+    )
+
+
+async def _earnings(
+    session: AsyncSession,
+    account: str,
+    gross_type: LedgerEntryType,
+    party_type: PayoutPartyType,
+    party_id: uuid.UUID,
+    start: date,
+    end: date,
+) -> EarningsOut:
+    _check_range(start, end)
+    days = await daily_earnings(session, account, gross_type, start, end)
+    return EarningsOut(
+        from_date=start,
+        to_date=end,
+        days=[_day_out(d) for d in days],
+        totals=_totals(days),
+        pending_payout_santim=await balance(session, account),
+        requested_payout_santim=await payouts_repository.requested_total(
+            session, party_type, party_id
+        ),
+    )
+
+
+async def merchant_earnings(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID | None, start: date, end: date
+) -> MerchantEarningsOut:
+    """The earnings of the merchant ``user`` owns (``merchant_id``, or their only one)."""
+    merchant = await merchants_service.resolve_staff_merchant(session, user, merchant_id)
+    out = await _earnings(
+        session,
+        merchant_account(merchant.id),
+        T.ORDER_PAYMENT,
+        PayoutPartyType.MERCHANT,
+        merchant.id,
+        start,
+        end,
+    )
+    return MerchantEarningsOut(merchant_id=merchant.id, **out.model_dump())
+
+
+async def courier_earnings(
+    session: AsyncSession, user: User, start: date, end: date
+) -> CourierEarningsOut:
+    courier = await couriers_repository.get_by_user(session, user.id)
+    if courier is None:
+        raise CourierNotFound()
+    out = await _earnings(
+        session,
+        courier_account(courier.id),
+        T.COURIER_FEE,
+        PayoutPartyType.COURIER,
+        courier.id,
+        start,
+        end,
+    )
+    return CourierEarningsOut(courier_id=courier.id, **out.model_dump())

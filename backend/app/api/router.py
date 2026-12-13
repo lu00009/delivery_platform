@@ -1,0 +1,82 @@
+"""The versioned API router. Each module's router is included here."""
+
+from fastapi import APIRouter
+
+from app.modules.addresses.router import router as addresses_router
+from app.modules.auth.router import me_router
+from app.modules.auth.router import router as auth_router
+from app.modules.browse.router import router as browse_router
+from app.modules.cart.router import router as cart_router
+from app.modules.catalog.router import admin_router as admin_categories_router
+from app.modules.catalog.router import merchant_router as merchant_catalog_router
+from app.modules.catalog.router import public_router as categories_router
+from app.modules.checkout.router import router as checkout_router
+from app.modules.complaints.router import admin_router as admin_complaints_router
+from app.modules.complaints.router import router as complaints_router
+from app.modules.couriers.router import admin_router as admin_couriers_router
+from app.modules.couriers.router import router as couriers_router
+from app.modules.deliveries.router import router as deliveries_router
+from app.modules.devices.router import router as devices_router
+from app.modules.dispatch.router import admin_router as admin_dispatch_router
+from app.modules.dispatch.router import router as dispatch_router
+from app.modules.ledger.router import courier_router as courier_earnings_router
+from app.modules.ledger.router import merchant_router as merchant_earnings_router
+from app.modules.merchants.router import admin_router as admin_merchants_router
+from app.modules.merchants.router import router as merchants_router
+from app.modules.merchants.router import store_router as merchant_store_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.orders.router import admin_router as admin_orders_router
+from app.modules.orders.router import merchant_router as merchant_orders_router
+from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import admin_router as admin_refunds_router
+from app.modules.payments.router import router as payments_router
+from app.modules.payouts.router import admin_router as admin_payouts_router
+from app.modules.platform_settings.router import admin_router as admin_settings_router
+from app.modules.promos.router import admin_router as admin_promos_router
+from app.modules.reviews.router import router as reviews_router
+from app.modules.system.router import router as system_router
+from app.modules.uploads.router import router as uploads_router
+from app.modules.users.router import router as users_router
+from app.modules.zones.router import admin_router as admin_zones_router
+from app.modules.zones.router import public_router as zones_router
+
+API_V1_PREFIX = "/api/v1"
+
+api_router = APIRouter(prefix=API_V1_PREFIX)
+api_router.include_router(system_router)
+api_router.include_router(auth_router)
+api_router.include_router(me_router)
+api_router.include_router(users_router)
+api_router.include_router(addresses_router)
+api_router.include_router(devices_router)
+api_router.include_router(notifications_router)
+api_router.include_router(uploads_router)
+api_router.include_router(merchants_router)
+api_router.include_router(admin_merchants_router)
+api_router.include_router(merchant_store_router)
+api_router.include_router(couriers_router)
+api_router.include_router(admin_couriers_router)
+api_router.include_router(merchant_catalog_router)
+api_router.include_router(admin_categories_router)
+api_router.include_router(categories_router)
+api_router.include_router(browse_router)
+api_router.include_router(admin_settings_router)
+api_router.include_router(admin_zones_router)
+api_router.include_router(zones_router)
+api_router.include_router(cart_router)
+api_router.include_router(checkout_router)
+api_router.include_router(orders_router)
+api_router.include_router(merchant_orders_router)
+api_router.include_router(payments_router)
+api_router.include_router(admin_refunds_router)
+api_router.include_router(admin_promos_router)
+api_router.include_router(dispatch_router)
+api_router.include_router(deliveries_router)
+api_router.include_router(admin_orders_router)
+api_router.include_router(admin_dispatch_router)
+api_router.include_router(reviews_router)
+api_router.include_router(complaints_router)
+api_router.include_router(admin_complaints_router)
+api_router.include_router(merchant_earnings_router)
+api_router.include_router(courier_earnings_router)
+api_router.include_router(admin_payouts_router)

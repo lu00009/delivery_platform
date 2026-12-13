@@ -1,0 +1,209 @@
+import uuid
+from collections import defaultdict
+from datetime import datetime
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.catalog.models import Product
+from app.modules.orders.models import CheckoutGroup, Order, OrderItem
+from app.modules.payments.models import (
+    Payment,
+    PaymentStatus,
+    PaymentWebhookEvent,
+    Refund,
+    RefundStatus,
+)
+
+
+async def save(session: AsyncSession) -> None:
+    await session.flush()
+
+
+async def commit(session: AsyncSession) -> None:
+    await session.commit()
+
+
+# ---------------------------------------------------------------------------
+# Checkout groups and their orders
+
+
+async def lock_group(session: AsyncSession, group_id: uuid.UUID) -> CheckoutGroup | None:
+    """The checkout group, locked until the transaction ends. Always the first lock taken."""
+    group: CheckoutGroup | None = await session.scalar(
+        select(CheckoutGroup)
+        .where(CheckoutGroup.id == group_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return group
+
+
+async def customer_of_group(session: AsyncSession, group_id: uuid.UUID) -> uuid.UUID | None:
+    """The checkout group's customer, read without a lock."""
+    customer_id: uuid.UUID | None = await session.scalar(
+        select(CheckoutGroup.customer_id).where(CheckoutGroup.id == group_id)
+    )
+    return customer_id
+
+
+async def orders_of_group(session: AsyncSession, group_id: uuid.UUID) -> list[Order]:
+    """The group's orders by id, fresh from the database (no lock)."""
+    result = await session.scalars(
+        select(Order)
+        .where(Order.checkout_group_id == group_id)
+        .order_by(Order.id)
+        .execution_options(populate_existing=True)
+    )
+    return list(result)
+
+
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
+    """Put the orders' quantities back on tracked stock, products locked by id."""
+    if not order_ids:
+        return
+    rows = await session.execute(
+        select(OrderItem.product_id, func.sum(OrderItem.quantity))
+        .where(OrderItem.order_id.in_(order_ids), OrderItem.product_id.is_not(None))
+        .group_by(OrderItem.product_id)
+    )
+    quantities: dict[uuid.UUID, int] = defaultdict(int)
+    for product_id, quantity in rows:
+        if product_id is not None:
+            quantities[product_id] += int(quantity)
+    if not quantities:
+        return
+    products = await session.scalars(
+        select(Product)
+        .where(Product.id.in_(quantities), Product.stock_qty.is_not(None))
+        .order_by(Product.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    for product in products:
+        if product.stock_qty is not None:
+            product.stock_qty += quantities[product.id]
+    await session.flush()
+
+
+# ---------------------------------------------------------------------------
+# Payments
+
+
+async def add_payment(session: AsyncSession, payment: Payment) -> Payment:
+    session.add(payment)
+    await session.flush()
+    return payment
+
+
+async def payment_for_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
+    payment: Payment | None = await session.scalar(
+        select(Payment).where(Payment.checkout_group_id == group_id)
+    )
+    return payment
+
+
+async def get_payment(session: AsyncSession, payment_id: uuid.UUID) -> Payment | None:
+    payment: Payment | None = await session.scalar(
+        select(Payment).where(Payment.id == payment_id).execution_options(populate_existing=True)
+    )
+    return payment
+
+
+async def get_payment_by_tx_ref(session: AsyncSession, tx_ref: str) -> Payment | None:
+    payment: Payment | None = await session.scalar(
+        select(Payment).where(Payment.tx_ref == tx_ref).execution_options(populate_existing=True)
+    )
+    return payment
+
+
+async def lock_payment(session: AsyncSession, payment_id: uuid.UUID) -> Payment | None:
+    """The payment, locked; take the checkout group's lock first."""
+    payment: Payment | None = await session.scalar(
+        select(Payment)
+        .where(Payment.id == payment_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return payment
+
+
+async def get_payment_for_customer(
+    session: AsyncSession, payment_id: uuid.UUID, customer_id: uuid.UUID
+) -> Payment | None:
+    payment: Payment | None = await session.scalar(
+        select(Payment)
+        .join(CheckoutGroup, CheckoutGroup.id == Payment.checkout_group_id)
+        .where(Payment.id == payment_id, CheckoutGroup.customer_id == customer_id)
+    )
+    return payment
+
+
+async def stale_open_payment_ids(
+    session: AsyncSession, created_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Open payments (initiated or pending, not held for review) created before the cutoff."""
+    result = await session.scalars(
+        select(Payment.id)
+        .where(
+            Payment.status.in_([PaymentStatus.INITIATED, PaymentStatus.PENDING]),
+            Payment.amount_mismatch.is_(False),
+            Payment.created_at <= created_before,
+        )
+        .order_by(Payment.created_at)
+        .limit(limit)
+    )
+    return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Webhook events
+
+
+async def add_webhook_event(
+    session: AsyncSession, event: PaymentWebhookEvent
+) -> PaymentWebhookEvent:
+    session.add(event)
+    await session.flush()
+    return event
+
+
+async def lock_webhook_event(
+    session: AsyncSession, event_id: uuid.UUID
+) -> PaymentWebhookEvent | None:
+    event: PaymentWebhookEvent | None = await session.scalar(
+        select(PaymentWebhookEvent)
+        .where(PaymentWebhookEvent.id == event_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return event
+
+
+# ---------------------------------------------------------------------------
+# Refunds
+
+
+async def add_refund(session: AsyncSession, refund: Refund) -> Refund:
+    session.add(refund)
+    await session.flush()
+    return refund
+
+
+async def refunds_of_payment(session: AsyncSession, payment_id: uuid.UUID) -> list[Refund]:
+    result = await session.scalars(
+        select(Refund).where(Refund.payment_id == payment_id).order_by(Refund.id)
+    )
+    return list(result)
+
+
+async def list_refunds(
+    session: AsyncSession, status: RefundStatus | None, *, limit: int, offset: int
+) -> list[Refund]:
+    query = select(Refund)
+    if status is not None:
+        query = query.where(Refund.status == status)
+    result = await session.scalars(
+        query.order_by(Refund.created_at.desc(), Refund.id.desc()).limit(limit).offset(offset)
+    )
+    return list(result)

@@ -1,0 +1,264 @@
+"""Public browsing: merchants near a point, one merchant's menu, and search.
+
+No authentication. Only approved merchants within ``SEARCH_RADIUS_M`` of the
+customer are listed. ``is_open_now`` combines the merchant's opening hours,
+read in Africa/Addis_Ababa local time, with the owner's manual open switch.
+
+Products that require a prescription are left out of every public response
+(SRS rule 13, restricted products) unless
+``PUBLIC_PRESCRIPTION_PRODUCTS_ENABLED`` is true.
+"""
+
+import uuid
+from collections import defaultdict
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.pagination import Page, PageParams
+from app.core.storage import Storage
+from app.modules.browse import repository
+from app.modules.browse.repository import LocalNow
+from app.modules.browse.schemas import (
+    MerchantCardOut,
+    MerchantDetailOut,
+    MerchantRefOut,
+    MerchantSort,
+    ProductHitOut,
+    PublicProductOut,
+    PublicSectionOut,
+    SearchOut,
+)
+from app.modules.catalog import service as catalog_service
+from app.modules.catalog.models import Product
+from app.modules.catalog.schemas import OptionGroupOut
+from app.modules.merchants import repository as merchants_repository
+from app.modules.merchants.errors import MerchantNotFound
+from app.modules.merchants.models import Merchant, MerchantCategory
+from app.modules.merchants.schemas import HoursOut
+
+SEARCH_RADIUS_M = 15_000
+SEARCH_LIMIT_PER_GROUP = 20
+LOCAL_TIMEZONE = ZoneInfo("Africa/Addis_Ababa")
+
+
+def local_now(now: datetime) -> LocalNow:
+    """``now`` (timezone-aware) as an Adama weekday and wall-clock time."""
+    local = now.astimezone(LOCAL_TIMEZONE)
+    return LocalNow(weekday=local.weekday(), time=local.time().replace(tzinfo=None))
+
+
+def _url(storage: Storage, key: str | None) -> str | None:
+    return storage.public_url(key) if key else None
+
+
+def _rating(merchant: Merchant) -> float | None:
+    return float(merchant.rating_avg) if merchant.rating_avg is not None else None
+
+
+def _coordinates(merchant: Merchant) -> tuple[float, float]:
+    # Listed merchants always have a location; the queries filter on it.
+    if merchant.latitude is None or merchant.longitude is None:
+        raise ValueError(f"listed merchant {merchant.id} has no location")
+    return merchant.latitude, merchant.longitude
+
+
+def _card_out(
+    storage: Storage, merchant: Merchant, distance_m: float, is_open: bool
+) -> MerchantCardOut:
+    latitude, longitude = _coordinates(merchant)
+    return MerchantCardOut(
+        id=merchant.id,
+        slug=merchant.slug,
+        name=merchant.name,
+        category=merchant.category,
+        description=merchant.description,
+        logo_url=_url(storage, merchant.logo_key),
+        cover_url=_url(storage, merchant.cover_key),
+        address_text=merchant.address_text,
+        latitude=latitude,
+        longitude=longitude,
+        distance_m=round(distance_m),
+        is_open_now=is_open,
+        rating_avg=_rating(merchant),
+        rating_count=merchant.rating_count,
+        prep_time_default_min=merchant.prep_time_default_min,
+    )
+
+
+async def list_merchants(
+    session: AsyncSession,
+    storage: Storage,
+    page: PageParams,
+    *,
+    now: datetime,
+    latitude: float,
+    longitude: float,
+    category: MerchantCategory | None,
+    q: str | None,
+    open_now: bool,
+    sort: MerchantSort,
+) -> Page[MerchantCardOut]:
+    if q:
+        await repository.use_search_threshold(session)
+    rows = await repository.list_merchants(
+        session,
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=SEARCH_RADIUS_M,
+        now=local_now(now),
+        category=category,
+        q=q,
+        open_now=open_now,
+        sort=sort,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build([_card_out(storage, m, d, o) for m, d, o in rows])
+
+
+def _parse_id(id_or_slug: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(id_or_slug)
+    except ValueError:
+        return None
+
+
+async def get_merchant(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    id_or_slug: str,
+    *,
+    now: datetime,
+    latitude: float | None,
+    longitude: float | None,
+) -> MerchantDetailOut:
+    """One listed merchant with its menu. Any other merchant is 404 ``MERCHANT_NOT_FOUND``."""
+    merchant_id = _parse_id(id_or_slug)
+    row = await repository.get_listed_merchant(
+        session,
+        merchant_id=merchant_id,
+        slug=None if merchant_id else id_or_slug,
+        now=local_now(now),
+        latitude=latitude,
+        longitude=longitude,
+    )
+    if row is None:
+        raise MerchantNotFound()
+    merchant, distance_m, is_open = row
+    latitude, longitude = _coordinates(merchant)
+
+    hours = await merchants_repository.list_hours(session, merchant.id)
+    sections = await repository.list_sections(session, merchant.id)
+    products = await repository.list_listed_products(
+        session,
+        merchant.id,
+        include_prescription=settings.public_prescription_products_enabled,
+    )
+    groups = await catalog_service.load_option_groups(
+        session, [p.id for p in products], available_options_only=True
+    )
+    by_section: dict[uuid.UUID, list[PublicProductOut]] = defaultdict(list)
+    for product in products:
+        by_section[product.section_id].append(
+            _public_product_out(storage, product, groups.get(product.id, []))
+        )
+
+    return MerchantDetailOut(
+        id=merchant.id,
+        slug=merchant.slug,
+        name=merchant.name,
+        category=merchant.category,
+        description=merchant.description,
+        logo_url=_url(storage, merchant.logo_key),
+        cover_url=_url(storage, merchant.cover_key),
+        address_text=merchant.address_text,
+        latitude=latitude,
+        longitude=longitude,
+        distance_m=round(distance_m) if distance_m is not None else None,
+        is_open_now=is_open,
+        rating_avg=_rating(merchant),
+        rating_count=merchant.rating_count,
+        prep_time_default_min=merchant.prep_time_default_min,
+        hours=[
+            HoursOut(
+                weekday=h.weekday, closed=h.is_closed, opens_at=h.opens_at, closes_at=h.closes_at
+            )
+            for h in hours
+        ],
+        sections=[
+            PublicSectionOut(id=s.id, name=s.name, products=by_section[s.id])
+            for s in sections
+            if by_section.get(s.id)
+        ],
+    )
+
+
+def _public_product_out(
+    storage: Storage, product: Product, groups: list[OptionGroupOut]
+) -> PublicProductOut:
+    return PublicProductOut(
+        id=product.id,
+        section_id=product.section_id,
+        platform_category_id=product.platform_category_id,
+        name=product.name,
+        description=product.description,
+        price_santim=product.price_santim,
+        image_urls=catalog_service.image_urls(storage, product.image_keys),
+        requires_prescription=product.requires_prescription,
+        option_groups=groups,
+    )
+
+
+async def search(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    *,
+    q: str,
+    now: datetime,
+    latitude: float,
+    longitude: float,
+) -> SearchOut:
+    """Merchants and products whose names match ``q``, typos allowed; 20 of each at most."""
+    await repository.use_search_threshold(session)
+    local = local_now(now)
+    merchants = await repository.search_merchants(
+        session,
+        q=q,
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=SEARCH_RADIUS_M,
+        now=local,
+        limit=SEARCH_LIMIT_PER_GROUP,
+    )
+    products = await repository.search_products(
+        session,
+        q=q,
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=SEARCH_RADIUS_M,
+        now=local,
+        include_prescription=settings.public_prescription_products_enabled,
+        limit=SEARCH_LIMIT_PER_GROUP,
+    )
+    return SearchOut(
+        merchants=[_card_out(storage, m, d, o) for m, d, o in merchants],
+        products=[
+            ProductHitOut(
+                id=p.id,
+                name=p.name,
+                description=p.description,
+                price_santim=p.price_santim,
+                image_urls=catalog_service.image_urls(storage, p.image_keys),
+                requires_prescription=p.requires_prescription,
+                merchant=MerchantRefOut(
+                    id=m.id, slug=m.slug, name=m.name, distance_m=round(d), is_open_now=o
+                ),
+            )
+            for p, m, d, o in products
+        ],
+    )

@@ -1,0 +1,271 @@
+# CI for every pull request and every push to main. See docs/CI_CD.md.
+#
+# Required status checks on main: changes, backend, docker, security.
+# A job skipped by its `if:` (folder not changed) counts as passing for branch
+# protection; `changes` is required too, so a broken path filter still blocks.
+#
+# Third-party actions are pinned to a full commit SHA; the comment holds the
+# version. Dependabot (github-actions ecosystem) keeps both up to date.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "0.13.13" # keep in step with UV_VERSION in backend/Dockerfile
+
+jobs:
+  # ---------------------------------------------------------------------------
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read # paths-filter lists PR files through the API
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      web: ${{ steps.filter.outputs.web }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # A change to this workflow re-runs every job.
+          filters: |
+            workflow: &workflow
+              - '.github/workflows/ci.yml'
+            backend:
+              - *workflow
+              - 'backend/**'
+            web:
+              - *workflow
+              - 'web/**'
+            mobile:
+              - *workflow
+              - 'mobile/**'
+            infra:
+              - *workflow
+              - 'infra/**'
+
+  # ---------------------------------------------------------------------------
+  # Keep these steps in step with backend/scripts/ci.sh (`make ci`).
+  backend:
+    name: backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: delivery
+          POSTGRES_PASSWORD: delivery_ci_password
+          POSTGRES_DB: delivery_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U delivery -d delivery_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    # Throwaway CI-only values; nothing here is a real secret.
+    env:
+      ENV: dev
+      DATABASE_URL: postgresql+asyncpg://delivery:delivery_ci_password@localhost:5432/delivery_ci
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/1
+      CELERY_RESULT_BACKEND: redis://localhost:6379/2
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ci-access-key
+      S3_SECRET_ACCESS_KEY: ci-secret-key
+      S3_PUBLIC_BUCKET: public-media
+      S3_PRIVATE_BUCKET: private-docs
+      JWT_ACCESS_SECRET: ci-access-secret-not-a-real-secret-000000
+      JWT_REFRESH_SECRET: ci-refresh-secret-not-a-real-secret-00000
+      OTP_HASH_SECRET: ci-otp-hash-secret-not-a-real-secret-0000
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies from lock file
+        run: uv sync --frozen
+
+      - name: Ruff lint
+        run: uv run --no-sync ruff check --output-format=github .
+
+      - name: Ruff format check
+        run: uv run --no-sync ruff format --check .
+
+      - name: Mypy
+        run: uv run --no-sync mypy
+
+      - name: Alembic upgrade head
+        run: uv run --no-sync alembic upgrade head
+
+      - name: Alembic check (models match migrations)
+        run: uv run --no-sync alembic check
+
+      - name: Alembic reversibility (downgrade base, upgrade head)
+        run: |
+          uv run --no-sync alembic downgrade base
+          uv run --no-sync alembic upgrade head
+
+      - name: Pytest with coverage (fails under 70%, see pyproject.toml)
+        run: >-
+          uv run --no-sync pytest
+          --cov --cov-report=term-missing
+          --cov-report=xml:coverage.xml --cov-report=html:htmlcov
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: |
+            backend/coverage.xml
+            backend/htmlcov/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  docker:
+    name: docker
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: delivery-backend:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Build only; pushing to a registry is added with deployment, not here.
+      - name: Build backend image (runtime target)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      # v0.36.0 is an immutable release published after the March 2026 tag
+      # compromise (GHSA-69fq-xp46-6x23). Keep the SHA pin.
+      - name: Trivy scan (fail on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.70.0
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+  # ---------------------------------------------------------------------------
+  # Runs on every PR and push regardless of which folders changed.
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      PIP_AUDIT_VERSION: "2.10.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for gitleaks
+          persist-credentials: false
+
+      # The binary (checksum-verified) instead of gitleaks-action, which needs a
+      # licence key for organisation accounts and extra token permissions.
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          rm gitleaks gitleaks.tar.gz
+
+      - name: Gitleaks (full history)
+        run: gitleaks git --redact --verbose --exit-code 1 .
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: pip-audit (backend lock file, all groups)
+        working-directory: backend
+        run: |
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt \
+            --output-file "${RUNNER_TEMP}/requirements.txt"
+          uvx --python "${PYTHON_VERSION}" "pip-audit==${PIP_AUDIT_VERSION}" \
+            --requirement "${RUNNER_TEMP}/requirements.txt" \
+            --require-hashes --disable-pip --progress-spinner off
+
+  # ---------------------------------------------------------------------------
+  # PLACEHOLDER (P3.1): `web` job goes here.
+  #   needs: changes
+  #   if: needs.changes.outputs.web == 'true' || github.ref == 'refs/heads/main'
+  #   timeout-minutes: 15
+  #   pnpm install --frozen-lockfile, lint, typecheck, test, build (turbo).
+  #   Add `web` to the required status checks once it exists.
+
+  # ---------------------------------------------------------------------------
+  # PLACEHOLDER (P4.1): `mobile` job goes here.
+  #   needs: changes
+  #   if: needs.changes.outputs.mobile == 'true' || github.ref == 'refs/heads/main'
+  #   timeout-minutes: 15
+  #   flutter pub get (melos bootstrap), analyze, format check, test.
+  #   Add `mobile` to the required status checks once it exists.

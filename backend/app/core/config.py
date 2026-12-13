@@ -1,33 +1,189 @@
 """Application settings, read only from environment variables.
 
 Instantiating ``Settings`` fails with a ``ValidationError`` when a required
-variable is missing, so the app refuses to start without its configuration.
+variable is missing or a production safety check fails, so the app refuses to
+start without a valid configuration.
 """
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+Environment = Literal["dev", "staging", "prod"]
+# console: log messages (dev only). gateway: the Ethiopian SMS provider (placeholder).
+SmsProvider = Literal["console", "gateway"]
+# google: verify ID tokens against Google's keys. fake: accept dev tokens (dev only).
+GoogleAuthProvider = Literal["google", "fake"]
+# chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
+PaymentProviderSetting = Literal["chapa", "fake"]
+# fcm: Firebase Cloud Messaging HTTP v1. fake: log and record pushes (dev only).
+PushProviderSetting = Literal["fcm", "fake"]
+
+MIN_PROD_JWT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(case_sensitive=False, extra="ignore")
+    # hide_input_in_errors: a startup error must not print secret values.
+    model_config = SettingsConfigDict(
+        case_sensitive=False, extra="ignore", hide_input_in_errors=True
+    )
 
-    app_env: Literal["development", "test", "staging", "production"]
+    env: Environment
+    debug: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    database_url: str
-    redis_url: str
-    celery_broker_url: str
-    celery_result_backend: str
+    # URLs carry credentials, so they are kept out of repr() and logs.
+    database_url: str = Field(repr=False)
+    redis_url: str = Field(repr=False)
+    celery_broker_url: str = Field(repr=False)
+    celery_result_backend: str = Field(repr=False)
+
+    jwt_access_secret: SecretStr
+    jwt_refresh_secret: SecretStr
+    # HMAC key for the OTP hashes kept in Redis. Without it, a Redis dump would
+    # let anyone brute-force the 10^6 possible codes offline.
+    otp_hash_secret: SecretStr
+
+    sms_provider: SmsProvider = "console"
+
+    google_auth_provider: GoogleAuthProvider = "fake"
+    # OAuth client IDs (Android, iOS, web) a Google ID token may be issued to.
+    # Comma-separated in the environment. Required when GOOGLE_AUTH_PROVIDER=google.
+    google_client_ids: Annotated[list[str], NoDecode] = []
+
+    payment_provider: PaymentProviderSetting = "fake"
+    # Where customers' browsers reach this API; the fake checkout page lives here.
+    public_api_base_url: str = "http://localhost:8000"
+    # Where the provider sends the customer after paying (the app or web page,
+    # which then polls GET /payments/{id}/status). Required for chapa.
+    payment_return_url: str | None = None
+    # Chapa calls this (GET) after a payment; point it at
+    # <public API>/api/v1/payments/callbacks/chapa. Required for chapa.
+    payment_callback_url: str | None = None
+    chapa_base_url: str = "https://api.chapa.co/v1"
+    chapa_secret_key: SecretStr | None = None
+    # HMAC-SHA256 key for webhook signatures (Chapa dashboard > Webhooks).
+    chapa_webhook_secret: SecretStr | None = None
+
+    push_provider: PushProviderSetting = "fake"
+    # The Firebase service account key file's JSON, on one line. Required for fcm;
+    # its project_id names the Firebase project.
+    fcm_service_account_json: SecretStr | None = None
 
     s3_endpoint_url: str | None = None
+    # Endpoint used in URLs handed to clients (presigned and public). Defaults to
+    # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
+    s3_public_endpoint_url: str | None = None
     s3_region: str
     s3_access_key_id: str = Field(repr=False)
-    s3_secret_access_key: str = Field(repr=False)
+    s3_secret_access_key: SecretStr
     s3_public_bucket: str
     s3_private_bucket: str
+
+    sentry_dsn: SecretStr | None = None
+
+    # Catalog rule 13 (restricted products): products that require a
+    # prescription stay out of every public listing until this is enabled.
+    public_prescription_products_enabled: bool = False
+
+    # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
+    cors_origins: Annotated[list[str], NoDecode] = []
+
+    @field_validator(
+        "sentry_dsn",
+        "s3_endpoint_url",
+        "s3_public_endpoint_url",
+        "payment_return_url",
+        "payment_callback_url",
+        "chapa_secret_key",
+        "chapa_webhook_secret",
+        "fcm_service_account_json",
+        mode="before",
+    )
+    @classmethod
+    def _empty_string_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("cors_origins", "google_client_ids", mode="before")
+    @classmethod
+    def _split_comma_separated(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _reject_wildcard_origin(cls, value: list[str]) -> list[str]:
+        # Credentials (auth cookies) are allowed cross-origin, so a wildcard
+        # would let any site make authenticated requests.
+        if "*" in value:
+            raise ValueError("CORS_ORIGINS must list explicit origins, not '*'")
+        return value
+
+    @model_validator(mode="after")
+    def _check_google_auth(self) -> "Settings":
+        if self.google_auth_provider == "google" and not self.google_client_ids:
+            raise ValueError("GOOGLE_CLIENT_IDS is required when GOOGLE_AUTH_PROVIDER=google")
+        # The fake verifier signs anyone in as any Google account.
+        if self.google_auth_provider == "fake" and self.env != "dev":
+            raise ValueError("GOOGLE_AUTH_PROVIDER must be 'google' unless ENV=dev")
+        return self
+
+    @model_validator(mode="after")
+    def _check_payments(self) -> "Settings":
+        if self.payment_provider == "chapa":
+            missing = [
+                name.upper()
+                for name in (
+                    "chapa_secret_key",
+                    "chapa_webhook_secret",
+                    "payment_return_url",
+                    "payment_callback_url",
+                )
+                if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(f"PAYMENT_PROVIDER=chapa requires {', '.join(missing)}")
+        # The fake provider lets anyone mark a payment as paid.
+        if self.payment_provider == "fake" and self.env != "dev":
+            raise ValueError("PAYMENT_PROVIDER must not be 'fake' unless ENV=dev")
+        return self
+
+    @model_validator(mode="after")
+    def _check_push(self) -> "Settings":
+        if self.push_provider == "fcm":
+            if self.fcm_service_account_json is None:
+                raise ValueError("FCM_SERVICE_ACCOUNT_JSON is required when PUSH_PROVIDER=fcm")
+            # Imported here: app.core.push imports this module.
+            from app.core.push import parse_service_account
+
+            parse_service_account(self.fcm_service_account_json.get_secret_value())
+        # The fake adapter never reaches a phone.
+        if self.push_provider == "fake" and self.env != "dev":
+            raise ValueError("PUSH_PROVIDER must not be 'fake' unless ENV=dev")
+        return self
+
+    @model_validator(mode="after")
+    def _check_production_safety(self) -> "Settings":
+        if self.env != "prod":
+            return self
+        if self.debug:
+            raise ValueError("DEBUG must be false when ENV=prod")
+        for name in ("jwt_access_secret", "jwt_refresh_secret", "otp_hash_secret"):
+            secret: SecretStr = getattr(self, name)
+            if len(secret.get_secret_value()) < MIN_PROD_JWT_SECRET_LENGTH:
+                raise ValueError(
+                    f"{name.upper()} must be at least {MIN_PROD_JWT_SECRET_LENGTH} "
+                    "characters when ENV=prod"
+                )
+        # The console adapter logs the message text, which holds the OTP code.
+        if self.sms_provider == "console":
+            raise ValueError("SMS_PROVIDER must not be 'console' when ENV=prod")
+        return self
 
 
 @lru_cache

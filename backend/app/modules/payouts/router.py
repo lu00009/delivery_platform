@@ -1,0 +1,102 @@
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, status
+
+from app.core.errors import ErrorResponse
+from app.core.pagination import Page, PageParamsDep
+from app.db.session import SessionDep
+from app.modules.audit.dependencies import AdminActorDep
+from app.modules.browse.router import NowDep
+from app.modules.idempotency.dependencies import IdempotencyKeyHeader
+from app.modules.payouts import service
+from app.modules.payouts.models import PayoutPartyType, PayoutStatus
+from app.modules.payouts.schemas import PayoutCreateIn, PayoutMarkPaidIn, PayoutOut
+
+admin_router = APIRouter(prefix="/admin/payouts", tags=["admin: payouts"])
+
+
+def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    return {code: {"model": ErrorResponse} for code in statuses}
+
+
+@admin_router.post(
+    "",
+    response_model=PayoutOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def create_payout(
+    body: PayoutCreateIn,
+    idempotency_key: IdempotencyKeyHeader,
+    actor: AdminActorDep,
+    session: SessionDep,
+    now: NowDep,
+) -> PayoutOut:
+    """Reserve a payout for a merchant or courier (``requested``). Audited.
+
+    ``Idempotency-Key`` is required. 404 ``MERCHANT_NOT_FOUND`` /
+    ``COURIER_NOT_FOUND``; 409 ``PAYOUT_EXCEEDS_BALANCE`` when the amount is
+    more than the party's ledger balance minus its payouts already requested
+    (``details.available_santim``).
+    """
+    return await service.create_payout(session, actor, now, idempotency_key, body)
+
+
+@admin_router.get("", response_model=Page[PayoutOut], responses=_errors(401, 403, 422))
+async def list_payouts(
+    _: AdminActorDep,
+    session: SessionDep,
+    page: PageParamsDep,
+    status: PayoutStatus | None = None,
+    party_type: PayoutPartyType | None = None,
+    party_id: uuid.UUID | None = None,
+) -> Page[PayoutOut]:
+    """Payouts, newest first."""
+    return await service.list_payouts(
+        session, status=status, party_type=party_type, party_id=party_id, page=page
+    )
+
+
+@admin_router.get("/{payout_id}", response_model=PayoutOut, responses=_errors(401, 403, 404, 422))
+async def get_payout(payout_id: uuid.UUID, _: AdminActorDep, session: SessionDep) -> PayoutOut:
+    return await service.get_payout(session, payout_id)
+
+
+@admin_router.post(
+    "/{payout_id}/mark-paid",
+    response_model=PayoutOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def mark_paid(
+    payout_id: uuid.UUID,
+    body: PayoutMarkPaidIn,
+    idempotency_key: IdempotencyKeyHeader,
+    actor: AdminActorDep,
+    session: SessionDep,
+    now: NowDep,
+) -> PayoutOut:
+    """Record that the money was sent (bank or Telebirr, with its reference). Audited.
+
+    Writes the payout's ledger entries. ``Idempotency-Key`` is required: a
+    retry with the same key and body returns the first response. 409
+    ``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` (a payout is
+    never paid twice); 409 ``PAYOUT_EXCEEDS_BALANCE`` if the balance has
+    dropped below the amount.
+    """
+    return await service.mark_paid(session, actor, payout_id, body, now, idempotency_key)
+
+
+@admin_router.post(
+    "/{payout_id}/cancel",
+    response_model=PayoutOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def cancel_payout(
+    payout_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, now: NowDep
+) -> PayoutOut:
+    """Cancel a ``requested`` payout, releasing its amount. Audited.
+
+    409 ``INVALID_PAYOUT_STATUS`` unless it is ``requested``.
+    """
+    return await service.cancel_payout(session, actor, payout_id, now)

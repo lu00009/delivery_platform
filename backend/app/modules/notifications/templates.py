@@ -1,0 +1,94 @@
+"""Notification texts in English, Amharic and Afaan Oromo.
+
+Each kind has a title and a body per language. Bodies take ``{code}`` (the
+order's short code) and, for refunds, ``{amount}`` (ETB, e.g. ``305.00``).
+Every kind must have every language: ``tests/modules/notifications`` checks it.
+"""
+
+from dataclasses import dataclass
+from typing import Final
+
+from app.modules.notifications.models import NotificationKind
+from app.modules.users.models import Language
+
+K = NotificationKind
+EN, AM, OM = Language.EN, Language.AM, Language.OM
+
+
+@dataclass(frozen=True)
+class Text:
+    title: str
+    body: str
+
+
+TEMPLATES: Final[dict[NotificationKind, dict[Language, Text]]] = {
+    K.PAYMENT_CONFIRMED: {
+        EN: Text("Payment confirmed", "We received your payment for order {code}."),
+        AM: Text("ክፍያ ተረጋግጧል", "ለትዕዛዝ {code} ክፍያዎን ተቀብለናል።"),
+        OM: Text("Kaffaltiin mirkanaa'eera", "Kaffaltii ajaja {code} keessanii argannee jirra."),
+    },
+    K.ORDER_ACCEPTED: {
+        EN: Text("Order accepted", "The store accepted order {code}."),
+        AM: Text("ትዕዛዝዎ ተቀባይነት አግኝቷል", "መደብሩ ትዕዛዝ {code}ን ተቀብሏል።"),
+        OM: Text("Ajajni keessan fudhatameera", "Daldalaan ajaja {code} fudhateera."),
+    },
+    K.ORDER_REJECTED: {
+        EN: Text(
+            "Order rejected",
+            "The store could not take order {code}. Your payment will be refunded.",
+        ),
+        AM: Text("ትዕዛዝዎ ውድቅ ተደርጓል", "መደብሩ ትዕዛዝ {code}ን መቀበል አልቻለም። ክፍያዎ ተመላሽ ይደረጋል።"),
+        OM: Text(
+            "Ajajni keessan didameera",
+            "Daldalaan ajaja {code} fudhachuu hin dandeenye. Kaffaltiin keessan ni deebi'a.",
+        ),
+    },
+    K.COURIER_ASSIGNED: {
+        EN: Text("Courier assigned", "A courier will deliver order {code}."),
+        AM: Text("አድራሽ ተመድቧል", "ትዕዛዝ {code}ን አድራሽ ያደርስልዎታል።"),
+        OM: Text("Geejjibaan ramadameera", "Geejjibaan ajaja {code} isiniif fida."),
+    },
+    K.ORDER_PICKED_UP: {
+        EN: Text("On the way", "Your courier picked up order {code} and is on the way."),
+        AM: Text("በመንገድ ላይ ነው", "አድራሹ ትዕዛዝ {code}ን ወስዶ በመንገድ ላይ ነው።"),
+        OM: Text("Karaa irra jira", "Geejjibaan ajaja {code} fudhatee karaa irra jira."),
+    },
+    K.ORDER_DELIVERED: {
+        EN: Text("Order delivered", "Order {code} was delivered. Enjoy!"),
+        AM: Text("ትዕዛዝዎ ደርሷል", "ትዕዛዝ {code} ደርሷል። መልካም ጊዜ!"),
+        OM: Text("Ajajni keessan gaheera", "Ajajni {code} isin gaheera. Nagaan itti fayyadamaa!"),
+    },
+    K.REFUND: {
+        EN: Text("Refund on its way", "We are refunding ETB {amount} for order {code}."),
+        AM: Text("ገንዘብዎ ተመላሽ እየተደረገ ነው", "ለትዕዛዝ {code} {amount} ብር ተመላሽ እያደረግን ነው።"),
+        OM: Text(
+            "Maallaqni keessan deebi'aa jira", "Ajaja {code}f qarshii {amount} deebisaa jirra."
+        ),
+    },
+    K.NEW_ORDER: {
+        EN: Text("New order", "Order {code} is waiting for you to accept it."),
+        AM: Text("አዲስ ትዕዛዝ", "ትዕዛዝ {code} እንዲቀበሉት እየጠበቀ ነው።"),
+        OM: Text("Ajaja haaraa", "Ajajni {code} akka fudhattan isin eegaa jira."),
+    },
+    K.NEW_OFFER: {
+        EN: Text("New delivery offer", "Order {code}: accept it before the offer expires."),
+        AM: Text("አዲስ የማድረስ ጥያቄ", "ትዕዛዝ {code}: ጊዜው ሳያልፍ ይቀበሉ።"),
+        OM: Text("Carraa geejjibaa haaraa", "Ajaja {code}: yeroon osoo hin darbin fudhadhaa."),
+    },
+}
+
+
+def format_etb(santim: int) -> str:
+    """``30500`` -> ``"305.00"``. Integer arithmetic only."""
+    birr, cents = divmod(santim, 100)
+    return f"{birr:,}.{cents:02d}"
+
+
+def render(
+    kind: NotificationKind, language: Language, *, code: str, amount_santim: int = 0
+) -> Text:
+    """The text for ``kind`` in ``language`` (English if that language had no entry)."""
+    by_language = TEMPLATES[kind]
+    text = by_language.get(language) or by_language[EN]
+    values = {"code": code, "amount": format_etb(amount_santim)}
+    return Text(title=text.title.format(**values), body=text.body.format(**values))

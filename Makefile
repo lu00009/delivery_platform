@@ -1,4 +1,7 @@
 COMPOSE := docker compose -f infra/docker-compose.dev.yml --env-file .env
+CI_COMPOSE := docker compose -f infra/docker-compose.ci.yml
+PRE_COMMIT_VERSION := 4.7.0
+BACKEND_IMAGE := delivery-backend:dev # image name in infra/docker-compose.dev.yml
 
 # Build the dev image with the host user's IDs so files written into the
 # mounted source tree (e.g. new migrations) stay owned by you.
@@ -6,10 +9,13 @@ export APP_UID := $(shell id -u)
 export APP_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs migrate makemigration test lint shell
+.PHONY: help up down logs migrate makemigration test lint shell lock sync ci hooks
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
+	@echo
+	@echo "After changing dependencies run: make lock && make sync"
+	@echo "Rebuild the image only when backend/Dockerfile changes."
 
 .env:
 	cp .env.example .env
@@ -31,11 +37,29 @@ makemigration: .env ## Autogenerate a migration: make makemigration name="add or
 	@test -n "$(name)" || { echo 'usage: make makemigration name="short description"'; exit 1; }
 	$(COMPOSE) run --rm api alembic revision --autogenerate -m "$(name)"
 
-test: .env ## Run the backend test suite
-	$(COMPOSE) run --rm api pytest
+test: .env ## Run the backend tests (starts db and redis if needed; never builds)
+	@docker image inspect $(BACKEND_IMAGE) >/dev/null 2>&1 || { echo "Image $(BACKEND_IMAGE) not found. Run 'make up' (or 'make rebuild') first."; exit 1; }
+	$(COMPOSE) up -d --wait --no-build db redis
+	$(COMPOSE) run --rm --no-deps api pytest
 
 lint: .env ## Run ruff (lint + format check) and mypy
 	$(COMPOSE) run --rm --no-deps api sh -c "ruff check . && ruff format --check . && mypy"
 
 shell: .env ## Open a shell in the running api container
 	$(COMPOSE) exec api bash
+
+lock: .env ## Update backend/uv.lock after editing pyproject.toml (in the running api container)
+	$(COMPOSE) exec api uv lock
+
+sync: .env ## Install uv.lock into the dev venv volume, then restart api, worker and beat
+	$(COMPOSE) exec api uv sync --frozen
+	$(COMPOSE) restart api worker beat
+
+ci: ## Run the backend CI job locally against a throwaway database
+	$(CI_COMPOSE) build backend
+	$(CI_COMPOSE) run --rm backend; status=$$?; $(CI_COMPOSE) down -v --remove-orphans; exit $$status
+
+hooks: ## Install the git pre-commit hooks (needs uv: https://docs.astral.sh/uv/)
+	@command -v uv >/dev/null || { echo 'uv is required: curl -LsSf https://astral.sh/uv/install.sh | sh'; exit 1; }
+	uv tool install --quiet "pre-commit==$(PRE_COMMIT_VERSION)"
+	pre-commit install --install-hooks

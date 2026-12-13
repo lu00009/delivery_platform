@@ -1,0 +1,223 @@
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, status
+
+from app.core.errors import ErrorResponse
+from app.core.storage import StorageDep
+from app.db.session import SessionDep
+from app.modules.audit.dependencies import AdminActorDep
+from app.modules.auth.dependencies import require_roles
+from app.modules.auth.errors import PhoneRequired
+from app.modules.merchants import service
+from app.modules.merchants.models import MerchantStatus
+from app.modules.merchants.schemas import (
+    DocumentIn,
+    DocumentOut,
+    MerchantAdminOut,
+    MerchantCreateIn,
+    MerchantListOut,
+    MerchantOut,
+    MerchantUpdateIn,
+    RejectIn,
+    StoreStatusOut,
+)
+from app.modules.users.models import User, UserRole
+
+router = APIRouter(prefix="/merchants", tags=["merchants"])
+admin_router = APIRouter(prefix="/admin/merchants", tags=["admin: merchants"])
+store_router = APIRouter(prefix="/merchant/store", tags=["merchant store"])
+
+# Only merchant owners register merchants; other roles get 403 FORBIDDEN.
+Owner = Annotated[User, Depends(require_roles(UserRole.MERCHANT_OWNER))]
+
+
+async def _phone_verified_owner(user: Owner) -> User:
+    if not user.phone_verified:
+        raise PhoneRequired()
+    return user
+
+
+PhoneVerifiedOwner = Annotated[User, Depends(_phone_verified_owner)]
+
+# Merchant owners and staff; other roles get 403 FORBIDDEN.
+MerchantMember = Annotated[
+    User, Depends(require_roles(UserRole.MERCHANT_OWNER, UserRole.MERCHANT_STAFF))
+]
+MerchantIdQuery = Annotated[
+    uuid.UUID | None,
+    Query(description="Which merchant; may be omitted by someone who works for only one."),
+]
+
+
+def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    return {code: {"model": ErrorResponse} for code in statuses}
+
+
+# ---------------------------------------------------------------------------
+# Owner
+
+
+@router.post(
+    "",
+    response_model=MerchantOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def create_merchant(
+    body: MerchantCreateIn, user: Owner, session: SessionDep, storage: StorageDep
+) -> MerchantOut:
+    """Create a merchant in ``draft``; the caller becomes its owner."""
+    return await service.create_merchant(session, storage, user, body)
+
+
+@router.patch(
+    "/{merchant_id}", response_model=MerchantOut, responses=_errors(401, 403, 404, 409, 422)
+)
+async def update_merchant(
+    merchant_id: uuid.UUID,
+    body: MerchantUpdateIn,
+    user: Owner,
+    session: SessionDep,
+    storage: StorageDep,
+) -> MerchantOut:
+    """Change the merchant; only the fields sent change. ``hours`` replaces the whole week.
+
+    409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``
+    for a category change after approval.
+    """
+    return await service.update_merchant(session, storage, user, merchant_id, body)
+
+
+@router.post(
+    "/{merchant_id}/documents",
+    response_model=DocumentOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def add_document(
+    merchant_id: uuid.UUID, body: DocumentIn, user: Owner, session: SessionDep
+) -> DocumentOut:
+    """Attach a confirmed ``merchant_doc`` upload. Only while ``draft`` or ``rejected``."""
+    return await service.add_document(session, user, merchant_id, body)
+
+
+@router.post(
+    "/{merchant_id}/submit", response_model=MerchantOut, responses=_errors(401, 403, 404, 409, 422)
+)
+async def submit_merchant(
+    merchant_id: uuid.UUID, user: PhoneVerifiedOwner, session: SessionDep, storage: StorageDep
+) -> MerchantOut:
+    """Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).
+
+    403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422
+    ``MERCHANT_INCOMPLETE`` without phone, location or address; 422
+    ``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a
+    ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
+    """
+    return await service.submit_merchant(session, storage, user, merchant_id)
+
+
+# ---------------------------------------------------------------------------
+# Admin
+
+
+@admin_router.get("", response_model=MerchantListOut, responses=_errors(401, 403, 422))
+async def list_merchants(
+    _: AdminActorDep,
+    session: SessionDep,
+    status: MerchantStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MerchantListOut:
+    """Merchants, optionally by status (``?status=submitted`` is the review queue)."""
+    return await service.list_merchants(session, status=status, limit=limit, offset=offset)
+
+
+@admin_router.get(
+    "/{merchant_id}", response_model=MerchantAdminOut, responses=_errors(401, 403, 404, 422)
+)
+async def get_merchant(
+    merchant_id: uuid.UUID, _: AdminActorDep, session: SessionDep, storage: StorageDep
+) -> MerchantAdminOut:
+    """One merchant, with presigned document URLs valid for 5 minutes."""
+    return await service.get_merchant_for_admin(session, storage, merchant_id)
+
+
+@admin_router.post(
+    "/{merchant_id}/approve",
+    response_model=MerchantAdminOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def approve_merchant(
+    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+) -> MerchantAdminOut:
+    """``submitted`` -> ``approved``; pending documents become ``verified``. Audited."""
+    return await service.change_status(session, storage, actor, merchant_id, "approve")
+
+
+@admin_router.post(
+    "/{merchant_id}/reject",
+    response_model=MerchantAdminOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def reject_merchant(
+    merchant_id: uuid.UUID,
+    body: RejectIn,
+    actor: AdminActorDep,
+    session: SessionDep,
+    storage: StorageDep,
+) -> MerchantAdminOut:
+    """``submitted`` -> ``rejected`` with a reason the owner sees. Audited."""
+    return await service.change_status(session, storage, actor, merchant_id, "reject", reject=body)
+
+
+@admin_router.post(
+    "/{merchant_id}/suspend",
+    response_model=MerchantAdminOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def suspend_merchant(
+    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+) -> MerchantAdminOut:
+    """``approved`` -> ``suspended``. Audited."""
+    return await service.change_status(session, storage, actor, merchant_id, "suspend")
+
+
+@admin_router.post(
+    "/{merchant_id}/reactivate",
+    response_model=MerchantAdminOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def reactivate_merchant(
+    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+) -> MerchantAdminOut:
+    """``suspended`` -> ``approved``. Audited."""
+    return await service.change_status(session, storage, actor, merchant_id, "reactivate")
+
+
+# ---------------------------------------------------------------------------
+# Store switch (owner or staff)
+
+
+@store_router.post(
+    "/open", response_model=StoreStatusOut, responses=_errors(401, 403, 404, 409, 422)
+)
+async def open_store(
+    user: MerchantMember, session: SessionDep, merchant_id: MerchantIdQuery = None
+) -> StoreStatusOut:
+    """Take new orders again. 409 ``INVALID_MERCHANT_STATUS`` unless approved.
+
+    Customers can order only within the opening hours as well. 404
+    ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work for; 422
+    ``MERCHANT_ID_REQUIRED`` when they work for several and sent none.
+    """
+    return await service.set_store_open(session, user, merchant_id, is_open=True)
+
+
+@store_router.post("/close", response_model=StoreStatusOut, responses=_errors(401, 403, 404, 422))
+async def close_store(
+    user: MerchantMember, session: SessionDep, merchant_id: MerchantIdQuery = None
+) -> StoreStatusOut:
+    """Pause new orders: checkout refuses the merchant. Orders already placed carry on."""
+    return await service.set_store_open(session, user, merchant_id, is_open=False)

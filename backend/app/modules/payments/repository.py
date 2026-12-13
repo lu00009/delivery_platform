@@ -39,6 +39,14 @@ async def lock_group(session: AsyncSession, group_id: uuid.UUID) -> CheckoutGrou
     return group
 
 
+async def customer_of_group(session: AsyncSession, group_id: uuid.UUID) -> uuid.UUID | None:
+    """The checkout group's customer, read without a lock."""
+    customer_id: uuid.UUID | None = await session.scalar(
+        select(CheckoutGroup.customer_id).where(CheckoutGroup.id == group_id)
+    )
+    return customer_id
+
+
 async def orders_of_group(session: AsyncSession, group_id: uuid.UUID) -> list[Order]:
     """The group's orders by id, fresh from the database (no lock)."""
     result = await session.scalars(

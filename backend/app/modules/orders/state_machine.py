@@ -26,7 +26,10 @@ Every change goes through ``transition``, which in the caller's transaction:
    becomes ``searching`` in the same UPDATE and the engine is queued after
    the commit;
 10. for a move to a final status, releases the assigned courier
-    (``couriers.current_order_count``).
+    (``couriers.current_order_count``);
+11. for a move to ``delivered``, writes the order's ledger entries
+    (``app.modules.ledger.service.record_delivery``): merchant, courier and
+    platform are credited in the same transaction as the status change.
 
 ``record_created`` writes the same history and outbox rows for a new order;
 ``record_event`` writes an outbox event that is not a status change (courier
@@ -58,6 +61,7 @@ from app.core.errors import Forbidden
 from app.db.ids import uuid7
 from app.modules.couriers import repository as couriers_repository
 from app.modules.dispatch import start as dispatch_start
+from app.modules.ledger import service as ledger
 from app.modules.orders import accept_timeout, event_types, outbox, repository
 from app.modules.orders.errors import (
     CourierNotAssigned,
@@ -402,4 +406,6 @@ async def transition(
         await dispatch_start.start(session, order.id, datetime.now(UTC))
     elif to_status in FINAL_STATUSES and order.courier_id is not None:
         await couriers_repository.adjust_order_count(session, order.courier_id, -1)
+    if to_status == S.DELIVERED:
+        await ledger.record_delivery(session, order)
     return order

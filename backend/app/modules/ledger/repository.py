@@ -1,0 +1,83 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from sqlalchemy import Date, cast, exists, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.ledger.models import LedgerEntry, LedgerEntryType
+
+LOCAL_TIMEZONE_NAME = "Africa/Addis_Ababa"
+
+
+async def event_exists(session: AsyncSession, event_key: str) -> bool:
+    found = await session.scalar(select(exists().where(LedgerEntry.event_key == event_key)))
+    return bool(found)
+
+
+async def add_all(session: AsyncSession, entries: Sequence[LedgerEntry]) -> None:
+    session.add_all(entries)
+    await session.flush()
+
+
+async def entries_of_event(session: AsyncSession, event_key: str) -> list[LedgerEntry]:
+    result = await session.scalars(
+        select(LedgerEntry).where(LedgerEntry.event_key == event_key).order_by(LedgerEntry.id)
+    )
+    return list(result)
+
+
+async def balance(session: AsyncSession, account: str) -> int:
+    total = await session.scalar(
+        select(func.coalesce(func.sum(LedgerEntry.amount_santim), 0)).where(
+            LedgerEntry.account == account
+        )
+    )
+    return int(total or 0)
+
+
+async def lock_account(session: AsyncSession, account: str) -> None:
+    """Serialise writers that check an account's balance, until the transaction ends.
+
+    A transaction-scoped advisory lock on the account name: two payouts for
+    the same party run one after the other, so both cannot pass the balance
+    check on the same money.
+    """
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:account, 0))"),
+        {"account": f"ledger:{account}"},
+    )
+
+
+@dataclass(frozen=True)
+class DayTypeTotal:
+    day: date
+    entry_type: LedgerEntryType
+    amount_santim: int
+    # Distinct orders with a positive entry of this type that day.
+    credited_orders: int
+
+
+async def daily_totals(
+    session: AsyncSession, account: str, start: datetime, end: datetime
+) -> list[DayTypeTotal]:
+    """Sums per local (Africa/Addis_Ababa) day and entry type, for ``start <= created_at < end``."""
+    day = cast(func.timezone(LOCAL_TIMEZONE_NAME, LedgerEntry.created_at), Date).label("day")
+    rows = await session.execute(
+        select(
+            day,
+            LedgerEntry.entry_type,
+            func.sum(LedgerEntry.amount_santim),
+            func.count(func.distinct(LedgerEntry.order_id)).filter(LedgerEntry.amount_santim > 0),
+        )
+        .where(
+            LedgerEntry.account == account,
+            LedgerEntry.created_at >= start,
+            LedgerEntry.created_at < end,
+        )
+        .group_by(day, LedgerEntry.entry_type)
+    )
+    return [
+        DayTypeTotal(day=d, entry_type=t, amount_santim=int(s), credited_orders=int(n))
+        for d, t, s, n in rows
+    ]

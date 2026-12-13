@@ -17,6 +17,7 @@ from app.db.session import get_sessionmaker
 from app.modules.couriers.models import Courier
 from app.modules.deliveries.models import DeliveryIssue
 from app.modules.dispatch.models import DeliveryOffer, DispatchJob
+from app.modules.ledger.models import LedgerEntry
 from app.modules.merchants.models import Merchant
 from app.modules.orders.models import (
     CheckoutGroup,
@@ -27,6 +28,7 @@ from app.modules.orders.models import (
 )
 from app.modules.payments.models import Payment, Refund
 from app.modules.users.models import User
+from tests.modules.ledger.cleanup import delete_ledger_entries
 from tests.modules.orders.helpers import Parties, insert_parties
 
 
@@ -49,6 +51,9 @@ class LiveData:
             orders = select(Order.id).where(Order.customer_id.in_(user_ids))
             groups = select(CheckoutGroup.id).where(CheckoutGroup.customer_id.in_(user_ids))
             payments = select(Payment.id).where(Payment.checkout_group_id.in_(groups))
+            await delete_ledger_entries(
+                session, LedgerEntry.order_id.in_(orders) | LedgerEntry.payment_id.in_(payments)
+            )
             await session.execute(delete(Refund).where(Refund.payment_id.in_(payments)))
             await session.execute(delete(Payment).where(Payment.checkout_group_id.in_(groups)))
             for table in (

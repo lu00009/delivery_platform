@@ -45,6 +45,7 @@ from app.core.config import Settings
 from app.core.pagination import Page, PageParams
 from app.db.ids import uuid7
 from app.modules.idempotency import service as idempotency
+from app.modules.ledger import service as ledger
 from app.modules.orders import event_types, state_machine
 from app.modules.orders import repository as orders_repository
 from app.modules.orders.models import CheckoutGroup, CheckoutGroupStatus, OrderStatus
@@ -288,6 +289,8 @@ async def _succeed(
     confirmed = 0
     to_refund = []
     for order in await repository.orders_of_group(session, group.id):
+        # The money for every order arrived, including one refunded below.
+        await ledger.record_capture(session, order, payment.id)
         if order.status == OrderStatus.PENDING_PAYMENT:
             await state_machine.transition(
                 session,
@@ -502,6 +505,8 @@ async def request_refund(
             else PaymentStatus.PARTIALLY_REFUNDED
         )
     await repository.save(session)
+    if refund.status != RefundStatus.FAILED:
+        await _post_refund(session, payment, refund)
     if order_id is not None and refund.status != RefundStatus.FAILED:
         await _record_refund_event(session, order_id, refund)
     logger.info(
@@ -511,6 +516,34 @@ async def request_refund(
         status=refund.status.value,
     )
     return refund
+
+
+async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) -> None:
+    """The refund's ledger entries: owed to the customer once it did not fail.
+
+    A ``manual_required`` refund is posted too: the platform owes the money
+    whether the provider or an admin sends it.
+    """
+    order = (
+        await orders_repository.get_order(session, refund.order_id)
+        if refund.order_id is not None
+        else None
+    )
+    customer_id = (
+        order.customer_id
+        if order is not None
+        else await repository.customer_of_group(session, payment.checkout_group_id)
+    )
+    if customer_id is None:  # groups are never deleted
+        raise PaymentNotFound(details={"payment_id": str(payment.id)})
+    await ledger.record_refund(
+        session,
+        refund_id=refund.id,
+        payment_id=payment.id,
+        amount_santim=refund.amount_santim,
+        customer_id=customer_id,
+        order=order,
+    )
 
 
 async def _record_refund_event(session: AsyncSession, order_id: uuid.UUID, refund: Refund) -> None:

@@ -11,12 +11,16 @@ from app.modules.catalog.router import admin_router as admin_categories_router
 from app.modules.catalog.router import merchant_router as merchant_catalog_router
 from app.modules.catalog.router import public_router as categories_router
 from app.modules.checkout.router import router as checkout_router
+from app.modules.complaints.router import admin_router as admin_complaints_router
+from app.modules.complaints.router import router as complaints_router
 from app.modules.couriers.router import admin_router as admin_couriers_router
 from app.modules.couriers.router import router as couriers_router
 from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
 from app.modules.dispatch.router import admin_router as admin_dispatch_router
 from app.modules.dispatch.router import router as dispatch_router
+from app.modules.ledger.router import courier_router as courier_earnings_router
+from app.modules.ledger.router import merchant_router as merchant_earnings_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
 from app.modules.merchants.router import router as merchants_router
 from app.modules.merchants.router import store_router as merchant_store_router
@@ -26,8 +30,10 @@ from app.modules.orders.router import merchant_router as merchant_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import admin_router as admin_refunds_router
 from app.modules.payments.router import router as payments_router
+from app.modules.payouts.router import admin_router as admin_payouts_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
+from app.modules.reviews.router import router as reviews_router
 from app.modules.system.router import router as system_router
 from app.modules.uploads.router import router as uploads_router
 from app.modules.users.router import router as users_router
@@ -68,3 +74,9 @@ api_router.include_router(dispatch_router)
 api_router.include_router(deliveries_router)
 api_router.include_router(admin_orders_router)
 api_router.include_router(admin_dispatch_router)
+api_router.include_router(reviews_router)
+api_router.include_router(complaints_router)
+api_router.include_router(admin_complaints_router)
+api_router.include_router(merchant_earnings_router)
+api_router.include_router(courier_earnings_router)
+api_router.include_router(admin_payouts_router)

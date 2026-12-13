@@ -1,0 +1,270 @@
+"""Payouts: an admin sends a merchant or courier what the ledger says they are owed.
+
+The transfer itself is manual (bank or Telebirr, outside the platform). An
+admin creates a payout (``requested``) and, once the money is sent, marks it
+``paid`` with the transfer's reference: only then are the ledger entries
+written (party -amount, ``payment_gateway`` +amount).
+
+A party's balance never goes negative: creating a payout is refused (409
+``PAYOUT_EXCEEDS_BALANCE``) when its amount is more than the balance minus
+the payouts already ``requested``, and marking one paid checks the balance
+again. Both run under a transaction-scoped lock on the party's ledger
+account, so two admins cannot pay out the same money at once.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.pagination import Page, PageParams
+from app.modules.audit.dependencies import AdminActor
+from app.modules.audit.service import record_admin_action
+from app.modules.couriers import repository as couriers_repository
+from app.modules.couriers.errors import CourierNotFound
+from app.modules.idempotency import service as idempotency
+from app.modules.ledger import service as ledger
+from app.modules.merchants import repository as merchants_repository
+from app.modules.merchants.errors import MerchantNotFound
+from app.modules.payouts import repository
+from app.modules.payouts.errors import (
+    InvalidPayoutStatus,
+    PayoutExceedsBalance,
+    PayoutNotFound,
+)
+from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
+from app.modules.payouts.schemas import PayoutCreateIn, PayoutMarkPaidIn, PayoutOut
+
+IDEMPOTENCY_SCOPE = "payouts.create"
+MARK_PAID_IDEMPOTENCY_SCOPE = "payouts.mark_paid"
+AUDIT_ENTITY_TYPE = "payout"
+
+
+def party_account(party_type: PayoutPartyType, party_id: uuid.UUID) -> str:
+    match party_type:
+        case PayoutPartyType.MERCHANT:
+            return ledger.merchant_account(party_id)
+        case PayoutPartyType.COURIER:
+            return ledger.courier_account(party_id)
+
+
+def payout_out(payout: Payout) -> PayoutOut:
+    return PayoutOut(
+        id=payout.id,
+        party_type=payout.party_type,
+        party_id=payout.party_id,
+        amount_santim=payout.amount_santim,
+        period_start=payout.period_start,
+        period_end=payout.period_end,
+        status=payout.status,
+        method=payout.method,
+        reference=payout.reference,
+        note=payout.note,
+        created_by_admin_id=payout.created_by_admin_id,
+        paid_by_admin_id=payout.paid_by_admin_id,
+        paid_at=payout.paid_at,
+        cancelled_at=payout.cancelled_at,
+        created_at=payout.created_at,
+        updated_at=payout.updated_at,
+    )
+
+
+def _snapshot(payout: Payout) -> dict[str, object]:
+    return {
+        "status": payout.status.value,
+        "amount_santim": payout.amount_santim,
+        "method": payout.method.value if payout.method else None,
+        "reference": payout.reference,
+    }
+
+
+async def _require_party(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
+) -> None:
+    match party_type:
+        case PayoutPartyType.MERCHANT:
+            if await merchants_repository.get(session, party_id) is None:
+                raise MerchantNotFound(details={"merchant_id": str(party_id)})
+        case PayoutPartyType.COURIER:
+            if await couriers_repository.get(session, party_id) is None:
+                raise CourierNotFound(details={"courier_id": str(party_id)})
+
+
+async def available_santim(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
+) -> tuple[int, int]:
+    """(ledger balance, amount in ``requested`` payouts) of the party."""
+    balance = await ledger.balance(session, party_account(party_type, party_id))
+    requested = await repository.requested_total(session, party_type, party_id)
+    return balance, requested
+
+
+async def create_payout(
+    session: AsyncSession,
+    actor: AdminActor,
+    now: datetime,
+    idempotency_key: str,
+    data: PayoutCreateIn,
+) -> PayoutOut:
+    claim = await idempotency.begin(
+        session,
+        user_id=actor.user.id,
+        scope=IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload=data.model_dump(mode="json"),
+        now=now,
+    )
+    if claim.replay is not None:
+        return PayoutOut.model_validate(claim.replay)
+
+    await _require_party(session, data.party_type, data.party_id)
+    await ledger.lock_account(session, party_account(data.party_type, data.party_id))
+    balance, requested = await available_santim(session, data.party_type, data.party_id)
+    if data.amount_santim > balance - requested:
+        raise PayoutExceedsBalance(
+            details={
+                "amount_santim": data.amount_santim,
+                "balance_santim": balance,
+                "requested_santim": requested,
+                "available_santim": max(balance - requested, 0),
+            }
+        )
+    payout = await repository.add(
+        session,
+        Payout(
+            party_type=data.party_type,
+            party_id=data.party_id,
+            amount_santim=data.amount_santim,
+            period_start=data.period_start,
+            period_end=data.period_end,
+            status=PayoutStatus.REQUESTED,
+            note=data.note,
+            created_by_admin_id=actor.user.id,
+        ),
+    )
+    await record_admin_action(
+        session,
+        actor,
+        action="payout.create",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=payout.id,
+        before=None,
+        after={
+            **_snapshot(payout),
+            "party_type": payout.party_type.value,
+            "party_id": str(payout.party_id),
+        },
+    )
+    out = payout_out(payout)
+    await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
+    return out
+
+
+async def _lock_requested(session: AsyncSession, payout_id: uuid.UUID) -> Payout:
+    """The payout locked, after its party's account lock; 409 unless still ``requested``."""
+    unlocked = await repository.get(session, payout_id)
+    if unlocked is None:
+        raise PayoutNotFound(details={"payout_id": str(payout_id)})
+    await ledger.lock_account(session, party_account(unlocked.party_type, unlocked.party_id))
+    payout = await repository.lock(session, payout_id)
+    if payout is None:  # payouts are never deleted
+        raise PayoutNotFound(details={"payout_id": str(payout_id)})
+    if payout.status != PayoutStatus.REQUESTED:
+        raise InvalidPayoutStatus(details={"status": payout.status.value})
+    return payout
+
+
+async def mark_paid(
+    session: AsyncSession,
+    actor: AdminActor,
+    payout_id: uuid.UUID,
+    data: PayoutMarkPaidIn,
+    now: datetime,
+    idempotency_key: str,
+) -> PayoutOut:
+    """Record the manual transfer and write the payout's ledger entries."""
+    claim = await idempotency.begin(
+        session,
+        user_id=actor.user.id,
+        scope=MARK_PAID_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload={"payout_id": str(payout_id), **data.model_dump(mode="json")},
+        now=now,
+    )
+    if claim.replay is not None:
+        return PayoutOut.model_validate(claim.replay)
+    payout = await _lock_requested(session, payout_id)
+    before = _snapshot(payout)
+    account = party_account(payout.party_type, payout.party_id)
+    balance = await ledger.balance(session, account)
+    if payout.amount_santim > balance:
+        # Only if the balance shrank since the payout was requested (a refund reversal).
+        raise PayoutExceedsBalance(
+            details={"amount_santim": payout.amount_santim, "balance_santim": balance}
+        )
+    payout.status = PayoutStatus.PAID
+    payout.method = data.method
+    payout.reference = data.reference
+    payout.paid_by_admin_id = actor.user.id
+    payout.paid_at = now
+    await repository.save(session)
+    await ledger.record_payout(session, payout.id, account, payout.amount_santim)
+    await record_admin_action(
+        session,
+        actor,
+        action="payout.mark_paid",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=payout.id,
+        before=before,
+        after=_snapshot(payout),
+    )
+    out = payout_out(payout)
+    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+    return out
+
+
+async def cancel_payout(
+    session: AsyncSession, actor: AdminActor, payout_id: uuid.UUID, now: datetime
+) -> PayoutOut:
+    """Release a ``requested`` payout's amount; nothing is written to the ledger."""
+    payout = await _lock_requested(session, payout_id)
+    before = _snapshot(payout)
+    payout.status = PayoutStatus.CANCELLED
+    payout.cancelled_at = now
+    await repository.save(session)
+    await record_admin_action(
+        session,
+        actor,
+        action="payout.cancel",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=payout.id,
+        before=before,
+        after=_snapshot(payout),
+    )
+    return payout_out(payout)
+
+
+async def get_payout(session: AsyncSession, payout_id: uuid.UUID) -> PayoutOut:
+    payout = await repository.get(session, payout_id)
+    if payout is None:
+        raise PayoutNotFound(details={"payout_id": str(payout_id)})
+    return payout_out(payout)
+
+
+async def list_payouts(
+    session: AsyncSession,
+    *,
+    status: PayoutStatus | None,
+    party_type: PayoutPartyType | None,
+    party_id: uuid.UUID | None,
+    page: PageParams,
+) -> Page[PayoutOut]:
+    rows = await repository.list_payouts(
+        session,
+        status=status,
+        party_type=party_type,
+        party_id=party_id,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build([payout_out(p) for p in rows])

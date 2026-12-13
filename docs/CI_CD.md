@@ -5,7 +5,7 @@ How code gets from a branch to `main`, what CI checks, and how to run the same c
 ## Branches, commits and pull requests
 
 - Cut a short-lived branch from `main`, named `<type>/<short-topic>`:
-  - `feat/order-checkout`, `fix/otp-expiry`, `refactor/payment-adapter`, `ci/codeql-js`, `docs/api-errors`, `chore/bump-ruff`.
+  - `feat/order-checkout`, `fix/otp-expiry`, `refactor/payment-adapter`, `ci/sast-js`, `docs/api-errors`, `chore/bump-ruff`.
   - Use the same types as commit titles: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `perf`, `build`.
 - Commit titles follow Conventional Commits: `type(scope): summary`, e.g. `feat(orders): add idempotent checkout endpoint`.
 - Never push to `main`. Open a pull request. The PR template asks for the prompt number, testing notes, whether a migration is included, and the checklist.
@@ -69,11 +69,22 @@ A new push to the same branch cancels the run still in progress for it. Every jo
 
 **Skipped jobs:** a job skipped by its `if:` shows as *Skipped*, and branch protection treats that as passing. So a docs-only PR does not wait for the backend job. `changes` is a required check too, so if the path filter itself breaks, the PR is still blocked.
 
-### `.github/workflows/codeql.yml`: CodeQL
+### `.github/workflows/sast.yml`: SAST (Semgrep)
 
-Analyses Python with the `security-extended` queries. It runs on pull requests to `main` and weekly (Monday 03:17 UTC). JavaScript/TypeScript is added to the matrix in P3.1. Findings appear under **Security → Code scanning**.
+Runs Semgrep CE on every pull request, every push to `main`, and weekly (Monday 03:17 UTC, to pick up new registry rules). It uses the rulesets `p/python`, `p/security-audit`, `p/jwt`, `p/sql-injection`, `p/dockerfile` and `p/github-actions`, and skips `tests/` and `alembic/versions/`. Any finding fails the `sast (semgrep)` job and is printed in the log. The SARIF report is kept as the `semgrep-sarif` run artifact for 14 days.
 
-> The repository is private. CodeQL results can only be uploaded to a private repo with **GitHub Code Security** enabled (Settings → Code security). Without it, this workflow fails at the upload step. Either enable it or make the repo public. It is not a required check, so it does not block merging either way.
+Everything runs inside the job (pinned `semgrep/semgrep` image, metrics off), so it needs no GitHub Code Security licence and works on a private repo. It replaces the earlier CodeQL workflow. Ruff's `S` rules already cover Bandit, so Bandit is not run separately.
+
+To run it locally:
+
+```sh
+docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
+  semgrep scan --metrics=off --config p/python --config p/security-audit --config p/jwt \
+  --config p/sql-injection --config p/dockerfile --config p/github-actions \
+  --exclude '**/tests/**' --exclude '**/alembic/versions/**' --error
+```
+
+To silence a false positive, add `# nosemgrep: <rule-id>` on the line with a short reason.
 
 ### `.github/dependabot.yml`
 
@@ -134,4 +145,4 @@ Deployment secrets go into these environments when deployment is added, never in
 
 ### 4. Security features (recommended)
 
-Settings → Code security: enable Dependabot alerts, Dependabot security updates and secret scanning with push protection (and Code Security for CodeQL, as noted above).
+Settings → Code security: enable Dependabot alerts, Dependabot security updates and secret scanning with push protection.

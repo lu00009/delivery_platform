@@ -15,6 +15,7 @@ class UploadPurpose(StrEnum):
     COURIER_DOC = "courier_doc"
     PRODUCT_IMAGE = "product_image"
     MERCHANT_LOGO = "merchant_logo"
+    DELIVERY_ISSUE_PHOTO = "delivery_issue_photo"
 
 
 class UploadStatus(StrEnum):

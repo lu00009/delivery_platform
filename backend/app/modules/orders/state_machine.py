@@ -20,9 +20,17 @@ Every change goes through ``transition``, which in the caller's transaction:
 7. inserts an ``order_status_history`` row and an ``order_events`` outbox row,
    which ``app.modules.orders.outbox`` publishes after the commit;
 8. for a move to ``payment_confirmed``, schedules the merchant accept timeout
-   (``app.modules.orders.accept_timeout``), queued after the commit.
+   (``app.modules.orders.accept_timeout``), queued after the commit;
+9. for a move to ``accepted`` of an order without a courier, starts the
+   courier search (``app.modules.dispatch.start``): ``dispatch_status``
+   becomes ``searching`` in the same UPDATE and the engine is queued after
+   the commit;
+10. for a move to a final status, releases the assigned courier
+    (``couriers.current_order_count``).
 
-``record_created`` writes the same history and outbox rows for a new order.
+``record_created`` writes the same history and outbox rows for a new order;
+``record_event`` writes an outbox event that is not a status change (courier
+assigned or arrived, order flagged for an admin).
 
 The courier search runs alongside the merchant's preparation and is tracked
 in ``orders.courier_id`` and ``orders.dispatch_status``, which the dispatch
@@ -40,12 +48,15 @@ writes ``Order.status``.
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Final, Self
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Forbidden
 from app.db.ids import uuid7
+from app.modules.couriers import repository as couriers_repository
+from app.modules.dispatch import start as dispatch_start
 from app.modules.orders import accept_timeout, outbox, repository
 from app.modules.orders.errors import (
     CourierNotAssigned,
@@ -253,6 +264,44 @@ async def _record(
     return history
 
 
+async def record_event(
+    session: AsyncSession,
+    order: Order,
+    event_type: str,
+    actor: Actor,
+    meta: Mapping[str, Any] | None = None,
+) -> None:
+    """Write an outbox event about ``order`` that is not a status change.
+
+    The payload has the same order fields as a status change, ``status`` for
+    the current status and no ``from_status`` / ``to_status``. The order must
+    be flushed.
+    """
+    event_id = uuid7()
+    payload = {
+        "event_id": str(event_id),
+        "event_type": event_type,
+        "order_id": str(order.id),
+        "short_code": order.short_code,
+        "checkout_group_id": str(order.checkout_group_id),
+        "customer_id": str(order.customer_id),
+        "merchant_id": str(order.merchant_id),
+        "courier_id": str(order.courier_id) if order.courier_id else None,
+        "dispatch_status": order.dispatch_status.value,
+        "status": order.status.value,
+        "actor_role": actor.role.value,
+        "actor_user_id": str(actor.user_id) if actor.user_id else None,
+        "meta": dict(meta or {}),
+        "version": order.version,
+        "occurred_at": datetime.now(UTC).isoformat(),
+    }
+    await repository.add_event(
+        session,
+        OrderEvent(id=event_id, order_id=order.id, event_type=event_type, payload=payload),
+    )
+    outbox.mark_pending(session)
+
+
 async def record_created(session: AsyncSession, order: Order, actor: Actor) -> None:
     """Write the creation entry (``from_status`` null) and ``order.created`` for a new order.
 
@@ -309,13 +358,17 @@ async def transition(
                 ],
             }
         )
+    if extra_changes is not None:
+        extra_changes(order)
+    # After extra_changes: dispatch assigns the courier and moves the order in one UPDATE.
     if to_status in COURIER_REQUIRED_STATUSES and (
         order.courier_id is None or order.dispatch_status != DispatchStatus.ASSIGNED
     ):
         raise CourierNotAssigned()
-
-    if extra_changes is not None:
-        extra_changes(order)
+    # Only an order without a courier needs a search.
+    starts_dispatch = to_status == S.ACCEPTED and order.courier_id is None
+    if starts_dispatch:
+        dispatch_start.mark_searching(order)
     order.status = to_status
     if to_status in REASON_REQUIRED_STATUSES:
         order.cancel_reason = reason
@@ -323,4 +376,8 @@ async def transition(
     await _record(session, order, EVENT_STATUS_CHANGED, current, actor, reason, meta)
     if to_status == S.PAYMENT_CONFIRMED:
         await accept_timeout.schedule(session, order.id)
+    elif starts_dispatch:
+        await dispatch_start.start(session, order.id, datetime.now(UTC))
+    elif to_status in FINAL_STATUSES and order.courier_id is not None:
+        await couriers_repository.adjust_order_count(session, order.courier_id, -1)
     return order

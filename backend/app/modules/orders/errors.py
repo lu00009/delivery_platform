@@ -22,3 +22,9 @@ class ReasonRequired(ValidationFailed):
 class CourierNotAssigned(Conflict):
     default_code = "COURIER_NOT_ASSIGNED"
     default_message = "No courier is assigned to this order."
+
+
+class RefundAmountInvalid(ValidationFailed):
+    # details: amount_santim, total_santim
+    default_code = "REFUND_AMOUNT_INVALID"
+    default_message = "A partial refund must be less than the order total."

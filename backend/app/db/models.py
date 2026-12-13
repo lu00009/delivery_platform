@@ -11,7 +11,9 @@ from app.modules.auth import models as auth_models
 from app.modules.cart import models as cart_models
 from app.modules.catalog import models as catalog_models
 from app.modules.couriers import models as couriers_models
+from app.modules.deliveries import models as deliveries_models
 from app.modules.devices import models as devices_models
+from app.modules.dispatch import models as dispatch_models
 from app.modules.idempotency import models as idempotency_models
 from app.modules.merchants import models as merchants_models
 from app.modules.orders import models as orders_models
@@ -30,7 +32,9 @@ __all__ = [
     "cart_models",
     "catalog_models",
     "couriers_models",
+    "deliveries_models",
     "devices_models",
+    "dispatch_models",
     "idempotency_models",
     "merchants_models",
     "orders_models",

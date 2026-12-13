@@ -74,6 +74,19 @@ async def lock_order(session: AsyncSession, order_id: uuid.UUID) -> Order | None
     return order
 
 
+async def key_share_lock_group(session: AsyncSession, group_id: uuid.UUID) -> None:
+    """Take ``FOR KEY SHARE`` on the order's checkout group before locking the order.
+
+    For a transaction that will UPDATE the same order twice: the second
+    UPDATE makes Postgres re-check the order's foreign keys, taking this very
+    lock on the group. Taking it first keeps the payments lock order (group,
+    payment, order) instead of waiting for the group while holding the order.
+    """
+    await session.execute(
+        select(CheckoutGroup.id).where(CheckoutGroup.id == group_id).with_for_update(key_share=True)
+    )
+
+
 async def is_merchant_staff(
     session: AsyncSession, merchant_id: uuid.UUID, user_id: uuid.UUID
 ) -> bool:

@@ -7,12 +7,17 @@ from fastapi import APIRouter, Depends, Query
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
+from app.modules.audit.dependencies import AdminActorDep
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
+from app.modules.deliveries.router import OtpStoreDep
 from app.modules.merchants.router import MerchantIdQuery, MerchantMember
 from app.modules.orders import service
 from app.modules.orders.models import OrderStatus
 from app.modules.orders.schemas import (
+    AdminCancelIn,
+    AdminFailIn,
+    AdminOrderOut,
     CancelIn,
     MerchantAcceptIn,
     MerchantOrderDetailOut,
@@ -26,6 +31,7 @@ from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 merchant_router = APIRouter(prefix="/merchant/orders", tags=["merchant orders"])
+admin_router = APIRouter(prefix="/admin/orders", tags=["admin: orders"])
 
 Customer = Annotated[User, Depends(require_roles(UserRole.CUSTOMER))]
 
@@ -43,12 +49,16 @@ async def list_orders(
 
 
 @router.get("/{order_id}", response_model=OrderDetailOut, responses=_errors(401, 403, 404, 422))
-async def get_order(order_id: uuid.UUID, user: Customer, session: SessionDep) -> OrderDetailOut:
+async def get_order(
+    order_id: uuid.UUID, user: Customer, session: SessionDep, otp_store: OtpStoreDep
+) -> OrderDetailOut:
     """One of the customer's orders with its status timeline (oldest change first).
 
-    404 ``ORDER_NOT_FOUND`` for a missing order or another customer's.
+    While the order is ``picked_up`` or ``on_the_way``, ``delivery_otp`` is
+    the code the customer gives the courier at the door. 404
+    ``ORDER_NOT_FOUND`` for a missing order or another customer's.
     """
-    return await service.get_order(session, user, order_id)
+    return await service.get_order(session, user, order_id, otp_store)
 
 
 @router.post(
@@ -161,3 +171,36 @@ async def mark_ready(
 ) -> MerchantOrderDetailOut:
     """``preparing`` -> ``ready_for_pickup``."""
     return await service.mark_ready(session, user, order_id)
+
+
+# ---------------------------------------------------------------------------
+# Admin
+
+
+@admin_router.post("/{order_id}/fail", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
+async def fail_order(
+    order_id: uuid.UUID, body: AdminFailIn, actor: AdminActorDep, session: SessionDep
+) -> AdminOrderOut:
+    """Mark the order ``failed`` with a reason (no refund). Releases its courier. Audited.
+
+    409 ``INVALID_TRANSITION`` for a finished order.
+    """
+    return await service.admin_fail(session, actor, order_id, body)
+
+
+@admin_router.post("/{order_id}/cancel", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
+async def cancel_order_as_admin(
+    order_id: uuid.UUID,
+    body: AdminCancelIn,
+    actor: AdminActorDep,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
+) -> AdminOrderOut:
+    """Cancel the order before pickup, refunding ``full``, ``partial`` or ``none``.
+
+    A partial refund is ``amount_santim``. Tracked stock is restored and the
+    courier released. Audited. 409 ``INVALID_TRANSITION`` once picked up; 422
+    ``REFUND_AMOUNT_INVALID`` for a partial refund not below the order total.
+    """
+    return await service.admin_cancel(session, provider, actor, order_id, body, now)

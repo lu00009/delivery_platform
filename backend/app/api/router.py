@@ -13,10 +13,14 @@ from app.modules.catalog.router import public_router as categories_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.couriers.router import admin_router as admin_couriers_router
 from app.modules.couriers.router import router as couriers_router
+from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
+from app.modules.dispatch.router import admin_router as admin_dispatch_router
+from app.modules.dispatch.router import router as dispatch_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
 from app.modules.merchants.router import router as merchants_router
 from app.modules.merchants.router import store_router as merchant_store_router
+from app.modules.orders.router import admin_router as admin_orders_router
 from app.modules.orders.router import merchant_router as merchant_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import admin_router as admin_refunds_router
@@ -58,3 +62,7 @@ api_router.include_router(merchant_orders_router)
 api_router.include_router(payments_router)
 api_router.include_router(admin_refunds_router)
 api_router.include_router(admin_promos_router)
+api_router.include_router(dispatch_router)
+api_router.include_router(deliveries_router)
+api_router.include_router(admin_orders_router)
+api_router.include_router(admin_dispatch_router)

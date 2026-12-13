@@ -49,6 +49,12 @@ class OrderDetailOut(OrderOut):
     dispatch_status: DispatchStatus = Field(
         description="The courier search, which runs while the merchant prepares the order."
     )
+    delivery_otp: str | None = Field(
+        default=None,
+        description="The 4-digit code to give the courier at the door; only while the order "
+        "is picked_up or on_the_way.",
+        examples=["4821"],
+    )
     cancel_reason: str | None = Field(
         description="Set when the order is cancelled, rejected or failed."
     )
@@ -142,3 +148,54 @@ class MerchantOrderDetailOut(BaseModel):
     accepted_at: datetime | None
     updated_at: datetime
     history: list[StatusChangeOut] = Field(description="Every status change, oldest first.")
+
+
+# ---------------------------------------------------------------------------
+# Admin side
+
+
+class RefundChoice(StrEnum):
+    FULL = "full"
+    PARTIAL = "partial"
+    NONE = "none"
+
+
+class AdminFailIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText
+
+
+class AdminCancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText
+    refund: RefundChoice
+    amount_santim: int | None = Field(
+        default=None,
+        gt=0,
+        description="Required with partial (less than the order total); not allowed otherwise.",
+    )
+
+    @model_validator(mode="after")
+    def _amount_with_partial(self) -> Self:
+        if (self.refund == RefundChoice.PARTIAL) != (self.amount_santim is not None):
+            raise ValueError("amount_santim is required with refund=partial and only then")
+        return self
+
+
+class AdminOrderOut(BaseModel):
+    id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    status: OrderStatus
+    dispatch_status: DispatchStatus
+    courier_id: uuid.UUID | None
+    needs_attention: bool
+    needs_attention_reason: str | None
+    needs_attention_at: datetime | None
+    cancel_reason: str | None
+    total_santim: int
+    refund_santim: int | None = Field(
+        default=None, description="What this action refunded, if anything."
+    )
+    updated_at: datetime

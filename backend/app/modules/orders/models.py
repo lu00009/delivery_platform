@@ -25,6 +25,7 @@ from app.modules.users.models import E164_PATTERN
 
 SHORT_CODE_MAX_LENGTH = 16
 CANCEL_REASON_MAX_LENGTH = 500
+ATTENTION_REASON_MAX_LENGTH = 64
 
 
 def _pg_enum(enum_cls: type[StrEnum], name: str) -> Enum:
@@ -81,6 +82,19 @@ class DispatchStatus(StrEnum):
     NOT_STARTED = "not_started"
     SEARCHING = "searching"
     ASSIGNED = "assigned"
+
+
+class AttentionReason(StrEnum):
+    """Why an order was flagged ``needs_attention`` for an admin (the latest reason wins).
+
+    A courier's delivery issue is flagged with the issue's type
+    (``app.modules.deliveries.models.DeliveryIssueType``) instead.
+    """
+
+    # Dispatch found no courier within 15 minutes; it keeps searching.
+    NO_COURIER_FOUND = "NO_COURIER_FOUND"
+    # The courier entered a wrong delivery code too often.
+    DELIVERY_OTP_LOCKED = "DELIVERY_OTP_LOCKED"
 
 
 class ActorRole(StrEnum):
@@ -156,10 +170,27 @@ class Order(IdTimestampMixin, Base):
         CheckConstraint("delivery_distance_m >= 0", name="delivery_distance_m_non_negative"),
         CheckConstraint("merchant_prep_min >= 1", name="merchant_prep_min_positive"),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("delivery_otp_attempts >= 0", name="delivery_otp_attempts_non_negative"),
+        CheckConstraint(
+            "needs_attention = (needs_attention_at IS NOT NULL)",
+            name="needs_attention_at_when_flagged",
+        ),
         Index("ix_orders_checkout_group_id", "checkout_group_id"),
         Index("ix_orders_customer_id_created_at", "customer_id", "created_at"),
         Index("ix_orders_merchant_id_status", "merchant_id", "status"),
         Index("ix_orders_courier_id", "courier_id"),
+        # The dispatch sweep's queue.
+        Index(
+            "ix_orders_dispatch_searching",
+            "id",
+            postgresql_where="dispatch_status = 'searching'",
+        ),
+        # The admin's queue of flagged orders.
+        Index(
+            "ix_orders_needs_attention_at",
+            "needs_attention_at",
+            postgresql_where="needs_attention",
+        ),
     )
 
     checkout_group_id: Mapped[uuid.UUID] = mapped_column(
@@ -204,8 +235,17 @@ class Order(IdTimestampMixin, Base):
     # The platform_settings version the order was priced with.
     settings_version: Mapped[int] = mapped_column(Integer)
     merchant_prep_min: Mapped[int] = mapped_column(SmallInteger)
-    # Set when the delivery code is issued (a later task).
+    # HMAC of the 4-digit delivery code, set when the courier picks the order up.
     delivery_otp_hash: Mapped[str | None] = mapped_column(String(255))
+    # Wrong delivery codes entered; at DELIVERY_OTP_MAX_ATTEMPTS the courier must call support.
+    delivery_otp_attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    courier_arrived_merchant_at: Mapped[datetime | None]
+    courier_arrived_customer_at: Mapped[datetime | None]
+    # Flagged for an admin: no courier found, a delivery issue, a locked delivery code.
+    # Never cleared automatically; an admin reassigning the courier clears it.
+    needs_attention: Mapped[bool] = mapped_column(default=False, server_default="false")
+    needs_attention_reason: Mapped[str | None] = mapped_column(String(ATTENTION_REASON_MAX_LENGTH))
+    needs_attention_at: Mapped[datetime | None]
     # The reason given for the move to cancelled, rejected or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

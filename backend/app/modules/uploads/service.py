@@ -76,6 +76,10 @@ PURPOSE_RULES: dict[UploadPurpose, PurposeRule] = {
     UploadPurpose.MERCHANT_LOGO: PurposeRule(
         "public", "merchant-logos", IMAGE_TYPES, frozenset({UserRole.MERCHANT_OWNER})
     ),
+    # A courier's photo of a delivery problem (wrong address, closed shop).
+    UploadPurpose.DELIVERY_ISSUE_PHOTO: PurposeRule(
+        "private", "delivery-issues", IMAGE_TYPES, frozenset({UserRole.COURIER})
+    ),
 }
 
 

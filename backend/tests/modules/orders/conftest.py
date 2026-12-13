@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.session import get_sessionmaker
 from app.modules.couriers.models import Courier
+from app.modules.deliveries.models import DeliveryIssue
+from app.modules.dispatch.models import DeliveryOffer, DispatchJob
 from app.modules.merchants.models import Merchant
 from app.modules.orders.models import (
     CheckoutGroup,
@@ -49,7 +51,14 @@ class LiveData:
             payments = select(Payment.id).where(Payment.checkout_group_id.in_(groups))
             await session.execute(delete(Refund).where(Refund.payment_id.in_(payments)))
             await session.execute(delete(Payment).where(Payment.checkout_group_id.in_(groups)))
-            for table in (OrderEvent, OrderStatusHistory, OrderItem):
+            for table in (
+                DispatchJob,
+                DeliveryOffer,
+                DeliveryIssue,
+                OrderEvent,
+                OrderStatusHistory,
+                OrderItem,
+            ):
                 await session.execute(delete(table).where(table.order_id.in_(orders)))
             await session.execute(delete(Order).where(Order.customer_id.in_(user_ids)))
             await session.execute(

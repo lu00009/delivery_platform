@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.couriers.models import (
@@ -79,5 +79,15 @@ async def verify_pending_documents(session: AsyncSession, courier_id: uuid.UUID)
             CourierDocument.status == CourierDocumentStatus.PENDING,
         )
         .values(status=CourierDocumentStatus.VERIFIED)
+        .execution_options(synchronize_session="fetch")
+    )
+
+
+async def adjust_order_count(session: AsyncSession, courier_id: uuid.UUID, delta: int) -> None:
+    """Add ``delta`` to ``current_order_count`` (never below 0) in one UPDATE."""
+    await session.execute(
+        update(Courier)
+        .where(Courier.id == courier_id)
+        .values(current_order_count=func.greatest(Courier.current_order_count + delta, 0))
         .execution_options(synchronize_session="fetch")
     )

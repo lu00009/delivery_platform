@@ -10,12 +10,19 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-TASK_MODULES = ["app.modules.orders.tasks", "app.modules.payments.tasks"]
+TASK_MODULES = [
+    "app.modules.dispatch.tasks",
+    "app.modules.orders.tasks",
+    "app.modules.payments.tasks",
+]
 # Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
 # would load the ORM models into beat).
 ORDER_EVENTS_RELAY_SECONDS = 2.0
 # Re-verify open payments whose webhook may have been missed (app.modules.payments.service).
 PAYMENTS_RECONCILE_SECONDS = 120.0
+# Runs the courier search for orders still searching: lost offer timers, empty-round
+# retries (app.modules.dispatch.service.RETRY_INTERVAL is 30 s).
+DISPATCH_SWEEP_SECONDS = 15.0
 
 celery_app = Celery(
     "delivery_platform",
@@ -43,6 +50,11 @@ celery_app.conf.update(
             "task": "payments.reconcile",
             "schedule": PAYMENTS_RECONCILE_SECONDS,
             "options": {"expires": PAYMENTS_RECONCILE_SECONDS},
+        },
+        "sweep-dispatch": {
+            "task": "dispatch.sweep",
+            "schedule": DISPATCH_SWEEP_SECONDS,
+            "options": {"expires": DISPATCH_SWEEP_SECONDS},
         },
     },
 )

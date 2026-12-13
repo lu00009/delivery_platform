@@ -22,6 +22,12 @@ told through the ``order.status_changed`` event the state machine writes.
 **The accept timeout** (``expire_unaccepted``, the Celery task scheduled at
 ``payment_confirmed``) re-reads the order under its lock and rejects it only
 if it is still ``payment_confirmed``: a merchant who has just accepted wins.
+
+**Admins** fail an order (any status the transition table allows, no
+refund) or cancel it (before pickup) with a full, partial or no refund;
+cancelling takes the payments locks like rejecting and restores tracked
+stock. Both withdraw the order's open delivery offers, release its courier
+(the state machine does) and are audited.
 """
 
 import uuid
@@ -32,13 +38,21 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.pagination import Page, PageParams
 from app.core.phone import mask_phone
+from app.modules.audit.dependencies import AdminActor
+from app.modules.audit.service import record_admin_action
 from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut, OrderItemOut
+from app.modules.deliveries import service as deliveries_service
+from app.modules.deliveries.otp import DeliveryOtpStore
+from app.modules.dispatch import repository as dispatch_repository
 from app.modules.merchants import service as merchants_service
 from app.modules.orders import repository, state_machine
-from app.modules.orders.errors import OrderNotFound
+from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid
 from app.modules.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.modules.orders.schemas import (
+    AdminCancelIn,
+    AdminFailIn,
+    AdminOrderOut,
     CancelIn,
     MerchantAcceptIn,
     MerchantDeliveryAddressOut,
@@ -47,9 +61,11 @@ from app.modules.orders.schemas import (
     MerchantRejectIn,
     OrderDetailOut,
     OrderSummaryOut,
+    RefundChoice,
     StatusChangeOut,
 )
 from app.modules.payments import service as payments_service
+from app.modules.payments.errors import PaymentNotRefundable
 from app.modules.payments.models import Payment
 from app.modules.payments.providers import PaymentProvider
 from app.modules.users.models import User
@@ -58,6 +74,8 @@ logger = structlog.get_logger(__name__)
 
 REASON_MERCHANT_TIMEOUT = "MERCHANT_TIMEOUT"
 REFUND_REASON_PREFIX = "ORDER_REJECTED"
+ADMIN_CANCEL_REFUND_PREFIX = "ORDER_CANCELLED_BY_ADMIN"
+AUDIT_ENTITY_TYPE = "order"
 
 
 def _item_out(item: OrderItem) -> OrderItemOut:
@@ -110,7 +128,13 @@ async def list_orders(
     )
 
 
-async def get_order(session: AsyncSession, customer: User, order_id: uuid.UUID) -> OrderDetailOut:
+async def get_order(
+    session: AsyncSession,
+    customer: User,
+    order_id: uuid.UUID,
+    otp_store: DeliveryOtpStore | None = None,
+) -> OrderDetailOut:
+    """The customer's order; with ``otp_store``, the delivery code while it is on its way."""
     row = await repository.get_for_customer(session, customer.id, order_id)
     if row is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
@@ -124,6 +148,9 @@ async def get_order(session: AsyncSession, customer: User, order_id: uuid.UUID) 
         merchant_name=merchant_name,
         status=order.status,
         dispatch_status=order.dispatch_status,
+        delivery_otp=(
+            await deliveries_service.customer_otp(otp_store, order) if otp_store else None
+        ),
         cancel_reason=order.cancel_reason,
         delivery_address=DeliveryAddressOut(
             latitude=latitude,
@@ -414,3 +441,124 @@ async def expire_unaccepted(
         await session.commit()
     logger.info("order.accept_timeout_rejected", order_id=str(order_id))
     return True
+
+
+# ---------------------------------------------------------------------------
+# Admin
+
+
+def _admin_snapshot(order: Order) -> dict[str, object]:
+    return {
+        "status": order.status.value,
+        "courier_id": str(order.courier_id) if order.courier_id else None,
+        "cancel_reason": order.cancel_reason,
+    }
+
+
+async def admin_order_out(
+    session: AsyncSession, order_id: uuid.UUID, refund_santim: int | None = None
+) -> AdminOrderOut:
+    order = await repository.get_order(session, order_id)
+    if order is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    return AdminOrderOut(
+        id=order.id,
+        short_code=order.short_code,
+        status=order.status,
+        dispatch_status=order.dispatch_status,
+        courier_id=order.courier_id,
+        needs_attention=order.needs_attention,
+        needs_attention_reason=order.needs_attention_reason,
+        needs_attention_at=order.needs_attention_at,
+        cancel_reason=order.cancel_reason,
+        total_santim=order.total_santim,
+        refund_santim=refund_santim,
+        updated_at=order.updated_at,
+    )
+
+
+async def admin_fail(
+    session: AsyncSession, actor: AdminActor, order_id: uuid.UUID, data: AdminFailIn
+) -> AdminOrderOut:
+    """Move the order to ``failed`` (no refund). Audited."""
+    unlocked = await repository.get_order(session, order_id)
+    if unlocked is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    before = _admin_snapshot(unlocked)
+    order = await state_machine.transition(
+        session,
+        order_id,
+        OrderStatus.FAILED,
+        state_machine.Actor.from_user(actor.user),
+        reason=data.reason,
+    )
+    await dispatch_repository.withdraw_offers_of_order(session, order.id)
+    await record_admin_action(
+        session,
+        actor,
+        action="order.fail",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=order.id,
+        before=before,
+        after=_admin_snapshot(order),
+    )
+    return await admin_order_out(session, order.id)
+
+
+async def admin_cancel(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    actor: AdminActor,
+    order_id: uuid.UUID,
+    data: AdminCancelIn,
+    now: datetime,
+) -> AdminOrderOut:
+    """Cancel the order (only before pickup), restore its stock and refund as asked. Audited.
+
+    ``full`` refunds the order total, ``partial`` ``amount_santim`` (less
+    than the total, else 422 ``REFUND_AMOUNT_INVALID``), ``none`` nothing.
+    """
+    order, payment = await _lock_for_reject(session, order_id)
+    before = _admin_snapshot(order)
+    amount = {
+        RefundChoice.FULL: order.total_santim,
+        RefundChoice.PARTIAL: data.amount_santim,
+        RefundChoice.NONE: None,
+    }[data.refund]
+    if data.refund == RefundChoice.PARTIAL and (amount is None or amount >= order.total_santim):
+        raise RefundAmountInvalid(
+            details={"amount_santim": amount, "total_santim": order.total_santim}
+        )
+    meta: dict[str, object] = {"refund": data.refund.value, "refund_santim": amount or 0}
+    order = await state_machine.transition(
+        session,
+        order.id,
+        OrderStatus.CANCELLED,
+        state_machine.Actor.from_user(actor.user),
+        reason=data.reason,
+        meta=meta,
+    )
+    await dispatch_repository.withdraw_offers_of_order(session, order.id)
+    await payments_service.restore_stock(session, [order.id])
+    if amount is not None:
+        if payment is None:
+            raise PaymentNotRefundable(details={"status": None})
+        await payments_service.request_refund(
+            session,
+            provider,
+            payment.id,
+            amount_santim=amount,
+            reason=f"{ADMIN_CANCEL_REFUND_PREFIX}: {data.reason}",
+            order_id=order.id,
+            now=now,
+        )
+    await record_admin_action(
+        session,
+        actor,
+        action="order.cancel",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=order.id,
+        before=before,
+        after={**_admin_snapshot(order), "refund": data.refund.value, "refund_santim": amount},
+    )
+    return await admin_order_out(session, order.id, refund_santim=amount)

@@ -18,7 +18,7 @@ ARG APP_GID=1000
 
 # ---------------------------------------------------------------------------
 # Base image is written literally (not via ARG) so Dependabot can update it.
-FROM python:3.12-slim AS base
+FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     VIRTUAL_ENV=/opt/venv \

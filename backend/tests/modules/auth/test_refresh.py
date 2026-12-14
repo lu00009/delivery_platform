@@ -1,11 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from httpx import AsyncClient, Response
 from redis.asyncio import Redis
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.sms import InMemorySmsAdapter
+from app.modules.auth import service as auth_service
 from app.modules.auth.models import RefreshToken
 from app.modules.auth.security import hash_refresh_token
 from app.modules.users.models import User, UserStatus
@@ -96,14 +98,21 @@ async def test_reusing_a_rotated_token_revokes_the_whole_family(
 
 
 async def test_reuse_does_not_revoke_other_sessions(
-    client: AsyncClient, sms: InMemorySmsAdapter, redis: Redis
+    client: AsyncClient,
+    sms: InMemorySmsAdapter,
+    redis: Redis,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     phone_session = await login(client, sms, PHONE, device_id="phone")
     await allow_resend(redis, "+251911000333")
     tablet_session = await login(client, sms, PHONE, device_id="tablet")
     await post_refresh(client, phone_session["refresh_token"])
+    later = datetime.now(UTC) + timedelta(seconds=30)  # past the reuse grace window
+    monkeypatch.setattr(auth_service, "_now", lambda: later)
 
-    await post_refresh(client, phone_session["refresh_token"])  # reuse in the phone family
+    reuse = await post_refresh(client, phone_session["refresh_token"])  # in the phone family
+
+    assert error_code(reuse) == "REFRESH_TOKEN_REUSED"
 
     assert (await post_refresh(client, tablet_session["refresh_token"])).status_code == 200
 

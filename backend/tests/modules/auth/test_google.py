@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.sms import InMemorySmsAdapter
+from app.modules.auth import service as auth_service
 from app.modules.auth.models import IdentityProvider, UserIdentity
 from app.modules.users.models import User, UserRole, UserStatus
 from tests.factories import UserFactory
@@ -141,10 +143,14 @@ async def test_client_supplied_email_and_name_are_ignored(
     assert identity.email == GOOGLE_EMAIL
 
 
-async def test_refresh_rotation_works_for_google_users(client: AsyncClient) -> None:
+async def test_refresh_rotation_works_for_google_users(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tokens = await google_login(client, google_token())
 
     response = await client.post(REFRESH_URL, json={"refresh_token": tokens["refresh_token"]})
+    later = datetime.now(UTC) + timedelta(seconds=30)  # past the reuse grace window
+    monkeypatch.setattr(auth_service, "_now", lambda: later)
     reused = await client.post(REFRESH_URL, json={"refresh_token": tokens["refresh_token"]})
 
     assert response.status_code == 200

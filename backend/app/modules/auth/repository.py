@@ -40,6 +40,18 @@ async def get_refresh_token_for_update(
     )
 
 
+async def get_refresh_token_by_id_for_update(
+    session: AsyncSession, token_id: uuid.UUID
+) -> RefreshToken | None:
+    """Lock a token row by id (the replacement of a token already locked)."""
+    return await session.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.id == token_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
 async def revoke_family(session: AsyncSession, family_id: uuid.UUID, now: datetime) -> None:
     await session.execute(
         update(RefreshToken)

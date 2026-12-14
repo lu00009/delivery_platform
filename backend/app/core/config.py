@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     # let anyone brute-force the 10^6 possible codes offline.
     otp_hash_secret: SecretStr
 
+    # A refresh token rotated less than this many seconds ago may be presented
+    # again (two requests at once, a retried request) and gets the same new pair,
+    # if that pair is still unused. Later reuse revokes the whole session family.
+    # 0 disables the grace window.
+    refresh_reuse_grace_seconds: int = Field(default=20, ge=0, le=300)
+
     sms_provider: SmsProvider = "console"
 
     google_auth_provider: GoogleAuthProvider = "fake"

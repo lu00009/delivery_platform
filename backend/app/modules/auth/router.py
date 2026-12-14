@@ -115,9 +115,16 @@ async def google_login(
 
 
 @router.post("/refresh", response_model=TokenPairOut, responses=_errors(401, 403, 422))
-async def refresh(body: RefreshIn, session: SessionDep, settings: SettingsDep) -> TokenPairOut:
-    """Rotate a refresh token. Reusing a rotated token ends the whole session family."""
-    return await service.refresh(session, settings, refresh_token=body.refresh_token)
+async def refresh(
+    body: RefreshIn, session: SessionDep, redis: RedisDep, settings: SettingsDep
+) -> TokenPairOut:
+    """Rotate a refresh token. Reusing a rotated token ends the whole session family.
+
+    Exception: within ``REFRESH_REUSE_GRACE_SECONDS`` (default 20) of its
+    rotation, a token whose replacement is still unused returns that same
+    replacement pair, so two refreshes sent at once both succeed.
+    """
+    return await service.refresh(session, redis, settings, refresh_token=body.refresh_token)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, responses=_errors(401, 403, 422))

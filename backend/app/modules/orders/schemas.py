@@ -206,6 +206,22 @@ class AdminCancelIn(BaseModel):
         return self
 
 
+class AdminUnlockOtpIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: ReasonText = Field(description="Why the code is unlocked; kept in the audit log.")
+
+
+class AttentionCategory(StrEnum):
+    """Why an order is in the admin's attention queue, grouped from ``needs_attention_reason``."""
+
+    NO_COURIER = "no_courier"
+    DELIVERY_ISSUE = "delivery_issue"
+    OTP_LOCKED = "otp_locked"
+    PAYMENT_MISMATCH = "payment_mismatch"
+    OTHER = "other"
+
+
 class AdminOrderOut(BaseModel):
     id: uuid.UUID
     short_code: str = Field(examples=["AD-7K3Q9"])
@@ -225,3 +241,15 @@ class AdminOrderOut(BaseModel):
     )
     settlement_reason: str | None = None
     updated_at: datetime
+
+
+class AdminOrderSummaryOut(AdminOrderOut):
+    """An order in the admin list."""
+
+    merchant_id: uuid.UUID
+    customer_id: uuid.UUID
+    attention: AttentionCategory | None = Field(
+        description="Why it needs attention (null when it does not); "
+        "needs_attention_reason has the detail, e.g. the delivery issue type."
+    )
+    created_at: datetime

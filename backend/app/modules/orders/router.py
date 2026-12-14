@@ -18,6 +18,8 @@ from app.modules.orders.schemas import (
     AdminCancelIn,
     AdminFailIn,
     AdminOrderOut,
+    AdminOrderSummaryOut,
+    AdminUnlockOtpIn,
     CancelIn,
     MerchantAcceptIn,
     MerchantOrderDetailOut,
@@ -184,6 +186,37 @@ async def mark_ready(
 
 # ---------------------------------------------------------------------------
 # Admin
+
+
+@admin_router.get("", response_model=Page[AdminOrderSummaryOut], responses=_errors(401, 403, 422))
+async def list_orders_as_admin(
+    _actor: AdminActorDep,
+    session: SessionDep,
+    page: PageParamsDep,
+    needs_attention: Annotated[
+        bool | None,
+        Query(description="true: the attention queue, oldest flag first; false: the rest."),
+    ] = None,
+) -> Page[AdminOrderSummaryOut]:
+    """Orders for admins, newest first; with ``needs_attention=true`` the attention queue.
+
+    Each order's ``attention`` says why it is there: ``no_courier``,
+    ``delivery_issue`` (``needs_attention_reason`` is the issue type),
+    ``otp_locked`` or ``payment_mismatch``.
+    """
+    return await service.list_admin_orders(session, needs_attention, page)
+
+
+@admin_router.post("/{order_id}/unlock-otp", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
+async def unlock_delivery_otp(
+    order_id: uuid.UUID, body: AdminUnlockOtpIn, actor: AdminActorDep, session: SessionDep
+) -> AdminOrderOut:
+    """Let the courier try the delivery code again after too many wrong codes. Audited.
+
+    The code is unchanged and the ``DELIVERY_OTP_LOCKED`` flag cleared. 409
+    ``DELIVERY_OTP_NOT_LOCKED`` unless the order is on its way with a locked code.
+    """
+    return await service.admin_unlock_otp(session, actor, order_id, body)
 
 
 @admin_router.post("/{order_id}/fail", response_model=AdminOrderOut, responses=_MOVE_ERRORS)

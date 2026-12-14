@@ -15,6 +15,7 @@ from app.modules.complaints.router import admin_router as admin_complaints_route
 from app.modules.complaints.router import router as complaints_router
 from app.modules.couriers.router import admin_router as admin_couriers_router
 from app.modules.couriers.router import router as couriers_router
+from app.modules.deliveries.router import current_router as current_delivery_router
 from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
 from app.modules.dispatch.router import admin_router as admin_dispatch_router
@@ -73,6 +74,7 @@ api_router.include_router(admin_refunds_router)
 api_router.include_router(admin_promos_router)
 api_router.include_router(dispatch_router)
 api_router.include_router(deliveries_router)
+api_router.include_router(current_delivery_router)
 api_router.include_router(admin_orders_router)
 api_router.include_router(admin_dispatch_router)
 api_router.include_router(reviews_router)

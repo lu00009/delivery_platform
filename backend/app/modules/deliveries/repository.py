@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.deliveries.models import DeliveryIssue
 from app.modules.merchants.models import Merchant
-from app.modules.orders.models import Order
+from app.modules.orders.models import Order, OrderStatus
 
 
 async def delivery_view(
@@ -28,6 +28,19 @@ async def delivery_view(
         .execution_options(populate_existing=True)
     )
     return result.one_or_none()
+
+
+async def active_order_id_of_courier(
+    session: AsyncSession, courier_id: uuid.UUID, statuses: frozenset[OrderStatus]
+) -> uuid.UUID | None:
+    """The courier's oldest assigned order in one of ``statuses``."""
+    order_id: uuid.UUID | None = await session.scalar(
+        select(Order.id)
+        .where(Order.courier_id == courier_id, Order.status.in_(statuses))
+        .order_by(Order.created_at, Order.id)
+        .limit(1)
+    )
+    return order_id
 
 
 async def add_issue(session: AsyncSession, issue: DeliveryIssue) -> DeliveryIssue:

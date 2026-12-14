@@ -42,14 +42,22 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut, OrderItemOut
+from app.modules.deliveries import otp as delivery_otp
 from app.modules.deliveries import service as deliveries_service
+from app.modules.deliveries.models import DeliveryIssueType
 from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.dispatch import repository as dispatch_repository
 from app.modules.ledger import service as ledger
 from app.modules.merchants import service as merchants_service
-from app.modules.orders import accept_timeout, event_types, repository, state_machine
-from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid, SettlementRequired
+from app.modules.orders import accept_timeout, attention, event_types, repository, state_machine
+from app.modules.orders.errors import (
+    DeliveryOtpNotLocked,
+    OrderNotFound,
+    RefundAmountInvalid,
+    SettlementRequired,
+)
 from app.modules.orders.models import (
+    AttentionReason,
     Order,
     OrderItem,
     OrderStatus,
@@ -60,6 +68,9 @@ from app.modules.orders.schemas import (
     AdminCancelIn,
     AdminFailIn,
     AdminOrderOut,
+    AdminOrderSummaryOut,
+    AdminUnlockOtpIn,
+    AttentionCategory,
     CancelIn,
     MerchantAcceptIn,
     MerchantDeliveryAddressOut,
@@ -568,28 +579,31 @@ async def _settle(
     }
 
 
+def _admin_fields(order: Order) -> dict[str, object]:
+    return {
+        "id": order.id,
+        "short_code": order.short_code,
+        "status": order.status,
+        "dispatch_status": order.dispatch_status,
+        "courier_id": order.courier_id,
+        "needs_attention": order.needs_attention,
+        "needs_attention_reason": order.needs_attention_reason,
+        "needs_attention_at": order.needs_attention_at,
+        "cancel_reason": order.cancel_reason,
+        "total_santim": order.total_santim,
+        "settlement": SettlementChoice(order.settlement) if order.settlement else None,
+        "settlement_reason": order.settlement_reason,
+        "updated_at": order.updated_at,
+    }
+
+
 async def admin_order_out(
     session: AsyncSession, order_id: uuid.UUID, refund_santim: int | None = None
 ) -> AdminOrderOut:
     order = await repository.get_order(session, order_id)
     if order is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
-    return AdminOrderOut(
-        id=order.id,
-        short_code=order.short_code,
-        status=order.status,
-        dispatch_status=order.dispatch_status,
-        courier_id=order.courier_id,
-        needs_attention=order.needs_attention,
-        needs_attention_reason=order.needs_attention_reason,
-        needs_attention_at=order.needs_attention_at,
-        cancel_reason=order.cancel_reason,
-        total_santim=order.total_santim,
-        refund_santim=refund_santim,
-        settlement=SettlementChoice(order.settlement) if order.settlement else None,
-        settlement_reason=order.settlement_reason,
-        updated_at=order.updated_at,
-    )
+    return AdminOrderOut.model_validate({**_admin_fields(order), "refund_santim": refund_santim})
 
 
 async def _withdraw_offers(session: AsyncSession, order: Order, actor: AdminActor) -> None:
@@ -715,3 +729,87 @@ async def admin_cancel(
         },
     )
     return await admin_order_out(session, order.id, refund_santim=amount)
+
+
+# ---------------------------------------------------------------------------
+# Admin: the attention queue and unlocking a delivery code
+
+_ATTENTION_CATEGORIES: dict[str, AttentionCategory] = {
+    AttentionReason.NO_COURIER_FOUND.value: AttentionCategory.NO_COURIER,
+    AttentionReason.DELIVERY_OTP_LOCKED.value: AttentionCategory.OTP_LOCKED,
+    AttentionReason.PAYMENT_MISMATCH.value: AttentionCategory.PAYMENT_MISMATCH,
+    **{issue.value: AttentionCategory.DELIVERY_ISSUE for issue in DeliveryIssueType},
+}
+OTP_LOCKABLE_STATUSES = frozenset({OrderStatus.PICKED_UP, OrderStatus.ON_THE_WAY})
+
+
+def attention_category(order: Order) -> AttentionCategory | None:
+    if not order.needs_attention:
+        return None
+    return _ATTENTION_CATEGORIES.get(order.needs_attention_reason or "", AttentionCategory.OTHER)
+
+
+async def list_admin_orders(
+    session: AsyncSession, needs_attention: bool | None, page: PageParams
+) -> Page[AdminOrderSummaryOut]:
+    orders = await repository.list_for_admin(
+        session, needs_attention=needs_attention, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build(
+        [
+            AdminOrderSummaryOut.model_validate(
+                {
+                    **_admin_fields(order),
+                    "merchant_id": order.merchant_id,
+                    "customer_id": order.customer_id,
+                    "attention": attention_category(order),
+                    "created_at": order.created_at,
+                }
+            )
+            for order in orders
+        ]
+    )
+
+
+async def admin_unlock_otp(
+    session: AsyncSession, actor: AdminActor, order_id: uuid.UUID, data: AdminUnlockOtpIn
+) -> AdminOrderOut:
+    """Give the courier new delivery-code attempts after too many wrong codes. Audited.
+
+    The code itself is unchanged. Clears the ``DELIVERY_OTP_LOCKED`` flag.
+    """
+    order = await repository.lock_order(session, order_id)
+    if order is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    if (
+        order.status not in OTP_LOCKABLE_STATUSES
+        or order.delivery_otp_attempts < delivery_otp.MAX_ATTEMPTS
+    ):
+        raise DeliveryOtpNotLocked(
+            details={
+                "current_status": order.status.value,
+                "otp_attempts": order.delivery_otp_attempts,
+            }
+        )
+    before = {
+        "delivery_otp_attempts": order.delivery_otp_attempts,
+        "needs_attention_reason": order.needs_attention_reason,
+    }
+    order.delivery_otp_attempts = 0
+    if order.needs_attention_reason == AttentionReason.DELIVERY_OTP_LOCKED.value:
+        attention.clear_flag(order)
+    await repository.save(session)
+    await record_admin_action(
+        session,
+        actor,
+        action="order.unlock_otp",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=order.id,
+        before=before,
+        after={
+            "delivery_otp_attempts": 0,
+            "needs_attention_reason": order.needs_attention_reason,
+            "reason": data.reason,
+        },
+    )
+    return await admin_order_out(session, order.id)

@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from redis.asyncio import Redis
 
 from app.core.config import Settings, get_settings
@@ -12,10 +12,17 @@ from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.deliveries import service
 from app.modules.deliveries.otp import DeliveryOtpStore
-from app.modules.deliveries.schemas import DeliverIn, DeliveryOut, IssueIn, IssueOut
+from app.modules.deliveries.schemas import (
+    CurrentDeliveryOut,
+    DeliverIn,
+    DeliveryOut,
+    IssueIn,
+    IssueOut,
+)
 from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/courier/orders", tags=["courier: deliveries"])
+current_router = APIRouter(prefix="/courier/deliveries", tags=["courier: deliveries"])
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -106,3 +113,23 @@ async def report_issue(
     once the order is finished.
     """
     return await service.report_issue(session, user, order_id, body, now)
+
+
+@current_router.get(
+    "/current",
+    response_model=CurrentDeliveryOut,
+    responses={
+        status.HTTP_204_NO_CONTENT: {"description": "The courier has no active delivery."},
+        **_errors(401, 403, 404),
+    },
+)
+async def current_delivery(user: CourierUser, session: SessionDep) -> CurrentDeliveryOut | Response:
+    """The courier's active order (assigned, not yet delivered) and its ``current_step``.
+
+    204 when there is none. Lets the app resume a delivery after a restart.
+    404 ``COURIER_NOT_FOUND`` without a courier profile.
+    """
+    out = await service.current_delivery(session, user)
+    if out is None:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return out

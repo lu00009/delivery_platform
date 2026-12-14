@@ -148,6 +148,28 @@ def mark_processed(events: Sequence[OrderEvent], at: datetime) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Admin reads
+
+
+async def list_for_admin(
+    session: AsyncSession, *, needs_attention: bool | None, limit: int, offset: int
+) -> list[Order]:
+    """Orders for admins. Flagged ones oldest flag first (the queue); otherwise newest first."""
+    statement = select(Order)
+    if needs_attention is None:
+        statement = statement.order_by(Order.created_at.desc(), Order.id.desc())
+    elif needs_attention:
+        statement = statement.where(Order.needs_attention.is_(True)).order_by(
+            Order.needs_attention_at, Order.id
+        )
+    else:
+        statement = statement.where(Order.needs_attention.is_(False)).order_by(
+            Order.created_at.desc(), Order.id.desc()
+        )
+    return list(await session.scalars(statement.limit(limit).offset(offset)))
+
+
+# ---------------------------------------------------------------------------
 # Customer reads
 
 

@@ -17,6 +17,7 @@ from app.modules.merchants.schemas import (
     MerchantAdminOut,
     MerchantCreateIn,
     MerchantListOut,
+    MerchantMeOut,
     MerchantOut,
     MerchantUpdateIn,
     RejectIn,
@@ -52,6 +53,28 @@ MerchantIdQuery = Annotated[
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
     return {code: {"model": ErrorResponse} for code in statuses}
+
+
+# ---------------------------------------------------------------------------
+# Owner or staff
+
+
+@router.get("/me", response_model=MerchantMeOut, responses=_errors(401, 403, 404, 422))
+async def get_my_merchant(
+    user: MerchantMember,
+    session: SessionDep,
+    storage: StorageDep,
+    merchant_id: MerchantIdQuery = None,
+) -> MerchantMeOut:
+    """The merchant the caller works for.
+
+    The owner (``view: owner``) gets everything: status, rejection reason,
+    documents and hours. Staff (``view: staff``) get the store information
+    only. 404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work
+    for (or none); 422 ``MERCHANT_ID_REQUIRED`` when they work for several
+    and sent no ``merchant_id``.
+    """
+    return await service.get_my_merchant(session, storage, user, merchant_id)
 
 
 # ---------------------------------------------------------------------------

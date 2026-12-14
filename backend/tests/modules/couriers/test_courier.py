@@ -56,7 +56,12 @@ async def test_create_draft(client: AsyncClient, headers: dict[str, str]) -> Non
     assert body["rating_count"] == 0
     assert body["rejection_reason"] is None
     assert body["documents"] == []
-    assert body["required_documents"] == ["driving_license", "id_card", "photo"]
+    assert body["required_documents"] == [
+        "driving_license",
+        "id_card",
+        "photo",
+        "vehicle_registration",
+    ]
     # Operational fields are for admins only.
     assert "current_order_count" not in body
     assert "user_id" not in body
@@ -413,13 +418,19 @@ ALL_DOCS = ["id_card", "photo", "driving_license", "vehicle_registration"]
         ("on_foot", [], ["id_card", "photo"]),
         # A driving licence is not needed without a motor vehicle, but allowed.
         ("bicycle", ALL_DOCS, []),
-        # Motorbike and car: also a driving licence.
-        ("motorbike", ["id_card", "photo", "driving_license"], []),
-        ("car", ["id_card", "photo", "driving_license"], []),
-        ("motorbike", ["id_card", "photo"], ["driving_license"]),
+        # Motorbike and car: also a driving licence and the vehicle registration.
+        ("motorbike", ALL_DOCS, []),
+        ("car", ALL_DOCS, []),
+        ("motorbike", ["id_card", "photo", "driving_license"], ["vehicle_registration"]),
+        ("car", ["id_card", "photo", "driving_license"], ["vehicle_registration"]),
+        ("motorbike", ["id_card", "photo"], ["driving_license", "vehicle_registration"]),
         ("car", ["id_card", "photo", "vehicle_registration"], ["driving_license"]),
-        ("car", ["driving_license"], ["id_card", "photo"]),
-        ("motorbike", [], ["driving_license", "id_card", "photo"]),
+        ("car", ["driving_license", "vehicle_registration"], ["id_card", "photo"]),
+        (
+            "motorbike",
+            [],
+            ["driving_license", "id_card", "photo", "vehicle_registration"],
+        ),
     ],
 )
 async def test_submit_document_requirements(
@@ -458,7 +469,9 @@ async def test_switching_to_motorbike_adds_driving_license_requirement(
     response = await client.post(SUBMIT_URL, headers=headers)
 
     assert response.status_code == 422
-    assert response.json()["error"]["details"] == {"missing": ["driving_license"]}
+    assert response.json()["error"]["details"] == {
+        "missing": ["driving_license", "vehicle_registration"]
+    }
 
 
 @pytest.mark.parametrize(

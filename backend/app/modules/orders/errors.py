@@ -37,3 +37,9 @@ class SettlementRequired(ValidationFailed):
         "The customer paid for this order and not all of it is refunded: "
         "choose a settlement (retain_platform or compensate_merchant)."
     )
+
+
+class DeliveryOtpNotLocked(Conflict):
+    # details: current_status, otp_attempts
+    default_code = "DELIVERY_OTP_NOT_LOCKED"
+    default_message = "The delivery code of this order is not locked."

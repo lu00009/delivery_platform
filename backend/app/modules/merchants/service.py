@@ -67,6 +67,8 @@ from app.modules.merchants.schemas import (
     MerchantCreateIn,
     MerchantListOut,
     MerchantOut,
+    MerchantOwnerMeOut,
+    MerchantStaffMeOut,
     MerchantSummaryOut,
     MerchantUpdateIn,
     RejectIn,
@@ -482,6 +484,20 @@ async def resolve_staff_merchant(
     if merchant is None:
         raise MerchantNotFound()
     return merchant
+
+
+async def get_my_merchant(
+    session: AsyncSession, storage: Storage, user: User, merchant_id: uuid.UUID | None
+) -> MerchantOwnerMeOut | MerchantStaffMeOut:
+    """The merchant the caller works for: all of it for its owner, the store info for staff."""
+    merchant = await resolve_staff_merchant(session, user, merchant_id)
+    if merchant.owner_user_id == user.id:
+        out = await _merchant_out(session, storage, merchant)
+        return MerchantOwnerMeOut(**out.model_dump())
+    fields = _base_fields(storage, merchant, await repository.list_hours(session, merchant.id))
+    return MerchantStaffMeOut.model_validate(
+        {name: fields[name] for name in MerchantStaffMeOut.model_fields if name in fields}
+    )
 
 
 async def set_store_open(

@@ -42,10 +42,12 @@ from app.modules.deliveries.errors import (
 from app.modules.deliveries.models import DeliveryIssue
 from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.deliveries.schemas import (
+    CurrentDeliveryOut,
     DeliverIn,
     DeliveryItemOut,
     DeliveryMerchantOut,
     DeliveryOut,
+    DeliveryStep,
     DropOffOut,
     IssueIn,
     IssueOut,
@@ -138,6 +140,37 @@ async def delivery_out(session: AsyncSession, order_id: uuid.UUID) -> DeliveryOu
         created_at=order.created_at,
         updated_at=order.updated_at,
     )
+
+
+# The courier still has the order: from assignment until it is handed over.
+ACTIVE_STATUSES = AT_MERCHANT_STATUSES | frozenset({S.PICKED_UP, S.ON_THE_WAY})
+
+
+def current_step(order: Order) -> DeliveryStep:
+    if order.status in AT_MERCHANT_STATUSES:
+        if order.courier_arrived_merchant_at is None:
+            return DeliveryStep.GO_TO_MERCHANT
+        if order.status in PICKUP_STATUSES:
+            return DeliveryStep.PICK_UP
+        return DeliveryStep.WAIT_FOR_ORDER
+    if order.delivery_otp_attempts >= otp.MAX_ATTEMPTS:
+        return DeliveryStep.CONTACT_SUPPORT
+    if order.courier_arrived_customer_at is None:
+        return DeliveryStep.GO_TO_CUSTOMER
+    return DeliveryStep.HAND_OVER
+
+
+async def current_delivery(session: AsyncSession, user: User) -> CurrentDeliveryOut | None:
+    """The courier's active order with its next step; None when they have none."""
+    courier = await my_courier(session, user)
+    order_id = await repository.active_order_id_of_courier(session, courier.id, ACTIVE_STATUSES)
+    if order_id is None:
+        return None
+    out = await delivery_out(session, order_id)
+    order = await orders_repository.get_order(session, order_id)
+    if order is None:  # rows are never deleted
+        return None
+    return CurrentDeliveryOut(**out.model_dump(), current_step=current_step(order))
 
 
 async def customer_otp(store: DeliveryOtpStore, order: Order) -> str | None:

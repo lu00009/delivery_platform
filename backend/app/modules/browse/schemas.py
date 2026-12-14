@@ -50,7 +50,21 @@ class PublicProductOut(BaseModel):
 class PublicSectionOut(BaseModel):
     id: uuid.UUID
     name: str
-    products: list[PublicProductOut]
+    product_count: int = Field(description="Products customers can see in this section.")
+    products: list[PublicProductOut] = Field(
+        description="The first page, for the first section only; empty for the others. "
+        "Load more with GET /merchants/{id_or_slug}/products?section_id=..."
+    )
+    next_cursor: str | None = Field(
+        description="Cursor of the next page of this section's products, if any were loaded."
+    )
+
+
+class ProductPageOut(BaseModel):
+    items: list[PublicProductOut]
+    next_cursor: str | None = Field(
+        description="Pass as cursor for the next page; null at the end."
+    )
 
 
 class MerchantDetailOut(BaseModel):

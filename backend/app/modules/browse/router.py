@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -10,7 +11,13 @@ from app.core.pagination import Page, PageParamsDep
 from app.core.storage import StorageDep
 from app.db.session import SessionDep
 from app.modules.browse import service
-from app.modules.browse.schemas import MerchantCardOut, MerchantDetailOut, MerchantSort, SearchOut
+from app.modules.browse.schemas import (
+    MerchantCardOut,
+    MerchantDetailOut,
+    MerchantSort,
+    ProductPageOut,
+    SearchOut,
+)
 from app.modules.merchants.models import MerchantCategory
 
 router = APIRouter(tags=["browse"])
@@ -88,6 +95,41 @@ async def get_merchant(
         now=now,
         latitude=lat if lng is not None else None,
         longitude=lng if lat is not None else None,
+    )
+
+
+@router.get(
+    "/merchants/{id_or_slug}/products", response_model=ProductPageOut, responses=_errors(404, 422)
+)
+async def list_merchant_products(
+    id_or_slug: str,
+    session: SessionDep,
+    storage: StorageDep,
+    settings: SettingsDep,
+    now: NowDep,
+    section_id: Annotated[
+        uuid.UUID | None, Query(description="Only this section; omit for the whole menu.")
+    ] = None,
+    cursor: Annotated[
+        str | None, Query(max_length=512, description="next_cursor of the previous page.")
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=service.MAX_PRODUCT_PAGE_SIZE)] = service.FIRST_PAGE_SIZE,
+) -> ProductPageOut:
+    """An approved merchant's available products, a page at a time, in menu order.
+
+    No authentication. Order: sort_order, name, id (stable). 422
+    ``INVALID_CURSOR`` for a cursor not returned here; an unknown or other
+    merchant's ``section_id`` gives an empty page.
+    """
+    return await service.list_products(
+        session,
+        storage,
+        settings,
+        id_or_slug,
+        now=now,
+        section_id=section_id,
+        cursor=cursor,
+        limit=limit,
     )
 
 

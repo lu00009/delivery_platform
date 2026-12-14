@@ -92,6 +92,9 @@ class Product(IdTimestampMixin, Base):
         CheckConstraint("stock_qty IS NULL OR stock_qty >= 0", name="stock_qty_non_negative"),
         Index("ix_products_merchant_id_is_available", "merchant_id", "is_available"),
         Index("ix_products_section_id", "section_id"),
+        # The public menu's keyset pagination, per section and per merchant.
+        Index("ix_products_section_menu_order", "section_id", "sort_order", "name", "id"),
+        Index("ix_products_merchant_menu_order", "merchant_id", "sort_order", "name", "id"),
         Index("ix_products_platform_category_id", "platform_category_id"),
         Index(
             "ix_products_name_trgm",

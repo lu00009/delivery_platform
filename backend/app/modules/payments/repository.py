@@ -2,7 +2,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
@@ -113,11 +113,50 @@ async def add_payment(session: AsyncSession, payment: Payment) -> Payment:
     return payment
 
 
+_SUCCESS_STATUSES = (
+    PaymentStatus.SUCCEEDED,
+    PaymentStatus.REFUNDED,
+    PaymentStatus.PARTIALLY_REFUNDED,
+)
+_ACTIVE_STATUSES = (PaymentStatus.INITIATED, PaymentStatus.PENDING)
+
+
 async def payment_for_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
+    """The group's current attempt: the successful one, else the active one, else the latest."""
+    rank = case(
+        (Payment.status.in_(_SUCCESS_STATUSES), 0),
+        (Payment.status.in_(_ACTIVE_STATUSES), 1),
+        else_=2,
+    )
     payment: Payment | None = await session.scalar(
-        select(Payment).where(Payment.checkout_group_id == group_id)
+        select(Payment)
+        .where(Payment.checkout_group_id == group_id)
+        .order_by(rank, Payment.id.desc())
+        .limit(1)
+        .execution_options(populate_existing=True)
     )
     return payment
+
+
+async def other_payments_of_group(
+    session: AsyncSession,
+    group_id: uuid.UUID,
+    payment_id: uuid.UUID,
+    statuses: tuple[PaymentStatus, ...],
+) -> list[Payment]:
+    """The group's other attempts in one of ``statuses``, locked, oldest first."""
+    result = await session.scalars(
+        select(Payment)
+        .where(
+            Payment.checkout_group_id == group_id,
+            Payment.id != payment_id,
+            Payment.status.in_(statuses),
+        )
+        .order_by(Payment.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return list(result)
 
 
 async def get_payment(session: AsyncSession, payment_id: uuid.UUID) -> Payment | None:

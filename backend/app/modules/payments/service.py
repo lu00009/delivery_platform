@@ -64,6 +64,7 @@ from app.modules.payments.errors import (
     PaymentNotFound,
     PaymentNotRefundable,
     PaymentProviderError,
+    PaymentStillPending,
     RefundExceedsPayment,
 )
 from app.modules.payments.models import (
@@ -103,8 +104,13 @@ REASON_PAYMENT_TIMEOUT = "PAYMENT_TIMEOUT"
 REASON_PAYMENT_FAILED = "PAYMENT_FAILED"
 REASON_PAID_AFTER_CANCELLATION = "PAID_AFTER_ORDER_CANCELLED"
 REASON_CANCELLED_BY_CUSTOMER = "CANCELLED_BY_CUSTOMER"
+# Another attempt of the same checkout succeeded first.
+REASON_SUPERSEDED = "SUPERSEDED"
+REASON_DUPLICATE_PAYMENT = "DUPLICATE_PAYMENT"
 
 OPEN_STATUSES: Final = frozenset({PaymentStatus.INITIATED, PaymentStatus.PENDING})
+# A checkout whose last attempt ended like this may start a new one.
+RETRYABLE_STATUSES: Final = frozenset({PaymentStatus.FAILED, PaymentStatus.CANCELLED})
 SETTLED_STATUSES: Final = frozenset(
     {PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED}
 )
@@ -180,26 +186,53 @@ async def initiate(
     if claim.replay is not None:
         return PaymentInitiateOut.model_validate(claim.replay)
 
+    # The group lock serializes concurrent initiations: at most one new attempt.
     group = await repository.lock_group(session, data.checkout_group_id)
     if group is None or group.customer_id != customer.id:
         raise CheckoutGroupNotFound(details={"checkout_group_id": str(data.checkout_group_id)})
+    payment = await repository.payment_for_group(session, group.id)
+    if payment is not None and payment.status == PaymentStatus.SUCCEEDED:
+        out = _initiate_out(payment)  # already paid (e.g. a late success): that payment
+    else:
+        out = await _initiate_unpaid(session, provider, customer, group, payment, now)
+    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+    return out
+
+
+async def _initiate_unpaid(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    customer: User,
+    group: CheckoutGroup,
+    payment: Payment | None,
+    now: datetime,
+) -> PaymentInitiateOut:
+    """Reuse the open attempt, or start one (a retry if the last attempt failed)."""
     orders = await repository.orders_of_group(session, group.id)
     if not orders or any(o.status != OrderStatus.PENDING_PAYMENT for o in orders):
         raise OrdersNotPayable(
             details={"order_statuses": {str(o.id): o.status.value for o in orders}}
         )
-
-    payment = await repository.payment_for_group(session, group.id)
-    if payment is not None:
-        if payment.status not in OPEN_STATUSES:
-            raise PaymentAlreadyClosed(details={"status": payment.status.value})
-        out = _initiate_out(payment)  # reuse: never a second payment for one checkout
-    else:
+    if payment is None:
         if group.total_santim <= 0:
             raise NothingToPay()
-        out = await _create_payment(session, provider, customer, group)
-    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
-    return out
+        return await _create_payment(session, provider, customer, group)
+    if payment.status in OPEN_STATUSES:
+        return _initiate_out(payment)  # reuse: never two active attempts
+    if payment.status not in RETRYABLE_STATUSES or payment.amount_mismatch:
+        raise PaymentAlreadyClosed(details={"status": payment.status.value})
+    # A retry: the orders are still waiting, within the payment timeout.
+    if any(o.created_at <= now - PAYMENT_TIMEOUT for o in orders):
+        raise OrdersNotPayable(details={"reason": REASON_PAYMENT_TIMEOUT})
+    # The provider may have taken the money after all: ask before charging again.
+    result = await provider.verify(payment.tx_ref)
+    payment = await apply_verification(session, provider, payment.id, result, now)
+    if payment.status == PaymentStatus.SUCCEEDED:
+        return _initiate_out(payment)
+    if result.status == VerifiedStatus.PENDING or payment.amount_mismatch:
+        raise PaymentStillPending(details={"payment_id": str(payment.id)})
+    logger.info("payment.retry", previous_payment_id=str(payment.id))
+    return await _create_payment(session, provider, customer, group)
 
 
 async def _create_payment(
@@ -273,11 +306,46 @@ async def _close_orders(
     await repository.save(session)
 
 
-async def _fail(session: AsyncSession, group: CheckoutGroup, payment: Payment, reason: str) -> None:
+async def _fail(
+    session: AsyncSession,
+    group: CheckoutGroup,
+    payment: Payment,
+    reason: str,
+    *,
+    close_orders: bool = True,
+) -> None:
+    """Fail the attempt. Without ``close_orders`` the orders keep waiting for a retry."""
     payment.status = PaymentStatus.FAILED
     payment.failure_reason = reason
-    await _close_orders(session, group, payment, reason)
+    if close_orders:
+        await _close_orders(session, group, payment, reason)
+    else:
+        await repository.save(session)
     logger.info("payment.failed", payment_id=str(payment.id), reason=reason)
+
+
+async def _hold_duplicate(session: AsyncSession, payment: Payment, paid_by: Payment) -> None:
+    """A second attempt took money for an already paid checkout: hold it for a person."""
+    payment.amount_mismatch = True
+    payment.failure_reason = (
+        f"{REASON_DUPLICATE_PAYMENT}: checkout already paid by payment {paid_by.id}"
+    )[:REASON_MAX_LENGTH]
+    await repository.save(session)
+    logger.error("payment.duplicate_success", payment_id=str(payment.id), paid_by=str(paid_by.id))
+    sentry_sdk.capture_message(
+        f"Duplicate payment {payment.id} for an already paid checkout: held for manual review",
+        level="error",
+    )
+
+
+async def _cancel_other_open_attempts(session: AsyncSession, payment: Payment) -> None:
+    for other in await repository.other_payments_of_group(
+        session, payment.checkout_group_id, payment.id, tuple(OPEN_STATUSES)
+    ):
+        if not other.amount_mismatch:
+            other.status = PaymentStatus.CANCELLED
+            other.failure_reason = REASON_SUPERSEDED
+    await repository.save(session)
 
 
 async def _succeed(
@@ -287,6 +355,7 @@ async def _succeed(
     payment: Payment,
     now: datetime,
 ) -> None:
+    await _cancel_other_open_attempts(session, payment)
     payment.status = PaymentStatus.SUCCEEDED
     payment.paid_at = now
     payment.failure_reason = None
@@ -359,20 +428,27 @@ async def apply_verification(
     match result.status:
         case VerifiedStatus.SUCCEEDED:
             if result.amount_santim != payment.amount_santim or result.currency != CURRENCY_ETB:
-                payment.status = PaymentStatus.PENDING
+                if payment.status == PaymentStatus.INITIATED:
+                    # A closed attempt stays closed: another may be the active one.
+                    payment.status = PaymentStatus.PENDING
                 payment.amount_mismatch = True
                 payment.failure_reason = (
                     f"AMOUNT_MISMATCH: expected {payment.amount_santim} santim {CURRENCY_ETB}, "
                     f"provider reported {result.amount_santim} santim {result.currency}"
                 )[:REASON_MAX_LENGTH]
                 _alert_amount_mismatch(payment, result)
+            elif paid_by := await repository.other_payments_of_group(
+                session, group.id, payment.id, tuple(SETTLED_STATUSES)
+            ):
+                await _hold_duplicate(session, payment, paid_by[0])
             else:
                 # Also after a timeout or failure: the money arrived, so record it;
                 # _succeed refunds the orders that were closed meanwhile.
                 await _succeed(session, provider, group, payment, now)
         case VerifiedStatus.FAILED:
             if payment.status in OPEN_STATUSES:
-                await _fail(session, group, payment, REASON_PAYMENT_FAILED)
+                # The orders keep waiting: the customer may retry until the timeout.
+                await _fail(session, group, payment, REASON_PAYMENT_FAILED, close_orders=False)
         case VerifiedStatus.PENDING:
             if payment.status == PaymentStatus.INITIATED:
                 payment.status = PaymentStatus.PENDING

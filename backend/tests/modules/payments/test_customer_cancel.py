@@ -7,7 +7,7 @@ Stock is restored at most once per order, by one helper.
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -229,13 +229,12 @@ async def test_payment_timeout_after_customer_cancel_does_not_restore_twice(
     fake: FakeProvider,
 ) -> None:
     await cancel(client, headers, checkout.orders[0])
-    result = VerifyResult(status=VerifiedStatus.FAILED)
 
-    await payments_service.apply_verification(
-        db_session, fake, payment.id, result, datetime.now(UTC)
+    assert await payments_service.expire_if_stale(
+        db_session, payment.id, datetime.now(UTC) + timedelta(minutes=31)
     )
 
-    # Order 0 restored by the cancel, order 1 by the failure: each once.
+    # Order 0 restored by the cancel, order 1 by the timeout: each once.
     assert await stock(db_session, checkout) == STOCK_LEFT + 2 * QUANTITY
 
 

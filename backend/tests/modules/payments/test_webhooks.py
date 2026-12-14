@@ -20,7 +20,6 @@ from tests.modules.payments.helpers import (
     CHAPA_CALLBACK_URL,
     CHAPA_WEBHOOK_URL,
     GROUP_TOTAL,
-    QUANTITY,
     STOCK_LEFT,
     Checkout,
     confirmations,
@@ -232,7 +231,7 @@ async def test_wrong_currency_is_a_mismatch(
 
 
 @respx.mock
-async def test_failure_cancels_orders_and_restores_stock(
+async def test_failure_keeps_orders_waiting_for_a_retry(
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
     checkout: Checkout,
@@ -247,10 +246,11 @@ async def test_failure_cancels_orders_and_restores_stock(
     payment = await fresh(db_session, payment)
     assert payment.status == PaymentStatus.FAILED
     assert payment.failure_reason == "PAYMENT_FAILED"
-    assert await order_statuses(db_session, checkout) == [OrderStatus.CANCELLED] * 2
-    assert (await fresh(db_session, checkout.group)).status == CheckoutGroupStatus.CANCELLED
+    # The customer may retry; the 30-minute timeout still closes the orders.
+    assert await order_statuses(db_session, checkout) == [OrderStatus.PENDING_PAYMENT] * 2
+    assert (await fresh(db_session, checkout.group)).status != CheckoutGroupStatus.CANCELLED
     product = await fresh(db_session, checkout.product)
-    assert product.stock_qty == STOCK_LEFT + 2 * QUANTITY
+    assert product.stock_qty == STOCK_LEFT
 
 
 async def test_webhook_for_an_unknown_tx_ref_is_noted(
@@ -308,13 +308,13 @@ async def test_fake_checkout_success_confirms_the_orders(
     assert await order_statuses(db_session, checkout) == [OrderStatus.PAYMENT_CONFIRMED] * 2
 
 
-async def test_fake_checkout_fail_cancels_the_orders(
+async def test_fake_checkout_fail_leaves_the_orders_payable(
     client: AsyncClient, db_session: AsyncSession, checkout: Checkout, payment: Payment
 ) -> None:
     done = await client.post(f"/api/v1/payments/fake/{payment.tx_ref}/failed")
     assert done.status_code == 200
     assert (await fresh(db_session, payment)).status == PaymentStatus.FAILED
-    assert await order_statuses(db_session, checkout) == [OrderStatus.CANCELLED] * 2
+    assert await order_statuses(db_session, checkout) == [OrderStatus.PENDING_PAYMENT] * 2
 
 
 async def test_fake_checkout_is_hidden_with_chapa(

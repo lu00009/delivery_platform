@@ -95,6 +95,9 @@ class AttentionReason(StrEnum):
     NO_COURIER_FOUND = "NO_COURIER_FOUND"
     # The courier entered a wrong delivery code too often.
     DELIVERY_OTP_LOCKED = "DELIVERY_OTP_LOCKED"
+    # Money arrived for a payment we had closed (or with the wrong amount):
+    # the orders were refunded, not revived; check the provider's dashboard.
+    PAYMENT_MISMATCH = "PAYMENT_MISMATCH"
 
 
 class ActorRole(StrEnum):

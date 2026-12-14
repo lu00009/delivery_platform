@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,3 +74,21 @@ async def store_response(
         .values(response_status=status, response_body=body)
         .execution_options(synchronize_session=False)
     )
+
+
+async def delete_expired(session: AsyncSession, now: datetime, limit: int) -> int:
+    """Delete up to ``limit`` keys past ``expires_at``, skipping rows another transaction holds."""
+    batch = (
+        select(IdempotencyKey.id)
+        .where(IdempotencyKey.expires_at < now)
+        .order_by(IdempotencyKey.expires_at)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+        .scalar_subquery()
+    )
+    result = await session.execute(
+        delete(IdempotencyKey)
+        .where(IdempotencyKey.id.in_(batch))
+        .execution_options(synchronize_session=False)
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]

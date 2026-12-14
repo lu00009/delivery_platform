@@ -81,3 +81,31 @@ async def _expire_unaccepted(order_id: uuid.UUID) -> bool:
 def expire_unaccepted_order(order_id: str) -> bool:
     """Queued at ``payment_confirmed`` with a countdown: reject the order if still unaccepted."""
     return asyncio.run(_expire_unaccepted(uuid.UUID(order_id)))
+
+
+SWEEP_UNACCEPTED_TASK = "orders.sweep_unaccepted"
+
+
+async def _sweep_unaccepted() -> int:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    redis = Redis.from_url(
+        settings.redis_url,
+        socket_connect_timeout=REDIS_TIMEOUT_SECONDS,
+        socket_timeout=REDIS_TIMEOUT_SECONDS,
+    )
+    try:
+        return await service.sweep_unaccepted(
+            async_sessionmaker(engine, expire_on_commit=False),
+            build_provider(settings, redis),
+            datetime.now(UTC),
+        )
+    finally:
+        await redis.aclose()
+        await engine.dispose()
+
+
+@celery_app.task(name=SWEEP_UNACCEPTED_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def sweep_unaccepted() -> int:
+    """Beat, every minute: reject paid orders the merchant left past the accept timeout."""
+    return asyncio.run(_sweep_unaccepted())

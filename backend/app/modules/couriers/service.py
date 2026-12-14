@@ -59,6 +59,7 @@ from app.modules.couriers.schemas import (
     DocumentOut,
     RejectIn,
 )
+from app.modules.dispatch.geo import CourierGeo
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
@@ -305,8 +306,13 @@ async def change_status(
     action: str,
     *,
     reject: RejectIn | None = None,
+    geo: CourierGeo | None = None,
 ) -> CourierAdminOut:
-    """Run one of ``ADMIN_TRANSITIONS`` and write its audit row in the same transaction."""
+    """Run one of ``ADMIN_TRANSITIONS`` and write its audit row in the same transaction.
+
+    Suspending also takes the courier out of the online-couriers GEO set at
+    once, so dispatch never offers it an order again.
+    """
     allowed, target = ADMIN_TRANSITIONS[action]
     courier = await _get(session, courier_id, for_update=True)
     _require_status(courier, allowed)
@@ -323,6 +329,8 @@ async def change_status(
     elif action == "suspend":
         courier.is_online = False
     courier = await repository.save(session, courier)
+    if action == "suspend" and geo is not None:
+        await geo.remove(courier.id)
 
     await record_admin_action(
         session,

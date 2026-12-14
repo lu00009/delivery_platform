@@ -46,7 +46,7 @@ from app.modules.deliveries import service as deliveries_service
 from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.dispatch import repository as dispatch_repository
 from app.modules.merchants import service as merchants_service
-from app.modules.orders import event_types, repository, state_machine
+from app.modules.orders import accept_timeout, event_types, repository, state_machine
 from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid
 from app.modules.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.modules.orders.schemas import (
@@ -89,6 +89,7 @@ STOCK_RETURNABLE_STATUSES = frozenset(
     }
 )
 AUDIT_ENTITY_TYPE = "order"
+SWEEP_BATCH_SIZE = 100
 
 
 def _item_out(item: OrderItem) -> OrderItemOut:
@@ -488,6 +489,35 @@ async def expire_unaccepted(
         await session.commit()
     logger.info("order.accept_timeout_rejected", order_id=str(order_id))
     return True
+
+
+async def sweep_unaccepted(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: PaymentProvider, now: datetime
+) -> int:
+    """Beat, every minute: reject ``payment_confirmed`` orders past ``merchant_accept_timeout_sec``.
+
+    Catches accept-timeout tasks that were lost. Each order goes through
+    ``expire_unaccepted`` (its own transaction, re-checked under the lock, with
+    the refund), so running it again, or after the merchant accepted, changes
+    nothing. Returns the orders rejected.
+    """
+    async with sessionmaker() as session:
+        timeout = await accept_timeout.timeout_seconds(session)
+        order_ids = await repository.overdue_confirmed_order_ids(
+            session, now - timedelta(seconds=timeout), SWEEP_BATCH_SIZE
+        )
+    rejected = errors = 0
+    for order_id in order_ids:
+        try:
+            if await expire_unaccepted(sessionmaker, provider, order_id, now):
+                rejected += 1
+        except Exception:
+            errors += 1
+            logger.exception("order.sweep_unaccepted_failed", order_id=str(order_id))
+    logger.info(
+        "order.sweep_unaccepted", candidates=len(order_ids), rejected=rejected, errors=errors
+    )
+    return rejected
 
 
 # ---------------------------------------------------------------------------

@@ -64,3 +64,17 @@ async def _sweep() -> int:
 def sweep_dispatch() -> int:
     """Run the engine for every order still searching for a courier (beat)."""
     return asyncio.run(_sweep())
+
+
+SWEEP_EXPIRED_OFFERS_TASK = "dispatch.sweep_expired_offers"
+
+
+async def _sweep_expired_offers() -> int:
+    async with _resources() as (sessionmaker, geo):
+        return await service.sweep_expired_offers(sessionmaker, geo, datetime.now(UTC))
+
+
+@celery_app.task(name=SWEEP_EXPIRED_OFFERS_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def sweep_expired_offers() -> int:
+    """Beat, every 30 s: expire offers past their time that are still open; move dispatch on."""
+    return asyncio.run(_sweep_expired_offers())

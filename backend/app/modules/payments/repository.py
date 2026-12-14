@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
-from app.modules.orders.models import CheckoutGroup, Order, OrderItem
+from app.modules.orders.models import CheckoutGroup, Order, OrderItem, OrderStatus
 from app.modules.payments.models import (
     Payment,
     PaymentStatus,
@@ -222,5 +222,40 @@ async def list_refunds(
         query = query.where(Refund.status == status)
     result = await session.scalars(
         query.order_by(Refund.created_at.desc(), Refund.id.desc()).limit(limit).offset(offset)
+    )
+    return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Safety sweeps
+
+
+async def stale_unpaid_group_ids(
+    session: AsyncSession, created_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Checkout groups with an order still ``pending_payment`` placed before the cutoff."""
+    result = await session.scalars(
+        select(Order.checkout_group_id)
+        .where(Order.status == OrderStatus.PENDING_PAYMENT, Order.created_at < created_before)
+        .group_by(Order.checkout_group_id)
+        .order_by(func.min(Order.created_at))
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def closed_payment_ids_to_recheck(
+    session: AsyncSession, reasons: tuple[str, ...], closed_after: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Payments we closed for one of ``reasons`` (no answer from the provider) since the cutoff."""
+    result = await session.scalars(
+        select(Payment.id)
+        .where(
+            Payment.status.in_((PaymentStatus.FAILED, PaymentStatus.CANCELLED)),
+            Payment.failure_reason.in_(reasons),
+            Payment.updated_at >= closed_after,
+        )
+        .order_by(Payment.updated_at)
+        .limit(limit)
     )
     return list(result)

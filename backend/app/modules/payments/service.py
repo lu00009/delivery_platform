@@ -46,9 +46,14 @@ from app.core.pagination import Page, PageParams
 from app.db.ids import uuid7
 from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
-from app.modules.orders import event_types, state_machine
+from app.modules.orders import attention, event_types, state_machine
 from app.modules.orders import repository as orders_repository
-from app.modules.orders.models import CheckoutGroup, CheckoutGroupStatus, OrderStatus
+from app.modules.orders.models import (
+    AttentionReason,
+    CheckoutGroup,
+    CheckoutGroupStatus,
+    OrderStatus,
+)
 from app.modules.payments import queue, repository
 from app.modules.payments.errors import (
     CheckoutGroupNotFound,
@@ -753,3 +758,154 @@ async def reconcile(
                 expired += 1
             await repository.commit(session)
     return ReconcileReport(verified=verified, expired=expired, errors=errors)
+
+
+# ---------------------------------------------------------------------------
+# Safety sweeps (Celery beat): catch what a lost timer or webhook left behind
+
+SWEEP_BATCH_SIZE = 100
+# Payments closed without the provider's final word are asked again this long.
+LATE_SUCCESS_WINDOW: Final = timedelta(hours=24)
+RECHECK_REASONS: Final = (REASON_PAYMENT_TIMEOUT, REASON_CANCELLED_BY_CUSTOMER)
+
+
+async def expire_unpaid_group(session: AsyncSession, group_id: uuid.UUID, now: datetime) -> bool:
+    """Cancel the group's orders still ``pending_payment`` ``PAYMENT_TIMEOUT`` after placing.
+
+    With ``PAYMENT_TIMEOUT``, stock restored, whether a payment was started or
+    not; an open payment fails with the same reason. Locks the group, its
+    payment, then each order (the payments lock order). True if it cancelled
+    any. A payment held for review (``amount_mismatch``) is left to a person.
+    """
+    group = await repository.lock_group(session, group_id)
+    if group is None:
+        return False
+    payment = await repository.payment_for_group(session, group_id)
+    if payment is not None:
+        payment = await repository.lock_payment(session, payment.id)
+    if payment is not None and payment.amount_mismatch:
+        return False
+    cutoff = now - PAYMENT_TIMEOUT
+    stale = [
+        o
+        for o in await repository.orders_of_group(session, group_id)
+        if o.status == OrderStatus.PENDING_PAYMENT and o.created_at <= cutoff
+    ]
+    if not stale:
+        return False
+    if payment is not None and payment.status in OPEN_STATUSES:
+        await _fail(session, group, payment, REASON_PAYMENT_TIMEOUT)
+        return True
+    meta = {"payment_id": str(payment.id)} if payment is not None else {}
+    for order in stale:
+        await state_machine.transition(
+            session,
+            order.id,
+            OrderStatus.CANCELLED,
+            state_machine.Actor.system(),
+            reason=REASON_PAYMENT_TIMEOUT,
+            meta=meta,
+        )
+    await repository.restore_stock(session, [o.id for o in stale])
+    remaining = await repository.orders_of_group(session, group_id)
+    if not any(o.status == OrderStatus.PENDING_PAYMENT for o in remaining):
+        group.status = CheckoutGroupStatus.CANCELLED
+    await repository.save(session)
+    return True
+
+
+async def sweep_unpaid_orders(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: PaymentProvider, now: datetime
+) -> int:
+    """Beat, every 2 min: cancel ``pending_payment`` orders older than 30 min.
+
+    Returns the number of checkout groups closed.
+
+    A started payment is verified first, so money that did arrive confirms the
+    orders instead; if the provider cannot be asked, the orders are cancelled
+    anyway and ``recheck_closed_payments`` catches a late success.
+    One transaction per checkout group; running it again changes nothing.
+    """
+    async with sessionmaker() as session:
+        group_ids = await repository.stale_unpaid_group_ids(
+            session, now - PAYMENT_TIMEOUT, SWEEP_BATCH_SIZE
+        )
+    expired = errors = 0
+    for group_id in group_ids:
+        try:
+            async with sessionmaker() as session:
+                payment = await repository.payment_for_group(session, group_id)
+                if payment is not None and payment.status in OPEN_STATUSES:
+                    try:
+                        await verify_and_apply(session, provider, payment, now)
+                    except PaymentProviderError:
+                        logger.warning("payment.sweep_verify_failed", payment_id=str(payment.id))
+                if await expire_unpaid_group(session, group_id, now):
+                    expired += 1
+                await repository.commit(session)
+        except Exception:
+            errors += 1
+            logger.exception("payment.sweep_unpaid_group_failed", group_id=str(group_id))
+    logger.info(
+        "payment.sweep_unpaid_orders", candidates=len(group_ids), expired=expired, errors=errors
+    )
+    return expired
+
+
+async def _flag_late_payment(session: AsyncSession, payment: Payment, now: datetime) -> None:
+    """Admin alert: Sentry, an error log, and each order of the group flagged for attention."""
+    logger.error("payment.late_success_refunded", payment_id=str(payment.id), tx_ref=payment.tx_ref)
+    sentry_sdk.capture_message(
+        f"Late payment success on closed payment {payment.id}: orders refunded, not revived",
+        level="error",
+    )
+    for unlocked in await repository.orders_of_group(session, payment.checkout_group_id):
+        order = await orders_repository.lock_order(session, unlocked.id)
+        if order is not None and order.status != OrderStatus.PAYMENT_CONFIRMED:
+            await attention.flag(
+                session,
+                order,
+                AttentionReason.PAYMENT_MISMATCH,
+                state_machine.Actor.system(),
+                now,
+                {"payment_id": str(payment.id)},
+            )
+
+
+async def recheck_closed_payments(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: PaymentProvider, now: datetime
+) -> int:
+    """Beat, every 10 min: ask the provider again about payments we closed without its answer.
+
+    Payments failed by ``PAYMENT_TIMEOUT`` (or cancelled with their orders by
+    the customer) in the last 24 h. A late success is recorded and every
+    order it paid for is refunded (``apply_verification``: closed orders are
+    never revived), and admins are alerted. Returns the late successes found.
+    """
+    async with sessionmaker() as session:
+        ids = await repository.closed_payment_ids_to_recheck(
+            session, RECHECK_REASONS, now - LATE_SUCCESS_WINDOW, SWEEP_BATCH_SIZE
+        )
+    late = errors = 0
+    for payment_id in ids:
+        try:
+            async with sessionmaker() as session:
+                payment = await repository.get_payment(session, payment_id)
+                if payment is None:
+                    continue
+                result = await provider.verify(payment.tx_ref)
+                if result.status != VerifiedStatus.SUCCEEDED:
+                    continue
+                payment = await apply_verification(session, provider, payment.id, result, now)
+                if payment.status in SETTLED_STATUSES or payment.amount_mismatch:
+                    late += 1
+                    await _flag_late_payment(session, payment, now)
+                await repository.commit(session)
+        except PaymentProviderError:
+            errors += 1
+            logger.warning("payment.recheck_verify_failed", payment_id=str(payment_id))
+        except Exception:
+            errors += 1
+            logger.exception("payment.recheck_failed", payment_id=str(payment_id))
+    logger.info("payment.recheck_closed", checked=len(ids), late_successes=late, errors=errors)
+    return late

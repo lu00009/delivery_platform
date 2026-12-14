@@ -271,3 +271,48 @@ async def offline_ids(session: AsyncSession, ids: Collection[uuid.UUID]) -> set[
         )
     )
     return set(ids) - online
+
+
+async def orders_with_expired_offers(
+    session: AsyncSession, now: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Orders that have an offer still ``offered`` after its ``expires_at``."""
+    result = await session.scalars(
+        select(DeliveryOffer.order_id)
+        .where(DeliveryOffer.status == OfferStatus.OFFERED, DeliveryOffer.expires_at <= now)
+        .group_by(DeliveryOffer.order_id)
+        .order_by(func.min(DeliveryOffer.expires_at))
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def expire_offers_of_order(
+    session: AsyncSession, order_id: uuid.UUID, now: datetime
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """Expire the order's ``offered`` rows past ``expires_at``; returns (offer id, courier id)."""
+    result = await session.execute(
+        update(DeliveryOffer)
+        .where(
+            DeliveryOffer.order_id == order_id,
+            DeliveryOffer.status == OfferStatus.OFFERED,
+            DeliveryOffer.expires_at <= now,
+        )
+        .values(status=OfferStatus.EXPIRED)
+        .returning(DeliveryOffer.id, DeliveryOffer.courier_id)
+        .execution_options(synchronize_session="fetch")
+    )
+    return [(row[0], row[1]) for row in result.all()]
+
+
+async def expired_offer_count(session: AsyncSession, order_id: uuid.UUID, now: datetime) -> int:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(DeliveryOffer)
+        .where(
+            DeliveryOffer.order_id == order_id,
+            DeliveryOffer.status == OfferStatus.OFFERED,
+            DeliveryOffer.expires_at <= now,
+        )
+    )
+    return int(count or 0)

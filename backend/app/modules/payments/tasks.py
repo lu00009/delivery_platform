@@ -81,3 +81,21 @@ def verify_payment(payment_id: str) -> None:
 def reconcile() -> None:
     """Beat, every 2 min: re-verify open payments, expire those past the timeout."""
     _run(lambda sm, provider: service.reconcile(sm, provider, datetime.now(UTC)))
+
+
+SWEEP_UNPAID_ORDERS_TASK = "payments.sweep_unpaid_orders"
+RECHECK_CLOSED_TASK = "payments.recheck_closed_payments"
+
+
+@celery_app.task(name=SWEEP_UNPAID_ORDERS_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def sweep_unpaid_orders() -> int:
+    """Beat, every 2 min: cancel ``pending_payment`` orders older than 30 min, stock restored."""
+    return _run(lambda sm, provider: service.sweep_unpaid_orders(sm, provider, datetime.now(UTC)))
+
+
+@celery_app.task(name=RECHECK_CLOSED_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def recheck_closed_payments() -> int:
+    """Beat, every 10 min: re-verify payments closed by timeout in the last 24 h."""
+    return _run(
+        lambda sm, provider: service.recheck_closed_payments(sm, provider, datetime.now(UTC))
+    )

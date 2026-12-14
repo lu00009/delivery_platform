@@ -300,3 +300,24 @@ async def get_for_merchant_staff(
         .execution_options(populate_existing=True)
     )
     return result.one_or_none()
+
+
+async def overdue_confirmed_order_ids(
+    session: AsyncSession, confirmed_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Orders still ``payment_confirmed`` whose confirmation is older than the cutoff."""
+    confirmed_at = (
+        select(func.max(OrderStatusHistory.created_at))
+        .where(
+            OrderStatusHistory.order_id == Order.id,
+            OrderStatusHistory.to_status == OrderStatus.PAYMENT_CONFIRMED,
+        )
+        .scalar_subquery()
+    )
+    result = await session.scalars(
+        select(Order.id)
+        .where(Order.status == OrderStatus.PAYMENT_CONFIRMED, confirmed_at < confirmed_before)
+        .order_by(Order.id)
+        .limit(limit)
+    )
+    return list(result)

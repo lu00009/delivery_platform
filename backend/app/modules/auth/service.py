@@ -17,7 +17,7 @@ from app.core.phone import mask_phone, normalize_phone
 from app.core.rate_limit import Limit
 from app.core.sms import SmsAdapter
 from app.db.ids import uuid7
-from app.modules.auth import redis_store, refresh_grace, repository, security
+from app.modules.auth import otp_sms, redis_store, refresh_grace, repository, security
 from app.modules.auth.errors import (
     AccountLocked,
     AccountSuspended,
@@ -49,7 +49,7 @@ from app.modules.auth.schemas import (
     TokenPairOut,
 )
 from app.modules.users import repository as users_repository
-from app.modules.users.models import User, UserRole, UserStatus
+from app.modules.users.models import Language, User, UserRole, UserStatus
 
 logger = structlog.get_logger(__name__)
 
@@ -65,8 +65,6 @@ DEV_TEST_PHONE = "+251900000000"
 DEV_TEST_CODE = "000000"
 
 MIN_ADMIN_PASSWORD_LENGTH = 12
-
-OTP_SMS_TEXT = "Your verification code is {code}. It expires in {minutes} minutes."
 
 # OTP purposes. A code sent for one purpose is never accepted for another.
 LOGIN_PURPOSE = "login"
@@ -133,7 +131,19 @@ async def _issue_tokens(
 # Phone OTP
 
 
+async def _sms_language(
+    session: AsyncSession, phone: str, user: User | None, accept_language: str | None
+) -> Language:
+    """The user's language (the account holding the phone, or the caller), else the header's."""
+    if user is None:
+        user = await users_repository.get_by_phone(session, phone)
+    if user is not None:
+        return user.preferred_language
+    return otp_sms.from_accept_language(accept_language) or Language.EN
+
+
 async def request_otp(
+    session: AsyncSession,
     redis: Redis,
     sms: SmsAdapter,
     settings: Settings,
@@ -141,10 +151,14 @@ async def request_otp(
     phone: str,
     purpose: str,
     client_ip: str,
+    accept_language: str | None = None,
+    user: User | None = None,
 ) -> OtpRequestOut:
     """Send a code. The response is the same whether or not the phone has an account.
 
-    The rate limits count per phone and per IP across every purpose.
+    The rate limits count per phone and per IP across every purpose. The SMS
+    is in the language of the account holding the phone (``user`` for a
+    phone being added to an account), else ``accept_language``, else English.
     """
     phone = normalize_phone(phone)
     await rate_limit.hit(
@@ -153,6 +167,7 @@ async def request_otp(
         Limit(f"rl:otp:phone:hour:{phone}", OTP_PHONE_HOURLY_LIMIT, HOUR_SECONDS),
         Limit(f"rl:otp:ip:hour:{client_ip}", OTP_IP_HOURLY_LIMIT, HOUR_SECONDS),
     )
+    language = await _sms_language(session, phone, user, accept_language)
 
     code = security.generate_otp_code()
     await redis_store.store_otp(
@@ -161,13 +176,13 @@ async def request_otp(
         phone=phone,
         code_hash=security.hash_otp(settings, purpose=purpose, phone=phone, code=code),
     )
-    text = OTP_SMS_TEXT.format(code=code, minutes=redis_store.OTP_TTL_SECONDS // 60)
+    text = otp_sms.otp_text(language, code=code, minutes=redis_store.OTP_TTL_SECONDS // 60)
     try:
         await sms.send_sms(phone, text)
     except Exception:
         await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
         raise
-    logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose)
+    logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose, language=language.value)
     return OtpRequestOut(expires_in=redis_store.OTP_TTL_SECONDS, resend_after=OTP_RESEND_SECONDS)
 
 
@@ -314,6 +329,7 @@ async def _lock_user(session: AsyncSession, user: User) -> User:
 
 
 async def request_phone_otp(
+    session: AsyncSession,
     redis: Redis,
     sms: SmsAdapter,
     settings: Settings,
@@ -330,7 +346,14 @@ async def request_phone_otp(
     if user.phone is not None:
         raise PhoneAlreadyVerified()
     return await request_otp(
-        redis, sms, settings, phone=phone, purpose=PHONE_LINK_PURPOSE, client_ip=client_ip
+        session,
+        redis,
+        sms,
+        settings,
+        phone=phone,
+        purpose=PHONE_LINK_PURPOSE,
+        client_ip=client_ip,
+        user=user,
     )
 
 

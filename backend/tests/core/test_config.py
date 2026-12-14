@@ -5,7 +5,12 @@ from unittest.mock import MagicMock
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import (
+    Settings,
+    describe_settings_error,
+    get_settings,
+    load_settings_or_exit,
+)
 from app.core.sentry import init_sentry
 
 LONG_SECRET = "s" * 32
@@ -242,3 +247,51 @@ def test_fake_push_provider_allowed_in_dev_without_a_service_account() -> None:
 
     assert settings.push_provider == "fake"
     assert settings.fcm_service_account_json is None
+
+
+def test_startup_error_names_each_missing_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OTP_HASH_SECRET", raising=False)
+    monkeypatch.delenv("JWT_REFRESH_SECRET", raising=False)
+    with pytest.raises(ValidationError) as excinfo:
+        Settings()
+
+    message = describe_settings_error(excinfo.value)
+
+    assert "Missing required environment variable(s): JWT_REFRESH_SECRET, OTP_HASH_SECRET" in (
+        message
+    )
+
+
+def test_startup_error_reports_invalid_values_without_echoing_them() -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        make_settings(env="prod", jwt_access_secret="tiny-but-secret")
+
+    message = describe_settings_error(excinfo.value)
+
+    assert "JWT_ACCESS_SECRET must be at least 32" in message
+    assert "tiny-but-secret" not in message
+
+
+def test_load_settings_or_exit_prints_missing_variable_and_exits(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("OTP_HASH_SECRET", raising=False)
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(SystemExit) as excinfo:
+            load_settings_or_exit("worker")
+    finally:
+        get_settings.cache_clear()
+
+    assert excinfo.value.code == 1
+    err = capsys.readouterr().err
+    assert "[worker]" in err
+    assert "Missing required environment variable(s): OTP_HASH_SECRET" in err
+
+
+def test_load_settings_or_exit_returns_settings_when_valid() -> None:
+    get_settings.cache_clear()
+    try:
+        assert load_settings_or_exit("worker").env in ("dev", "staging", "prod")
+    finally:
+        get_settings.cache_clear()

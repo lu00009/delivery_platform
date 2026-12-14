@@ -18,7 +18,7 @@ How code gets from a branch to `main`, what CI checks, and how to run the same c
 | --- | --- |
 | `make hooks` | One-time: installs [pre-commit](https://pre-commit.com) (via `uv tool install`) and the git hook. After that, every `git commit` runs ruff, ruff-format, end-of-file-fixer, check-yaml and gitleaks on the staged files. Requires [uv](https://docs.astral.sh/uv/) on the host. |
 | `pre-commit run --all-files` | Runs the same hooks on the whole repo. |
-| `make ci` | Runs the **backend** CI job in Docker. It rebuilds the dev image, starts a throwaway PostGIS and Redis (`infra/docker-compose.ci.yml`, in-memory, separate from the dev stack), runs `backend/scripts/ci.sh`, then removes the containers. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
+| `make ci` | Runs the **backend** CI steps (`backend/scripts/ci.sh`: ruff, ruff format --check, mypy, alembic upgrade/check/reversibility, pytest with coverage) **inside the running dev `api` container**. It never builds an image: if the dev stack is not running it prints `run make up first` and exits 1. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
 | `make lint`, `make test` | Faster subsets that run against the dev stack. `make test` starts `db` and `redis` if needed (never builds the image) and uses a separate `<db>_test` database, recreated and migrated each run; your dev data is untouched. |
 
 ### Changing backend dependencies
@@ -42,7 +42,17 @@ The production (`runtime`) image is unaffected: no volumes, no dev tools, built 
 
 ### CI checks and the dev database
 
-`make ci` does not touch your dev database. The reversibility step runs `alembic downgrade base`, which drops every table, so it only ever runs against the throwaway database.
+`make ci` does not touch your dev database. It sets `CI_USE_TEST_DATABASE=1`, so `scripts/ci.sh` first points `DATABASE_URL` at the separate `<db>_test` database (the one `make test` uses) and recreates it empty. The reversibility step runs `alembic downgrade base`, which drops every table, so it only ever runs against that throwaway database. Tests use Redis database 15, never the app's 0–2.
+
+`make ci` runs with the dev container's installed packages (the `backend-venv` volume). After pulling a `uv.lock` change, run `make sync` first so they match the lock file, as GitHub CI's `uv sync --frozen` does.
+
+### Coverage
+
+Coverage is configured in `backend/pyproject.toml`. `[tool.coverage.run]` sets `concurrency = ["greenlet", "thread"]`: SQLAlchemy's async engine runs ORM code inside greenlets, and coverage only traces those lines when it knows about greenlets. Without it, repository and service code reached through `AsyncSession` is under-reported.
+
+### Dev stack configuration
+
+`api`, `worker` and `beat` in `infra/docker-compose.dev.yml` share one service template, so all three load the same repo-root `.env` (`env_file`) and none repeats an environment list. All three validate it with the same `Settings` class (`backend/app/core/config.py`). The worker and beat exit at startup with a message naming every missing variable, e.g. `Missing required environment variable(s): OTP_HASH_SECRET`. Containers read `.env` only when they are created, so after editing `.env` run `make up` (which recreates changed containers); `docker compose restart` does not reload it.
 
 The local equivalents of the `docker` and `security` jobs are optional:
 

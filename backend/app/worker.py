@@ -6,9 +6,11 @@ worker registers its tasks.
 
 from celery import Celery
 
-from app.core.config import get_settings
+from app.core.config import load_settings_or_exit
 
-settings = get_settings()
+# The worker and beat both import this module, so both validate the same
+# Settings as the API at startup and exit with the missing variable names.
+settings = load_settings_or_exit("worker/beat")
 
 TASK_MODULES = [
     "app.modules.dispatch.tasks",

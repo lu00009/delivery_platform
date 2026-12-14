@@ -45,6 +45,9 @@ asyncio_default_test_loop_scope = "session"
 [tool.coverage.run]
 source = ["app"]
 branch = true
+# SQLAlchemy's async engine runs ORM code in greenlets and the tests use threads;
+# without these, lines run there are reported as not covered.
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 # CI and `make ci` fail below this line coverage percentage.

@@ -3,8 +3,10 @@
 # the Makefile passes it with --env-file so the *_HOST_PORT values apply here too.
 name: delivery-dev
 
-# api, worker and beat share one image. Only api declares `build`, so the
-# image is built once; worker and beat reuse the same tag.
+# api, worker and beat share one image and one template (x-backend). Only api
+# declares `build`, so the image is built once; worker and beat reuse the same tag.
+# All three load the same repo-root .env through the template's env_file; do not
+# add per-service environment lists unless a value must really differ.
 #
 # They also share two named volumes, so a dependency change never needs an
 # image rebuild: `make lock && make sync` installs into backend-venv, and

@@ -5,10 +5,11 @@ variable is missing or a production safety check fails, so the app refuses to
 start without a valid configuration.
 """
 
+import sys
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NoReturn
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["dev", "staging", "prod"]
@@ -189,3 +190,42 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def describe_settings_error(exc: ValidationError) -> str:
+    """A startup message for ``exc`` that names every missing or invalid variable.
+
+    Missing variables are listed by their environment name (``OTP_HASH_SECRET``),
+    so the operator knows exactly what to add. Values are never included.
+    """
+    missing: list[str] = []
+    invalid: list[str] = []
+    for error in exc.errors(include_input=False, include_url=False):
+        name = ".".join(str(part) for part in error["loc"]).upper()
+        if error["type"] == "missing":
+            missing.append(name)
+        else:
+            invalid.append(f"{name}: {error['msg']}" if name else error["msg"])
+    lines = ["Invalid configuration; refusing to start."]
+    if missing:
+        lines.append(f"Missing required environment variable(s): {', '.join(missing)}")
+    lines += [f"Invalid: {item}" for item in invalid]
+    return "\n".join(lines)
+
+
+def _exit_with(message: str) -> NoReturn:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def load_settings_or_exit(component: str) -> Settings:
+    """``get_settings()``, or print which variables are wrong and exit with status 1.
+
+    Used by processes that start without the API's error handling (the Celery
+    worker and beat), so they validate the same ``Settings`` and stop with a
+    readable message instead of a traceback.
+    """
+    try:
+        return get_settings()
+    except ValidationError as exc:
+        _exit_with(f"[{component}] {describe_settings_error(exc)}")

@@ -166,7 +166,7 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
 
         if fate == Fate.PAID_AFTER_CUSTOMER_CANCEL:
             await orders_service.cancel_order(
-                db_session, customer, order.id, CancelIn(reason="Changed my mind")
+                db_session, provider, customer, order.id, CancelIn(reason="Changed my mind"), now
             )
         await pay(
             db_session, provider, order.checkout_group_id, succeed=fate != Fate.PAYMENT_FAILED

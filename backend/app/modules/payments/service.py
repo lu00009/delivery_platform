@@ -97,6 +97,7 @@ RECONCILE_BATCH_SIZE = 100
 REASON_PAYMENT_TIMEOUT = "PAYMENT_TIMEOUT"
 REASON_PAYMENT_FAILED = "PAYMENT_FAILED"
 REASON_PAID_AFTER_CANCELLATION = "PAID_AFTER_ORDER_CANCELLED"
+REASON_CANCELLED_BY_CUSTOMER = "CANCELLED_BY_CUSTOMER"
 
 OPEN_STATUSES: Final = frozenset({PaymentStatus.INITIATED, PaymentStatus.PENDING})
 SETTLED_STATUSES: Final = frozenset(
@@ -428,9 +429,36 @@ async def lock_payment_of_group(session: AsyncSession, group_id: uuid.UUID) -> P
     return await repository.lock_payment(session, payment.id)
 
 
-async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
-    """Put the orders' quantities back on tracked stock."""
-    await repository.restore_stock(session, order_ids)
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Put the orders' quantities back on tracked stock, at most once per order.
+
+    Returns the ids restored by this call (already-restored orders are skipped).
+    """
+    return await repository.restore_stock(session, order_ids)
+
+
+async def close_unpaid_group(
+    session: AsyncSession, group_id: uuid.UUID, payment: Payment | None
+) -> None:
+    """After a customer cancels an unpaid order: once no order of the group still
+    waits for payment, cancel the group's open payment and the group.
+
+    Call with the group and payment locked (``lock_payment_of_group``). If the
+    customer still pays on the provider's page, the webhook's verification
+    records the money and refunds the cancelled orders (``_succeed``): a
+    cancelled payment is not settled, so it is still applied.
+    """
+    orders = await repository.orders_of_group(session, group_id)
+    if any(o.status == OrderStatus.PENDING_PAYMENT for o in orders):
+        return
+    if payment is not None and payment.status in OPEN_STATUSES:
+        payment.status = PaymentStatus.CANCELLED
+        payment.failure_reason = REASON_CANCELLED_BY_CUSTOMER
+        logger.info("payment.cancelled_by_customer", payment_id=str(payment.id))
+    group = await repository.lock_group(session, group_id)
+    if group is not None and group.status == CheckoutGroupStatus.PENDING_PAYMENT:
+        group.status = CheckoutGroupStatus.CANCELLED
+    await repository.save(session)
 
 
 # ---------------------------------------------------------------------------

@@ -246,6 +246,9 @@ class Order(IdTimestampMixin, Base):
     needs_attention: Mapped[bool] = mapped_column(default=False, server_default="false")
     needs_attention_reason: Mapped[str | None] = mapped_column(String(ATTENTION_REASON_MAX_LENGTH))
     needs_attention_at: Mapped[datetime | None]
+    # When the order's tracked stock was put back (cancel, reject, fail, timeout).
+    # Set once: restoring is idempotent (payments.repository.restore_stock).
+    stock_restored_at: Mapped[datetime | None]
     # The reason given for the move to cancelled, rejected or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

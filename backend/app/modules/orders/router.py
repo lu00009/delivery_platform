@@ -67,7 +67,12 @@ async def get_order(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def cancel_order(
-    order_id: uuid.UUID, body: CancelIn, user: Customer, session: SessionDep
+    order_id: uuid.UUID,
+    body: CancelIn,
+    user: Customer,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
 ) -> OrderDetailOut:
     """Cancel the order while it is ``pending_payment`` or ``payment_confirmed``.
 
@@ -75,8 +80,12 @@ async def cancel_order(
     ``INVALID_TRANSITION``; ``details.allowed_next_statuses`` lists what the
     customer may still do (nothing). A merchant accepting at the same moment
     and this call are serialised on the order row: exactly one wins.
+
+    Tracked stock is restored. Unpaid: the checkout's open payment is
+    cancelled once no order of it still waits for payment. Paid: this order's
+    total is refunded.
     """
-    return await service.cancel_order(session, user, order_id, body)
+    return await service.cancel_order(session, provider, user, order_id, body, now)
 
 
 # ---------------------------------------------------------------------------

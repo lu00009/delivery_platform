@@ -75,6 +75,19 @@ logger = structlog.get_logger(__name__)
 REASON_MERCHANT_TIMEOUT = "MERCHANT_TIMEOUT"
 REFUND_REASON_PREFIX = "ORDER_REJECTED"
 ADMIN_CANCEL_REFUND_PREFIX = "ORDER_CANCELLED_BY_ADMIN"
+CUSTOMER_CANCEL_REFUND_PREFIX = "ORDER_CANCELLED_BY_CUSTOMER"
+# Before pickup the goods are still at the merchant, so failing the order puts
+# its tracked stock back; after pickup they have left the shop.
+STOCK_RETURNABLE_STATUSES = frozenset(
+    {
+        OrderStatus.PENDING_PAYMENT,
+        OrderStatus.PAYMENT_CONFIRMED,
+        OrderStatus.ACCEPTED,
+        OrderStatus.PREPARING,
+        OrderStatus.READY_FOR_PICKUP,
+        OrderStatus.COURIER_ASSIGNED,
+    }
+)
 AUDIT_ENTITY_TYPE = "order"
 
 
@@ -174,14 +187,31 @@ async def get_order(
 
 
 async def cancel_order(
-    session: AsyncSession, customer: User, order_id: uuid.UUID, data: CancelIn
+    session: AsyncSession,
+    provider: PaymentProvider,
+    customer: User,
+    order_id: uuid.UUID,
+    data: CancelIn,
+    now: datetime,
 ) -> OrderDetailOut:
     """Cancel the customer's order; the transition table allows it only before the merchant accepts.
 
-    Another customer's order is 404, like a missing one.
+    Takes the payments locks (group, payment, then order), like rejecting.
+
+    - ``pending_payment``: tracked stock is restored; once no other order of
+      the checkout still waits for payment, its open payment and the group
+      are cancelled.
+    - ``payment_confirmed``: tracked stock is restored and this order's total
+      (only this order's, in a multi-merchant checkout) is refunded, with its
+      ledger entries, in the same transaction.
+
+    Another customer's order is 404, like a missing one. A second cancel is
+    409 ``INVALID_TRANSITION`` and restores nothing.
     """
     if await repository.get_for_customer(session, customer.id, order_id) is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
+    order, payment = await _lock_for_reject(session, order_id)
+    previous = order.status
     await state_machine.transition(
         session,
         order_id,
@@ -189,6 +219,23 @@ async def cancel_order(
         state_machine.Actor.from_user(customer),
         reason=data.reason,
     )
+    await payments_service.restore_stock(session, [order.id])
+    if previous == OrderStatus.PENDING_PAYMENT:
+        await payments_service.close_unpaid_group(session, order.checkout_group_id, payment)
+    elif previous == OrderStatus.PAYMENT_CONFIRMED:
+        if payment is None:
+            # Only an order confirmed by hand, without a payment row, gets here.
+            logger.error("order.cancelled_without_payment", order_id=str(order.id))
+        else:
+            await payments_service.request_refund(
+                session,
+                provider,
+                payment.id,
+                amount_santim=order.total_santim,
+                reason=f"{CUSTOMER_CANCEL_REFUND_PREFIX}: {data.reason}",
+                order_id=order.id,
+                now=now,
+            )
     return await get_order(session, customer, order_id)
 
 
@@ -496,6 +543,7 @@ async def admin_fail(
     if unlocked is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
     before = _admin_snapshot(unlocked)
+    previous = unlocked.status
     order = await state_machine.transition(
         session,
         order_id,
@@ -504,6 +552,8 @@ async def admin_fail(
         reason=data.reason,
     )
     await _withdraw_offers(session, order, actor)
+    if previous in STOCK_RETURNABLE_STATUSES:
+        await payments_service.restore_stock(session, [order.id])
     await record_admin_action(
         session,
         actor,

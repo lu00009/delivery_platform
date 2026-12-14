@@ -2,7 +2,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
@@ -58,32 +58,49 @@ async def orders_of_group(session: AsyncSession, group_id: uuid.UUID) -> list[Or
     return list(result)
 
 
-async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
-    """Put the orders' quantities back on tracked stock, products locked by id."""
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Put the orders' quantities back on tracked stock, once per order. Returns the restored ids.
+
+    The one stock-restore helper: every cancel, reject, fail and timeout path
+    calls it. Each order is claimed by setting ``stock_restored_at`` where it
+    is still NULL (one atomic UPDATE), so an order already restored, by this
+    call or a concurrent one, is skipped. Products are locked by id.
+    """
     if not order_ids:
-        return
+        return []
+    claimed = list(
+        await session.scalars(
+            update(Order)
+            .where(Order.id.in_(order_ids), Order.stock_restored_at.is_(None))
+            .values(stock_restored_at=func.now())
+            .returning(Order.id)
+            .execution_options(synchronize_session=False)
+        )
+    )
+    if not claimed:
+        return []
     rows = await session.execute(
         select(OrderItem.product_id, func.sum(OrderItem.quantity))
-        .where(OrderItem.order_id.in_(order_ids), OrderItem.product_id.is_not(None))
+        .where(OrderItem.order_id.in_(claimed), OrderItem.product_id.is_not(None))
         .group_by(OrderItem.product_id)
     )
     quantities: dict[uuid.UUID, int] = defaultdict(int)
     for product_id, quantity in rows:
         if product_id is not None:
             quantities[product_id] += int(quantity)
-    if not quantities:
-        return
-    products = await session.scalars(
-        select(Product)
-        .where(Product.id.in_(quantities), Product.stock_qty.is_not(None))
-        .order_by(Product.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    for product in products:
-        if product.stock_qty is not None:
-            product.stock_qty += quantities[product.id]
+    if quantities:
+        products = await session.scalars(
+            select(Product)
+            .where(Product.id.in_(quantities), Product.stock_qty.is_not(None))
+            .order_by(Product.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        for product in products:
+            if product.stock_qty is not None:
+                product.stock_qty += quantities[product.id]
     await session.flush()
+    return claimed
 
 
 # ---------------------------------------------------------------------------

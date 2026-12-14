@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -81,3 +82,30 @@ async def daily_totals(
         DayTypeTotal(day=d, entry_type=t, amount_santim=int(s), credited_orders=int(n))
         for d, t, s, n in rows
     ]
+
+
+async def order_balance(session: AsyncSession, account: str, order_id: uuid.UUID) -> int:
+    """What ``account`` holds for one order (the sum of its entries tagged with the order)."""
+    total = await session.scalar(
+        select(func.coalesce(func.sum(LedgerEntry.amount_santim), 0)).where(
+            LedgerEntry.account == account, LedgerEntry.order_id == order_id
+        )
+    )
+    return int(total or 0)
+
+
+async def nonzero_balances(
+    session: AsyncSession, account_prefix: str, *, limit: int, offset: int
+) -> list[tuple[str, int]]:
+    """Accounts starting with ``account_prefix`` whose balance is not zero, largest first."""
+    total = func.sum(LedgerEntry.amount_santim)
+    result = await session.execute(
+        select(LedgerEntry.account, total)
+        .where(LedgerEntry.account.startswith(account_prefix, autoescape=True))
+        .group_by(LedgerEntry.account)
+        .having(total != 0)
+        .order_by(func.abs(total).desc(), LedgerEntry.account)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [(row[0], int(row[1])) for row in result.all()]

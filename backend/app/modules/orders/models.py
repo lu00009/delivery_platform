@@ -100,6 +100,19 @@ class AttentionReason(StrEnum):
     PAYMENT_MISMATCH = "PAYMENT_MISMATCH"
 
 
+class SettlementChoice(StrEnum):
+    """Where the money of an order cancelled or failed with less than a full refund goes.
+
+    ``retain_platform``: the platform keeps what was not refunded.
+    ``compensate_merchant``: the merchant earns subtotal minus commission, the
+    courier its fee if the order was picked up, the platform the rest (it
+    funds any shortfall).
+    """
+
+    RETAIN_PLATFORM = "retain_platform"
+    COMPENSATE_MERCHANT = "compensate_merchant"
+
+
 class ActorRole(StrEnum):
     """Who changed an order's status. Merchant owners and staff are both ``merchant``."""
 
@@ -252,6 +265,9 @@ class Order(IdTimestampMixin, Base):
     # When the order's tracked stock was put back (cancel, reject, fail, timeout).
     # Set once: restoring is idempotent (payments.repository.restore_stock).
     stock_restored_at: Mapped[datetime | None]
+    # An admin's settlement of money not refunded on cancel/fail (SettlementChoice).
+    settlement: Mapped[str | None] = mapped_column(String(32))
+    settlement_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     # The reason given for the move to cancelled, rejected or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

@@ -11,6 +11,7 @@ from app.modules.orders.models import (
     ActorRole,
     DispatchStatus,
     OrderStatus,
+    SettlementChoice,
 )
 
 ReasonText = Annotated[
@@ -160,10 +161,26 @@ class RefundChoice(StrEnum):
     NONE = "none"
 
 
+class SettlementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    choice: SettlementChoice = Field(
+        description="retain_platform: the platform keeps what was not refunded. "
+        "compensate_merchant: the merchant earns subtotal minus commission, the courier "
+        "its fee if the order was picked up."
+    )
+    reason: ReasonText = Field(description="Why; stored on the order and in the audit log.")
+
+
 class AdminFailIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: ReasonText
+    settlement: SettlementIn | None = Field(
+        default=None,
+        description="Required when the customer has paid money for the order that is not "
+        "refunded (422 SETTLEMENT_REQUIRED otherwise).",
+    )
 
 
 class AdminCancelIn(BaseModel):
@@ -175,6 +192,11 @@ class AdminCancelIn(BaseModel):
         default=None,
         gt=0,
         description="Required with partial (less than the order total); not allowed otherwise.",
+    )
+    settlement: SettlementIn | None = Field(
+        default=None,
+        description="Required with partial or none when the customer has paid for the order "
+        "(422 SETTLEMENT_REQUIRED otherwise).",
     )
 
     @model_validator(mode="after")
@@ -198,4 +220,8 @@ class AdminOrderOut(BaseModel):
     refund_santim: int | None = Field(
         default=None, description="What this action refunded, if anything."
     )
+    settlement: SettlementChoice | None = Field(
+        default=None, description="How money not refunded on cancel or fail was settled."
+    )
+    settlement_reason: str | None = None
     updated_at: datetime

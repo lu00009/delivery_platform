@@ -28,3 +28,12 @@ class RefundAmountInvalid(ValidationFailed):
     # details: amount_santim, total_santim
     default_code = "REFUND_AMOUNT_INVALID"
     default_message = "A partial refund must be less than the order total."
+
+
+class SettlementRequired(ValidationFailed):
+    # details: unrefunded_santim
+    default_code = "SETTLEMENT_REQUIRED"
+    default_message = (
+        "The customer paid for this order and not all of it is refunded: "
+        "choose a settlement (retain_platform or compensate_merchant)."
+    )

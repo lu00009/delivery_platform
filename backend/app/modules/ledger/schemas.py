@@ -42,3 +42,10 @@ class MerchantEarningsOut(EarningsOut):
 
 class CourierEarningsOut(EarningsOut):
     courier_id: uuid.UUID
+
+
+class CustomerBalanceOut(BaseModel):
+    customer_id: uuid.UUID
+    balance_santim: int = Field(
+        description="Paid and neither delivered nor refunded (positive: owed to the customer)."
+    )

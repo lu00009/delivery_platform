@@ -45,10 +45,17 @@ from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut,
 from app.modules.deliveries import service as deliveries_service
 from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.dispatch import repository as dispatch_repository
+from app.modules.ledger import service as ledger
 from app.modules.merchants import service as merchants_service
 from app.modules.orders import accept_timeout, event_types, repository, state_machine
-from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid
-from app.modules.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
+from app.modules.orders.errors import OrderNotFound, RefundAmountInvalid, SettlementRequired
+from app.modules.orders.models import (
+    Order,
+    OrderItem,
+    OrderStatus,
+    OrderStatusHistory,
+    SettlementChoice,
+)
 from app.modules.orders.schemas import (
     AdminCancelIn,
     AdminFailIn,
@@ -62,6 +69,7 @@ from app.modules.orders.schemas import (
     OrderDetailOut,
     OrderSummaryOut,
     RefundChoice,
+    SettlementIn,
     StatusChangeOut,
 )
 from app.modules.payments import service as payments_service
@@ -532,6 +540,34 @@ def _admin_snapshot(order: Order) -> dict[str, object]:
     }
 
 
+PICKED_UP_STATUSES = frozenset({OrderStatus.PICKED_UP, OrderStatus.ON_THE_WAY})
+
+
+def _require_settlement(unrefunded: int, settlement: SettlementIn | None) -> None:
+    """Refuse (before anything is written or refunded) when paid money would be left unsettled."""
+    if unrefunded > 0 and settlement is None:
+        raise SettlementRequired(details={"unrefunded_santim": unrefunded})
+
+
+async def _settle(
+    session: AsyncSession, order: Order, settlement: SettlementIn | None, *, picked_up: bool
+) -> dict[str, object]:
+    """Post the settlement of what the customer still holds for the order; the audit fields."""
+    if settlement is None:
+        return {}
+    settled = await ledger.record_settlement(session, order, settlement.choice, picked_up=picked_up)
+    if settled <= 0:
+        return {}
+    order.settlement = settlement.choice.value
+    order.settlement_reason = settlement.reason
+    await repository.save(session)
+    return {
+        "settlement": settlement.choice.value,
+        "settlement_reason": settlement.reason,
+        "settled_santim": settled,
+    }
+
+
 async def admin_order_out(
     session: AsyncSession, order_id: uuid.UUID, refund_santim: int | None = None
 ) -> AdminOrderOut:
@@ -550,6 +586,8 @@ async def admin_order_out(
         cancel_reason=order.cancel_reason,
         total_santim=order.total_santim,
         refund_santim=refund_santim,
+        settlement=SettlementChoice(order.settlement) if order.settlement else None,
+        settlement_reason=order.settlement_reason,
         updated_at=order.updated_at,
     )
 
@@ -568,10 +606,18 @@ async def _withdraw_offers(session: AsyncSession, order: Order, actor: AdminActo
 async def admin_fail(
     session: AsyncSession, actor: AdminActor, order_id: uuid.UUID, data: AdminFailIn
 ) -> AdminOrderOut:
-    """Move the order to ``failed`` (no refund). Audited."""
+    """Move the order to ``failed`` (no refund). Audited.
+
+    If the customer paid for the order, ``settlement`` says where that money
+    goes (422 ``SETTLEMENT_REQUIRED`` without it); its ledger entries are
+    posted in the same transaction, so the customer is left with no balance
+    for the order. The courier earns its fee under ``compensate_merchant``
+    only if the order was picked up.
+    """
     unlocked = await repository.get_order(session, order_id)
     if unlocked is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
+    _require_settlement(await ledger.customer_held_for_order(session, unlocked), data.settlement)
     before = _admin_snapshot(unlocked)
     previous = unlocked.status
     order = await state_machine.transition(
@@ -584,6 +630,9 @@ async def admin_fail(
     await _withdraw_offers(session, order, actor)
     if previous in STOCK_RETURNABLE_STATUSES:
         await payments_service.restore_stock(session, [order.id])
+    settled = await _settle(
+        session, order, data.settlement, picked_up=previous in PICKED_UP_STATUSES
+    )
     await record_admin_action(
         session,
         actor,
@@ -591,7 +640,7 @@ async def admin_fail(
         entity_type=AUDIT_ENTITY_TYPE,
         entity_id=order.id,
         before=before,
-        after=_admin_snapshot(order),
+        after={**_admin_snapshot(order), **settled},
     )
     return await admin_order_out(session, order.id)
 
@@ -608,6 +657,10 @@ async def admin_cancel(
 
     ``full`` refunds the order total, ``partial`` ``amount_santim`` (less
     than the total, else 422 ``REFUND_AMOUNT_INVALID``), ``none`` nothing.
+    With ``partial`` or ``none`` on a paid order, ``settlement`` says where
+    the rest goes (422 ``SETTLEMENT_REQUIRED`` without it); its ledger
+    entries are posted in the same transaction, leaving the customer no
+    balance for the order.
     """
     order, payment = await _lock_for_reject(session, order_id)
     before = _admin_snapshot(order)
@@ -620,6 +673,8 @@ async def admin_cancel(
         raise RefundAmountInvalid(
             details={"amount_santim": amount, "total_santim": order.total_santim}
         )
+    held = await ledger.customer_held_for_order(session, order)
+    _require_settlement(held - (amount or 0), data.settlement)
     meta: dict[str, object] = {"refund": data.refund.value, "refund_santim": amount or 0}
     order = await state_machine.transition(
         session,
@@ -643,6 +698,8 @@ async def admin_cancel(
             order_id=order.id,
             now=now,
         )
+    # Before pickup (admins cancel only then): the courier earns nothing.
+    settled = await _settle(session, order, data.settlement, picked_up=False)
     await record_admin_action(
         session,
         actor,
@@ -650,6 +707,11 @@ async def admin_cancel(
         entity_type=AUDIT_ENTITY_TYPE,
         entity_id=order.id,
         before=before,
-        after={**_admin_snapshot(order), "refund": data.refund.value, "refund_santim": amount},
+        after={
+            **_admin_snapshot(order),
+            "refund": data.refund.value,
+            "refund_santim": amount,
+            **settled,
+        },
     )
     return await admin_order_out(session, order.id, refund_santim=amount)

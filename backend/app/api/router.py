@@ -19,6 +19,7 @@ from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
 from app.modules.dispatch.router import admin_router as admin_dispatch_router
 from app.modules.dispatch.router import router as dispatch_router
+from app.modules.ledger.router import admin_router as admin_ledger_router
 from app.modules.ledger.router import courier_router as courier_earnings_router
 from app.modules.ledger.router import merchant_router as merchant_earnings_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
@@ -79,4 +80,5 @@ api_router.include_router(complaints_router)
 api_router.include_router(admin_complaints_router)
 api_router.include_router(merchant_earnings_router)
 api_router.include_router(courier_earnings_router)
+api_router.include_router(admin_ledger_router)
 api_router.include_router(admin_payouts_router)

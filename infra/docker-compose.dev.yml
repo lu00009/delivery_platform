@@ -104,7 +104,8 @@ services:
       args:
         APP_UID: ${APP_UID:-1000}
         APP_GID: ${APP_GID:-1000}
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    # app.server runs uvicorn with proxy headers trusted only from TRUSTED_PROXY_IPS.
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.server --reload"]
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
 

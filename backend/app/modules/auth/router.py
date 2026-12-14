@@ -3,6 +3,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request, status
 from redis.asyncio import Redis
 
+from app.core.client_ip import get_client_ip
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorResponse
 from app.core.google_auth import GoogleVerifierDep
@@ -42,7 +43,8 @@ def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """The rate-limit key for the client (``get_client_ip``; "unknown" if none)."""
+    return get_client_ip(request) or "unknown"
 
 
 @router.post("/otp/request", response_model=OtpRequestOut, responses=_errors(422, 429, 502))

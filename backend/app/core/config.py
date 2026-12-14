@@ -5,6 +5,7 @@ variable is missing or a production safety check fails, so the app refuses to
 start without a valid configuration.
 """
 
+import ipaddress
 import sys
 from functools import lru_cache
 from typing import Annotated, Literal, NoReturn
@@ -92,6 +93,12 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
     cors_origins: Annotated[list[str], NoDecode] = []
 
+    # Reverse proxies whose X-Forwarded-For / X-Forwarded-Proto uvicorn trusts
+    # (its forwarded_allow_ips; see app/server.py). IPs or CIDR networks,
+    # comma-separated. Requests from any other peer keep their socket address.
+    # '*' is rejected: anyone could then forge their IP past the rate limits.
+    trusted_proxy_ips: Annotated[list[str], NoDecode] = ["127.0.0.1"]
+
     @field_validator(
         "sentry_dsn",
         "s3_endpoint_url",
@@ -109,7 +116,7 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("cors_origins", "google_client_ids", mode="before")
+    @field_validator("cors_origins", "google_client_ids", "trusted_proxy_ips", mode="before")
     @classmethod
     def _split_comma_separated(cls, value: object) -> object:
         if isinstance(value, str):
@@ -123,6 +130,20 @@ class Settings(BaseSettings):
         # would let any site make authenticated requests.
         if "*" in value:
             raise ValueError("CORS_ORIGINS must list explicit origins, not '*'")
+        return value
+
+    @field_validator("trusted_proxy_ips")
+    @classmethod
+    def _check_trusted_proxy_ips(cls, value: list[str]) -> list[str]:
+        if "*" in value:
+            raise ValueError("TRUSTED_PROXY_IPS must list explicit proxy addresses, not '*'")
+        for entry in value:
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError:
+                raise ValueError(
+                    f"TRUSTED_PROXY_IPS entry {entry!r} is not an IP address or network"
+                ) from None
         return value
 
     @model_validator(mode="after")

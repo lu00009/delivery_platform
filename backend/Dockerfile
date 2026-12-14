@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY --chown=app:app . .
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["python", "-m", "app.server", "--reload"]
 
 # ---------------------------------------------------------------------------
 FROM base AS runtime
@@ -72,4 +72,5 @@ COPY --chown=app:app alembic ./alembic
 COPY --chown=app:app app ./app
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# app.server: uvicorn with proxy headers trusted only from TRUSTED_PROXY_IPS.
+CMD ["python", "-m", "app.server"]

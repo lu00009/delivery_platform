@@ -41,6 +41,11 @@ updates:
     groups:
       docker-minor-patch:
         update-types: [minor, patch]
+    # The backend targets Python 3.12 (AGENTS.md). Only patch updates of the
+    # base image; moving to a newer Python is a deliberate, separate change.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # PLACEHOLDER (P3.1): web packages.
   # - package-ecosystem: npm

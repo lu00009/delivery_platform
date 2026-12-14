@@ -25,3 +25,4 @@
 - ci: add `.gitleaksignore` for a false positive in `backend/tests/modules/realtime/test_ws_auth.py` (a dummy, unsigned JWT used to test bad-signature rejection).
 - ci: replace the CodeQL workflow with `.github/workflows/sast.yml`, a Semgrep CE scan (Python security, JWT, SQL injection, Dockerfile and GitHub Actions rulesets) that runs fully inside the job, so it works on a private repo without GitHub Code Security. Findings fail the `sast (semgrep)` check; the SARIF report is kept as a run artifact.
 - fix(ci): the `changes` job checks out full history, so the path filter can diff against the previous commit on pushes to `main` (it failed on the shallow clone).
+- ci(deps): Dependabot no longer proposes Python minor/major upgrades for the backend base image; the backend stays on Python 3.12.

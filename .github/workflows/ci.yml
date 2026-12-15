@@ -357,11 +357,26 @@ jobs:
       - name: Tests
         run: melos run test
 
+      # Three debug APK builds fill the runner's disk. Remove preinstalled
+      # SDKs this job does not use (not the Android SDK, Java or Flutter).
+      - name: Free disk space
+        working-directory: .
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/local/share/powershell /usr/share/miniconda
+          docker image prune --all --force > /dev/null
+          df -h /
+
       # Catches Gradle, manifest and plugin breaks that analyze cannot see.
+      # Each app's build output is deleted after its APK: nothing is uploaded.
       - name: Build debug APKs (dev flavor)
         run: |
           for app in customer courier merchant; do
             echo "::group::${app}"
             (cd "apps/${app}" && flutter build apk --debug --dart-define-from-file=config/dev.json)
+            rm -rf "apps/${app}/build"
+            df -h /
             echo "::endgroup::"
           done

@@ -1,6 +1,6 @@
 # CI for every pull request and every push to main. See docs/CI_CD.md.
 #
-# Required status checks on main: changes, backend, docker, security.
+# Required status checks on main: changes, backend, docker, security, design, mobile.
 # A job skipped by its `if:` (folder not changed) counts as passing for branch
 # protection; `changes` is required too, so a broken path filter still blocks.
 #
@@ -39,6 +39,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       mobile: ${{ steps.filter.outputs.mobile }}
       infra: ${{ steps.filter.outputs.infra }}
+      design: ${{ steps.filter.outputs.design }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,9 +63,15 @@ jobs:
             mobile:
               - *workflow
               - 'mobile/**'
+              # packages/core copies its tokens and fonts from design/.
+              - 'design/tokens/build/**'
+              - 'design/fonts/**'
             infra:
               - *workflow
               - 'infra/**'
+            design:
+              - *workflow
+              - 'design/**'
 
   # ---------------------------------------------------------------------------
   # Keep these steps in step with backend/scripts/ci.sh (`make ci`).
@@ -213,6 +220,36 @@ jobs:
           format: table
 
   # ---------------------------------------------------------------------------
+  # Design tokens (design/README.md). Standard-library Python only, no install.
+  design:
+    name: design
+    needs: changes
+    if: needs.changes.outputs.design == 'true' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Font files match their checksums
+        working-directory: design/fonts
+        run: sha256sum --check --strict SHA256SUMS
+
+      - name: Contrast check (WCAG 2.2 AA, both themes)
+        run: python design/tokens/scripts/check_contrast.py
+
+      - name: Generated token files are up to date
+        run: python design/tokens/scripts/build_tokens.py --check
+
+      - name: Unit tests
+        run: python -m unittest discover -s design/tokens/tests -v
+
+  # ---------------------------------------------------------------------------
   # Runs on every PR and push regardless of which folders changed.
   security:
     name: security
@@ -266,9 +303,65 @@ jobs:
   #   Add `web` to the required status checks once it exists.
 
   # ---------------------------------------------------------------------------
-  # PLACEHOLDER (P4.1): `mobile` job goes here.
-  #   needs: changes
-  #   if: needs.changes.outputs.mobile == 'true' || github.ref == 'refs/heads/main'
-  #   timeout-minutes: 15
-  #   flutter pub get (melos bootstrap), analyze, format check, test.
-  #   Add `mobile` to the required status checks once it exists.
+  # Flutter workspace (mobile/README.md). Keep FLUTTER_VERSION in step with
+  # the `flutter:` constraint in mobile/packages/core/pubspec.yaml.
+  mobile:
+    name: mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      FLUTTER_VERSION: "3.47.8"
+      MELOS_VERSION: "8.11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # JDK 17 for the Android Gradle Plugin, with the Gradle cache.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/apps/*/android/*.gradle.kts
+            mobile/apps/*/android/app/*.gradle.kts
+            mobile/apps/*/android/gradle/wrapper/gradle-wrapper.properties
+
+      # Pinned Flutter; caches the SDK and the pub cache.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install melos
+        run: dart pub global activate melos "${MELOS_VERSION}"
+
+      # pub get for the workspace, then the hooks: copy tokens and fonts from
+      # design/, generate l10n and freezed/json code.
+      - name: melos bootstrap
+        run: melos bootstrap
+
+      - name: dart format --set-exit-if-changed
+        run: melos run format:check
+
+      - name: flutter analyze
+        run: melos run analyze
+
+      - name: Tests
+        run: melos run test
+
+      # Catches Gradle, manifest and plugin breaks that analyze cannot see.
+      - name: Build debug APKs (dev flavor)
+        run: |
+          for app in customer courier merchant; do
+            echo "::group::${app}"
+            (cd "apps/${app}" && flutter build apk --debug --dart-define-from-file=config/dev.json)
+            echo "::endgroup::"
+          done

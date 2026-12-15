@@ -19,6 +19,7 @@ How code gets from a branch to `main`, what CI checks, and how to run the same c
 | `make hooks` | One-time: installs [pre-commit](https://pre-commit.com) (via `uv tool install`) and the git hook. After that, every `git commit` runs ruff, ruff-format, end-of-file-fixer, check-yaml and gitleaks on the staged files. Requires [uv](https://docs.astral.sh/uv/) on the host. |
 | `pre-commit run --all-files` | Runs the same hooks on the whole repo. |
 | `make ci` | Runs the **backend** CI steps (`backend/scripts/ci.sh`: ruff, ruff format --check, mypy, alembic upgrade/check/reversibility, pytest with coverage) **inside the running dev `api` container**. It never builds an image: if the dev stack is not running it prints `run make up first` and exits 1. It exits non-zero if any step fails. Coverage lands in `backend/coverage.xml` and `backend/htmlcov/`. |
+| `make tokens` | Regenerates the design-token files (`design/tokens/build/`) and runs the contrast check. Needs only `python3` on the host. |
 | `make lint`, `make test` | Faster subsets that run against the dev stack. `make test` starts `db` and `redis` if needed (never builds the image) and uses a separate `<db>_test` database, recreated and migrated each run; your dev data is untouched. |
 
 ### Changing backend dependencies
@@ -70,12 +71,13 @@ A new push to the same branch cancels the run still in progress for it. Every jo
 
 | Job | Runs when | What it does |
 | --- | --- | --- |
-| `changes` | always | `dorny/paths-filter` sets `backend`, `web`, `mobile` and `infra` flags from the changed paths. A change to `ci.yml` itself sets every flag. |
+| `changes` | always | `dorny/paths-filter` sets `backend`, `web`, `mobile`, `infra` and `design` flags from the changed paths. A change to `ci.yml` itself sets every flag. |
 | `backend` | `backend/` changed, or on `main` | Python 3.12 + uv (cached on `uv.lock`), with PostGIS 16-3.4 and Redis 7 service containers. Steps: `uv sync --frozen` → `ruff check` → `ruff format --check` → `mypy` → `alembic upgrade head` → `alembic check` (fails if models and migrations differ) → `alembic downgrade base` then `upgrade head` (every migration must be reversible) → `pytest` with coverage. Fails below 70% (`fail_under` in `backend/pyproject.toml`). Uploads `coverage.xml` and the HTML report as the `backend-coverage` artifact. |
 | `docker` | `backend/` changed, or on `main` | Builds the runtime target of `backend/Dockerfile` with BuildKit and the GitHub Actions cache. Nothing is pushed. Trivy scans the image and fails on **CRITICAL** vulnerabilities that **have a fix**. |
+| `design` | `design/` changed, or on `main` | Python 3.12, standard library only. Steps: `sha256sum --check` of the bundled fonts → `check_contrast.py` (every pair in `design/tokens/contrast-pairs.json` must meet WCAG 2.2 AA in both themes) → `build_tokens.py --check` (fails if the committed files in `design/tokens/build/` or the README color table are stale) → unit tests. See `design/README.md`. |
 | `security` | always | gitleaks scans the **full git history** for secrets. `pip-audit` checks every package in `backend/uv.lock` (all groups, hash-checked) against known vulnerabilities. |
 | `web` | *(P3.1)* | Placeholder comment in the workflow. |
-| `mobile` | *(P4.1)* | Placeholder comment in the workflow. |
+| `mobile` | `mobile` (incl. `design/tokens/build/**`, `design/fonts/**`, which bootstrap copies) | Flutter 3.47.8 with pub cache, `melos bootstrap` (copies tokens and fonts, generates l10n and freezed code), `melos run format:check`, `melos run analyze` (`--fatal-infos`), `melos run test`, and a debug APK of each app with `config/dev.json`. |
 
 **Skipped jobs:** a job skipped by its `if:` shows as *Skipped*, and branch protection treats that as passing. So a docs-only PR does not wait for the backend job. `changes` is a required check too, so if the path filter itself breaks, the PR is still blocked.
 
@@ -104,7 +106,7 @@ Weekly (Monday) updates for:
 - GitHub Actions (SHA pins and their version comments),
 - the backend Dockerfile base image.
 
-Minor and patch updates are grouped into one PR per ecosystem. Majors come one PR each. npm (P3.1) and pub (P4.1) entries are commented out for later.
+Minor and patch updates are grouped into one PR per ecosystem. Majors come one PR each. The pub entry (`/mobile`) is enabled; the npm entry (P3.1) is commented out for later.
 
 ### Supply-chain rules
 
@@ -129,8 +131,9 @@ Settings → Branches → Add branch ruleset (or classic rule) targeting `main`:
   - `backend`
   - `docker`
   - `security`
+  - `design`
 
-  A check appears in the search box only after it has run once, so open this PR first. Add `web` and `mobile` when P3.1/P4.1 add them.
+  A check appears in the search box only after it has run once, so open this PR first. Add `mobile` now; add `web` when P3.1 adds it.
 - [x] Require branches to be up to date before merging
 - [x] Block force pushes
 - [x] Restrict deletions

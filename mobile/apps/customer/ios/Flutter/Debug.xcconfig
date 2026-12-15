@@ -1,0 +1,9 @@
+#include "Generated.xcconfig"
+
+// Defaults when built without --dart-define-from-file (never the prod ID).
+APP_NAME = AdamaGo Dev
+APP_ID_SUFFIX = .dev
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured
+// Written by scripts/dart_defines_to_xcconfig.sh (scheme pre-action).
+#include? "DartDefines.xcconfig"

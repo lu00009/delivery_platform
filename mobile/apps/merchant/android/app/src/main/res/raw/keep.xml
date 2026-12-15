@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources only referenced by name from Dart (the new-order alarm's sound
+     and status bar icon): keep them when R8 shrinks resources. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/new_order_alarm,@drawable/ic_stat_new_order" />

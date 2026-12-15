@@ -1,0 +1,8 @@
+# Produced by `melos bootstrap` (tool/sync_design.sh and `melos run generate`).
+packages/core/lib/fonts/
+packages/core/lib/src/theme/adamago_tokens.dart
+packages/core/lib/src/l10n/gen/
+*.g.dart
+*.freezed.dart
+build/
+.dart_tool/

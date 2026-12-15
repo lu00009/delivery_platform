@@ -713,6 +713,54 @@ async def test_timeout_runs_once_and_ignores_unknown_orders(
     assert len(await _refunds(db_session, order.id)) == 1
 
 
+async def test_list_and_detail_show_the_accept_deadline_while_waiting(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    order: Order,
+    owner_headers: dict[str, str],
+) -> None:
+    timeout = timedelta(seconds=int(str(DEFAULT_VALUES["merchant_accept_timeout_sec"])))
+    confirmed_at = next(
+        h.created_at
+        for h in await history_rows(db_session, order.id)
+        if h.to_status == S.PAYMENT_CONFIRMED
+    )
+
+    listed = await client.get(MERCHANT_ORDERS_URL, headers=owner_headers)
+    detail = await client.get(merchant_order_url(order.id), headers=owner_headers)
+
+    assert listed.status_code == 200, listed.text
+    assert detail.status_code == 200, detail.text
+    row = next(i for i in listed.json()["items"] if i["id"] == str(order.id))
+    expected = confirmed_at + timeout
+    assert datetime.fromisoformat(row["accept_deadline_at"]) == expected
+    assert datetime.fromisoformat(detail.json()["accept_deadline_at"]) == expected
+
+
+async def test_accept_deadline_is_null_once_answered(
+    client: AsyncClient, paid: Checkout, owner_headers: dict[str, str]
+) -> None:
+    accepted, rejected = paid.orders
+    await client.post(merchant_order_url(accepted.id, "accept"), json=ACCEPT, headers=owner_headers)
+    await client.post(merchant_order_url(rejected.id, "reject"), json=REJECT, headers=owner_headers)
+
+    listed = await client.get(MERCHANT_ORDERS_URL, headers=owner_headers)
+
+    assert [i["accept_deadline_at"] for i in listed.json()["items"]] == [None, None]
+    for order in paid.orders:
+        detail = await client.get(merchant_order_url(order.id), headers=owner_headers)
+        assert detail.json()["accept_deadline_at"] is None
+
+
+def test_accept_deadline_needs_payment_confirmed() -> None:
+    confirmed_at = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
+    assert service._accept_deadline(S.PAYMENT_CONFIRMED, confirmed_at, 300) == datetime(
+        2026, 12, 15, 9, 5, tzinfo=UTC
+    )
+    assert service._accept_deadline(S.ACCEPTED, confirmed_at, 300) is None
+    assert service._accept_deadline(S.PAYMENT_CONFIRMED, None, 300) is None
+
+
 # ---------------------------------------------------------------------------
 # Store switch
 

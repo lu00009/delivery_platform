@@ -88,6 +88,7 @@ from app.modules.dispatch.schemas import (
     LocationIgnoredReason,
     LocationIn,
     LocationOut,
+    OfferDropOffOut,
     OfferMerchantOut,
     OfferOut,
     ReassignIn,
@@ -278,18 +279,21 @@ async def update_location(
 
 async def _offer_out(session: AsyncSession, offer: DeliveryOffer, now: datetime) -> OfferOut:
     location = func.geometry(Merchant.location)
+    drop_off = func.geometry(Order.delivery_location)
     item_count = (
         select(func.coalesce(func.sum(OrderItem.quantity), 0))
         .where(OrderItem.order_id == Order.id)
         .scalar_subquery()
     )
-    order, merchant, latitude, longitude, items = (
+    order, merchant, latitude, longitude, drop_lat, drop_lng, items = (
         await session.execute(
             select(
                 Order,
                 Merchant,
                 func.ST_Y(location, type_=Float),
                 func.ST_X(location, type_=Float),
+                func.ST_Y(drop_off, type_=Float),
+                func.ST_X(drop_off, type_=Float),
                 item_count,
             )
             .join(Merchant, Merchant.id == Order.merchant_id)
@@ -310,6 +314,7 @@ async def _offer_out(session: AsyncSession, offer: DeliveryOffer, now: datetime)
             latitude=latitude,
             longitude=longitude,
         ),
+        drop_off=OfferDropOffOut(latitude=drop_lat, longitude=drop_lng),
         distance_to_merchant_m=offer.distance_m,
         delivery_distance_m=order.delivery_distance_m,
         courier_earning_santim=order.courier_earning_santim,

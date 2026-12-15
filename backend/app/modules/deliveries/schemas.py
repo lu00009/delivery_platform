@@ -79,6 +79,18 @@ class CurrentDeliveryOut(DeliveryOut):
     current_step: DeliveryStep
 
 
+class DeliveryHistoryOut(BaseModel):
+    """A delivery the courier completed, for their earnings screen."""
+
+    order_id: uuid.UUID
+    short_code: str = Field(examples=["AD-7K3Q9"])
+    merchant_name: str
+    drop_off_address_text: str
+    delivery_distance_m: int
+    courier_earning_santim: int
+    delivered_at: datetime
+
+
 class DeliverIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

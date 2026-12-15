@@ -21,7 +21,7 @@ sent, so the list shows what the user saw even after templates change.
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import structlog
@@ -32,6 +32,7 @@ from app.core.push import PushAdapter, PushMessage, PushOutcome
 from app.modules.notifications import repository, rules, templates
 from app.modules.notifications.models import Notification, NotificationKind
 from app.modules.notifications.schemas import NotificationOut
+from app.modules.orders import accept_timeout
 from app.modules.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -78,7 +79,9 @@ async def _recipients(
     return await repository.users_by_ids(session, user_ids)
 
 
-def _push_data(kind: NotificationKind, payload: Mapping[str, Any]) -> dict[str, str]:
+def _push_data(
+    kind: NotificationKind, payload: Mapping[str, Any], accept_deadline_at: str = ""
+) -> dict[str, str]:
     """String values only: FCM data payloads are string to string."""
     data = {
         "type": kind.value,
@@ -90,7 +93,20 @@ def _push_data(kind: NotificationKind, payload: Mapping[str, Any]) -> dict[str, 
         meta = payload.get("meta") or {}
         data["offer_id"] = str(meta.get("offer_id") or "")
         data["expires_at"] = str(meta.get("expires_at") or "")
+    if kind == NotificationKind.NEW_ORDER:
+        # The merchant app stops ringing then, even if it never opens.
+        data["accept_deadline_at"] = accept_deadline_at
     return data
+
+
+async def _accept_deadline_at(session: AsyncSession, payload: Mapping[str, Any]) -> str:
+    """ISO time the accept timeout rejects the order: confirmation plus the timeout in force."""
+    try:
+        confirmed_at = datetime.fromisoformat(str(payload["occurred_at"]))
+    except (KeyError, ValueError):
+        return ""
+    timeout_sec = await accept_timeout.timeout_seconds(session)
+    return (confirmed_at + timedelta(seconds=timeout_sec)).isoformat()
 
 
 def _amount_santim(payload: Mapping[str, Any]) -> int:
@@ -105,8 +121,13 @@ async def _record(
     order_id = _uuid(payload.get("order_id"))
     code = str(payload.get("short_code") or "")
     outgoing: list[_Outgoing] = []
+    deadline = (
+        await _accept_deadline_at(session, payload)
+        if any(item.kind == NotificationKind.NEW_ORDER for item in planned)
+        else ""
+    )
     for item in planned:
-        data = _push_data(item.kind, payload)
+        data = _push_data(item.kind, payload, deadline)
         for user in await _recipients(session, item.audience, payload):
             text = templates.render(
                 item.kind,
@@ -161,6 +182,7 @@ async def notify_for_event(
                     data=item.data,
                     high_priority=item.planned.high_priority,
                     data_only=item.planned.data_only,
+                    android_alarm=item.planned.android_alarm,
                 )
             )
             if outcome == PushOutcome.SENT:

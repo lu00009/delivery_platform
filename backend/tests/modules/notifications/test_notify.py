@@ -1,6 +1,6 @@
 """``notify_for_event``: who is pushed what, in which language, once per event."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -11,6 +11,7 @@ from app.modules.dispatch.geo import CourierGeo
 from app.modules.notifications.service import NotifyResult, notify_for_event
 from app.modules.orders import event_types
 from app.modules.orders.models import OrderStatus
+from app.modules.platform_settings.models import DEFAULT_VALUES
 from app.modules.users.models import Language
 from tests.modules.dispatch.helpers import accepted_order, put_on_shift, run
 from tests.modules.notifications.helpers import (
@@ -50,6 +51,7 @@ async def test_payment_confirmed_tells_the_customer_in_their_language_and_the_me
     assert to_customer.title == "ክፍያ ተረጋግጧል"
     assert str(payload["short_code"]) in to_customer.body
     assert not to_customer.high_priority and not to_customer.data_only
+    assert not to_customer.android_alarm
     assert to_customer.data == {
         "type": "payment_confirmed",
         "event_id": payload["event_id"],
@@ -59,6 +61,14 @@ async def test_payment_confirmed_tells_the_customer_in_their_language_and_the_me
     assert to_merchant.token == "merchant-tablet"
     assert to_merchant.title == "New order"
     assert to_merchant.high_priority and not to_merchant.data_only
+    # The merchant app rings until acknowledged (Android); iOS gets an alert.
+    assert to_merchant.android_alarm
+    assert to_merchant.data["type"] == "new_order"
+    # So the app stops ringing at the auto-reject time even if never opened.
+    timeout = timedelta(seconds=int(str(DEFAULT_VALUES["merchant_accept_timeout_sec"])))
+    assert datetime.fromisoformat(to_merchant.data["accept_deadline_at"]) == (
+        datetime.fromisoformat(str(payload["occurred_at"])) + timeout
+    )
 
     (stored,) = await notifications_of(db_session, parties.customer)
     assert stored.kind == "payment_confirmed"

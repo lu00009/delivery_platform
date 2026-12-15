@@ -71,6 +71,8 @@ async def test_current_offer(
     assert body["status"] == "offered"
     assert body["seconds_left"] == OFFER_TIMEOUT
     assert body["merchant"]["name"] == parties.merchant.name
+    # The drop-off point only: no address before the courier has the order.
+    assert body["drop_off"] == {"latitude": pytest.approx(8.55), "longitude": pytest.approx(39.27)}
     assert body["distance_to_merchant_m"] == offer.distance_m
     assert body["courier_earning_santim"] == 4_000
     assert body["item_count"] == 2

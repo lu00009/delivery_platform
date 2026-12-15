@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorResponse
+from app.core.pagination import Page, PageParamsDep
 from app.core.redis import get_redis
 from app.db.session import SessionDep
 from app.modules.auth.dependencies import require_roles
@@ -15,6 +16,7 @@ from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.deliveries.schemas import (
     CurrentDeliveryOut,
     DeliverIn,
+    DeliveryHistoryOut,
     DeliveryOut,
     IssueIn,
     IssueOut,
@@ -113,6 +115,21 @@ async def report_issue(
     once the order is finished.
     """
     return await service.report_issue(session, user, order_id, body, now)
+
+
+@current_router.get(
+    "", response_model=Page[DeliveryHistoryOut], responses=_errors(401, 403, 404, 422)
+)
+async def delivery_history(
+    user: CourierUser, session: SessionDep, page: PageParamsDep
+) -> Page[DeliveryHistoryOut]:
+    """The calling courier's delivered orders, newest delivery first, with what each earned.
+
+    ``courier_earning_santim`` is the order's courier share; refunds or
+    adjustments are in ``GET /courier/earnings``. 404 ``COURIER_NOT_FOUND``
+    without a courier profile.
+    """
+    return await service.delivery_history(session, user, page)
 
 
 @current_router.get(

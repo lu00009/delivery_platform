@@ -77,12 +77,15 @@ from app.modules.orders.schemas import (
     MerchantOrderDetailOut,
     MerchantOrderSummaryOut,
     MerchantRejectIn,
+    OrderCourierOut,
     OrderDetailOut,
+    OrderPaymentOut,
     OrderSummaryOut,
     RefundChoice,
     SettlementIn,
     StatusChangeOut,
 )
+from app.modules.payments import repository as payments_repository
 from app.modules.payments import service as payments_service
 from app.modules.payments.errors import PaymentNotRefundable
 from app.modules.payments.models import Payment
@@ -108,6 +111,12 @@ STOCK_RETURNABLE_STATUSES = frozenset(
     }
 )
 AUDIT_ENTITY_TYPE = "order"
+# The customer may call the courier only while the courier is on the order.
+COURIER_PHONE_VISIBLE_STATUSES = frozenset(
+    {OrderStatus.COURIER_ASSIGNED, OrderStatus.PICKED_UP, OrderStatus.ON_THE_WAY}
+)
+# Where the courier is matters to the customer only once they carry the order.
+COURIER_LOCATION_VISIBLE_STATUSES = frozenset({OrderStatus.PICKED_UP, OrderStatus.ON_THE_WAY})
 SWEEP_BATCH_SIZE = 100
 
 
@@ -161,6 +170,39 @@ async def list_orders(
     )
 
 
+async def _courier_out(session: AsyncSession, order: Order) -> OrderCourierOut | None:
+    if order.courier_id is None:
+        return None
+    row = await repository.courier_card(session, order.courier_id)
+    if row is None:
+        return None
+    courier, phone, latitude, longitude = row
+    located = order.status in COURIER_LOCATION_VISIBLE_STATUSES and latitude is not None
+    return OrderCourierOut(
+        full_name=courier.full_name,
+        vehicle_type=courier.vehicle_type,
+        rating_avg=courier.rating_avg,
+        rating_count=courier.rating_count,
+        phone=phone if order.status in COURIER_PHONE_VISIBLE_STATUSES else None,
+        latitude=latitude if located else None,
+        longitude=longitude if located else None,
+        location_at=courier.last_location_at if located else None,
+    )
+
+
+async def _payment_out(session: AsyncSession, order: Order) -> OrderPaymentOut:
+    group = await repository.checkout_group(session, order.checkout_group_id)
+    payment = await payments_repository.payment_for_group(session, group.id)
+    return OrderPaymentOut(
+        method=group.payment_method,
+        provider=payment.provider if payment else None,
+        status=payment.status if payment else None,
+        reference=(payment.provider_reference or payment.tx_ref) if payment else None,
+        amount_santim=payment.amount_santim if payment else None,
+        paid_at=payment.paid_at if payment else None,
+    )
+
+
 async def get_order(
     session: AsyncSession,
     customer: User,
@@ -174,6 +216,7 @@ async def get_order(
     order, merchant_name, latitude, longitude = row
     items = await repository.items_of(session, order.id)
     history = await repository.history_of(session, order.id)
+    accepted_at = await repository.accepted_at(session, order.id)
     return OrderDetailOut(
         id=order.id,
         short_code=order.short_code,
@@ -203,6 +246,15 @@ async def get_order(
         created_at=order.created_at,
         updated_at=order.updated_at,
         history=_history_out(history),
+        can_cancel=state_machine.is_allowed(
+            order.status, OrderStatus.CANCELLED, state_machine.CUSTOMER
+        ),
+        prep_ready_at=(
+            accepted_at + timedelta(minutes=order.merchant_prep_min) if accepted_at else None
+        ),
+        courier=await _courier_out(session, order),
+        payment=await _payment_out(session, order),
+        reviewed_targets=await repository.reviewed_targets(session, order.id),
     )
 
 
@@ -269,6 +321,19 @@ def _local_day_utc(day: date) -> tuple[datetime, datetime]:
     return start, start + timedelta(days=1)
 
 
+def _accept_deadline(
+    status: OrderStatus, confirmed_at: datetime | None, timeout_sec: int
+) -> datetime | None:
+    """When the accept timeout rejects the order; None once it no longer waits for the merchant.
+
+    Uses the timeout in force now, so a settings change moves the deadline the
+    sweep enforces; an already queued timeout task still fires at its own time.
+    """
+    if status != OrderStatus.PAYMENT_CONFIRMED or confirmed_at is None:
+        return None
+    return confirmed_at + timedelta(seconds=timeout_sec)
+
+
 async def list_merchant_orders(
     session: AsyncSession,
     user: User,
@@ -288,6 +353,7 @@ async def list_merchant_orders(
         limit=page.fetch_limit,
         offset=page.offset,
     )
+    timeout_sec = await accept_timeout.timeout_seconds(session)
     return page.build(
         [
             MerchantOrderSummaryOut(
@@ -301,9 +367,10 @@ async def list_merchant_orders(
                 prep_minutes=order.merchant_prep_min,
                 created_at=order.created_at,
                 accepted_at=accepted_at,
+                accept_deadline_at=_accept_deadline(order.status, confirmed_at, timeout_sec),
                 updated_at=order.updated_at,
             )
-            for order, item_count, accepted_at in rows
+            for order, item_count, accepted_at, confirmed_at in rows
         ]
     )
 
@@ -315,7 +382,8 @@ async def get_merchant_order(
     row = await repository.get_for_merchant_staff(session, user.id, order_id)
     if row is None:
         raise OrderNotFound(details={"order_id": str(order_id)})
-    order, latitude, longitude, accepted_at = row
+    order, latitude, longitude, accepted_at, confirmed_at = row
+    timeout_sec = await accept_timeout.timeout_seconds(session)
     items = await repository.items_of(session, order.id)
     history = await repository.history_of(session, order.id)
     address = (
@@ -346,6 +414,7 @@ async def get_merchant_order(
         items=[_item_out(item) for item in items],
         created_at=order.created_at,
         accepted_at=accepted_at,
+        accept_deadline_at=_accept_deadline(order.status, confirmed_at, timeout_sec),
         updated_at=order.updated_at,
         history=_history_out(history),
     )

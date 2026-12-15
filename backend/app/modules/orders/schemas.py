@@ -1,18 +1,23 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.checkout.schemas import OrderItemOut, OrderOut
+from app.modules.couriers.models import VehicleType
 from app.modules.orders.models import (
     CANCEL_REASON_MAX_LENGTH,
     ActorRole,
     DispatchStatus,
     OrderStatus,
+    PaymentMethod,
     SettlementChoice,
 )
+from app.modules.payments.models import PaymentProviderName, PaymentStatus
+from app.modules.reviews.models import ReviewTarget
 
 ReasonText = Annotated[
     str,
@@ -46,6 +51,40 @@ class StatusChangeOut(BaseModel):
     created_at: datetime
 
 
+class OrderCourierOut(BaseModel):
+    """The courier delivering the order, as the customer sees them."""
+
+    full_name: str
+    vehicle_type: VehicleType
+    rating_avg: Decimal | None = Field(description="Null until the courier's first rating.")
+    rating_count: int
+    phone: str | None = Field(
+        description="The courier's phone, to call them; only while the order is "
+        "courier_assigned, picked_up or on_the_way.",
+        examples=["+251911234567"],
+    )
+    latitude: float | None = Field(
+        description="The courier's last known position; only while picked_up or on_the_way."
+    )
+    longitude: float | None
+    location_at: datetime | None = Field(description="When that position was recorded.")
+
+
+class OrderPaymentOut(BaseModel):
+    """The payment of the order's checkout (shared by every order of a multi-merchant checkout)."""
+
+    method: PaymentMethod
+    provider: PaymentProviderName | None = Field(description="Null before any payment attempt.")
+    status: PaymentStatus | None = Field(description="Null before any payment attempt.")
+    reference: str | None = Field(
+        description="The provider's transaction reference, else our tx_ref; for receipts "
+        "and support.",
+        examples=["DP-0193f1c2a7b84c4e"],
+    )
+    amount_santim: int | None = Field(description="What the checkout's payment was for.")
+    paid_at: datetime | None
+
+
 class OrderDetailOut(OrderOut):
     dispatch_status: DispatchStatus = Field(
         description="The courier search, which runs while the merchant prepares the order."
@@ -61,6 +100,23 @@ class OrderDetailOut(OrderOut):
     )
     updated_at: datetime
     history: list[StatusChangeOut] = Field(description="Every status change, oldest first.")
+    can_cancel: bool = Field(
+        default=False,
+        description="Whether POST /orders/{id}/cancel is allowed now (before the merchant "
+        "accepts).",
+    )
+    prep_ready_at: datetime | None = Field(
+        default=None,
+        description="When the merchant expects the order to be ready: acceptance time plus "
+        "the preparation estimate. Null until accepted.",
+    )
+    courier: OrderCourierOut | None = Field(
+        default=None, description="Null until dispatch assigns a courier."
+    )
+    payment: OrderPaymentOut | None = Field(default=None)
+    reviewed_targets: list[ReviewTarget] = Field(
+        default_factory=list, description="What the customer has already rated for this order."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -114,6 +170,10 @@ class MerchantOrderSummaryOut(BaseModel):
     prep_minutes: int
     created_at: datetime
     accepted_at: datetime | None
+    accept_deadline_at: datetime | None = Field(
+        description="While payment_confirmed: when the order is rejected automatically "
+        "(MERCHANT_TIMEOUT) unless accepted or rejected first. Null in every other status."
+    )
     updated_at: datetime
 
 
@@ -147,6 +207,10 @@ class MerchantOrderDetailOut(BaseModel):
     items: list[OrderItemOut]
     created_at: datetime
     accepted_at: datetime | None
+    accept_deadline_at: datetime | None = Field(
+        description="While payment_confirmed: when the order is rejected automatically "
+        "(MERCHANT_TIMEOUT) unless accepted or rejected first. Null in every other status."
+    )
     updated_at: datetime
     history: list[StatusChangeOut] = Field(description="Every status change, oldest first.")
 

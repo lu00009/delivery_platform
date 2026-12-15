@@ -64,3 +64,18 @@ class PayoutOut(BaseModel):
     cancelled_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class CourierPayoutOut(BaseModel):
+    """A payout as the courier it is for sees it."""
+
+    id: uuid.UUID
+    amount_santim: int
+    period_start: date
+    period_end: date
+    status: PayoutStatus
+    method: PayoutMethod | None
+    reference: str | None = Field(description="The transfer's reference, once paid.")
+    paid_at: datetime | None
+    cancelled_at: datetime | None
+    created_at: datetime

@@ -29,6 +29,7 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.pagination import Page, PageParams
 from app.modules.couriers import repository as couriers_repository
 from app.modules.couriers.errors import CourierNotFound
 from app.modules.couriers.models import Courier
@@ -44,6 +45,7 @@ from app.modules.deliveries.otp import DeliveryOtpStore
 from app.modules.deliveries.schemas import (
     CurrentDeliveryOut,
     DeliverIn,
+    DeliveryHistoryOut,
     DeliveryItemOut,
     DeliveryMerchantOut,
     DeliveryOut,
@@ -171,6 +173,30 @@ async def current_delivery(session: AsyncSession, user: User) -> CurrentDelivery
     if order is None:  # rows are never deleted
         return None
     return CurrentDeliveryOut(**out.model_dump(), current_step=current_step(order))
+
+
+async def delivery_history(
+    session: AsyncSession, user: User, page: PageParams
+) -> Page[DeliveryHistoryOut]:
+    """The courier's delivered orders, newest first."""
+    courier = await my_courier(session, user)
+    rows = await repository.delivered_orders_of_courier(
+        session, courier.id, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build(
+        [
+            DeliveryHistoryOut(
+                order_id=order.id,
+                short_code=order.short_code,
+                merchant_name=merchant_name,
+                drop_off_address_text=order.delivery_address_text,
+                delivery_distance_m=order.delivery_distance_m,
+                courier_earning_santim=order.courier_earning_santim,
+                delivered_at=delivered_at,
+            )
+            for order, merchant_name, delivered_at in rows
+        ]
+    )
 
 
 async def customer_otp(store: DeliveryOtpStore, order: Order) -> str | None:

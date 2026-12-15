@@ -16,6 +16,8 @@ from app.modules.orders.models import (
     OrderStatus,
     OrderStatusHistory,
 )
+from app.modules.reviews.models import Review, ReviewTarget
+from app.modules.users.models import User
 
 SHORT_CODE_UNIQUE_CONSTRAINT = "uq_orders_short_code"
 
@@ -211,6 +213,47 @@ async def get_for_customer(
     return result.one_or_none()
 
 
+async def courier_card(
+    session: AsyncSession, courier_id: uuid.UUID
+) -> Row[Courier, str | None, float | None, float | None] | None:
+    """The courier with their account's phone and last latitude / longitude."""
+    position = func.geometry(Courier.last_location)
+    result = await session.execute(
+        select(
+            Courier,
+            User.phone,
+            func.ST_Y(position, type_=Float),
+            func.ST_X(position, type_=Float),
+        )
+        .join(User, User.id == Courier.user_id)
+        .where(Courier.id == courier_id)
+    )
+    return result.one_or_none()
+
+
+async def accepted_at(session: AsyncSession, order_id: uuid.UUID) -> datetime | None:
+    """When the merchant accepted the order, if they did."""
+    result: datetime | None = await session.scalar(
+        select(func.min(OrderStatusHistory.created_at)).where(
+            OrderStatusHistory.order_id == order_id,
+            OrderStatusHistory.to_status == OrderStatus.ACCEPTED,
+        )
+    )
+    return result
+
+
+async def checkout_group(session: AsyncSession, group_id: uuid.UUID) -> CheckoutGroup:
+    return await session.get_one(CheckoutGroup, group_id)
+
+
+async def reviewed_targets(session: AsyncSession, order_id: uuid.UUID) -> list[ReviewTarget]:
+    """What the order's customer has rated."""
+    result = await session.scalars(
+        select(Review.target).where(Review.order_id == order_id).order_by(Review.target)
+    )
+    return list(result)
+
+
 async def items_of(session: AsyncSession, order_id: uuid.UUID) -> list[OrderItem]:
     result = await session.scalars(
         select(OrderItem).where(OrderItem.order_id == order_id).order_by(OrderItem.id)
@@ -259,6 +302,18 @@ def _accepted_at() -> ScalarSelect[datetime]:
     )
 
 
+def _confirmed_at() -> ScalarSelect[datetime]:
+    """When the order last became ``payment_confirmed`` (the accept timeout starts then)."""
+    return (
+        select(func.max(OrderStatusHistory.created_at))
+        .where(
+            OrderStatusHistory.order_id == Order.id,
+            OrderStatusHistory.to_status == OrderStatus.PAYMENT_CONFIRMED,
+        )
+        .scalar_subquery()
+    )
+
+
 def _item_count() -> ScalarSelect[int]:
     return (
         select(func.coalesce(func.sum(OrderItem.quantity), 0))
@@ -280,9 +335,10 @@ async def list_for_merchant(
     created_before: datetime | None,
     limit: int,
     offset: int,
-) -> list[Row[Order, int, datetime | None]]:
-    """The merchant's paid orders, newest first, with the item count and the acceptance time."""
-    query = select(Order, _item_count(), _accepted_at()).where(
+) -> list[Row[Order, int, datetime | None, datetime | None]]:
+    """The merchant's paid orders, newest first, with the item count, acceptance and
+    confirmation times."""
+    query = select(Order, _item_count(), _accepted_at(), _confirmed_at()).where(
         Order.merchant_id == merchant_id, _reached(MERCHANT_VISIBLE_FROM)
     )
     if status is not None:
@@ -299,8 +355,8 @@ async def list_for_merchant(
 
 async def get_for_merchant_staff(
     session: AsyncSession, user_id: uuid.UUID, order_id: uuid.UUID
-) -> Row[Order, float, float, datetime | None] | None:
-    """The order with its drop-off latitude / longitude and acceptance time.
+) -> Row[Order, float, float, datetime | None, datetime | None] | None:
+    """The order with its drop-off latitude / longitude, acceptance and confirmation times.
 
     None unless ``user_id`` is on the staff of the order's merchant and the
     order is visible to merchants (it was paid).
@@ -312,6 +368,7 @@ async def get_for_merchant_staff(
             func.ST_Y(drop_off, type_=Float),
             func.ST_X(drop_off, type_=Float),
             _accepted_at(),
+            _confirmed_at(),
         )
         .join(MerchantStaff, MerchantStaff.merchant_id == Order.merchant_id)
         .where(

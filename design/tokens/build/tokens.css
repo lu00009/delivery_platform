@@ -1,0 +1,160 @@
+/* GENERATED FILE. DO NOT EDIT.
+ * Source: design/tokens/adamago.json
+ * Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
+ */
+
+/* Light by default. Dark when the OS prefers it, unless the page sets
+ * data-theme="light"; or always when an ancestor sets data-theme="dark". */
+:root {
+  color-scheme: light;
+  --ag-color-brand: #E85D04;
+  --ag-color-brand-rgb: 232 93 4;
+  --ag-color-action: #C44D00;
+  --ag-color-action-rgb: 196 77 0;
+  --ag-color-on-action: #FFFFFF;
+  --ag-color-on-action-rgb: 255 255 255;
+  --ag-color-brand-pressed: #B34700;
+  --ag-color-brand-pressed-rgb: 179 71 0;
+  --ag-color-brand-soft: #FFE0C2;
+  --ag-color-brand-soft-rgb: 255 224 194;
+  --ag-color-bg: #FFF8F1;
+  --ag-color-bg-rgb: 255 248 241;
+  --ag-color-surface: #FFFFFF;
+  --ag-color-surface-rgb: 255 255 255;
+  --ag-color-surface-2: #F6ECE2;
+  --ag-color-surface-2-rgb: 246 236 226;
+  --ag-color-border: #E5D4C5;
+  --ag-color-border-rgb: 229 212 197;
+  --ag-color-text: #26150F;
+  --ag-color-text-rgb: 38 21 15;
+  --ag-color-text-secondary: #705F55;
+  --ag-color-text-secondary-rgb: 112 95 85;
+  --ag-color-success: #237A45;
+  --ag-color-success-rgb: 35 122 69;
+  --ag-color-warning: #A15C07;
+  --ag-color-warning-rgb: 161 92 7;
+  --ag-color-error: #B42318;
+  --ag-color-error-rgb: 180 35 24;
+  --ag-color-info: #2563A6;
+  --ag-color-info-rgb: 37 99 166;
+
+  --ag-font-display: "Plus Jakarta Sans", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
+  --ag-font-body: "Noto Sans", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
+  --ag-font-ethiopic: "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
+
+  --ag-text-display-size: 2rem;
+  --ag-text-display-line-height: 2.5rem;
+  --ag-text-display-weight: 700;
+  --ag-text-heading1-size: 1.5rem;
+  --ag-text-heading1-line-height: 2rem;
+  --ag-text-heading1-weight: 700;
+  --ag-text-heading2-size: 1.25rem;
+  --ag-text-heading2-line-height: 1.75rem;
+  --ag-text-heading2-weight: 600;
+  --ag-text-title-size: 1rem;
+  --ag-text-title-line-height: 1.5rem;
+  --ag-text-title-weight: 600;
+  --ag-text-body-size: 1rem;
+  --ag-text-body-line-height: 1.5rem;
+  --ag-text-body-weight: 400;
+  --ag-text-body-small-size: 0.875rem;
+  --ag-text-body-small-line-height: 1.25rem;
+  --ag-text-body-small-weight: 400;
+  --ag-text-caption-size: 0.75rem;
+  --ag-text-caption-line-height: 1rem;
+  --ag-text-caption-weight: 500;
+
+  --ag-space-4: 0.25rem;
+  --ag-space-8: 0.5rem;
+  --ag-space-12: 0.75rem;
+  --ag-space-16: 1rem;
+  --ag-space-20: 1.25rem;
+  --ag-space-24: 1.5rem;
+  --ag-space-32: 2rem;
+  --ag-space-40: 2.5rem;
+  --ag-space-48: 3rem;
+
+  --ag-radius-input: 8px;
+  --ag-radius-button: 12px;
+  --ag-radius-card: 12px;
+  --ag-radius-sheet: 16px;
+  --ag-radius-chip: 999px;
+
+  --ag-shadow-float: 0px 4px 16px 0px rgba(38, 21, 15, 0.12);
+}
+
+/* Amharic: Ethiopic body text needs taller lines. */
+:lang(am) {
+  --ag-text-body-line-height: 1.625rem;
+  --ag-text-body-small-line-height: 1.375rem;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ag-color-brand: #F57C2C;
+  --ag-color-brand-rgb: 245 124 44;
+  --ag-color-action: #F57C2C;
+  --ag-color-action-rgb: 245 124 44;
+  --ag-color-on-action: #0F0F0F;
+  --ag-color-on-action-rgb: 15 15 15;
+  --ag-color-brand-pressed: #E85D04;
+  --ag-color-brand-pressed-rgb: 232 93 4;
+  --ag-color-brand-soft: #29211D;
+  --ag-color-brand-soft-rgb: 41 33 29;
+  --ag-color-bg: #0F0F0F;
+  --ag-color-bg-rgb: 15 15 15;
+  --ag-color-surface: #1A1A1A;
+  --ag-color-surface-rgb: 26 26 26;
+  --ag-color-surface-2: #29211D;
+  --ag-color-surface-2-rgb: 41 33 29;
+  --ag-color-border: #40342E;
+  --ag-color-border-rgb: 64 52 46;
+  --ag-color-text: #F8FAFC;
+  --ag-color-text-rgb: 248 250 252;
+  --ag-color-text-secondary: #B9AAA1;
+  --ag-color-text-secondary-rgb: 185 170 161;
+  --ag-color-success: #6CC572;
+  --ag-color-success-rgb: 108 197 114;
+  --ag-color-warning: #F0B357;
+  --ag-color-warning-rgb: 240 179 87;
+  --ag-color-error: #F2766B;
+  --ag-color-error-rgb: 242 118 107;
+  --ag-color-info: #7DB2F5;
+  --ag-color-info-rgb: 125 178 245;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ag-color-brand: #F57C2C;
+    --ag-color-brand-rgb: 245 124 44;
+    --ag-color-action: #F57C2C;
+    --ag-color-action-rgb: 245 124 44;
+    --ag-color-on-action: #0F0F0F;
+    --ag-color-on-action-rgb: 15 15 15;
+    --ag-color-brand-pressed: #E85D04;
+    --ag-color-brand-pressed-rgb: 232 93 4;
+    --ag-color-brand-soft: #29211D;
+    --ag-color-brand-soft-rgb: 41 33 29;
+    --ag-color-bg: #0F0F0F;
+    --ag-color-bg-rgb: 15 15 15;
+    --ag-color-surface: #1A1A1A;
+    --ag-color-surface-rgb: 26 26 26;
+    --ag-color-surface-2: #29211D;
+    --ag-color-surface-2-rgb: 41 33 29;
+    --ag-color-border: #40342E;
+    --ag-color-border-rgb: 64 52 46;
+    --ag-color-text: #F8FAFC;
+    --ag-color-text-rgb: 248 250 252;
+    --ag-color-text-secondary: #B9AAA1;
+    --ag-color-text-secondary-rgb: 185 170 161;
+    --ag-color-success: #6CC572;
+    --ag-color-success-rgb: 108 197 114;
+    --ag-color-warning: #F0B357;
+    --ag-color-warning-rgb: 240 179 87;
+    --ag-color-error: #F2766B;
+    --ag-color-error-rgb: 242 118 107;
+    --ag-color-info: #7DB2F5;
+    --ag-color-info-rgb: 125 178 245;
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
+  "name": "AdamaGo",
+  "version": "1.0.0",
+  "color": {
+    "brand": {
+      "light": "#E85D04",
+      "dark": "#F57C2C",
+      "usage": "Icons, active tab icon, cart badge, progress, map route, illustrations; as text only at 24 px and larger."
+    },
+    "action": {
+      "light": "#C44D00",
+      "dark": "#F57C2C",
+      "usage": "Primary button fill."
+    },
+    "on-action": {
+      "light": "#FFFFFF",
+      "dark": "#0F0F0F",
+      "usage": "Label and icon on an action fill."
+    },
+    "brand-pressed": {
+      "light": "#B34700",
+      "dark": "#E85D04",
+      "usage": "Pressed state; orange text and links at any size."
+    },
+    "brand-soft": {
+      "light": "#FFE0C2",
+      "dark": "#29211D",
+      "usage": "Selected chips. Background only."
+    },
+    "bg": {
+      "light": "#FFF8F1",
+      "dark": "#0F0F0F",
+      "usage": "App and page background."
+    },
+    "surface": {
+      "light": "#FFFFFF",
+      "dark": "#1A1A1A",
+      "usage": "Cards, sheets, inputs."
+    },
+    "surface-2": {
+      "light": "#F6ECE2",
+      "dark": "#29211D",
+      "usage": "Grouped sections, raised sections, skeletons."
+    },
+    "border": {
+      "light": "#E5D4C5",
+      "dark": "#40342E",
+      "usage": "Dividers and input outlines. Decorative only, never the only sign of focus or state."
+    },
+    "text": {
+      "light": "#26150F",
+      "dark": "#F8FAFC",
+      "usage": "Headings and body text."
+    },
+    "text-secondary": {
+      "light": "#705F55",
+      "dark": "#B9AAA1",
+      "usage": "Captions, meta, placeholders, inactive tab labels."
+    },
+    "success": {
+      "light": "#237A45",
+      "dark": "#6CC572",
+      "usage": "Delivered, paid, open now. Always with an icon and text."
+    },
+    "warning": {
+      "light": "#A15C07",
+      "dark": "#F0B357",
+      "usage": "Pending, closing soon, price changed. Always with an icon and text."
+    },
+    "error": {
+      "light": "#B42318",
+      "dark": "#F2766B",
+      "usage": "Failed, rejected, validation errors, destructive button fill. Always with an icon and text."
+    },
+    "info": {
+      "light": "#2563A6",
+      "dark": "#7DB2F5",
+      "usage": "Neutral notices. Always with an icon and text."
+    }
+  },
+  "typography": {
+    "families": {
+      "display": {
+        "family": "Plus Jakarta Sans",
+        "flutter": "PlusJakartaSans",
+        "file": "PlusJakartaSans/PlusJakartaSans[wght].ttf",
+        "usage": "Display, headings, titles, button labels and numbers (tabular figures)."
+      },
+      "body": {
+        "family": "Noto Sans",
+        "flutter": "NotoSans",
+        "file": "NotoSans/NotoSans[wdth,wght].ttf",
+        "usage": "Body text, captions and labels in English and Afaan Oromo."
+      },
+      "ethiopic": {
+        "family": "Noto Sans Ethiopic",
+        "flutter": "NotoSansEthiopic",
+        "file": "NotoSansEthiopic/NotoSansEthiopic[wdth,wght].ttf",
+        "usage": "Amharic (Ethiopic script) in every role; fallback after the Latin family."
+      }
+    },
+    "styles": {
+      "display": {
+        "family": "display",
+        "size": 32,
+        "lineHeight": 40,
+        "weight": 700,
+        "tabularFigures": true,
+        "usage": "Prices on checkout, OTP and delivery codes."
+      },
+      "heading1": {
+        "family": "display",
+        "size": 24,
+        "lineHeight": 32,
+        "weight": 700,
+        "usage": "Screen titles."
+      },
+      "heading2": {
+        "family": "display",
+        "size": 20,
+        "lineHeight": 28,
+        "weight": 600,
+        "usage": "Section titles, app bar titles."
+      },
+      "title": {
+        "family": "display",
+        "size": 16,
+        "lineHeight": 24,
+        "weight": 600,
+        "usage": "Card and list-item titles, button labels."
+      },
+      "body": {
+        "family": "body",
+        "size": 16,
+        "lineHeight": 24,
+        "ethiopicLineHeight": 26,
+        "weight": 400,
+        "usage": "Body text."
+      },
+      "bodySmall": {
+        "family": "body",
+        "size": 14,
+        "lineHeight": 20,
+        "ethiopicLineHeight": 22,
+        "weight": 400,
+        "usage": "Secondary body text."
+      },
+      "caption": {
+        "family": "body",
+        "size": 12,
+        "lineHeight": 16,
+        "weight": 500,
+        "usage": "Captions and labels. 12 px is the minimum size anywhere."
+      }
+    }
+  },
+  "spacing": [4, 8, 12, 16, 20, 24, 32, 40, 48],
+  "radius": {
+    "input": 8,
+    "button": 12,
+    "card": 12,
+    "sheet": 16,
+    "chip": 999
+  },
+  "shadow": {
+    "float": {
+      "x": 0,
+      "y": 4,
+      "blur": 16,
+      "spread": 0,
+      "color": "rgba(38, 21, 15, 0.12)",
+      "usage": "The only shadow level: floating elements (cart bar, bottom sheets)."
+    }
+  }
+}

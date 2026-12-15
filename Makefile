@@ -8,7 +8,7 @@ export APP_UID := $(shell id -u)
 export APP_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs migrate makemigration test lint shell lock sync ci hooks
+.PHONY: help up down logs migrate makemigration test lint shell lock sync ci hooks tokens
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -62,3 +62,7 @@ hooks: ## Install the git pre-commit hooks (needs uv: https://docs.astral.sh/uv/
 	@command -v uv >/dev/null || { echo 'uv is required: curl -LsSf https://astral.sh/uv/install.sh | sh'; exit 1; }
 	uv tool install --quiet "pre-commit==$(PRE_COMMIT_VERSION)"
 	pre-commit install --install-hooks
+
+tokens: ## Regenerate design tokens (design/tokens/build) and run the contrast check
+	python3 design/tokens/scripts/build_tokens.py
+	python3 design/tokens/scripts/check_contrast.py

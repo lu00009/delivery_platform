@@ -1,0 +1,201 @@
+"""Unit tests for the token scripts. Run: python3 -m unittest discover -s design/tokens/tests"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import build_tokens  # noqa: E402
+import check_contrast  # noqa: E402
+from tokens_common import (  # noqa: E402
+    PAIRS_FILE,
+    TokenError,
+    contrast_ratio,
+    load_json,
+    load_tokens,
+    validate,
+)
+
+
+def quiet(fn, *args):  # type: ignore[no-untyped-def]
+    """Call fn, swallowing its stdout/stderr."""
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return fn(*args)
+
+
+class ContrastMathTest(unittest.TestCase):
+    def test_black_on_white_is_21(self) -> None:
+        self.assertAlmostEqual(contrast_ratio("#000000", "#FFFFFF"), 21.0, places=6)
+
+    def test_same_color_is_1(self) -> None:
+        self.assertAlmostEqual(contrast_ratio("#E85D04", "#E85D04"), 1.0, places=6)
+
+    def test_symmetric(self) -> None:
+        self.assertEqual(contrast_ratio("#26150F", "#FFF8F1"), contrast_ratio("#FFF8F1", "#26150F"))
+
+    def test_not_rounded_up(self) -> None:
+        # #777777 on white is 4.478:1; rounding to one decimal would wrongly pass 4.5.
+        ratio = contrast_ratio("#777777", "#FFFFFF")
+        self.assertLess(ratio, 4.5)
+        self.assertGreater(ratio, 4.47)
+
+    def test_rejects_bad_hex(self) -> None:
+        with self.assertRaises(TokenError):
+            contrast_ratio("#FFF", "#FFFFFF")
+
+
+class ValidationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tokens = load_tokens()
+
+    def test_real_tokens_are_valid(self) -> None:
+        validate(self.tokens)
+
+    def test_missing_dark_value(self) -> None:
+        bad = copy.deepcopy(self.tokens)
+        del bad["color"]["brand"]["dark"]
+        with self.assertRaisesRegex(TokenError, r"color\.brand\.dark"):
+            validate(bad)
+
+    def test_bad_hex(self) -> None:
+        bad = copy.deepcopy(self.tokens)
+        bad["color"]["text"]["light"] = "brown"
+        with self.assertRaisesRegex(TokenError, r"color\.text\.light"):
+            validate(bad)
+
+    def test_spacing_off_grid(self) -> None:
+        bad = copy.deepcopy(self.tokens)
+        bad["spacing"].append(10)
+        with self.assertRaisesRegex(TokenError, "spacing"):
+            validate(bad)
+
+    def test_reports_every_error(self) -> None:
+        bad = copy.deepcopy(self.tokens)
+        bad["color"]["text"]["light"] = "x"
+        bad["radius"]["card"] = -1
+        with self.assertRaises(TokenError) as ctx:
+            validate(bad)
+        self.assertIn("color.text.light", str(ctx.exception))
+        self.assertIn("radius", str(ctx.exception))
+
+
+class CheckContrastTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tokens = load_tokens()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def write(self, name: str, data: object) -> Path:
+        path = Path(self.tmp.name) / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_real_tokens_pass(self) -> None:
+        self.assertEqual(quiet(check_contrast.main, []), 0)
+
+    def test_required_pairs_are_listed(self) -> None:
+        listed = {(p["fg"], p["bg"], p["min"]) for p in load_json(PAIRS_FILE)["pairs"]}
+        required = {
+            ("text", "bg", 4.5),
+            ("text", "surface", 4.5),
+            ("text-secondary", "bg", 4.5),
+            ("on-action", "action", 4.5),
+            ("brand-pressed", "bg", 4.5),
+            ("success", "surface", 4.5),
+            ("warning", "surface", 4.5),
+            ("error", "surface", 4.5),
+            ("info", "surface", 4.5),
+            ("brand", "surface", 3),
+        }
+        self.assertLessEqual(required, listed)
+        both = [p for p in load_json(PAIRS_FILE)["pairs"] if (p["fg"], p["bg"], p["min"]) in required]
+        self.assertTrue(all("themes" not in p for p in both), "required pairs apply to both themes")
+
+    def test_failing_pair_exits_1(self) -> None:
+        bad = copy.deepcopy(self.tokens)
+        bad["color"]["text-secondary"]["dark"] = "#3A3A3A"  # ~1.7:1 on the dark bg
+        args = ["--tokens", str(self.write("tokens.json", bad))]
+        self.assertEqual(quiet(check_contrast.main, args), 1)
+
+    def test_failing_only_in_one_theme_is_reported(self) -> None:
+        pairs = [{"fg": "brand", "bg": "brand-soft", "min": 3}]  # 2.78:1 in light only
+        _, failures = check_contrast.check(self.tokens, pairs)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("light", failures[0])
+
+    def test_unknown_token_fails(self) -> None:
+        pairs = self.write("pairs.json", {"pairs": [{"fg": "nope", "bg": "bg", "min": 4.5}]})
+        self.assertEqual(quiet(check_contrast.main, ["--pairs", str(pairs)]), 1)
+
+    def test_invalid_minimum_fails(self) -> None:
+        _, failures = check_contrast.check(self.tokens, [{"fg": "text", "bg": "bg", "min": 2}])
+        self.assertEqual(len(failures), 1)
+
+
+class BuildTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tokens = load_tokens()
+
+    def test_committed_outputs_are_up_to_date(self) -> None:
+        self.assertEqual(quiet(build_tokens.main, ["--check"]), 0)
+
+    def test_deterministic(self) -> None:
+        self.assertEqual(build_tokens.build_dart(self.tokens), build_tokens.build_dart(self.tokens))
+        self.assertEqual(build_tokens.build_css(self.tokens), build_tokens.build_css(self.tokens))
+
+    def test_names(self) -> None:
+        self.assertEqual(build_tokens.camel("surface-2"), "surface2")
+        self.assertEqual(build_tokens.camel("text-secondary"), "textSecondary")
+        self.assertEqual(build_tokens.kebab("bodySmall"), "body-small")
+        self.assertEqual(build_tokens.rem(14), "0.875rem")
+
+    def test_dart_contains_every_color_in_both_themes(self) -> None:
+        dart = build_tokens.build_dart(self.tokens)
+        for name, value in self.tokens["color"].items():
+            for theme in ("light", "dark"):
+                self.assertIn(
+                    f"    {build_tokens.camel(name)}: Color(0xFF{value[theme][1:].upper()}),", dart
+                )
+        for cls in ("AdamaGoColors", "AdamaGoText", "AdamaGoSpace", "AdamaGoRadius", "AdamaGoTheme"):
+            self.assertIn(f"class {cls}", dart)
+
+    def test_dart_ethiopic_line_heights(self) -> None:
+        dart = build_tokens.build_dart(self.tokens)
+        self.assertIn("static const TextStyle bodyEthiopic", dart)
+        self.assertIn("height: 26 / 16,", dart)
+        self.assertIn("height: 22 / 14,", dart)
+
+    def test_dart_shadow_alpha(self) -> None:
+        # 0.12 * 255 = 30.6 -> 0x1F
+        self.assertIn("color: Color(0x1F26150F),", build_tokens.build_dart(self.tokens))
+
+    def test_css_has_light_dark_and_system_dark(self) -> None:
+        css = build_tokens.build_css(self.tokens)
+        self.assertIn("--ag-color-brand: #E85D04;", css)
+        self.assertIn('[data-theme="dark"] {', css)
+        self.assertIn("@media (prefers-color-scheme: dark)", css)
+        self.assertIn(':root:not([data-theme="light"])', css)
+        self.assertEqual(css.count("--ag-color-brand: #F57C2C;"), 2)
+        self.assertIn(":lang(am)", css)
+
+    def test_tailwind_uses_css_variables(self) -> None:
+        preset = build_tokens.build_tailwind(self.tokens)
+        self.assertIn('"brand": \'rgb(var(--ag-color-brand-rgb) / <alpha-value>)\'', preset)
+        self.assertIn('"4": \'var(--ag-space-16)\'', preset)
+        self.assertIn("module.exports", preset)
+
+    def test_readme_markers_required(self) -> None:
+        with self.assertRaises(TokenError):
+            build_tokens.build_readme(self.tokens, "no markers here")
+
+
+if __name__ == "__main__":
+    unittest.main()

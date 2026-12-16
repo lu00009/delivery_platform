@@ -1,6 +1,6 @@
 # CI for every pull request and every push to main. See docs/CI_CD.md.
 #
-# Required status checks on main: changes, backend, docker, security, design, mobile.
+# Required status checks on main: changes, backend, docker, security, design, mobile, web.
 # A job skipped by its `if:` (folder not changed) counts as passing for branch
 # protection; `changes` is required too, so a broken path filter still blocks.
 #
@@ -60,6 +60,12 @@ jobs:
             web:
               - *workflow
               - 'web/**'
+              # The API schema the generated client must match (gen:api check).
+              - 'backend/app/**'
+              - 'backend/uv.lock'
+              # packages/ui copies its tokens and fonts from design/.
+              - 'design/tokens/build/**'
+              - 'design/fonts/**'
             mobile:
               - *workflow
               - 'mobile/**'
@@ -295,12 +301,87 @@ jobs:
             --require-hashes --disable-pip --progress-spinner off
 
   # ---------------------------------------------------------------------------
-  # PLACEHOLDER (P3.1): `web` job goes here.
-  #   needs: changes
-  #   if: needs.changes.outputs.web == 'true' || github.ref == 'refs/heads/main'
-  #   timeout-minutes: 15
-  #   pnpm install --frozen-lockfile, lint, typecheck, test, build (turbo).
-  #   Add `web` to the required status checks once it exists.
+  # Next.js apps and shared packages (web/README.md). Node comes from web/.nvmrc,
+  # pnpm from `packageManager` in web/package.json.
+  web:
+    name: web
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    # Placeholder values for the build-time environment check (web/apps/*/.env.example).
+    # The build reads them; nothing is deployed and none of them is a secret.
+    env:
+      API_BASE_URL: http://localhost:8000
+      IMAGE_HOSTS: http://localhost:9000
+      MAP_TILE_HOSTS: https://tile.openstreetmap.org
+      GOOGLE_CLIENT_ID: 000000000000-ci.apps.googleusercontent.com
+      NEXT_TELEMETRY_DISABLED: "1"
+      TURBO_TELEMETRY_DISABLED: "1"
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      # Caches the pnpm store, keyed on the lockfile.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      # Turborepo's local cache: unchanged packages skip lint, typecheck, test and build.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-
+            turbo-${{ runner.os }}-
+
+      # Also copies the design tokens and fonts into packages/ui (its postinstall).
+      - name: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build (admin, customer-web, merchant-portal)
+        run: pnpm build
+
+      # `pnpm gen:api` exports the schema with uv from backend/ (placeholder settings,
+      # no database), then regenerates the TypeScript client.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Generated API client is up to date
+        run: |
+          pnpm gen:api
+          if ! git diff --exit-code -- packages/api-client/openapi.json packages/api-client/src/schema.d.ts; then
+            echo "::error::web/packages/api-client is out of date with the backend. Run 'pnpm gen:api' in web/ and commit the result."
+            exit 1
+          fi
 
   # ---------------------------------------------------------------------------
   # Flutter workspace (mobile/README.md). Keep FLUTTER_VERSION in step with

@@ -47,18 +47,35 @@ updates:
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # PLACEHOLDER (P3.1): web packages.
-  # - package-ecosystem: npm
-  #   directory: /web
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #   commit-message:
-  #     prefix: build
-  #     include: scope
-  #   groups:
-  #     npm-minor-patch:
-  #       update-types: [minor, patch]
+  # Web packages: one pnpm workspace (web/package.json + web/pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Deliberate, separate upgrades: typescript-eslint and openapi-typescript
+      # support TypeScript 5 only; design/tokens ships a Tailwind 3 preset, and
+      # tailwind-merge 3 needs Tailwind 4; the shared ESLint plugins target ESLint 9.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
+      - dependency-name: tailwind-merge
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"] # follows the Node version in web/.nvmrc
 
   # Flutter packages: one pub workspace (mobile/pubspec.yaml + pubspec.lock).
   - package-ecosystem: pub

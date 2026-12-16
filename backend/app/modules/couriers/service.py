@@ -26,6 +26,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, PageParams
 from app.core.storage import Storage
 from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
@@ -47,11 +48,11 @@ from app.modules.couriers.models import (
     CourierStatus,
     VehicleType,
 )
+from app.modules.couriers.repository import CourierSort
 from app.modules.couriers.schemas import (
     AdminDocumentOut,
     CourierAdminOut,
     CourierCreateIn,
-    CourierListOut,
     CourierOut,
     CourierSummaryOut,
     CourierUpdateIn,
@@ -125,10 +126,12 @@ async def _courier_admin_out(
     session: AsyncSession, storage: Storage, courier: Courier
 ) -> CourierAdminOut:
     documents = await repository.list_documents(session, courier.id)
+    types = await uploads_service.content_types(session, [d.object_key for d in documents])
     bucket = uploads_service.bucket_for(UploadPurpose.COURIER_DOC)
     return CourierAdminOut(
         **_base_fields(courier),
         user_id=courier.user_id,
+        phone=await repository.get_user_phone(session, courier.user_id),
         current_order_count=courier.current_order_count,
         last_location_at=courier.last_location_at,
         documents=[
@@ -138,18 +141,21 @@ async def _courier_admin_out(
                     bucket, d.object_key, expires_in=DOCUMENT_URL_EXPIRES_SECONDS
                 ),
                 url_expires_in=DOCUMENT_URL_EXPIRES_SECONDS,
+                content_type=types[d.object_key],
             )
             for d in documents
         ],
     )
 
 
-def _summary_out(courier: Courier) -> CourierSummaryOut:
+def _summary_out(courier: Courier, phone: str | None) -> CourierSummaryOut:
     return CourierSummaryOut(
         id=courier.id,
         user_id=courier.user_id,
         full_name=courier.full_name,
+        phone=phone,
         vehicle_type=courier.vehicle_type,
+        plate_number=courier.plate_number,
         status=courier.status,
         is_online=courier.is_online,
         created_at=courier.created_at,
@@ -278,10 +284,26 @@ async def submit_courier(session: AsyncSession, user: User) -> CourierOut:
 
 
 async def list_couriers(
-    session: AsyncSession, *, status: CourierStatus | None, limit: int, offset: int
-) -> CourierListOut:
-    couriers = await repository.list_all(session, status=status, limit=limit, offset=offset)
-    return CourierListOut(items=[_summary_out(c) for c in couriers])
+    session: AsyncSession,
+    *,
+    status: CourierStatus | None,
+    vehicle_type: VehicleType | None,
+    is_online: bool | None,
+    q: str | None,
+    sort: CourierSort,
+    page: PageParams,
+) -> Page[CourierSummaryOut]:
+    rows = await repository.list_all(
+        session,
+        status=status,
+        vehicle_type=vehicle_type,
+        is_online=is_online,
+        q=q,
+        sort=sort,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build([_summary_out(c, phone) for c, phone in rows])
 
 
 async def get_courier_for_admin(

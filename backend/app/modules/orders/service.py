@@ -819,10 +819,20 @@ def attention_category(order: Order) -> AttentionCategory | None:
 
 
 async def list_admin_orders(
-    session: AsyncSession, needs_attention: bool | None, page: PageParams
+    session: AsyncSession,
+    needs_attention: bool | None,
+    page: PageParams,
+    *,
+    customer_id: uuid.UUID | None = None,
+    status: OrderStatus | None = None,
 ) -> Page[AdminOrderSummaryOut]:
     orders = await repository.list_for_admin(
-        session, needs_attention=needs_attention, limit=page.fetch_limit, offset=page.offset
+        session,
+        needs_attention=needs_attention,
+        customer_id=customer_id,
+        status=status,
+        limit=page.fetch_limit,
+        offset=page.offset,
     )
     return page.build(
         [
@@ -830,12 +840,13 @@ async def list_admin_orders(
                 {
                     **_admin_fields(order),
                     "merchant_id": order.merchant_id,
+                    "merchant_name": merchant_name,
                     "customer_id": order.customer_id,
                     "attention": attention_category(order),
                     "created_at": order.created_at,
                 }
             )
-            for order in orders
+            for order, merchant_name in orders
         ]
     )
 

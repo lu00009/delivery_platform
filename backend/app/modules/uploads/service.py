@@ -87,6 +87,25 @@ def bucket_for(purpose: UploadPurpose) -> Bucket:
     return PURPOSE_RULES[purpose].bucket
 
 
+_CONTENT_TYPE_BY_EXTENSION = {ext: ct for ct, (ext, _) in DOCUMENT_TYPES.items()}
+UNKNOWN_CONTENT_TYPE = "application/octet-stream"
+
+
+async def content_types(session: AsyncSession, object_keys: list[str]) -> dict[str, str]:
+    """The content type of each key, so viewers can pick an image or PDF preview.
+
+    From the upload row; for a key without one, from the extension the server
+    gave the key; else ``application/octet-stream``.
+    """
+    known = await repository.content_types(session, object_keys)
+    result = {}
+    for key in object_keys:
+        dot = key.rfind(".")
+        by_extension = _CONTENT_TYPE_BY_EXTENSION.get(key[dot:].lower()) if dot != -1 else None
+        result[key] = known.get(key) or by_extension or UNKNOWN_CONTENT_TYPE
+    return result
+
+
 def _normalize_content_type(raw: str) -> str:
     return raw.strip().lower()
 

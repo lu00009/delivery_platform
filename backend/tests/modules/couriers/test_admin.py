@@ -105,14 +105,17 @@ async def test_list_all_with_paging(
     ]
 
     response = await client.get(
-        ADMIN_COURIERS_URL, params={"limit": 2, "offset": 1}, headers=headers
+        ADMIN_COURIERS_URL, params={"page": 2, "page_size": 1}, headers=headers
     )
 
-    assert [i["id"] for i in response.json()["items"]] == [str(c.id) for c in couriers[1:]]
+    body = response.json()
+    assert [i["id"] for i in body["items"]] == [str(couriers[1].id)]
+    assert (body["page"], body["page_size"], body["has_next"]) == (2, 1, True)
 
 
 @pytest.mark.parametrize(
-    "params", [{"status": "pending"}, {"limit": 0}, {"limit": 101}, {"offset": -1}]
+    "params",
+    [{"status": "pending"}, {"page": 0}, {"page_size": 51}, {"sort": "nope"}, {"q": ""}],
 )
 async def test_list_validation_error(
     client: AsyncClient, headers: dict[str, str], params: dict[str, Any]

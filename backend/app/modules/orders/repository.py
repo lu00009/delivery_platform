@@ -154,10 +154,23 @@ def mark_processed(events: Sequence[OrderEvent], at: datetime) -> None:
 
 
 async def list_for_admin(
-    session: AsyncSession, *, needs_attention: bool | None, limit: int, offset: int
-) -> list[Order]:
-    """Orders for admins. Flagged ones oldest flag first (the queue); otherwise newest first."""
-    statement = select(Order)
+    session: AsyncSession,
+    *,
+    needs_attention: bool | None,
+    customer_id: uuid.UUID | None = None,
+    status: OrderStatus | None = None,
+    limit: int,
+    offset: int,
+) -> list[tuple[Order, str]]:
+    """Orders for admins with the merchant name.
+
+    Flagged ones oldest flag first (the queue); otherwise newest first.
+    """
+    statement = select(Order, Merchant.name).join(Merchant, Merchant.id == Order.merchant_id)
+    if customer_id is not None:
+        statement = statement.where(Order.customer_id == customer_id)
+    if status is not None:
+        statement = statement.where(Order.status == status)
     if needs_attention is None:
         statement = statement.order_by(Order.created_at.desc(), Order.id.desc())
     elif needs_attention:
@@ -168,7 +181,8 @@ async def list_for_admin(
         statement = statement.where(Order.needs_attention.is_(False)).order_by(
             Order.created_at.desc(), Order.id.desc()
         )
-    return list(await session.scalars(statement.limit(limit).offset(offset)))
+    result = await session.execute(statement.limit(limit).offset(offset))
+    return [(order, name) for order, name in result]
 
 
 # ---------------------------------------------------------------------------

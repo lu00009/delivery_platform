@@ -28,6 +28,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, PageParams
 from app.core.phone import normalize_phone
 from app.core.storage import Storage
 from app.db.ids import uuid7
@@ -57,6 +58,7 @@ from app.modules.merchants.models import (
     MerchantStaffRole,
     MerchantStatus,
 )
+from app.modules.merchants.repository import MerchantSort
 from app.modules.merchants.schemas import (
     AdminDocumentOut,
     DocumentIn,
@@ -65,7 +67,6 @@ from app.modules.merchants.schemas import (
     HoursOut,
     MerchantAdminOut,
     MerchantCreateIn,
-    MerchantListOut,
     MerchantOut,
     MerchantOwnerMeOut,
     MerchantStaffMeOut,
@@ -161,6 +162,7 @@ async def _merchant_admin_out(
 ) -> MerchantAdminOut:
     hours = await repository.list_hours(session, merchant.id)
     documents = await repository.list_documents(session, merchant.id)
+    types = await uploads_service.content_types(session, [d.object_key for d in documents])
     bucket = uploads_service.bucket_for(UploadPurpose.MERCHANT_DOC)
     return MerchantAdminOut(
         **_base_fields(storage, merchant, hours),
@@ -173,6 +175,7 @@ async def _merchant_admin_out(
                     bucket, d.object_key, expires_in=DOCUMENT_URL_EXPIRES_SECONDS
                 ),
                 url_expires_in=DOCUMENT_URL_EXPIRES_SECONDS,
+                content_type=types[d.object_key],
             )
             for d in documents
         ],
@@ -186,6 +189,8 @@ def _summary_out(merchant: Merchant) -> MerchantSummaryOut:
         name=merchant.name,
         category=merchant.category,
         status=merchant.status,
+        phone=merchant.phone,
+        address_text=merchant.address_text,
         created_at=merchant.created_at,
         updated_at=merchant.updated_at,
     )
@@ -407,10 +412,24 @@ async def submit_merchant(
 
 
 async def list_merchants(
-    session: AsyncSession, *, status: MerchantStatus | None, limit: int, offset: int
-) -> MerchantListOut:
-    merchants = await repository.list_all(session, status=status, limit=limit, offset=offset)
-    return MerchantListOut(items=[_summary_out(m) for m in merchants])
+    session: AsyncSession,
+    *,
+    status: MerchantStatus | None,
+    category: MerchantCategory | None,
+    q: str | None,
+    sort: MerchantSort,
+    page: PageParams,
+) -> Page[MerchantSummaryOut]:
+    merchants = await repository.list_all(
+        session,
+        status=status,
+        category=category,
+        q=q,
+        sort=sort,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build([_summary_out(m) for m in merchants])
 
 
 async def get_merchant_for_admin(

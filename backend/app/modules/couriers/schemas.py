@@ -89,6 +89,10 @@ class DocumentOut(BaseModel):
 class AdminDocumentOut(DocumentOut):
     url: str = Field(description="Presigned download URL, valid for url_expires_in seconds.")
     url_expires_in: int
+    content_type: str = Field(
+        examples=["application/pdf"],
+        description="image/jpeg, image/png, image/webp or application/pdf.",
+    )
 
 
 class _CourierBaseOut(BaseModel):
@@ -115,6 +119,7 @@ class CourierOut(_CourierBaseOut):
 
 class CourierAdminOut(_CourierBaseOut):
     user_id: uuid.UUID
+    phone: str | None = Field(description="The courier's login phone.")
     current_order_count: int
     last_location_at: datetime | None
     documents: list[AdminDocumentOut]
@@ -124,14 +129,10 @@ class CourierSummaryOut(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     full_name: str
+    phone: str | None = Field(description="The courier's login phone.")
     vehicle_type: VehicleType
+    plate_number: str | None
     status: CourierStatus
     is_online: bool
     created_at: datetime
     updated_at: datetime
-
-
-class CourierListOut(BaseModel):
-    items: list[CourierSummaryOut] = Field(
-        description="Least recently updated first, so the longest-waiting submissions lead."
-    )

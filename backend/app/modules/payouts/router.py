@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import FinancePayout, FinanceView
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
@@ -39,7 +39,7 @@ def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
 async def create_payout(
     body: PayoutCreateIn,
     idempotency_key: IdempotencyKeyHeader,
-    actor: AdminActorDep,
+    actor: FinancePayout,
     session: SessionDep,
     now: NowDep,
 ) -> PayoutOut:
@@ -55,7 +55,7 @@ async def create_payout(
 
 @admin_router.get("", response_model=Page[PayoutOut], responses=_errors(401, 403, 422))
 async def list_payouts(
-    _: AdminActorDep,
+    _: FinanceView,
     session: SessionDep,
     page: PageParamsDep,
     status: PayoutStatus | None = None,
@@ -69,7 +69,7 @@ async def list_payouts(
 
 
 @admin_router.get("/{payout_id}", response_model=PayoutOut, responses=_errors(401, 403, 404, 422))
-async def get_payout(payout_id: uuid.UUID, _: AdminActorDep, session: SessionDep) -> PayoutOut:
+async def get_payout(payout_id: uuid.UUID, _: FinanceView, session: SessionDep) -> PayoutOut:
     return await service.get_payout(session, payout_id)
 
 
@@ -82,7 +82,7 @@ async def mark_paid(
     payout_id: uuid.UUID,
     body: PayoutMarkPaidIn,
     idempotency_key: IdempotencyKeyHeader,
-    actor: AdminActorDep,
+    actor: FinancePayout,
     session: SessionDep,
     now: NowDep,
 ) -> PayoutOut:
@@ -103,7 +103,7 @@ async def mark_paid(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def cancel_payout(
-    payout_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, now: NowDep
+    payout_id: uuid.UUID, actor: FinancePayout, session: SessionDep, now: NowDep
 ) -> PayoutOut:
     """Cancel a ``requested`` payout, releasing its amount. Audited.
 

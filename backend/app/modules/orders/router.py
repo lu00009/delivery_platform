@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import OrdersManage, OrdersView
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.deliveries.router import OtpStoreDep
@@ -190,13 +190,17 @@ async def mark_ready(
 
 @admin_router.get("", response_model=Page[AdminOrderSummaryOut], responses=_errors(401, 403, 422))
 async def list_orders_as_admin(
-    _actor: AdminActorDep,
+    _actor: OrdersView,
     session: SessionDep,
     page: PageParamsDep,
     needs_attention: Annotated[
         bool | None,
         Query(description="true: the attention queue, oldest flag first; false: the rest."),
     ] = None,
+    customer_id: Annotated[
+        uuid.UUID | None, Query(description="Only this customer's orders.")
+    ] = None,
+    status: OrderStatus | None = None,
 ) -> Page[AdminOrderSummaryOut]:
     """Orders for admins, newest first; with ``needs_attention=true`` the attention queue.
 
@@ -204,12 +208,14 @@ async def list_orders_as_admin(
     ``delivery_issue`` (``needs_attention_reason`` is the issue type),
     ``otp_locked`` or ``payment_mismatch``.
     """
-    return await service.list_admin_orders(session, needs_attention, page)
+    return await service.list_admin_orders(
+        session, needs_attention, page, customer_id=customer_id, status=status
+    )
 
 
 @admin_router.post("/{order_id}/unlock-otp", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
 async def unlock_delivery_otp(
-    order_id: uuid.UUID, body: AdminUnlockOtpIn, actor: AdminActorDep, session: SessionDep
+    order_id: uuid.UUID, body: AdminUnlockOtpIn, actor: OrdersManage, session: SessionDep
 ) -> AdminOrderOut:
     """Let the courier try the delivery code again after too many wrong codes. Audited.
 
@@ -221,7 +227,7 @@ async def unlock_delivery_otp(
 
 @admin_router.post("/{order_id}/fail", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
 async def fail_order(
-    order_id: uuid.UUID, body: AdminFailIn, actor: AdminActorDep, session: SessionDep
+    order_id: uuid.UUID, body: AdminFailIn, actor: OrdersManage, session: SessionDep
 ) -> AdminOrderOut:
     """Mark the order ``failed`` with a reason (no refund). Releases its courier. Audited.
 
@@ -234,7 +240,7 @@ async def fail_order(
 async def cancel_order_as_admin(
     order_id: uuid.UUID,
     body: AdminCancelIn,
-    actor: AdminActorDep,
+    actor: OrdersManage,
     session: SessionDep,
     provider: ProviderDep,
     now: NowDep,

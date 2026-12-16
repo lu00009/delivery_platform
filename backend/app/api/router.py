@@ -3,6 +3,8 @@
 from fastapi import APIRouter
 
 from app.modules.addresses.router import router as addresses_router
+from app.modules.admins.router import router as admins_router
+from app.modules.audit.router import admin_router as admin_audit_router
 from app.modules.auth.router import me_router
 from app.modules.auth.router import router as auth_router
 from app.modules.browse.router import router as browse_router
@@ -15,6 +17,7 @@ from app.modules.complaints.router import admin_router as admin_complaints_route
 from app.modules.complaints.router import router as complaints_router
 from app.modules.couriers.router import admin_router as admin_couriers_router
 from app.modules.couriers.router import router as couriers_router
+from app.modules.customers.router import admin_router as admin_customers_router
 from app.modules.deliveries.router import current_router as current_delivery_router
 from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
@@ -37,6 +40,7 @@ from app.modules.payouts.router import courier_router as courier_payouts_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
 from app.modules.reviews.router import router as reviews_router
+from app.modules.stats.router import admin_router as admin_stats_router
 from app.modules.system.router import router as system_router
 from app.modules.uploads.router import router as uploads_router
 from app.modules.users.router import router as users_router
@@ -86,3 +90,7 @@ api_router.include_router(courier_earnings_router)
 api_router.include_router(admin_ledger_router)
 api_router.include_router(admin_payouts_router)
 api_router.include_router(courier_payouts_router)
+api_router.include_router(admins_router)
+api_router.include_router(admin_stats_router)
+api_router.include_router(admin_customers_router)
+api_router.include_router(admin_audit_router)

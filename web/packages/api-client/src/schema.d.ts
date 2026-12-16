@@ -573,7 +573,8 @@ export interface paths {
         };
         /**
          * List Merchants
-         * @description Merchants, optionally by status (``?status=submitted`` is the review queue).
+         * @description Merchants, least recently updated first by default, so the longest-waiting
+         *     submissions lead (``?status=submitted`` is the review queue).
          */
         get: operations["list_merchants_api_v1_admin_merchants_get"];
         put?: never;
@@ -817,7 +818,8 @@ export interface paths {
         };
         /**
          * List Couriers
-         * @description Couriers, optionally by status (``?status=submitted`` is the review queue).
+         * @description Couriers, least recently updated first by default, so the longest-waiting
+         *     submissions lead (``?status=submitted`` is the review queue).
          */
         get: operations["list_couriers_api_v1_admin_couriers_get"];
         put?: never;
@@ -2655,6 +2657,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Admin Me
+         * @description The signed-in admin's role and permissions. Any admin may call it, whatever their role.
+         */
+        get: operations["get_admin_me_api_v1_admin_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Roles
+         * @description Every admin role with its permissions, by name.
+         */
+        get: operations["list_roles_api_v1_admin_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Admins
+         * @description Admin accounts. ``status=suspended`` lists the deactivated ones.
+         */
+        get: operations["list_admins_api_v1_admin_admins_get"];
+        put?: never;
+        /**
+         * Create Admin
+         * @description Create an admin with an initial password and a role. Audited.
+         *
+         *     409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``; 422 ``INVALID_PHONE``,
+         *     ``ADMIN_ROLE_NOT_FOUND``.
+         */
+        post: operations["create_admin_api_v1_admin_admins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{admin_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Admin
+         * @description One admin. 404 ``ADMIN_NOT_FOUND`` (also for a user who is not an admin).
+         */
+        get: operations["get_admin_api_v1_admin_admins__admin_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{admin_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign Role
+         * @description Give the admin another role. Audited.
+         *
+         *     409 ``SELF_CHANGE_NOT_ALLOWED`` for your own account; 409
+         *     ``LAST_SUPER_ADMIN`` when it would leave no active super admin; 422
+         *     ``ADMIN_ROLE_NOT_FOUND``.
+         */
+        put: operations["assign_role_api_v1_admin_admins__admin_id__role_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{admin_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Admin
+         * @description ``active`` -> ``suspended``: the admin is signed out everywhere and cannot sign in. Audited.
+         *
+         *     409 ``INVALID_ADMIN_STATUS``, ``SELF_CHANGE_NOT_ALLOWED``, ``LAST_SUPER_ADMIN``.
+         */
+        post: operations["deactivate_admin_api_v1_admin_admins__admin_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{admin_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Admin
+         * @description ``suspended`` -> ``active``. Audited. 409 ``INVALID_ADMIN_STATUS``.
+         */
+        post: operations["reactivate_admin_api_v1_admin_admins__admin_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description Totals and today's activity for the admin dashboard. Cached for 30 s
+         *     (``generated_at`` says when the numbers were computed).
+         */
+        get: operations["get_overview_api_v1_admin_stats_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Customers
+         * @description Customer accounts, newest first by default.
+         *
+         *     Their orders: ``GET /admin/orders?customer_id=``.
+         */
+        get: operations["list_customers_api_v1_admin_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Customer
+         * @description One customer with order totals. 404 ``CUSTOMER_NOT_FOUND``.
+         */
+        get: operations["get_customer_api_v1_admin_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend Customer
+         * @description ``active`` -> ``suspended``: signed out everywhere, cannot sign in or order. Audited.
+         *
+         *     409 ``INVALID_CUSTOMER_STATUS`` unless active.
+         */
+        post: operations["suspend_customer_api_v1_admin_customers__customer_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Customer
+         * @description ``suspended`` -> ``active``. Audited. 409 ``INVALID_CUSTOMER_STATUS`` unless suspended.
+         */
+        post: operations["reactivate_customer_api_v1_admin_customers__customer_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit Logs
+         * @description Admin actions, newest first by default. Days are Africa/Addis_Ababa days.
+         *
+         *     422 ``INVALID_DATE_RANGE`` when ``from`` is after ``to``.
+         */
+        get: operations["list_audit_logs_api_v1_admin_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-logs/entity-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Entity Types
+         * @description The entity types that have audit rows, for the filter.
+         */
+        get: operations["list_entity_types_api_v1_admin_audit_logs_entity_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2776,6 +3078,31 @@ export interface components {
             /** @description Required with partial or none when the customer has paid for the order (422 SETTLEMENT_REQUIRED otherwise). */
             settlement?: components["schemas"]["SettlementIn"] | null;
         };
+        /** AdminCreateIn */
+        AdminCreateIn: {
+            /**
+             * Email
+             * @description The new admin signs in with it.
+             */
+            email: string;
+            /**
+             * Phone
+             * @description Ethiopian mobile number.
+             */
+            phone: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Password
+             * @description Initial password, at least 12 characters.
+             */
+            password: string;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+        };
         /** AdminFailIn */
         AdminFailIn: {
             /** Reason */
@@ -2791,6 +3118,25 @@ export interface components {
             password: string;
             /** Device Id */
             device_id?: string | null;
+        };
+        /**
+         * AdminMeOut
+         * @description The signed-in admin and what they may do; the admin app hides actions they lack.
+         */
+        AdminMeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** @description Null: the admin holds no permissions. */
+            role: components["schemas"]["AdminRoleRef"] | null;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
         };
         /** AdminOrderOut */
         AdminOrderOut: {
@@ -2881,6 +3227,8 @@ export interface components {
              * Format: uuid
              */
             merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
             /**
              * Customer Id
              * Format: uuid
@@ -2894,6 +3242,56 @@ export interface components {
              */
             created_at: string;
         };
+        /** AdminRoleAssignIn */
+        AdminRoleAssignIn: {
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+        };
+        /** AdminRoleOut */
+        AdminRoleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @example operations
+             */
+            name: string;
+            /** Description */
+            description: string;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            /**
+             * Is System
+             * @description Seeded with the platform; cannot be removed.
+             */
+            is_system: boolean;
+            /**
+             * Admin Count
+             * @description Admins holding this role, active or not.
+             */
+            admin_count: number;
+        };
+        /** AdminRoleRef */
+        AdminRoleRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AdminSort
+         * @enum {string}
+         */
+        AdminSort: "created_at" | "-created_at" | "full_name" | "-full_name" | "email" | "-email" | "-last_login_at";
         /** AdminUnlockOtpIn */
         AdminUnlockOtpIn: {
             /**
@@ -2902,12 +3300,97 @@ export interface components {
              */
             reason: string;
         };
+        /** AdminUserOut */
+        AdminUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** @description ``suspended``: deactivated, cannot sign in. */
+            status: components["schemas"]["UserStatus"];
+            role: components["schemas"]["AdminRoleRef"] | null;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * AttentionCategory
          * @description Why an order is in the admin's attention queue, grouped from ``needs_attention_reason``.
          * @enum {string}
          */
         AttentionCategory: "no_courier" | "delivery_issue" | "otp_locked" | "payment_mismatch" | "other";
+        /** AuditActorOut */
+        AuditActorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+        };
+        /** AuditLogOut */
+        AuditLogOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            actor: components["schemas"]["AuditActorOut"];
+            /**
+             * Action
+             * @example merchant.approve
+             */
+            action: string;
+            /**
+             * Entity Type
+             * @example merchant
+             */
+            entity_type: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Ip */
+            ip: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AuditSort
+         * @enum {string}
+         */
+        AuditSort: "created_at" | "-created_at";
         /** AuthUserOut */
         AuthUserOut: {
             /**
@@ -3467,6 +3950,11 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+            /**
+             * Phone
+             * @description The courier's login phone.
+             */
+            phone: string | null;
             /** Current Order Count */
             current_order_count: number;
             /** Last Location At */
@@ -3533,14 +4021,6 @@ export interface components {
              * Format: uuid
              */
             courier_id: string;
-        };
-        /** CourierListOut */
-        CourierListOut: {
-            /**
-             * Items
-             * @description Least recently updated first, so the longest-waiting submissions lead.
-             */
-            items: components["schemas"]["CourierSummaryOut"][];
         };
         /** CourierOut */
         CourierOut: {
@@ -3644,6 +4124,11 @@ export interface components {
             active_order_id: string | null;
         };
         /**
+         * CourierSort
+         * @enum {string}
+         */
+        CourierSort: "updated_at" | "-updated_at" | "created_at" | "-created_at" | "full_name" | "-full_name";
+        /**
          * CourierStatus
          * @enum {string}
          */
@@ -3662,7 +4147,14 @@ export interface components {
             user_id: string;
             /** Full Name */
             full_name: string;
+            /**
+             * Phone
+             * @description The courier's login phone.
+             */
+            phone: string | null;
             vehicle_type: components["schemas"]["VehicleType"];
+            /** Plate Number */
+            plate_number: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Is Online */
             is_online: boolean;
@@ -3766,6 +4258,86 @@ export interface components {
              * @description Paid and neither delivered nor refunded (positive: owed to the customer).
              */
             balance_santim: number;
+        };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Phone */
+            phone: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+            status: components["schemas"]["UserStatus"];
+            /** Order Count */
+            order_count: number;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            preferred_language: components["schemas"]["Language"];
+            /** Phone Verified */
+            phone_verified: boolean;
+            /** Delivered Count */
+            delivered_count: number;
+            /** Cancelled Count */
+            cancelled_count: number;
+            /**
+             * Spent Santim
+             * @description Total paid for delivered orders.
+             */
+            spent_santim: number;
+            /** Last Order At */
+            last_order_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CustomerSort
+         * @enum {string}
+         */
+        CustomerSort: "created_at" | "-created_at" | "full_name" | "-full_name" | "-last_login_at" | "-order_count";
+        /** CustomerSummaryOut */
+        CustomerSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Phone */
+            phone: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+            status: components["schemas"]["UserStatus"];
+            /** Order Count */
+            order_count: number;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CustomerSuspendIn */
+        CustomerSuspendIn: {
+            /**
+             * Reason
+             * @description Kept in the audit log; not shown to the customer.
+             */
+            reason: string;
         };
         /** DeclineIn */
         DeclineIn: {
@@ -4595,14 +5167,6 @@ export interface components {
              */
             merchant_id: string;
         };
-        /** MerchantListOut */
-        MerchantListOut: {
-            /**
-             * Items
-             * @description Least recently updated first, so the longest-waiting submissions lead.
-             */
-            items: components["schemas"]["MerchantSummaryOut"][];
-        };
         /** MerchantOrderDetailOut */
         MerchantOrderDetailOut: {
             /**
@@ -4862,11 +5426,6 @@ export interface components {
             note?: string | null;
         };
         /**
-         * MerchantSort
-         * @enum {string}
-         */
-        MerchantSort: "distance" | "rating";
-        /**
          * MerchantStaffMeOut
          * @description ``GET /merchants/me`` for staff: the store's information only.
          */
@@ -4931,6 +5490,10 @@ export interface components {
             name: string;
             category: components["schemas"]["MerchantCategory"];
             status: components["schemas"]["MerchantStatus"];
+            /** Phone */
+            phone: string | null;
+            /** Address Text */
+            address_text: string | null;
             /**
              * Created At
              * Format: date-time
@@ -5561,10 +6124,111 @@ export interface components {
             /** Is New User */
             is_new_user: boolean;
         };
+        /**
+         * OverviewOut
+         * @description Platform totals now, and today's activity (``day``, Africa/Addis_Ababa).
+         */
+        OverviewOut: {
+            /**
+             * Generated At
+             * Format: date-time
+             * @description When these numbers were computed (cached 30 s).
+             */
+            generated_at: string;
+            /**
+             * Day
+             * Format: date
+             * @description Today in Africa/Addis_Ababa.
+             */
+            day: string;
+            /**
+             * Customers Total
+             * @description Customer accounts that are not deleted.
+             */
+            customers_total: number;
+            /** Merchants Approved */
+            merchants_approved: number;
+            /** Couriers Approved */
+            couriers_approved: number;
+            /**
+             * Couriers Online
+             * @description Approved couriers online right now.
+             */
+            couriers_online: number;
+            /**
+             * Orders Today
+             * @description Orders placed today.
+             */
+            orders_today: number;
+            /**
+             * Orders Today By Status
+             * @description Orders placed today by their current status; every status is listed.
+             */
+            orders_today_by_status: components["schemas"]["StatusCount"][];
+            /**
+             * Deliveries Completed Today
+             * @description Orders delivered today.
+             */
+            deliveries_completed_today: number;
+            /**
+             * Orders Cancelled Today
+             * @description Orders cancelled today.
+             */
+            orders_cancelled_today: number;
+            /**
+             * Sales Today Santim
+             * @description Total paid for the orders delivered today.
+             */
+            sales_today_santim: number;
+            /**
+             * Platform Earnings Today Santim
+             * @description Net change of the platform's ledger account today: commission and fees minus courier shares, discounts, refunds and adjustments.
+             */
+            platform_earnings_today_santim: number;
+            /**
+             * Orders Needing Attention
+             * @description Orders flagged for an admin, any day.
+             */
+            orders_needing_attention: number;
+        };
         /** Page[AdminOrderSummaryOut] */
         Page_AdminOrderSummaryOut_: {
             /** Items */
             items: components["schemas"]["AdminOrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[AdminUserOut] */
+        Page_AdminUserOut_: {
+            /** Items */
+            items: components["schemas"]["AdminUserOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[AuditLogOut] */
+        Page_AuditLogOut_: {
+            /** Items */
+            items: components["schemas"]["AuditLogOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -5629,10 +6293,44 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[CourierSummaryOut] */
+        Page_CourierSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["CourierSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[CustomerBalanceOut] */
         Page_CustomerBalanceOut_: {
             /** Items */
             items: components["schemas"]["CustomerBalanceOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CustomerSummaryOut] */
+        Page_CustomerSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["CustomerSummaryOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -5684,6 +6382,23 @@ export interface components {
         Page_MerchantOrderSummaryOut_: {
             /** Items */
             items: components["schemas"]["MerchantOrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[MerchantSummaryOut] */
+        Page_MerchantSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["MerchantSummaryOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -6003,6 +6718,11 @@ export interface components {
          * @enum {string}
          */
         PayoutStatus: "requested" | "paid" | "cancelled";
+        /**
+         * Permission
+         * @enum {string}
+         */
+        Permission: "overview.view" | "merchants.view" | "merchants.approve" | "couriers.view" | "couriers.approve" | "customers.view" | "customers.manage" | "orders.view" | "orders.manage" | "complaints.manage" | "finance.view" | "finance.payout" | "settings.edit" | "audit.view" | "admins.manage";
         /** PhoneOtpRequestIn */
         PhoneOtpRequestIn: {
             /**
@@ -6926,6 +7646,12 @@ export interface components {
              */
             created_at: string;
         };
+        /** StatusCount */
+        StatusCount: {
+            status: components["schemas"]["OrderStatus"];
+            /** Count */
+            count: number;
+        };
         /** StoreStatusOut */
         StoreStatusOut: {
             /**
@@ -7083,6 +7809,11 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /**
+         * MerchantSort
+         * @enum {string}
+         */
+        app__modules__browse__schemas__MerchantSort: "distance" | "rating";
         /** AdminDocumentOut */
         app__modules__couriers__schemas__AdminDocumentOut: {
             /**
@@ -7104,6 +7835,12 @@ export interface components {
             url: string;
             /** Url Expires In */
             url_expires_in: number;
+            /**
+             * Content Type
+             * @description image/jpeg, image/png, image/webp or application/pdf.
+             * @example application/pdf
+             */
+            content_type: string;
         };
         /** DocumentIn */
         app__modules__couriers__schemas__DocumentIn: {
@@ -7137,6 +7874,11 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * MerchantSort
+         * @enum {string}
+         */
+        app__modules__merchants__repository__MerchantSort: "updated_at" | "-updated_at" | "created_at" | "-created_at" | "name" | "-name";
         /** AdminDocumentOut */
         app__modules__merchants__schemas__AdminDocumentOut: {
             /**
@@ -7158,6 +7900,12 @@ export interface components {
             url: string;
             /** Url Expires In */
             url_expires_in: number;
+            /**
+             * Content Type
+             * @description image/jpeg, image/png, image/webp or application/pdf.
+             * @example application/pdf
+             */
+            content_type: string;
         };
         /** DocumentIn */
         app__modules__merchants__schemas__DocumentIn: {
@@ -8561,7 +9309,7 @@ export interface operations {
                 category?: components["schemas"]["MerchantCategory"] | null;
                 q?: string | null;
                 open_now?: boolean;
-                sort?: components["schemas"]["MerchantSort"];
+                sort?: components["schemas"]["app__modules__browse__schemas__MerchantSort"];
                 page?: number;
                 page_size?: number;
             };
@@ -8873,8 +9621,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["MerchantStatus"] | null;
-                limit?: number;
-                offset?: number;
+                category?: components["schemas"]["MerchantCategory"] | null;
+                /** @description Part of the name or phone. */
+                q?: string | null;
+                sort?: components["schemas"]["app__modules__merchants__repository__MerchantSort"];
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -8888,7 +9640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MerchantListOut"];
+                    "application/json": components["schemas"]["Page_MerchantSummaryOut_"];
                 };
             };
             /** @description Unauthorized */
@@ -9691,8 +10443,13 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["CourierStatus"] | null;
-                limit?: number;
-                offset?: number;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+                is_online?: boolean | null;
+                /** @description Part of the name, plate or phone. */
+                q?: string | null;
+                sort?: components["schemas"]["CourierSort"];
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -9706,7 +10463,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CourierListOut"];
+                    "application/json": components["schemas"]["Page_CourierSummaryOut_"];
                 };
             };
             /** @description Unauthorized */
@@ -14493,6 +15250,9 @@ export interface operations {
             query?: {
                 /** @description true: the attention queue, oldest flag first; false: the rest. */
                 needs_attention?: boolean | null;
+                /** @description Only this customer's orders. */
+                customer_id?: string | null;
+                status?: components["schemas"]["OrderStatus"] | null;
                 page?: number;
                 page_size?: number;
             };
@@ -15863,6 +16623,847 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_admin_me_api_v1_admin_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_admin_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoleOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_admins_api_v1_admin_admins_get: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or email. */
+                q?: string | null;
+                status?: components["schemas"]["UserStatus"] | null;
+                role_id?: string | null;
+                sort?: components["schemas"]["AdminSort"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminUserOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_admin_api_v1_admin_admins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_admin_api_v1_admin_admins__admin_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_role_api_v1_admin_admins__admin_id__role_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoleAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deactivate_admin_api_v1_admin_admins__admin_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reactivate_admin_api_v1_admin_admins__admin_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_admin_stats_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_customers_api_v1_admin_customers_get: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or email, or phone digits (0911…, 911…, +251911…). */
+                q?: string | null;
+                status?: components["schemas"]["UserStatus"] | null;
+                sort?: components["schemas"]["CustomerSort"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_customer_api_v1_admin_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suspend_customer_api_v1_admin_customers__customer_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerSuspendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reactivate_customer_api_v1_admin_customers__customer_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_audit_logs_api_v1_admin_audit_logs_get: {
+        parameters: {
+            query?: {
+                actor_user_id?: string | null;
+                /** @description Part of the admin's email or name. */
+                actor?: string | null;
+                entity_type?: string | null;
+                entity_id?: string | null;
+                action?: string | null;
+                /** @description First local day, YYYY-MM-DD. */
+                from?: string | null;
+                /** @description Last local day (inclusive). */
+                to?: string | null;
+                sort?: components["schemas"]["AuditSort"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuditLogOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_entity_types_api_v1_admin_audit_logs_entity_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

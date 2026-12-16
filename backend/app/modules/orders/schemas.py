@@ -311,6 +311,7 @@ class AdminOrderSummaryOut(AdminOrderOut):
     """An order in the admin list."""
 
     merchant_id: uuid.UUID
+    merchant_name: str
     customer_id: uuid.UUID
     attention: AttentionCategory | None = Field(
         description="Why it needs attention (null when it does not); "

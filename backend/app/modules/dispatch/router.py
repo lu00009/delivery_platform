@@ -7,7 +7,7 @@ from redis.asyncio import Redis
 from app.core.errors import ErrorResponse
 from app.core.redis import get_redis
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import OrdersManage
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.deliveries.schemas import DeliveryOut
@@ -140,7 +140,7 @@ async def decline_offer(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def reassign(
-    order_id: uuid.UUID, body: ReassignIn, actor: AdminActorDep, session: SessionDep, now: NowDep
+    order_id: uuid.UUID, body: ReassignIn, actor: OrdersManage, session: SessionDep, now: NowDep
 ) -> AdminOrderOut:
     """Give the order to ``courier_id``, or (null) take it from its courier and search again.
 

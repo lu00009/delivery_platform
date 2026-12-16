@@ -1923,7 +1923,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MerchantSort",
+              "$ref": "#/components/schemas/app__modules__browse__schemas__MerchantSort",
               "default": "distance"
             }
           },
@@ -2269,7 +2269,7 @@
           "admin: merchants"
         ],
         "summary": "List Merchants",
-        "description": "Merchants, optionally by status (``?status=submitted`` is the review queue).",
+        "description": "Merchants, least recently updated first by default, so the longest-waiting\nsubmissions lead (``?status=submitted`` is the review queue).",
         "operationId": "list_merchants_api_v1_admin_merchants_get",
         "security": [
           {
@@ -2294,26 +2294,72 @@
             }
           },
           {
-            "name": "limit",
+            "name": "category",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MerchantCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
             }
           },
           {
-            "name": "offset",
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the name or phone.",
+              "title": "Q"
+            },
+            "description": "Part of the name or phone."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/app__modules__merchants__repository__MerchantSort",
+              "default": "updated_at"
+            }
+          },
+          {
+            "name": "page",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
             }
           }
         ],
@@ -2323,7 +2369,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MerchantListOut"
+                  "$ref": "#/components/schemas/Page_MerchantSummaryOut_"
                 }
               }
             }
@@ -3379,7 +3425,7 @@
           "admin: couriers"
         ],
         "summary": "List Couriers",
-        "description": "Couriers, optionally by status (``?status=submitted`` is the review queue).",
+        "description": "Couriers, least recently updated first by default, so the longest-waiting\nsubmissions lead (``?status=submitted`` is the review queue).",
         "operationId": "list_couriers_api_v1_admin_couriers_get",
         "security": [
           {
@@ -3404,26 +3450,88 @@
             }
           },
           {
-            "name": "limit",
+            "name": "vehicle_type",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
             }
           },
           {
-            "name": "offset",
+            "name": "is_online",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Online"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the name, plate or phone.",
+              "title": "Q"
+            },
+            "description": "Part of the name, plate or phone."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CourierSort",
+              "default": "updated_at"
+            }
+          },
+          {
+            "name": "page",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
             }
           }
         ],
@@ -3433,7 +3541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CourierListOut"
+                  "$ref": "#/components/schemas/Page_CourierSummaryOut_"
                 }
               }
             }
@@ -10296,6 +10404,41 @@
             "description": "true: the attention queue, oldest flag first; false: the rest."
           },
           {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this customer's orders.",
+              "title": "Customer Id"
+            },
+            "description": "Only this customer's orders."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrderStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -12381,6 +12524,1393 @@
           }
         }
       }
+    },
+    "/api/v1/admin/me": {
+      "get": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Get Admin Me",
+        "description": "The signed-in admin's role and permissions. Any admin may call it, whatever their role.",
+        "operationId": "get_admin_me_api_v1_admin_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "List Roles",
+        "description": "Every admin role with its permissions, by name.",
+        "operationId": "list_roles_api_v1_admin_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoleOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Roles Api V1 Admin Roles Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/admins": {
+      "get": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "List Admins",
+        "description": "Admin accounts. ``status=suspended`` lists the deactivated ones.",
+        "operationId": "list_admins_api_v1_admin_admins_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the name or email.",
+              "title": "Q"
+            },
+            "description": "Part of the name or email."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UserStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role Id"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AdminSort",
+              "default": "-created_at"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AdminUserOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Create Admin",
+        "description": "Create an admin with an initial password and a role. Audited.\n\n409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``; 422 ``INVALID_PHONE``,\n``ADMIN_ROLE_NOT_FOUND``.",
+        "operationId": "create_admin_api_v1_admin_admins_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/admins/{admin_id}": {
+      "get": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Get Admin",
+        "description": "One admin. 404 ``ADMIN_NOT_FOUND`` (also for a user who is not an admin).",
+        "operationId": "get_admin_api_v1_admin_admins__admin_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Admin Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/admins/{admin_id}/role": {
+      "put": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Assign Role",
+        "description": "Give the admin another role. Audited.\n\n409 ``SELF_CHANGE_NOT_ALLOWED`` for your own account; 409\n``LAST_SUPER_ADMIN`` when it would leave no active super admin; 422\n``ADMIN_ROLE_NOT_FOUND``.",
+        "operationId": "assign_role_api_v1_admin_admins__admin_id__role_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Admin Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoleAssignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/admins/{admin_id}/deactivate": {
+      "post": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Deactivate Admin",
+        "description": "``active`` -> ``suspended``: the admin is signed out everywhere and cannot sign in. Audited.\n\n409 ``INVALID_ADMIN_STATUS``, ``SELF_CHANGE_NOT_ALLOWED``, ``LAST_SUPER_ADMIN``.",
+        "operationId": "deactivate_admin_api_v1_admin_admins__admin_id__deactivate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Admin Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/admins/{admin_id}/reactivate": {
+      "post": {
+        "tags": [
+          "admin: admins"
+        ],
+        "summary": "Reactivate Admin",
+        "description": "``suspended`` -> ``active``. Audited. 409 ``INVALID_ADMIN_STATUS``.",
+        "operationId": "reactivate_admin_api_v1_admin_admins__admin_id__reactivate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Admin Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/stats/overview": {
+      "get": {
+        "tags": [
+          "admin: stats"
+        ],
+        "summary": "Get Overview",
+        "description": "Totals and today's activity for the admin dashboard. Cached for 30 s\n(``generated_at`` says when the numbers were computed).",
+        "operationId": "get_overview_api_v1_admin_stats_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "tags": [
+          "admin: customers"
+        ],
+        "summary": "List Customers",
+        "description": "Customer accounts, newest first by default.\n\nTheir orders: ``GET /admin/orders?customer_id=``.",
+        "operationId": "list_customers_api_v1_admin_customers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the name or email, or phone digits (0911…, 911…, +251911…).",
+              "title": "Q"
+            },
+            "description": "Part of the name or email, or phone digits (0911…, 911…, +251911…)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UserStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CustomerSort",
+              "default": "-created_at"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CustomerSummaryOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "admin: customers"
+        ],
+        "summary": "Get Customer",
+        "description": "One customer with order totals. 404 ``CUSTOMER_NOT_FOUND``.",
+        "operationId": "get_customer_api_v1_admin_customers__customer_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}/suspend": {
+      "post": {
+        "tags": [
+          "admin: customers"
+        ],
+        "summary": "Suspend Customer",
+        "description": "``active`` -> ``suspended``: signed out everywhere, cannot sign in or order. Audited.\n\n409 ``INVALID_CUSTOMER_STATUS`` unless active.",
+        "operationId": "suspend_customer_api_v1_admin_customers__customer_id__suspend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerSuspendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_id}/reactivate": {
+      "post": {
+        "tags": [
+          "admin: customers"
+        ],
+        "summary": "Reactivate Customer",
+        "description": "``suspended`` -> ``active``. Audited. 409 ``INVALID_CUSTOMER_STATUS`` unless suspended.",
+        "operationId": "reactivate_customer_api_v1_admin_customers__customer_id__reactivate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "admin: audit log"
+        ],
+        "summary": "List Audit Logs",
+        "description": "Admin actions, newest first by default. Days are Africa/Addis_Ababa days.\n\n422 ``INVALID_DATE_RANGE`` when ``from`` is after ``to``.",
+        "operationId": "list_audit_logs_api_v1_admin_audit_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "actor_user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor User Id"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the admin's email or name.",
+              "title": "Actor"
+            },
+            "description": "Part of the admin's email or name."
+          },
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First local day, YYYY-MM-DD.",
+              "title": "From"
+            },
+            "description": "First local day, YYYY-MM-DD."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last local day (inclusive).",
+              "title": "To"
+            },
+            "description": "Last local day (inclusive)."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuditSort",
+              "default": "-created_at"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuditLogOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs/entity-types": {
+      "get": {
+        "tags": [
+          "admin: audit log"
+        ],
+        "summary": "List Entity Types",
+        "description": "The entity types that have audit rows, for the filter.",
+        "operationId": "list_entity_types_api_v1_admin_audit_logs_entity_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response List Entity Types Api V1 Admin Audit Logs Entity Types Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -12708,6 +14238,53 @@
         ],
         "title": "AdminCancelIn"
       },
+      "AdminCreateIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "description": "The new admin signs in with it."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Phone",
+            "description": "Ethiopian mobile number."
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "description": "Initial password, at least 12 characters."
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Role Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "phone",
+          "full_name",
+          "password",
+          "role_id"
+        ],
+        "title": "AdminCreateIn"
+      },
       "AdminFailIn": {
         "properties": {
           "reason": {
@@ -12770,6 +14347,65 @@
           "password"
         ],
         "title": "AdminLoginIn"
+      },
+      "AdminMeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminRoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the admin holds no permissions."
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "role",
+          "permissions"
+        ],
+        "title": "AdminMeOut",
+        "description": "The signed-in admin and what they may do; the admin app hides actions they lack."
       },
       "AdminOrderOut": {
         "properties": {
@@ -13019,6 +14655,10 @@
             "format": "uuid",
             "title": "Merchant Id"
           },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
           "customer_id": {
             "type": "string",
             "format": "uuid",
@@ -13055,12 +14695,107 @@
           "total_santim",
           "updated_at",
           "merchant_id",
+          "merchant_name",
           "customer_id",
           "attention",
           "created_at"
         ],
         "title": "AdminOrderSummaryOut",
         "description": "An order in the admin list."
+      },
+      "AdminRoleAssignIn": {
+        "properties": {
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Role Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role_id"
+        ],
+        "title": "AdminRoleAssignIn"
+      },
+      "AdminRoleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "operations"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "is_system": {
+            "type": "boolean",
+            "title": "Is System",
+            "description": "Seeded with the platform; cannot be removed."
+          },
+          "admin_count": {
+            "type": "integer",
+            "title": "Admin Count",
+            "description": "Admins holding this role, active or not."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "permissions",
+          "is_system",
+          "admin_count"
+        ],
+        "title": "AdminRoleOut"
+      },
+      "AdminRoleRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AdminRoleRef"
+      },
+      "AdminSort": {
+        "type": "string",
+        "enum": [
+          "created_at",
+          "-created_at",
+          "full_name",
+          "-full_name",
+          "email",
+          "-email",
+          "-last_login_at"
+        ],
+        "title": "AdminSort"
       },
       "AdminUnlockOtpIn": {
         "properties": {
@@ -13079,6 +14814,97 @@
         ],
         "title": "AdminUnlockOtpIn"
       },
+      "AdminUserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus",
+            "description": "``suspended``: deactivated, cannot sign in."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminRoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "phone",
+          "full_name",
+          "status",
+          "role",
+          "last_login_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminUserOut"
+      },
       "AttentionCategory": {
         "type": "string",
         "enum": [
@@ -13090,6 +14916,136 @@
         ],
         "title": "AttentionCategory",
         "description": "Why an order is in the admin's attention queue, grouped from ``needs_attention_reason``."
+      },
+      "AuditActorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email"
+        ],
+        "title": "AuditActorOut"
+      },
+      "AuditLogOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/AuditActorOut"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "examples": [
+              "merchant.approve"
+            ]
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type",
+            "examples": [
+              "merchant"
+            ]
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entity Id"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actor",
+          "action",
+          "entity_type",
+          "entity_id",
+          "before",
+          "after",
+          "ip",
+          "created_at"
+        ],
+        "title": "AuditLogOut"
+      },
+      "AuditSort": {
+        "type": "string",
+        "enum": [
+          "created_at",
+          "-created_at"
+        ],
+        "title": "AuditSort"
       },
       "AuthUserOut": {
         "properties": {
@@ -14495,6 +16451,18 @@
             "format": "uuid",
             "title": "User Id"
           },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "The courier's login phone."
+          },
           "current_order_count": {
             "type": "integer",
             "title": "Current Order Count"
@@ -14535,6 +16503,7 @@
           "created_at",
           "updated_at",
           "user_id",
+          "phone",
           "current_order_count",
           "last_location_at",
           "documents"
@@ -14659,23 +16628,6 @@
           "courier_id"
         ],
         "title": "CourierEarningsOut"
-      },
-      "CourierListOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/CourierSummaryOut"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "Least recently updated first, so the longest-waiting submissions lead."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "CourierListOut"
       },
       "CourierOut": {
         "properties": {
@@ -14934,6 +16886,18 @@
         ],
         "title": "CourierShiftOut"
       },
+      "CourierSort": {
+        "type": "string",
+        "enum": [
+          "updated_at",
+          "-updated_at",
+          "created_at",
+          "-created_at",
+          "full_name",
+          "-full_name"
+        ],
+        "title": "CourierSort"
+      },
       "CourierStatus": {
         "type": "string",
         "enum": [
@@ -14961,8 +16925,31 @@
             "type": "string",
             "title": "Full Name"
           },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "The courier's login phone."
+          },
           "vehicle_type": {
             "$ref": "#/components/schemas/VehicleType"
+          },
+          "plate_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate Number"
           },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
@@ -14987,7 +16974,9 @@
           "id",
           "user_id",
           "full_name",
+          "phone",
           "vehicle_type",
+          "plate_number",
           "status",
           "is_online",
           "created_at",
@@ -15218,6 +17207,235 @@
           "balance_santim"
         ],
         "title": "CustomerBalanceOut"
+      },
+      "CustomerDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "order_count": {
+            "type": "integer",
+            "title": "Order Count"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "preferred_language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "phone_verified": {
+            "type": "boolean",
+            "title": "Phone Verified"
+          },
+          "delivered_count": {
+            "type": "integer",
+            "title": "Delivered Count"
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count"
+          },
+          "spent_santim": {
+            "type": "integer",
+            "title": "Spent Santim",
+            "description": "Total paid for delivered orders."
+          },
+          "last_order_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Order At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phone",
+          "full_name",
+          "email",
+          "status",
+          "order_count",
+          "last_login_at",
+          "created_at",
+          "preferred_language",
+          "phone_verified",
+          "delivered_count",
+          "cancelled_count",
+          "spent_santim",
+          "last_order_at",
+          "updated_at"
+        ],
+        "title": "CustomerDetailOut"
+      },
+      "CustomerSort": {
+        "type": "string",
+        "enum": [
+          "created_at",
+          "-created_at",
+          "full_name",
+          "-full_name",
+          "-last_login_at",
+          "-order_count"
+        ],
+        "title": "CustomerSort"
+      },
+      "CustomerSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "order_count": {
+            "type": "integer",
+            "title": "Order Count"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phone",
+          "full_name",
+          "email",
+          "status",
+          "order_count",
+          "last_login_at",
+          "created_at"
+        ],
+        "title": "CustomerSummaryOut"
+      },
+      "CustomerSuspendIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Kept in the audit log; not shown to the customer."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "CustomerSuspendIn"
       },
       "DeclineIn": {
         "properties": {
@@ -17217,23 +19435,6 @@
         ],
         "title": "MerchantEarningsOut"
       },
-      "MerchantListOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MerchantSummaryOut"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "Least recently updated first, so the longest-waiting submissions lead."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "MerchantListOut"
-      },
       "MerchantOrderDetailOut": {
         "properties": {
           "id": {
@@ -17947,14 +20148,6 @@
         ],
         "title": "MerchantRejectIn"
       },
-      "MerchantSort": {
-        "type": "string",
-        "enum": [
-          "distance",
-          "rating"
-        ],
-        "title": "MerchantSort"
-      },
       "MerchantStaffMeOut": {
         "properties": {
           "view": {
@@ -18133,6 +20326,28 @@
           "status": {
             "$ref": "#/components/schemas/MerchantStatus"
           },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Text"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -18151,6 +20366,8 @@
           "name",
           "category",
           "status",
+          "phone",
+          "address_text",
           "created_at",
           "updated_at"
         ],
@@ -19600,6 +21817,96 @@
         ],
         "title": "OtpVerifyOut"
       },
+      "OverviewOut": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At",
+            "description": "When these numbers were computed (cached 30 s)."
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "Today in Africa/Addis_Ababa."
+          },
+          "customers_total": {
+            "type": "integer",
+            "title": "Customers Total",
+            "description": "Customer accounts that are not deleted."
+          },
+          "merchants_approved": {
+            "type": "integer",
+            "title": "Merchants Approved"
+          },
+          "couriers_approved": {
+            "type": "integer",
+            "title": "Couriers Approved"
+          },
+          "couriers_online": {
+            "type": "integer",
+            "title": "Couriers Online",
+            "description": "Approved couriers online right now."
+          },
+          "orders_today": {
+            "type": "integer",
+            "title": "Orders Today",
+            "description": "Orders placed today."
+          },
+          "orders_today_by_status": {
+            "items": {
+              "$ref": "#/components/schemas/StatusCount"
+            },
+            "type": "array",
+            "title": "Orders Today By Status",
+            "description": "Orders placed today by their current status; every status is listed."
+          },
+          "deliveries_completed_today": {
+            "type": "integer",
+            "title": "Deliveries Completed Today",
+            "description": "Orders delivered today."
+          },
+          "orders_cancelled_today": {
+            "type": "integer",
+            "title": "Orders Cancelled Today",
+            "description": "Orders cancelled today."
+          },
+          "sales_today_santim": {
+            "type": "integer",
+            "title": "Sales Today Santim",
+            "description": "Total paid for the orders delivered today."
+          },
+          "platform_earnings_today_santim": {
+            "type": "integer",
+            "title": "Platform Earnings Today Santim",
+            "description": "Net change of the platform's ledger account today: commission and fees minus courier shares, discounts, refunds and adjustments."
+          },
+          "orders_needing_attention": {
+            "type": "integer",
+            "title": "Orders Needing Attention",
+            "description": "Orders flagged for an admin, any day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "day",
+          "customers_total",
+          "merchants_approved",
+          "couriers_approved",
+          "couriers_online",
+          "orders_today",
+          "orders_today_by_status",
+          "deliveries_completed_today",
+          "orders_cancelled_today",
+          "sales_today_santim",
+          "platform_earnings_today_santim",
+          "orders_needing_attention"
+        ],
+        "title": "OverviewOut",
+        "description": "Platform totals now, and today's activity (``day``, Africa/Addis_Ababa)."
+      },
       "Page_AdminOrderSummaryOut_": {
         "properties": {
           "items": {
@@ -19632,6 +21939,72 @@
           "has_next"
         ],
         "title": "Page[AdminOrderSummaryOut]"
+      },
+      "Page_AdminUserOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUserOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[AdminUserOut]"
+      },
+      "Page_AuditLogOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[AuditLogOut]"
       },
       "Page_CategoryAdminOut_": {
         "properties": {
@@ -19732,6 +22105,39 @@
         ],
         "title": "Page[CourierPayoutOut]"
       },
+      "Page_CourierSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourierSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[CourierSummaryOut]"
+      },
       "Page_CustomerBalanceOut_": {
         "properties": {
           "items": {
@@ -19764,6 +22170,39 @@
           "has_next"
         ],
         "title": "Page[CustomerBalanceOut]"
+      },
+      "Page_CustomerSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[CustomerSummaryOut]"
       },
       "Page_DeliveryHistoryOut_": {
         "properties": {
@@ -19863,6 +22302,39 @@
           "has_next"
         ],
         "title": "Page[MerchantOrderSummaryOut]"
+      },
+      "Page_MerchantSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[MerchantSummaryOut]"
       },
       "Page_NotificationOut_": {
         "properties": {
@@ -20491,6 +22963,27 @@
           "cancelled"
         ],
         "title": "PayoutStatus"
+      },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "overview.view",
+          "merchants.view",
+          "merchants.approve",
+          "couriers.view",
+          "couriers.approve",
+          "customers.view",
+          "customers.manage",
+          "orders.view",
+          "orders.manage",
+          "complaints.manage",
+          "finance.view",
+          "finance.payout",
+          "settings.edit",
+          "audit.view",
+          "admins.manage"
+        ],
+        "title": "Permission"
       },
       "PhoneOtpRequestIn": {
         "properties": {
@@ -22687,6 +25180,23 @@
         ],
         "title": "StatusChangeOut"
       },
+      "StatusCount": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "count"
+        ],
+        "title": "StatusCount"
+      },
       "StoreStatusOut": {
         "properties": {
           "merchant_id": {
@@ -23018,6 +25528,14 @@
         "title": "ZoneUpdateIn",
         "description": "Only the fields sent change."
       },
+      "app__modules__browse__schemas__MerchantSort": {
+        "type": "string",
+        "enum": [
+          "distance",
+          "rating"
+        ],
+        "title": "MerchantSort"
+      },
       "app__modules__couriers__schemas__AdminDocumentOut": {
         "properties": {
           "id": {
@@ -23044,6 +25562,14 @@
           "url_expires_in": {
             "type": "integer",
             "title": "Url Expires In"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "description": "image/jpeg, image/png, image/webp or application/pdf.",
+            "examples": [
+              "application/pdf"
+            ]
           }
         },
         "type": "object",
@@ -23053,7 +25579,8 @@
           "status",
           "created_at",
           "url",
-          "url_expires_in"
+          "url_expires_in",
+          "content_type"
         ],
         "title": "AdminDocumentOut"
       },
@@ -23123,6 +25650,18 @@
         ],
         "title": "RejectIn"
       },
+      "app__modules__merchants__repository__MerchantSort": {
+        "type": "string",
+        "enum": [
+          "updated_at",
+          "-updated_at",
+          "created_at",
+          "-created_at",
+          "name",
+          "-name"
+        ],
+        "title": "MerchantSort"
+      },
       "app__modules__merchants__schemas__AdminDocumentOut": {
         "properties": {
           "id": {
@@ -23149,6 +25688,14 @@
           "url_expires_in": {
             "type": "integer",
             "title": "Url Expires In"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "description": "image/jpeg, image/png, image/webp or application/pdf.",
+            "examples": [
+              "application/pdf"
+            ]
           }
         },
         "type": "object",
@@ -23158,7 +25705,8 @@
           "status",
           "created_at",
           "url",
-          "url_expires_in"
+          "url_expires_in",
+          "content_type"
         ],
         "title": "AdminDocumentOut"
       },

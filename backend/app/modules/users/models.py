@@ -1,7 +1,8 @@
+import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Enum, String
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, String
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,6 +44,7 @@ class User(IdTimestampMixin, Base):
         CheckConstraint(f"phone ~ '{E164_PATTERN}'", name="phone_e164"),
         # Only admins sign in with a password; everyone else uses phone OTP or Google.
         CheckConstraint("password_hash IS NULL OR role = 'admin'", name="password_hash_admin_only"),
+        CheckConstraint("admin_role_id IS NULL OR role = 'admin'", name="admin_role_admin_only"),
     )
 
     phone: Mapped[str | None] = mapped_column(String(16), unique=True)
@@ -62,6 +64,11 @@ class User(IdTimestampMixin, Base):
         server_default=Language.EN.value,
     )
     last_login_at: Mapped[datetime | None]
+    # Admins only: the role whose permissions they hold. Null: no permissions.
+    # RESTRICT: a role in use cannot be deleted.
+    admin_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("admin_roles.id", ondelete="RESTRICT"), index=True
+    )
 
     @property
     def phone_verified(self) -> bool:

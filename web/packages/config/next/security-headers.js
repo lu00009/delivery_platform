@@ -26,10 +26,13 @@ function withWebSockets(origins) {
  *   google: boolean;
  *   geolocation: boolean;
  *   dev: boolean;
+ *   frameHosts?: string[];
  * }} options
  * @returns {{ key: string; value: string }[]}
  */
-export function securityHeaders({ apiOrigins, imageHosts, mapTileHosts, google, geolocation, dev }) {
+// `frameHosts`: origins pages may embed in an iframe, e.g. the storage host for
+// the admin's PDF preview of presigned document URLs. Default: none.
+export function securityHeaders({ apiOrigins, imageHosts, mapTileHosts, google, geolocation, dev, frameHosts = [] }) {
   const csp = {
     "default-src": ["'self'"],
     // 'unsafe-eval' only in `next dev` (React's dev tooling needs it).
@@ -38,7 +41,7 @@ export function securityHeaders({ apiOrigins, imageHosts, mapTileHosts, google, 
     "img-src": ["'self'", "data:", "blob:", ...imageHosts, ...mapTileHosts],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...withWebSockets(apiOrigins), ...mapTileHosts, ...(google ? [GSI] : [])],
-    "frame-src": google ? [GSI] : ["'none'"],
+    "frame-src": google || frameHosts.length > 0 ? [...(google ? [GSI] : []), ...frameHosts] : ["'none'"],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],

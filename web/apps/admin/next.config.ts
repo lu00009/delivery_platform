@@ -21,6 +21,8 @@ const config: NextConfig = {
           google: false,
           geolocation: false,
           dev: process.env.NODE_ENV === "development",
+          // PDF preview of merchant and courier documents (presigned storage URLs).
+          frameHosts: env.IMAGE_HOSTS,
         }),
       },
     ]);

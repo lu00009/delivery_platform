@@ -13,6 +13,8 @@
   "dependencies": {
     "@adamago/api-client": "workspace:*",
     "@adamago/ui": "workspace:*",
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "1.93.0",
     "next": "16.5.2",
     "next-intl": "4.17.3",
     "react": "19.3.1",

@@ -5,4 +5,5 @@ export function securityHeaders(options: {
   google: boolean;
   geolocation: boolean;
   dev: boolean;
+  frameHosts?: string[];
 }): { key: string; value: string }[];

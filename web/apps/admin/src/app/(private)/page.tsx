@@ -1,12 +1,10 @@
-import { getTranslations } from "next-intl/server";
+import { OverviewPage } from "@/components/overview/overview-page";
+import { RequirePermission } from "@/components/require-permission";
 
-/** Placeholder home: the admin features are separate tasks. */
-export default async function HomePage() {
-  const t = await getTranslations("admin");
+export default function HomePage() {
   return (
-    <section className="flex flex-col gap-2">
-      <h1 className="font-display text-h1">{t("homeTitle")}</h1>
-      <p className="text-body text-text-secondary">{t("homeBody")}</p>
-    </section>
+    <RequirePermission permission="overview.view">
+      <OverviewPage />
+    </RequirePermission>
   );
 }

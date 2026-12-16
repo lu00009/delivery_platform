@@ -1,0 +1,43 @@
+{
+  "name": "@adamago/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint/library": "./eslint/library.js",
+    "./eslint/next": "./eslint/next.js",
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/library.json": "./tsconfig/library.json",
+    "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
+    "./next/env": {
+      "types": "./next/env.d.ts",
+      "default": "./next/env.js"
+    },
+    "./next/security-headers": {
+      "types": "./next/security-headers.d.ts",
+      "default": "./next/security-headers.js"
+    }
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eslint/js": "9.39.5",
+    "@next/eslint-plugin-next": "16.5.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.76.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.0"
+  }
+}

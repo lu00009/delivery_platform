@@ -1,0 +1,77 @@
+{
+  "common": {
+    "appName": "AdamaGo",
+    "retry": "እንደገና ይሞክሩ",
+    "continue": "ቀጥል",
+    "signOut": "ውጣ",
+    "loading": "በመጫን ላይ…",
+    "backHome": "ወደ መነሻ ተመለስ"
+  },
+  "errors": {
+    "noConnection": "ከኢንተርኔት ጋር አልተገናኙም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
+    "timeout": "አገልጋዩ ምላሽ ለመስጠት ዘገየ። እባክዎ እንደገና ይሞክሩ።",
+    "serverUnavailable": "አገልግሎታችን ለጊዜው አይገኝም። እባክዎ ትንሽ ቆይተው ይሞክሩ።",
+    "unknown": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+    "sessionExpired": "ክፍለ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።",
+    "forbidden": "ይህን ለማግኘት ፈቃድ የለዎትም።",
+    "notFound": "የፈለጉትን ማግኘት አልቻልንም።",
+    "conflict": "ይህ በመሃል ተቀይሯል። አድሰው እንደገና ይሞክሩ።",
+    "validation": "አንዳንድ መረጃዎች ትክክል አይደሉም። አረጋግጠው እንደገና ይሞክሩ።",
+    "rateLimited": "በጣም ብዙ ሙከራዎች። ከ{seconds} ሰከንድ በኋላ ይሞክሩ።",
+    "rateLimitedGeneric": "በጣም ብዙ ሙከራዎች። እባክዎ ትንሽ ቆይተው ይሞክሩ።",
+    "invalidPhone": "የኢትዮጵያ የሞባይል ቁጥር ያስገቡ፣ ለምሳሌ 0911234567።",
+    "otpInvalid": "ኮዱ ትክክል አይደለም።",
+    "otpInvalidAttempts": "ኮዱ ትክክል አይደለም። የቀሩ ሙከራዎች፦ {count}።",
+    "otpExpired": "ኮዱ ጊዜው አልፎበታል። አዲስ ኮድ ይጠይቁ።",
+    "otpAttemptsExceeded": "ብዙ የተሳሳቱ ኮዶች ገብተዋል። አዲስ ኮድ ይጠይቁ።",
+    "phoneRequired": "ለመቀጠል ስልክ ቁጥርዎን ያክሉና ያረጋግጡ።",
+    "phoneInUse": "ይህ ስልክ ቁጥር በሌላ መለያ ጥቅም ላይ ውሏል።",
+    "phoneAlreadyVerified": "መለያዎ የተረጋገጠ ስልክ ቁጥር አለው።",
+    "accountSuspended": "መለያዎ ታግዷል። እባክዎ የድጋፍ ቡድኑን ያነጋግሩ።",
+    "googleAccountInUse": "ይህ የGoogle መለያ ከሌላ መለያ ጋር ተገናኝቷል።",
+    "googleSignInFailed": "በGoogle መግባት አልተሳካም። እንደገና ይሞክሩ ወይም ስልክ ቁጥርዎን ይጠቀሙ።",
+    "invalidCredentials": "ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።",
+    "accountLocked": "ብዙ ያልተሳኩ የመግባት ሙከራዎች። ከ15 ደቂቃ በኋላ እንደገና ይሞክሩ።",
+    "wrongApp": "ይህ መለያ በዚህ መተግበሪያ ውስጥ መጠቀም አይቻልም። በሌላ መለያ ይግቡ።",
+    "reference": "ማጣቀሻ፦ {requestId}"
+  },
+  "states": {
+    "errorTitle": "ይህን መጫን አልተቻለም",
+    "offlineTitle": "ከመስመር ውጪ ነዎት",
+    "offlineBody": "ግንኙነትዎን ያረጋግጡ። ሲገናኙ እናድሳለን።",
+    "notFoundTitle": "ገጹ አልተገኘም",
+    "notFoundBody": "የፈለጉትን ማግኘት አልቻልንም።"
+  },
+  "auth": {
+    "signInTitle": "ይግቡ",
+    "signInSubtitle": "ስልክ ቁጥርዎን ያስገቡ። ባለ 6 አሃዝ ኮድ እንልክልዎታለን።",
+    "phoneLabel": "ስልክ ቁጥር",
+    "phoneHint": "09 11 22 33 44",
+    "phoneRequired": "ስልክ ቁጥርዎን ያስገቡ።",
+    "sendCode": "ኮድ ላክ",
+    "continueWithGoogle": "በGoogle ይቀጥሉ",
+    "codeTitle": "ኮዱን ያስገቡ",
+    "codeSentTo": "ባለ 6 አሃዝ ኮድ ወደ {phone} ልከናል።",
+    "codeLabel": "ባለ 6 አሃዝ ኮድ",
+    "codeIncomplete": "6ቱንም አሃዞች ያስገቡ።",
+    "verify": "አረጋግጥ",
+    "resendIn": "ኮዱን በ{seconds} ሰከንድ ውስጥ እንደገና ላክ",
+    "resend": "ኮዱን እንደገና ላክ",
+    "codeResent": "አዲስ ኮድ እየተላከ ነው።",
+    "changePhone": "ቁጥር ቀይር",
+    "or": "ወይም",
+    "sessionExpired": "ክፍለ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።"
+  },
+  "language": {
+    "label": "ቋንቋ",
+    "en": "English",
+    "am": "አማርኛ",
+    "om": "Afaan Oromoo"
+  },
+  "theme": {
+    "label": "ገጽታ",
+    "system": "እንደ መሣሪያው",
+    "light": "ብሩህ",
+    "dark": "ጨለማ"
+  }
+}

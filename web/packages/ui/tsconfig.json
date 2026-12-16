@@ -1,0 +1,6 @@
+{
+  "extends": "@adamago/config/tsconfig/library.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src", "scripts", "messages", "*.cjs", "*.d.cts", "vitest.config.ts", "eslint.config.js"],
+  "exclude": ["src/design"]
+}

@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts run only for the packages listed here (pnpm 10 skips the rest).
+onlyBuiltDependencies:
+  - "@adamago/ui" # postinstall: copy design tokens and fonts from design/
+
+# Pulled in by next-intl's message extractor, which these apps do not use.
+ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"

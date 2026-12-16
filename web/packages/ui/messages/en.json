@@ -1,0 +1,77 @@
+{
+  "common": {
+    "appName": "AdamaGo",
+    "retry": "Try again",
+    "continue": "Continue",
+    "signOut": "Sign out",
+    "loading": "Loading…",
+    "backHome": "Back to home"
+  },
+  "errors": {
+    "noConnection": "You're offline. Check your internet connection and try again.",
+    "timeout": "The server is taking too long to respond. Please try again.",
+    "serverUnavailable": "Our service is temporarily unavailable. Please try again in a moment.",
+    "unknown": "Something went wrong. Please try again.",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "forbidden": "You don't have access to this.",
+    "notFound": "We couldn't find what you were looking for.",
+    "conflict": "This changed in the meantime. Refresh and try again.",
+    "validation": "Some details are not valid. Check them and try again.",
+    "rateLimited": "Too many attempts. Try again in {seconds} s.",
+    "rateLimitedGeneric": "Too many attempts. Please wait a moment and try again.",
+    "invalidPhone": "Enter an Ethiopian mobile number, e.g. 0911234567.",
+    "otpInvalid": "That code is incorrect.",
+    "otpInvalidAttempts": "That code is incorrect. Attempts left: {count}.",
+    "otpExpired": "This code has expired. Request a new one.",
+    "otpAttemptsExceeded": "Too many wrong codes. Request a new one.",
+    "phoneRequired": "Add and verify your phone number to continue.",
+    "phoneInUse": "This phone number is already used by another account.",
+    "phoneAlreadyVerified": "Your account already has a verified phone number.",
+    "accountSuspended": "Your account is suspended. Please contact support.",
+    "googleAccountInUse": "This Google account is linked to another account.",
+    "googleSignInFailed": "Google sign-in didn't work. Try again or use your phone number.",
+    "invalidCredentials": "Wrong email or password.",
+    "accountLocked": "Too many failed sign-ins. Try again in 15 minutes.",
+    "wrongApp": "This account can't be used in this app. Sign in with a different account.",
+    "reference": "Reference: {requestId}"
+  },
+  "states": {
+    "errorTitle": "Couldn't load this",
+    "offlineTitle": "You're offline",
+    "offlineBody": "Check your connection. We'll refresh when you're back online.",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "We couldn't find what you were looking for."
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInSubtitle": "Enter your phone number. We'll send you a 6-digit code.",
+    "phoneLabel": "Phone number",
+    "phoneHint": "09 11 22 33 44",
+    "phoneRequired": "Enter your phone number.",
+    "sendCode": "Send code",
+    "continueWithGoogle": "Continue with Google",
+    "codeTitle": "Enter the code",
+    "codeSentTo": "We sent a 6-digit code to {phone}.",
+    "codeLabel": "6-digit code",
+    "codeIncomplete": "Enter all 6 digits.",
+    "verify": "Verify",
+    "resendIn": "Resend code in {seconds} s",
+    "resend": "Resend code",
+    "codeResent": "A new code is on its way.",
+    "changePhone": "Change number",
+    "or": "or",
+    "sessionExpired": "Your session has ended. Please sign in again."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "am": "አማርኛ",
+    "om": "Afaan Oromoo"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  }
+}

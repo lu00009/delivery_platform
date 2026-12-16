@@ -1,0 +1,2 @@
+# Copied from design/ by scripts/sync-design.mjs (on install and before every build).
+src/design/

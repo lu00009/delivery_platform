@@ -1,0 +1,10 @@
+{
+  "customer": {
+    "title": "AdamaGo",
+    "tagline": "Food, groceries and medicine delivered in Adama.",
+    "signIn": "Sign in",
+    "myAccount": "My account",
+    "accountTitle": "My account",
+    "accountBody": "You are signed in. Your orders and addresses will appear here."
+  }
+}

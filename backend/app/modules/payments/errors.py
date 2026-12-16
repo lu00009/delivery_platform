@@ -20,9 +20,16 @@ class OrdersNotPayable(Conflict):
 
 
 class PaymentAlreadyClosed(Conflict):
-    # details: status. The checkout's payment failed or was settled; check out again.
+    # details: status. The checkout's payment was refunded or is held for review.
     default_code = "PAYMENT_ALREADY_CLOSED"
     default_message = "This checkout's payment is already closed."
+
+
+class PaymentStillPending(Conflict):
+    # details: payment_id. The provider has not settled the last attempt yet:
+    # starting another could charge the customer twice. Try again shortly.
+    default_code = "PAYMENT_STILL_PENDING"
+    default_message = "The last payment attempt is still being processed."
 
 
 class NothingToPay(Conflict):

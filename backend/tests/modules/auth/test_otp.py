@@ -46,7 +46,7 @@ async def test_request_sends_code_and_stores_only_its_hash(
     assert response.status_code == 200
     assert response.json() == {"expires_in": 300, "resend_after": 60}
     assert [m.phone for m in sms.outbox] == [PHONE]
-    code = sms.outbox[0].text.split("code is ")[1][:6]
+    code = sms.outbox[0].text.split()[0]  # the code comes first
     assert code.isdigit()
 
     key = redis_store.otp_key("login", PHONE)

@@ -1,0 +1,73 @@
+# Flutter workspace (pub workspaces + melos). See mobile/README.md.
+name: adamago_mobile
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+workspace:
+  - packages/core
+  - packages/core/example
+  - apps/customer
+  - apps/courier
+  - apps/merchant
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  melos: ^8.11.0
+
+melos:
+  repository: https://github.com/lu00009/delivery_platform
+
+  command:
+    bootstrap:
+      hooks:
+        # Copy tokens and fonts from design/ (not committed twice), then generate
+        # code (ARB -> Dart, freezed, json_serializable), so a fresh clone
+        # analyzes and builds after `melos bootstrap` alone.
+        pre: sh tool/sync_design.sh
+        post: melos run generate
+
+  scripts:
+    generate:
+      description: Generate localizations and freezed/json code in packages/core.
+      steps:
+        - generate:l10n
+        - generate:code
+
+    generate:l10n:
+      private: true
+      exec:
+        command: flutter gen-l10n
+      packageFilters:
+        fileExists: l10n.yaml
+
+    generate:code:
+      private: true
+      exec:
+        command: dart run build_runner build
+        concurrency: 1
+      packageFilters:
+        dependsOn: build_runner
+
+    sync:design:
+      description: Copy design/tokens/build/adamago_tokens.dart and design/fonts into packages/core.
+      run: sh tool/sync_design.sh
+
+    format:check:
+      description: dart format check (generated files excluded).
+      run: sh tool/format.sh --check
+
+    analyze:
+      description: flutter analyze every package (warnings and infos fail).
+      exec:
+        command: flutter analyze --fatal-infos --fatal-warnings
+        concurrency: 1
+
+    test:
+      description: Run the tests of every package that has a test folder.
+      exec:
+        command: flutter test
+        concurrency: 1
+      packageFilters:
+        dirExists: test

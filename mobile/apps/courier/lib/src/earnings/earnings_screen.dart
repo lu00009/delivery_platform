@@ -1,0 +1,300 @@
+import 'dart:async';
+
+import 'package:core/core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../delivery/delivery_models.dart';
+import '../delivery/part2_common.dart';
+import 'earnings_providers.dart';
+
+/// `/earnings`: today, this week and this month, then the delivery list and
+/// the payouts history in two tabs.
+class EarningsScreen extends ConsumerWidget {
+  const EarningsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(title: Text(s.earningsTitle)),
+        body: ConnectivityBanner(
+          child: Column(
+            children: [
+              const _Summary(),
+              TabBar(
+                tabs: [
+                  Tab(text: s.earningsTabDeliveries),
+                  Tab(text: s.earningsTabPayouts),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _PagedList<PastDelivery>(
+                      provider: pastDeliveriesProvider,
+                      emptyTitle: s.deliveriesEmpty,
+                      emptyIcon: AgIcons.package,
+                      onRefresh: () async {
+                        ref.invalidate(earningsSummaryProvider);
+                        await ref
+                            .read(pastDeliveriesProvider.notifier)
+                            .reload();
+                      },
+                      item: (d) => _DeliveryRow(delivery: d),
+                    ),
+                    _PagedList<Payout>(
+                      provider: payoutsProvider,
+                      emptyTitle: s.payoutsEmpty,
+                      emptyIcon: AgIcons.wallet,
+                      onRefresh: () async {
+                        ref.invalidate(earningsSummaryProvider);
+                        await ref.read(payoutsProvider.notifier).reload();
+                      },
+                      item: (p) => _PayoutRow(payout: p),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Summary extends ConsumerWidget {
+  const _Summary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final summary = ref.watch(earningsSummaryProvider);
+    return Padding(
+      padding: const EdgeInsets.all(AdamaGoSpace.s16),
+      child: AsyncValueView<EarningsSummary>(
+        value: summary,
+        onRetry: () => ref.invalidate(earningsSummaryProvider),
+        loading: const SizedBox(
+          height: 96,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        data: (e) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                for (final (key, label, total) in [
+                  ('today', s.earningsToday, e.today),
+                  ('week', s.earningsWeek, e.week),
+                  ('month', s.earningsMonth, e.month),
+                ]) ...[
+                  if (key != 'today') const SizedBox(width: AdamaGoSpace.s8),
+                  Expanded(
+                    child: _PeriodCard(
+                      key: ValueKey('earnings-$key'),
+                      label: label,
+                      net: moneyText(ref, total.net),
+                      orders: s.earningsDeliveryCount(total.orders),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AdamaGoSpace.s8),
+            Text(
+              s.earningsPending(
+                moneyText(ref, Money(e.range.pendingPayoutSantim)),
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PeriodCard extends StatelessWidget {
+  const _PeriodCard({
+    super.key,
+    required this.label,
+    required this.net,
+    required this.orders,
+  });
+
+  final String label;
+  final String net;
+  final String orders;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return AgCard(
+      padding: const EdgeInsets.all(AdamaGoSpace.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.bodySmall),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              net,
+              style: AdamaGoText.tabular(
+                theme.titleMedium ?? const TextStyle(),
+              ),
+            ),
+          ),
+          Text(orders, style: theme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+/// A paged list with pull to refresh, infinite scroll, and the empty,
+/// loading, error and offline states.
+class _PagedList<T> extends ConsumerWidget {
+  const _PagedList({
+    required this.provider,
+    required this.emptyTitle,
+    required this.emptyIcon,
+    required this.onRefresh,
+    required this.item,
+  });
+
+  final NotifierProvider<PagedController<T>, PagedState<T>> provider;
+  final String emptyTitle;
+  final IconData emptyIcon;
+  final Future<void> Function() onRefresh;
+  final Widget Function(T item) item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final state = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
+    final more = state.moreError;
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: AsyncValueView<void>(
+        value: state.first,
+        onRetry: () => unawaited(controller.reload()),
+        isEmpty: (_) => state.items.isEmpty,
+        empty: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [AgEmptyState(icon: emptyIcon, title: emptyTitle)],
+        ),
+        data: (_) => NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.extentAfter < 400) {
+              unawaited(controller.loadMore());
+            }
+            return false;
+          },
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: state.items.length + 1,
+            itemBuilder: (context, i) {
+              if (i < state.items.length) {
+                return item(state.items[i]);
+              }
+              if (more != null) {
+                return ListTile(
+                  title: Text(s.loadMoreFailed),
+                  trailing: TextButton(
+                    onPressed: () => unawaited(controller.loadMore()),
+                    child: Text(context.l10n.commonRetry),
+                  ),
+                );
+              }
+              if (state.hasNext) {
+                // Short lists never scroll: ask for the next page here.
+                unawaited(Future.microtask(controller.loadMore));
+                return const Padding(
+                  padding: EdgeInsets.all(AdamaGoSpace.s16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              return const SizedBox(height: AdamaGoSpace.s16);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DeliveryRow extends ConsumerWidget {
+  const _DeliveryRow({required this.delivery});
+
+  final PastDelivery delivery;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    return ListTile(
+      key: ValueKey('past-${delivery.orderId}'),
+      title: Text('${delivery.shortCode} · ${delivery.merchantName}'),
+      subtitle: Text(
+        '${formatAddisDateTime(context, delivery.deliveredAt)} · '
+        '${s.distanceKm(kmText(delivery.deliveryDistanceM))}',
+      ),
+      trailing: Text(moneyText(ref, Money(delivery.courierEarningSantim))),
+    );
+  }
+}
+
+class _PayoutRow extends ConsumerWidget {
+  const _PayoutRow({required this.payout});
+
+  final Payout payout;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final reference = payout.reference;
+    final via = reference == null
+        ? null
+        : switch (payout.method) {
+            PayoutMethod.telebirr => s.payoutViaTelebirr(reference),
+            _ => s.payoutViaBank(reference),
+          };
+    final (label, icon, tone) = switch (payout.status) {
+      PayoutStatus.paid => (
+        s.payoutPaid,
+        AgIcons.checkCircle,
+        StatusTone.success,
+      ),
+      PayoutStatus.cancelled => (
+        s.payoutCancelled,
+        AgIcons.xCircle,
+        StatusTone.neutral,
+      ),
+      PayoutStatus.requested || PayoutStatus.unknown => (
+        s.payoutRequested,
+        AgIcons.hourglass,
+        StatusTone.info,
+      ),
+    };
+    return ListTile(
+      key: ValueKey('payout-${payout.id}'),
+      title: Text(moneyText(ref, Money(payout.amountSantim))),
+      subtitle: Text(
+        [
+          s.payoutPeriod(
+            formatDay(context, payout.periodStart),
+            formatDay(context, payout.periodEnd),
+          ),
+          ?via,
+        ].join('\n'),
+      ),
+      isThreeLine: via != null,
+      trailing: AgStatusPill(label: label, icon: icon, tone: tone),
+    );
+  }
+}

@@ -104,9 +104,8 @@ async def test_seeded_merchants_are_browsable(
         "medhin-pharmacy",
     }
     assert all(m["is_open_now"] for m in listing.json()["items"])
-    products = [p["name"] for s in pharmacy.json()["sections"] for p in s["products"]]
-    # The two prescription medicines stay hidden.
-    assert len(products) == 8
+    # The two prescription medicines stay hidden (the detail counts every section's products).
+    assert sum(s["product_count"] for s in pharmacy.json()["sections"]) == 8
 
 
 async def test_seeded_zone_covers_the_seed_merchants_and_customer(

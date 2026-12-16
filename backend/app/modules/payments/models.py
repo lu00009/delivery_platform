@@ -3,7 +3,17 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Enum, ForeignKey, Index, String, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,7 +58,11 @@ class RefundStatus(StrEnum):
 
 
 class Payment(IdTimestampMixin, Base):
-    """The single payment of a checkout group (``checkout_group_id`` is unique).
+    """One payment attempt of a checkout group.
+
+    A group may have several attempts (a failed one is retried with a new
+    ``tx_ref``), but at most one active (initiated or pending) and at most one
+    successful (succeeded or refunded), enforced by partial unique indexes.
 
     ``tx_ref`` is our reference, sent to the provider; ``provider_reference``
     is theirs. Only the server marks a payment ``succeeded``, after verifying
@@ -65,10 +79,23 @@ class Payment(IdTimestampMixin, Base):
         ),
         # The reconciliation job's queue.
         Index("ix_payments_status_created_at", "status", "created_at"),
+        Index("ix_payments_checkout_group_id", "checkout_group_id"),
+        Index(
+            "uq_payments_one_active_per_group",
+            "checkout_group_id",
+            unique=True,
+            postgresql_where=text("status IN ('initiated', 'pending')"),
+        ),
+        Index(
+            "uq_payments_one_success_per_group",
+            "checkout_group_id",
+            unique=True,
+            postgresql_where=text("status IN ('succeeded', 'refunded', 'partially_refunded')"),
+        ),
     )
 
     checkout_group_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("checkout_groups.id", ondelete="RESTRICT"), unique=True
+        ForeignKey("checkout_groups.id", ondelete="RESTRICT")
     )
     provider: Mapped[PaymentProviderName] = mapped_column(
         _pg_enum(PaymentProviderName, "payment_provider")

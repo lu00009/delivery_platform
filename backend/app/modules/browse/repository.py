@@ -14,7 +14,7 @@ from datetime import time
 from typing import Any
 
 from geoalchemy2 import Geography
-from sqlalchemy import ColumnElement, Row, and_, cast, exists, func, literal, or_, select
+from sqlalchemy import ColumnElement, Row, and_, cast, exists, func, literal, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -259,15 +259,43 @@ async def list_sections(session: AsyncSession, merchant_id: uuid.UUID) -> list[M
     return list(result)
 
 
-async def list_listed_products(
+async def listed_product_counts(
     session: AsyncSession, merchant_id: uuid.UUID, *, include_prescription: bool
-) -> list[Product]:
-    result = await session.scalars(
-        select(Product)
+) -> dict[uuid.UUID, int]:
+    """Products customers can see, per section of the merchant."""
+    result = await session.execute(
+        select(Product.section_id, func.count())
         .where(
             Product.merchant_id == merchant_id,
             product_listed(include_prescription=include_prescription),
         )
-        .order_by(Product.sort_order, Product.name, Product.id)
+        .group_by(Product.section_id)
+    )
+    return {section_id: count for section_id, count in result.tuples()}
+
+
+MenuPosition = tuple[int, str, uuid.UUID]
+
+
+async def list_listed_products(
+    session: AsyncSession,
+    merchant_id: uuid.UUID,
+    *,
+    include_prescription: bool,
+    section_id: uuid.UUID | None,
+    after: MenuPosition | None,
+    limit: int,
+) -> list[Product]:
+    """One page of the menu in a stable order: sort_order, name, id; after ``after``."""
+    statement = select(Product).where(
+        Product.merchant_id == merchant_id,
+        product_listed(include_prescription=include_prescription),
+    )
+    if section_id is not None:
+        statement = statement.where(Product.section_id == section_id)
+    if after is not None:
+        statement = statement.where(tuple_(Product.sort_order, Product.name, Product.id) > after)
+    result = await session.scalars(
+        statement.order_by(Product.sort_order, Product.name, Product.id).limit(limit)
     )
     return list(result)

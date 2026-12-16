@@ -239,3 +239,33 @@ async def test_builds_the_adapter_the_settings_name(
     fcm = build_push_adapter(fcm_settings)
     assert isinstance(fcm, FcmPushAdapter)
     await close_push_adapter(fcm)
+
+
+def test_android_alarm_body_is_data_only_on_android_and_an_alert_on_ios() -> None:
+    body = fcm_message_body(
+        PushMessage(
+            token="t",
+            title="New order",
+            body="Order AD-1 is waiting",
+            data={"type": "new_order", "order_id": "o-1"},
+            high_priority=True,
+            android_alarm=True,
+        )
+    )["message"]
+
+    assert "notification" not in body
+    assert body["data"] == {"type": "new_order", "order_id": "o-1"}
+    assert body["android"] == {"priority": "high"}
+    assert body["apns"]["headers"] == {"apns-push-type": "alert", "apns-priority": "10"}
+    assert body["apns"]["payload"]["aps"] == {
+        "alert": {"title": "New order", "body": "Order AD-1 is waiting"},
+        "sound": "default",
+    }
+
+
+def test_android_alarm_is_always_high_priority_on_android() -> None:
+    body = fcm_message_body(
+        PushMessage(token="t", title="x", body="y", data={}, android_alarm=True)
+    )["message"]
+
+    assert body["android"] == {"priority": "high"}

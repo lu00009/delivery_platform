@@ -56,6 +56,14 @@ class OfferMerchantOut(BaseModel):
     longitude: float
 
 
+class OfferDropOffOut(BaseModel):
+    """Where the order goes: the point only. The address and the customer's
+    instructions are shown once the courier has the order."""
+
+    latitude: float
+    longitude: float
+
+
 class OfferOut(BaseModel):
     id: uuid.UUID
     order_id: uuid.UUID
@@ -64,6 +72,7 @@ class OfferOut(BaseModel):
     expires_at: datetime
     seconds_left: int = Field(description="Seconds until the offer expires, by the server's clock.")
     merchant: OfferMerchantOut
+    drop_off: OfferDropOffOut
     distance_to_merchant_m: int = Field(description="From the courier when the offer was made.")
     delivery_distance_m: int = Field(description="Road distance merchant to drop-off.")
     courier_earning_santim: int

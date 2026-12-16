@@ -7,6 +7,7 @@ import pytest
 from fastapi import APIRouter, FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, Field
+from redis import Redis as SyncRedis
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
@@ -22,6 +23,7 @@ from app.modules.orders import outbox
 from app.modules.payments import queue
 from app.modules.users.models import User, UserRole
 from tests.database import (
+    TEST_REDIS_DB,
     create_test_database,
     run_migrations,
     use_test_database,
@@ -201,6 +203,19 @@ def push_tasks(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     queued: list[dict[str, Any]] = []
     monkeypatch.setattr(notifications_enqueue, "_send", queued.append)
     return queued
+
+
+@pytest.fixture(autouse=True)
+def _empty_test_redis(settings: Settings) -> None:
+    """Every test starts with the test Redis database empty, whether or not it asks for ``redis``.
+
+    Rate limits, refresh-grace pairs, GEO sets and connection slots written
+    by a test that did not request ``redis`` would otherwise reach the next
+    test. A synchronous client, so plain (non-async) tests get it too.
+    """
+    assert settings.redis_url.endswith(f"/{TEST_REDIS_DB}"), settings.redis_url
+    with SyncRedis.from_url(settings.redis_url) as client:
+        client.flushdb()
 
 
 @pytest.fixture

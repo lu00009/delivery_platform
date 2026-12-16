@@ -4,7 +4,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
-from app.modules.audit.dependencies import AdminActor, _client_ip
+from app.core.client_ip import get_client_ip
+from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.users.models import UserRole
 from tests.factories import UserFactory
@@ -24,7 +25,7 @@ def request_from(client: tuple[str, int] | None) -> Request:
     ],
 )
 def test_client_ip(client: tuple[str, int] | None, ip: str | None) -> None:
-    assert _client_ip(request_from(client)) == ip
+    assert get_client_ip(request_from(client)) == ip
 
 
 async def test_record_admin_action(user_factory: UserFactory, db_session: AsyncSession) -> None:

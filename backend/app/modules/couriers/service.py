@@ -12,8 +12,8 @@ Status machine (admin actions are audited)::
   or ``rejected``: every field is checked in the review, so an approved
   courier cannot, say, switch from bicycle to car without a driving licence.
 - Required to submit: a national ID number; a plate number for a motorbike or
-  car; ``id_card`` and ``photo`` documents, plus a ``driving_license`` for a
-  motorbike or car (``REQUIRED_DOCUMENTS``).
+  car; ``id_card`` and ``photo`` documents, plus a ``driving_license`` and a
+  ``vehicle_registration`` for a motorbike or car (``REQUIRED_DOCUMENTS``).
 - Suspending forces the courier offline in the same locked update, so a
   suspended courier is never online, not even for a moment. The database
   enforces it too (``online_only_when_approved``).
@@ -59,6 +59,7 @@ from app.modules.couriers.schemas import (
     DocumentOut,
     RejectIn,
 )
+from app.modules.dispatch.geo import CourierGeo
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
@@ -71,7 +72,8 @@ EDITABLE_STATUSES = frozenset({CourierStatus.DRAFT, CourierStatus.REJECTED})
 
 BASE_DOCUMENTS = frozenset({CourierDocumentType.ID_CARD, CourierDocumentType.PHOTO})
 REQUIRED_DOCUMENTS: dict[VehicleType, frozenset[CourierDocumentType]] = {
-    vehicle: BASE_DOCUMENTS | {CourierDocumentType.DRIVING_LICENSE}
+    vehicle: BASE_DOCUMENTS
+    | {CourierDocumentType.DRIVING_LICENSE, CourierDocumentType.VEHICLE_REGISTRATION}
     if vehicle in MOTOR_VEHICLES
     else BASE_DOCUMENTS
     for vehicle in VehicleType
@@ -305,8 +307,13 @@ async def change_status(
     action: str,
     *,
     reject: RejectIn | None = None,
+    geo: CourierGeo | None = None,
 ) -> CourierAdminOut:
-    """Run one of ``ADMIN_TRANSITIONS`` and write its audit row in the same transaction."""
+    """Run one of ``ADMIN_TRANSITIONS`` and write its audit row in the same transaction.
+
+    Suspending also takes the courier out of the online-couriers GEO set at
+    once, so dispatch never offers it an order again.
+    """
     allowed, target = ADMIN_TRANSITIONS[action]
     courier = await _get(session, courier_id, for_update=True)
     _require_status(courier, allowed)
@@ -323,6 +330,8 @@ async def change_status(
     elif action == "suspend":
         courier.is_online = False
     courier = await repository.save(session, courier)
+    if action == "suspend" and geo is not None:
+        await geo.remove(courier.id)
 
     await record_admin_action(
         session,

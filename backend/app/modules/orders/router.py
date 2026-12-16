@@ -18,6 +18,8 @@ from app.modules.orders.schemas import (
     AdminCancelIn,
     AdminFailIn,
     AdminOrderOut,
+    AdminOrderSummaryOut,
+    AdminUnlockOtpIn,
     CancelIn,
     MerchantAcceptIn,
     MerchantOrderDetailOut,
@@ -67,7 +69,12 @@ async def get_order(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def cancel_order(
-    order_id: uuid.UUID, body: CancelIn, user: Customer, session: SessionDep
+    order_id: uuid.UUID,
+    body: CancelIn,
+    user: Customer,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
 ) -> OrderDetailOut:
     """Cancel the order while it is ``pending_payment`` or ``payment_confirmed``.
 
@@ -75,8 +82,12 @@ async def cancel_order(
     ``INVALID_TRANSITION``; ``details.allowed_next_statuses`` lists what the
     customer may still do (nothing). A merchant accepting at the same moment
     and this call are serialised on the order row: exactly one wins.
+
+    Tracked stock is restored. Unpaid: the checkout's open payment is
+    cancelled once no order of it still waits for payment. Paid: this order's
+    total is refunded.
     """
-    return await service.cancel_order(session, user, order_id, body)
+    return await service.cancel_order(session, provider, user, order_id, body, now)
 
 
 # ---------------------------------------------------------------------------
@@ -175,6 +186,37 @@ async def mark_ready(
 
 # ---------------------------------------------------------------------------
 # Admin
+
+
+@admin_router.get("", response_model=Page[AdminOrderSummaryOut], responses=_errors(401, 403, 422))
+async def list_orders_as_admin(
+    _actor: AdminActorDep,
+    session: SessionDep,
+    page: PageParamsDep,
+    needs_attention: Annotated[
+        bool | None,
+        Query(description="true: the attention queue, oldest flag first; false: the rest."),
+    ] = None,
+) -> Page[AdminOrderSummaryOut]:
+    """Orders for admins, newest first; with ``needs_attention=true`` the attention queue.
+
+    Each order's ``attention`` says why it is there: ``no_courier``,
+    ``delivery_issue`` (``needs_attention_reason`` is the issue type),
+    ``otp_locked`` or ``payment_mismatch``.
+    """
+    return await service.list_admin_orders(session, needs_attention, page)
+
+
+@admin_router.post("/{order_id}/unlock-otp", response_model=AdminOrderOut, responses=_MOVE_ERRORS)
+async def unlock_delivery_otp(
+    order_id: uuid.UUID, body: AdminUnlockOtpIn, actor: AdminActorDep, session: SessionDep
+) -> AdminOrderOut:
+    """Let the courier try the delivery code again after too many wrong codes. Audited.
+
+    The code is unchanged and the ``DELIVERY_OTP_LOCKED`` flag cleared. 409
+    ``DELIVERY_OTP_NOT_LOCKED`` unless the order is on its way with a locked code.
+    """
+    return await service.admin_unlock_otp(session, actor, order_id, body)
 
 
 @admin_router.post("/{order_id}/fail", response_model=AdminOrderOut, responses=_MOVE_ERRORS)

@@ -1,0 +1,45 @@
+name: merchant
+description: AdamaGo merchant app.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../../packages/core
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter_local_notifications: ^23.1.0
+  wakelock_plus: ^1.8.2
+
+dev_dependencies:
+  dio: ^5.11.1
+  flutter_lints: ^6.0.0
+  flutter_secure_storage: ^11.2.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  # Bundled from packages/core (OFL; licences shown on the licences page).
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: packages/core/fonts/PlusJakartaSans/PlusJakartaSans[wght].ttf
+    - family: NotoSans
+      fonts:
+        - asset: packages/core/fonts/NotoSans/NotoSans[wdth,wght].ttf
+    - family: NotoSansEthiopic
+      fonts:
+        - asset: packages/core/fonts/NotoSansEthiopic/NotoSansEthiopic[wdth,wght].ttf

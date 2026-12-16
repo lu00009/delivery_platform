@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/localization.dart';
+import '../models/money.dart';
+import '../theme/adamago_tokens.dart';
+import 'money_text.dart';
+
+enum AgButtonVariant {
+  /// Filled `action`: the single most important action on a screen.
+  primary,
+
+  /// Outlined `brand-pressed`.
+  secondary,
+
+  /// Text only.
+  tertiary,
+
+  /// Filled `error`, for destructive confirmations.
+  destructive,
+}
+
+enum AgButtonSize {
+  /// 48 dp.
+  regular(48),
+
+  /// 52 dp: the checkout Pay button.
+  pay(52),
+
+  /// 64 dp, full width: courier primary actions.
+  large(64);
+
+  const AgButtonSize(this.height);
+  final double height;
+}
+
+/// Button from the Design Brief §3 "Actions".
+///
+/// [loading] swaps the label for a spinner and keeps the width; a null
+/// [onPressed] disables it (the theme fades it to 40 %).
+class AgButton extends StatelessWidget {
+  const AgButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = AgButtonVariant.primary,
+    this.size = AgButtonSize.regular,
+    this.icon,
+    this.loading = false,
+    this.expand = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AgButtonVariant variant;
+  final AgButtonSize size;
+  final IconData? icon;
+  final bool loading;
+
+  /// Full width. Always true for [AgButtonSize.large].
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final fullWidth = expand || size == AgButtonSize.large;
+    final minimum = Size(fullWidth ? double.infinity : 64, size.height);
+    final textStyle = size == AgButtonSize.large
+        ? AdamaGoText.heading2
+        : AdamaGoText.title;
+
+    final spinnerColor = switch (variant) {
+      AgButtonVariant.primary || AgButtonVariant.destructive => c.onAction,
+      _ => c.brandPressed,
+    };
+    final content = Stack(
+      alignment: Alignment.center,
+      children: [
+        Opacity(
+          opacity: loading ? 0 : 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 20),
+                const SizedBox(width: AdamaGoSpace.s8),
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          ),
+        ),
+        if (loading)
+          SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: spinnerColor,
+            ),
+          ),
+      ],
+    );
+
+    final pressed = loading ? null : onPressed;
+    final style = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(minimum),
+      textStyle: WidgetStatePropertyAll(textStyle),
+    );
+    final Widget button = switch (variant) {
+      AgButtonVariant.primary => FilledButton(
+        onPressed: pressed,
+        style: style,
+        child: content,
+      ),
+      AgButtonVariant.destructive => FilledButton(
+        onPressed: pressed,
+        style: style.copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? c.error.withValues(alpha: 0.4)
+                : c.error,
+          ),
+          foregroundColor: WidgetStatePropertyAll(c.onAction),
+        ),
+        child: content,
+      ),
+      AgButtonVariant.secondary => OutlinedButton(
+        onPressed: pressed,
+        style: style,
+        child: content,
+      ),
+      AgButtonVariant.tertiary => TextButton(
+        onPressed: pressed,
+        style: style,
+        child: content,
+      ),
+    };
+    return Semantics(
+      button: true,
+      enabled: pressed != null,
+      label: loading ? context.l10n.commonLoading : null,
+      child: button,
+    );
+  }
+}
+
+/// Checkout Pay button: "Pay ETB 1,120.00". When [disabledReason] is set,
+/// the button is disabled and the reason shows under it.
+class AgPayButton extends StatelessWidget {
+  const AgPayButton({
+    super.key,
+    required this.amount,
+    required this.onPressed,
+    this.loading = false,
+    this.disabledReason,
+  });
+
+  final Money amount;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final String? disabledReason;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final reason = disabledReason;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AgButton(
+          label: context.l10n.payButton(formatMoney(context, amount)),
+          onPressed: reason == null ? onPressed : null,
+          size: AgButtonSize.pay,
+          loading: loading,
+          expand: true,
+        ),
+        if (reason != null) ...[
+          const SizedBox(height: AdamaGoSpace.s8),
+          Text(
+            reason,
+            textAlign: TextAlign.center,
+            style: AdamaGoText.bodySmall.copyWith(color: c.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}

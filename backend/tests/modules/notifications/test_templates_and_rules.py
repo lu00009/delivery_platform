@@ -58,7 +58,9 @@ def status(to_status: str) -> dict[str, Any]:
             status("payment_confirmed"),
             [
                 Planned(K.PAYMENT_CONFIRMED, Audience.CUSTOMER),
-                Planned(K.NEW_ORDER, Audience.MERCHANT_STAFF, high_priority=True),
+                Planned(
+                    K.NEW_ORDER, Audience.MERCHANT_STAFF, high_priority=True, android_alarm=True
+                ),
             ],
         ),
         (status("accepted"), [Planned(K.ORDER_ACCEPTED, Audience.CUSTOMER)]),

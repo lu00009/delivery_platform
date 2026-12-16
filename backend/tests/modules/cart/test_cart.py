@@ -996,3 +996,84 @@ async def test_item_of_user_without_a_cart_is_not_found(
 
     assert response.status_code == 404
     assert error_code(response) == "CART_ITEM_NOT_FOUND"
+
+
+# ---------------------------------------------------------------------------
+# FX9: Idempotency-Key on POST /cart/items
+
+
+async def test_same_idempotency_key_twice_adds_once(
+    client: AsyncClient,
+    customer: User,
+    burger: Product,
+    auth_headers: Callable[[User], dict[str, str]],
+) -> None:
+    headers = {**auth_headers(customer), "Idempotency-Key": "add-burger-1"}
+
+    first = await add(client, headers, burger, quantity=2)
+    retried = await add(client, headers, burger, quantity=2)
+
+    assert first.status_code == retried.status_code == 201
+    assert retried.json() == first.json()
+    assert only_item(retried)["quantity"] == 2
+    cart = await client.get(CART_URL, headers=auth_headers(customer))
+    assert only_item(cart)["quantity"] == 2
+
+
+async def test_same_idempotency_key_with_another_body_is_refused(
+    client: AsyncClient,
+    customer: User,
+    burger: Product,
+    auth_headers: Callable[[User], dict[str, str]],
+) -> None:
+    headers = {**auth_headers(customer), "Idempotency-Key": "add-burger-2"}
+    assert (await add(client, headers, burger, quantity=1)).status_code == 201
+
+    response = await add(client, headers, burger, quantity=3)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+    cart = await client.get(CART_URL, headers=auth_headers(customer))
+    assert only_item(cart)["quantity"] == 1
+
+
+async def test_new_idempotency_key_adds_again(
+    client: AsyncClient,
+    customer: User,
+    burger: Product,
+    auth_headers: Callable[[User], dict[str, str]],
+) -> None:
+    for key in ("tap-1", "tap-2"):
+        headers = {**auth_headers(customer), "Idempotency-Key": key}
+        assert (await add(client, headers, burger)).status_code == 201
+
+    cart = await client.get(CART_URL, headers=auth_headers(customer))
+    assert only_item(cart)["quantity"] == 2
+
+
+async def test_without_idempotency_key_every_request_adds(
+    client: AsyncClient,
+    customer: User,
+    burger: Product,
+    auth_headers: Callable[[User], dict[str, str]],
+) -> None:
+    headers = auth_headers(customer)
+    await add(client, headers, burger)
+    response = await add(client, headers, burger)
+
+    assert response.status_code == 201
+    assert only_item(response)["quantity"] == 2
+
+
+async def test_invalid_idempotency_key_is_a_validation_error(
+    client: AsyncClient,
+    customer: User,
+    burger: Product,
+    auth_headers: Callable[[User], dict[str, str]],
+) -> None:
+    headers = {**auth_headers(customer), "Idempotency-Key": "has space"}
+
+    response = await add(client, headers, burger)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_FAILED"

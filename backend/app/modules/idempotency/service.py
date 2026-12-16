@@ -24,10 +24,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
+import structlog
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.idempotency import repository
 from app.modules.idempotency.errors import IdempotencyKeyInProgress, IdempotencyKeyReused
+
+logger = structlog.get_logger(__name__)
 
 KEY_TTL = timedelta(hours=24)
 
@@ -81,3 +84,29 @@ async def finish(session: AsyncSession, claim: Claim, *, status: int, body: dict
     if claim.key_id is None:
         raise RuntimeError("finish() called for a replayed request")
     await repository.store_response(session, claim.key_id, status=status, body=body)
+
+
+PURGE_BATCH_SIZE = 1000
+
+
+async def purge_expired(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    now: datetime,
+    batch_size: int = PURGE_BATCH_SIZE,
+) -> int:
+    """Beat, daily: delete expired idempotency keys, ``batch_size`` per transaction.
+
+    Returns the number deleted.
+
+    Short transactions, so the table is never locked for long; safe to run again.
+    """
+    deleted = 0
+    while True:
+        async with sessionmaker() as session:
+            count = await repository.delete_expired(session, now, batch_size)
+            await session.commit()
+        deleted += count
+        if count < batch_size:
+            break
+    logger.info("idempotency.purge_expired", deleted=deleted)
+    return deleted

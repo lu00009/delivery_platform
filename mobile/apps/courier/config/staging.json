@@ -1,0 +1,11 @@
+{
+  "FLAVOR": "staging",
+  "APP_NAME": "AdamaGo Courier Staging",
+  "APP_ID_SUFFIX": ".staging",
+  "API_BASE_URL": "https://api.staging.example.com/api/v1",
+  "WS_URL": "wss://api.staging.example.com/ws",
+  "SENTRY_DSN": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": "",
+  "GOOGLE_IOS_REVERSED_CLIENT_ID": ""
+}

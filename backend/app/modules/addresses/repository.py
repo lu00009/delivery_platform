@@ -67,3 +67,20 @@ async def save(session: AsyncSession, address: Address) -> Address:
 async def delete(session: AsyncSession, address: Address) -> None:
     await session.delete(address)
     await session.flush()
+
+
+async def promote_latest_to_default(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Make the user's most recently added address the default (none left: nothing)."""
+    latest = (
+        select(Address.id)
+        .where(Address.user_id == user_id)
+        .order_by(Address.created_at.desc(), Address.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    await session.execute(
+        update(Address)
+        .where(Address.id == latest)
+        .values(is_default=True)
+        .execution_options(synchronize_session="fetch")
+    )

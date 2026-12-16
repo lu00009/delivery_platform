@@ -57,6 +57,10 @@ class PushMessage:
     ``data`` reaches the app in every case. A ``data_only`` message has no
     title or body shown by the system: the app handles it (the courier's
     offer screen). ``high_priority`` wakes the device at once.
+
+    An ``android_alarm`` message is data only on Android, at high priority,
+    so the app raises its own alarm (the merchant app's looping new-order
+    sound and full-screen screen); on iOS it is a normal alert with sound.
     """
 
     token: str
@@ -65,6 +69,7 @@ class PushMessage:
     data: Mapping[str, str]
     high_priority: bool = False
     data_only: bool = False
+    android_alarm: bool = False
 
 
 class PushAdapter(Protocol):
@@ -94,6 +99,17 @@ def parse_service_account(raw: str) -> dict[str, Any]:
 def fcm_message_body(message: PushMessage) -> dict[str, Any]:
     """The ``messages:send`` request body for ``message``."""
     body: dict[str, Any] = {"token": message.token, "data": dict(message.data)}
+    if message.android_alarm:
+        # No top-level notification: Android hands the data to the app, which
+        # shows the alarm itself. iOS cannot, so it gets the alert in apns.
+        body["apns"] = {
+            "headers": {"apns-push-type": "alert", "apns-priority": "10"},
+            "payload": {
+                "aps": {"alert": {"title": message.title, "body": message.body}, "sound": "default"}
+            },
+        }
+        body["android"] = {"priority": "high"}
+        return {"message": body}
     if message.data_only:
         # iOS only delivers silent (background) pushes at priority 5.
         body["apns"] = {
@@ -247,6 +263,7 @@ class FakePushAdapter:
             data=dict(message.data),
             high_priority=message.high_priority,
             data_only=message.data_only,
+            android_alarm=message.android_alarm,
         )
         return PushOutcome.SENT
 

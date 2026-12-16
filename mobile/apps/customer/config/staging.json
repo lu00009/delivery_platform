@@ -1,0 +1,20 @@
+{
+  "FLAVOR": "staging",
+  "APP_NAME": "AdamaGo Staging",
+  "APP_ID_SUFFIX": ".staging",
+  "API_BASE_URL": "https://api.staging.example.com/api/v1",
+  "WS_URL": "wss://api.staging.example.com/ws",
+  "SENTRY_DSN": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": "",
+  "GOOGLE_IOS_REVERSED_CLIENT_ID": "",
+  "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "MAP_ATTRIBUTION": "© OpenStreetMap contributors",
+  "MAP_PROVIDER": "osm",
+  "GOOGLE_MAPS_API_KEY": "",
+  "FIREBASE_PROJECT_ID": "",
+  "FIREBASE_MESSAGING_SENDER_ID": "",
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_ANDROID_APP_ID": "",
+  "FIREBASE_IOS_APP_ID": ""
+}

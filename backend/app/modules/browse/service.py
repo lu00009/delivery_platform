@@ -9,8 +9,10 @@ Products that require a prescription are left out of every public response
 ``PUBLIC_PRESCRIPTION_PRODUCTS_ENABLED`` is true.
 """
 
+import base64
+import binascii
+import json
 import uuid
-from collections import defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -20,6 +22,7 @@ from app.core.config import Settings
 from app.core.pagination import Page, PageParams
 from app.core.storage import Storage
 from app.modules.browse import repository
+from app.modules.browse.errors import InvalidCursor
 from app.modules.browse.repository import LocalNow
 from app.modules.browse.schemas import (
     MerchantCardOut,
@@ -27,6 +30,7 @@ from app.modules.browse.schemas import (
     MerchantRefOut,
     MerchantSort,
     ProductHitOut,
+    ProductPageOut,
     PublicProductOut,
     PublicSectionOut,
     SearchOut,
@@ -126,17 +130,34 @@ def _parse_id(id_or_slug: str) -> uuid.UUID | None:
         return None
 
 
-async def get_merchant(
+# The merchant page loads this many products of its first section.
+FIRST_PAGE_SIZE = 20
+MAX_PRODUCT_PAGE_SIZE = 50
+
+
+def encode_cursor(product: Product) -> str:
+    raw = json.dumps([product.sort_order, product.name, product.id.hex], separators=(",", ":"))
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def decode_cursor(cursor: str) -> repository.MenuPosition:
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        sort_order, name, product_id = json.loads(raw)
+        if not isinstance(sort_order, int) or not isinstance(name, str):
+            raise ValueError("bad cursor fields")
+        return sort_order, name, uuid.UUID(hex=product_id)
+    except (binascii.Error, ValueError, TypeError, AttributeError) as exc:
+        raise InvalidCursor() from exc
+
+
+async def _listed_merchant(
     session: AsyncSession,
-    storage: Storage,
-    settings: Settings,
     id_or_slug: str,
-    *,
     now: datetime,
-    latitude: float | None,
-    longitude: float | None,
-) -> MerchantDetailOut:
-    """One listed merchant with its menu. Any other merchant is 404 ``MERCHANT_NOT_FOUND``."""
+    latitude: float | None = None,
+    longitude: float | None = None,
+) -> tuple[Merchant, float | None, bool]:
     merchant_id = _parse_id(id_or_slug)
     row = await repository.get_listed_merchant(
         session,
@@ -149,23 +170,75 @@ async def get_merchant(
     if row is None:
         raise MerchantNotFound()
     merchant, distance_m, is_open = row
+    return merchant, distance_m, is_open
+
+
+async def _product_page(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    merchant_id: uuid.UUID,
+    *,
+    section_id: uuid.UUID | None,
+    after: repository.MenuPosition | None,
+    limit: int,
+) -> ProductPageOut:
+    products = await repository.list_listed_products(
+        session,
+        merchant_id,
+        include_prescription=settings.public_prescription_products_enabled,
+        section_id=section_id,
+        after=after,
+        limit=limit + 1,  # one more tells whether a next page exists
+    )
+    page = products[:limit]
+    groups = await catalog_service.load_option_groups(
+        session, [p.id for p in page], available_options_only=True
+    )
+    return ProductPageOut(
+        items=[_public_product_out(storage, p, groups.get(p.id, [])) for p in page],
+        next_cursor=encode_cursor(page[-1]) if len(products) > limit else None,
+    )
+
+
+async def get_merchant(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    id_or_slug: str,
+    *,
+    now: datetime,
+    latitude: float | None,
+    longitude: float | None,
+) -> MerchantDetailOut:
+    """One listed merchant, its sections with product counts and the first section's first page.
+
+    Any other merchant is 404 ``MERCHANT_NOT_FOUND``. The other sections'
+    products come from ``list_products``.
+    """
+    merchant, distance_m, is_open = await _listed_merchant(
+        session, id_or_slug, now, latitude, longitude
+    )
     latitude, longitude = _coordinates(merchant)
 
     hours = await merchants_repository.list_hours(session, merchant.id)
-    sections = await repository.list_sections(session, merchant.id)
-    products = await repository.list_listed_products(
-        session,
-        merchant.id,
-        include_prescription=settings.public_prescription_products_enabled,
+    counts = await repository.listed_product_counts(
+        session, merchant.id, include_prescription=settings.public_prescription_products_enabled
     )
-    groups = await catalog_service.load_option_groups(
-        session, [p.id for p in products], available_options_only=True
-    )
-    by_section: dict[uuid.UUID, list[PublicProductOut]] = defaultdict(list)
-    for product in products:
-        by_section[product.section_id].append(
-            _public_product_out(storage, product, groups.get(product.id, []))
+    sections = [s for s in await repository.list_sections(session, merchant.id) if counts.get(s.id)]
+    first_page = (
+        await _product_page(
+            session,
+            storage,
+            settings,
+            merchant.id,
+            section_id=sections[0].id,
+            after=None,
+            limit=FIRST_PAGE_SIZE,
         )
+        if sections
+        else None
+    )
 
     return MerchantDetailOut(
         id=merchant.id,
@@ -190,10 +263,34 @@ async def get_merchant(
             for h in hours
         ],
         sections=[
-            PublicSectionOut(id=s.id, name=s.name, products=by_section[s.id])
-            for s in sections
-            if by_section.get(s.id)
+            PublicSectionOut(
+                id=s.id,
+                name=s.name,
+                product_count=counts[s.id],
+                products=first_page.items if first_page and i == 0 else [],
+                next_cursor=first_page.next_cursor if first_page and i == 0 else None,
+            )
+            for i, s in enumerate(sections)
         ],
+    )
+
+
+async def list_products(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    id_or_slug: str,
+    *,
+    now: datetime,
+    section_id: uuid.UUID | None,
+    cursor: str | None,
+    limit: int,
+) -> ProductPageOut:
+    """A page of a listed merchant's menu (one section, or all), in menu order."""
+    after = decode_cursor(cursor) if cursor else None
+    merchant, _, _ = await _listed_merchant(session, id_or_slug, now)
+    return await _product_page(
+        session, storage, settings, merchant.id, section_id=section_id, after=after, limit=limit
     )
 
 

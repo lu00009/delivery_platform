@@ -371,8 +371,35 @@ async def test_delete_address(client: AsyncClient, headers: dict[str, str]) -> N
 
     assert response.status_code == 204
     assert (await client.get(address_url(created["id"]), headers=headers)).status_code == 404
-    # Deleting the default leaves no default; a new default can be set.
+    # The last address is gone: no default left; a new default can be set.
     assert (await create(client, headers, is_default=True))["is_default"] is True
+
+
+async def test_deleting_the_default_promotes_the_most_recent_address(
+    client: AsyncClient, headers: dict[str, str]
+) -> None:
+    oldest = await create(client, headers, label="home")
+    newest = await create(client, headers, label="work")
+    default = await create(client, headers, label="other", is_default=True)
+
+    response = await client.delete(address_url(default["id"]), headers=headers)
+
+    assert response.status_code == 204
+    listed = (await client.get(ADDRESSES_URL, headers=headers)).json()["items"]
+    defaults = {a["id"]: a["is_default"] for a in listed}
+    assert defaults == {newest["id"]: True, oldest["id"]: False}
+
+
+async def test_deleting_another_address_keeps_the_default(
+    client: AsyncClient, headers: dict[str, str]
+) -> None:
+    default = await create(client, headers, label="home", is_default=True)
+    other = await create(client, headers, label="work")
+
+    await client.delete(address_url(other["id"]), headers=headers)
+
+    listed = (await client.get(ADDRESSES_URL, headers=headers)).json()["items"]
+    assert [(a["id"], a["is_default"]) for a in listed] == [(default["id"], True)]
 
 
 # ---------------------------------------------------------------------------

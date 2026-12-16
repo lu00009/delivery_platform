@@ -20,13 +20,15 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.couriers.models import CourierStatus
 from app.modules.ledger.models import LedgerEntry
 from app.modules.orders import service as orders_service
-from app.modules.orders.models import Order
+from app.modules.orders.models import Order, SettlementChoice
 from app.modules.orders.schemas import (
     AdminCancelIn,
+    AdminFailIn,
     CancelIn,
     MerchantRejectIn,
     RefundChoice,
     RejectReasonCode,
+    SettlementIn,
 )
 from app.modules.payments import repository as payments_repository
 from app.modules.payments import service as payments_service
@@ -59,6 +61,7 @@ class Fate(StrEnum):
     ADMIN_CANCEL_FULL = "admin_cancel_full"
     ADMIN_CANCEL_PARTIAL = "admin_cancel_partial"
     ADMIN_CANCEL_NONE = "admin_cancel_none"
+    ADMIN_FAIL = "admin_fail"  # paid, before pickup, no refund
     PAID_AFTER_CUSTOMER_CANCEL = "paid_after_customer_cancel"
     PAYMENT_FAILED = "payment_failed"
 
@@ -72,6 +75,11 @@ class Simulated:
     merchant_id: object
     courier_id: object
     refund: int = 0  # for partial refunds
+    settlement: SettlementChoice | None = None  # for partial / no refund cancels and fails
+
+
+def settlement_in(choice: SettlementChoice | None) -> SettlementIn | None:
+    return SettlementIn(choice=choice, reason="Policy") if choice is not None else None
 
 
 def random_prices(rng: random.Random) -> Prices:
@@ -96,7 +104,6 @@ def expected_balances(orders: list[Simulated], payouts: dict[str, int]) -> dict[
     out: dict[str, int] = defaultdict(int)
     for s in orders:
         p = s.prices
-        customer = f"customer:{s.customer.id}"
         merchant = f"merchant:{s.merchant_id}"
         courier = f"courier:{s.courier_id}"
         platform_share = p.commission + p.delivery_fee - p.courier_earning + p.service_fee
@@ -118,12 +125,15 @@ def expected_balances(orders: list[Simulated], payouts: dict[str, int]) -> dict[
                 out["platform"] += platform_share - s.refund
             case Fate.REJECTED | Fate.ADMIN_CANCEL_FULL | Fate.PAID_AFTER_CUSTOMER_CANCEL:
                 pass  # in and straight back out
-            case Fate.ADMIN_CANCEL_PARTIAL:
-                out["payment_gateway"] += -p.total + s.refund
-                out[customer] += p.total - s.refund
-            case Fate.ADMIN_CANCEL_NONE:
-                out["payment_gateway"] -= p.total
-                out[customer] += p.total
+            case Fate.ADMIN_CANCEL_PARTIAL | Fate.ADMIN_CANCEL_NONE | Fate.ADMIN_FAIL:
+                # The customer keeps nothing: what was not refunded is settled.
+                kept = p.total - s.refund
+                out["payment_gateway"] -= kept
+                if s.settlement == SettlementChoice.RETAIN_PLATFORM:
+                    out["platform"] += kept
+                else:  # compensate_merchant, before pickup: no courier fee
+                    out[merchant] += p.subtotal - p.commission
+                    out["platform"] += kept - (p.subtotal - p.commission)
     for account, amount in payouts.items():
         out[account] -= amount
         out["payment_gateway"] += amount
@@ -166,7 +176,7 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
 
         if fate == Fate.PAID_AFTER_CUSTOMER_CANCEL:
             await orders_service.cancel_order(
-                db_session, customer, order.id, CancelIn(reason="Changed my mind")
+                db_session, provider, customer, order.id, CancelIn(reason="Changed my mind"), now
             )
         await pay(
             db_session, provider, order.checkout_group_id, succeed=fate != Fate.PAYMENT_FAILED
@@ -211,6 +221,8 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
                 }[fate]
                 if choice == RefundChoice.PARTIAL:
                     s.refund = rng.randint(1, prices.total - 1)
+                if choice != RefundChoice.FULL:
+                    s.settlement = rng.choice(list(SettlementChoice))
                 await orders_service.admin_cancel(
                     db_session,
                     provider,
@@ -220,8 +232,17 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
                         reason="Merchant closed early",
                         refund=choice,
                         amount_santim=s.refund if choice == RefundChoice.PARTIAL else None,
+                        settlement=settlement_in(s.settlement),
                     ),
                     now,
+                )
+            case Fate.ADMIN_FAIL:
+                s.settlement = rng.choice(list(SettlementChoice))
+                await orders_service.admin_fail(
+                    db_session,
+                    admin,
+                    order.id,
+                    AdminFailIn(reason="Fraud suspected", settlement=settlement_in(s.settlement)),
                 )
             case Fate.PAID_AFTER_CUSTOMER_CANCEL | Fate.PAYMENT_FAILED:
                 pass
@@ -274,6 +295,13 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
     ).all()
     assert unbalanced == []
     assert await balances(db_session) == expected_balances(simulated, paid_out)
+    # Every order is final, and none leaves its customer a balance.
+    customer_left = {
+        a: v for a, v in (await balances(db_session)).items() if a.startswith("customer:")
+    }
+    assert customer_left == {}
+    settled = {s.fate for s in simulated if s.settlement is not None}
+    assert settled & {Fate.ADMIN_CANCEL_PARTIAL, Fate.ADMIN_CANCEL_NONE, Fate.ADMIN_FAIL}
     for account in paid_out:
         assert (await balances(db_session)).get(account, 0) >= 0
     await check_balanced_now(db_session)

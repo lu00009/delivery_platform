@@ -197,7 +197,12 @@ async def test_payment_after_cancellation_is_captured_and_refunded(
 ) -> None:
     order = await insert_priced_order(db_session, parties.customer, parties.merchant, PRICES)
     await orders_service.cancel_order(
-        db_session, parties.customer, order.id, CancelIn(reason="Too slow")
+        db_session,
+        provider,
+        parties.customer,
+        order.id,
+        CancelIn(reason="Too slow"),
+        datetime.now(UTC),
     )
     await pay(db_session, provider, order.checkout_group_id)
 

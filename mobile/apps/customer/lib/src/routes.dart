@@ -1,0 +1,163 @@
+import 'package:core/core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
+
+import 'address/address_form_screen.dart';
+import 'address/address_picker_screen.dart';
+import 'cart/cart_screen.dart';
+import 'checkout/checkout_screen.dart';
+import 'complaints/complaint_screen.dart';
+import 'location/delivery_location.dart';
+import 'location/location_screen.dart';
+import 'location/map_picker_screen.dart';
+import 'merchant/merchant_screen.dart';
+import 'onboarding/language_screen.dart';
+import 'orders/order_screen.dart';
+import 'orders/orders_screen.dart';
+import 'payment/payment_screen.dart';
+import 'payment/pending_payment.dart';
+import 'profile/profile_screen.dart';
+import 'providers.dart';
+import 'search/search_screen.dart';
+
+/// Customer routes on top of the shared ones (`/`, `/sign-in`, `/add-phone`):
+///
+/// - `/welcome`: language, the first step on a new install;
+/// - `/location`: delivery location (GPS, map or saved address);
+/// - `/location/map`: map picker, returns a [GeoPoint];
+/// - `/search`;
+/// - `/m/:idOrSlug`: a merchant and its menu;
+/// - `/cart`;
+/// - `/checkout`, `/checkout/address` (returns an [Address]) and
+///   `/checkout/address/new` (saves one and returns it);
+/// - `/payments/:id`: a payment's status; `extra` is the fresh
+///   [PaymentSession] whose page it opens first;
+/// - `/orders`: active and past orders; `/orders/:id`: one order (tracking,
+///   receipt, cancel, rating); `/orders/:id/complaint`: report a problem
+///   (`extra` is the order's short code, if known);
+/// - `/profile`.
+final List<RouteBase> customerRoutes = [
+  GoRoute(path: '/welcome', builder: (_, _) => const LanguageScreen()),
+  GoRoute(
+    path: '/location',
+    builder: (_, _) => const LocationScreen(),
+    routes: [
+      GoRoute(
+        path: 'map',
+        builder: (_, state) =>
+            MapPickerScreen(initial: state.extra as GeoPoint?),
+      ),
+    ],
+  ),
+  GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+  GoRoute(
+    path: '/m/:idOrSlug',
+    builder: (_, state) =>
+        MerchantScreen(idOrSlug: state.pathParameters['idOrSlug']!),
+  ),
+  GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+  GoRoute(
+    path: '/checkout',
+    builder: (_, _) => const CheckoutScreen(),
+    routes: [
+      GoRoute(
+        path: 'address',
+        builder: (_, state) =>
+            AddressPickerScreen(selectedId: state.extra as String?),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const AddressFormScreen()),
+        ],
+      ),
+    ],
+  ),
+  GoRoute(
+    path: '/payments/:id',
+    builder: (_, state) => PaymentScreen(
+      paymentId: state.pathParameters['id']!,
+      session: state.extra as PaymentSession?,
+    ),
+  ),
+  GoRoute(
+    path: '/orders',
+    builder: (_, _) => const OrdersScreen(),
+    routes: [
+      GoRoute(
+        path: ':id',
+        builder: (_, state) =>
+            OrderScreen(orderId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'complaint',
+            builder: (_, state) => ComplaintScreen(
+              orderId: state.pathParameters['id']!,
+              shortCode: state.extra as String?,
+            ),
+          ),
+        ],
+      ),
+    ],
+  ),
+  GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+];
+
+/// A tapped notification opens its order once the customer is past the
+/// onboarding steps (language, sign-in, delivery location).
+bool customerCanOpenDeepLink(String location) =>
+    defaultCanOpenDeepLink(location) &&
+    !location.startsWith('/welcome') &&
+    !location.startsWith('/location');
+
+/// Providers whose changes re-run [customerRedirect].
+final List<ProviderListenable<Object?>> customerRedirectInputs = [
+  localeControllerProvider,
+  deliveryLocationProvider,
+];
+
+String? customerRedirect(WidgetRef ref, String location) {
+  final pending = ref.read(pendingPaymentProvider);
+  final now = ref.read(clockProvider)();
+  return customerRoute(
+    session: ref.read(sessionProvider),
+    languageChosen: ref.read(localeControllerProvider) != null,
+    hasDeliveryLocation: ref.read(deliveryLocationProvider) != null,
+    location: location,
+    pendingPaymentId: pending != null && pending.isRecent(now)
+        ? pending.paymentId
+        : null,
+  );
+}
+
+/// The customer onboarding order: language → sign-in (and add phone) →
+/// delivery location → home. Returns where to go instead of [location], or
+/// null to stay.
+///
+/// [pendingPaymentId] is a recent payment the app was killed during: a
+/// start that would land on home shows its status instead.
+String? customerRoute({
+  required SessionState session,
+  required bool languageChosen,
+  required bool hasDeliveryLocation,
+  required String location,
+  String? pendingPaymentId,
+}) {
+  if (session is SessionLoading) {
+    return sessionRedirect(session, location);
+  }
+  if (!languageChosen) {
+    return location == '/welcome' ? null : '/welcome';
+  }
+  // Leaving the language step works like leaving the splash screen.
+  final from = location == '/welcome' ? '/splash' : location;
+  final next = sessionRedirect(session, from) ?? location;
+  final needsLocation =
+      session is SignedIn &&
+      !hasDeliveryLocation &&
+      !next.startsWith('/location') &&
+      !next.startsWith('/add-phone');
+  var target = needsLocation ? '/location' : next;
+  if (pendingPaymentId != null && location == '/splash' && target == '/') {
+    target = paymentPath(pendingPaymentId);
+  }
+  return target == location ? null : target;
+}

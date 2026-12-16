@@ -169,7 +169,8 @@ async def delete_section(
 # Merchant: products
 
 
-@merchant_router.get("/products", response_model=Page[ProductOut], responses=_READ_ERRORS)
+# Under /catalog: GET /merchants/{id_or_slug}/products is the public paginated menu.
+@merchant_router.get("/catalog/products", response_model=Page[ProductOut], responses=_READ_ERRORS)
 async def list_products(
     merchant_id: uuid.UUID,
     user: CatalogEditor,

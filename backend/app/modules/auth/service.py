@@ -2,7 +2,7 @@
 and the signed-in user's login methods (verify a phone, link or unlink Google)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from redis.asyncio import Redis
@@ -17,7 +17,7 @@ from app.core.phone import mask_phone, normalize_phone
 from app.core.rate_limit import Limit
 from app.core.sms import SmsAdapter
 from app.db.ids import uuid7
-from app.modules.auth import redis_store, repository, security
+from app.modules.auth import otp_sms, redis_store, refresh_grace, repository, security
 from app.modules.auth.errors import (
     AccountLocked,
     AccountSuspended,
@@ -37,7 +37,7 @@ from app.modules.auth.errors import (
     RefreshTokenExpired,
     RefreshTokenReused,
 )
-from app.modules.auth.models import IdentityProvider, UserIdentity
+from app.modules.auth.models import IdentityProvider, RefreshToken, UserIdentity
 from app.modules.auth.redis_store import OtpCheck
 from app.modules.auth.schemas import (
     AuthUserOut,
@@ -49,7 +49,7 @@ from app.modules.auth.schemas import (
     TokenPairOut,
 )
 from app.modules.users import repository as users_repository
-from app.modules.users.models import User, UserRole, UserStatus
+from app.modules.users.models import Language, User, UserRole, UserStatus
 
 logger = structlog.get_logger(__name__)
 
@@ -65,8 +65,6 @@ DEV_TEST_PHONE = "+251900000000"
 DEV_TEST_CODE = "000000"
 
 MIN_ADMIN_PASSWORD_LENGTH = 12
-
-OTP_SMS_TEXT = "Your verification code is {code}. It expires in {minutes} minutes."
 
 # OTP purposes. A code sent for one purpose is never accepted for another.
 LOGIN_PURPOSE = "login"
@@ -133,7 +131,19 @@ async def _issue_tokens(
 # Phone OTP
 
 
+async def _sms_language(
+    session: AsyncSession, phone: str, user: User | None, accept_language: str | None
+) -> Language:
+    """The user's language (the account holding the phone, or the caller), else the header's."""
+    if user is None:
+        user = await users_repository.get_by_phone(session, phone)
+    if user is not None:
+        return user.preferred_language
+    return otp_sms.from_accept_language(accept_language) or Language.EN
+
+
 async def request_otp(
+    session: AsyncSession,
     redis: Redis,
     sms: SmsAdapter,
     settings: Settings,
@@ -141,10 +151,14 @@ async def request_otp(
     phone: str,
     purpose: str,
     client_ip: str,
+    accept_language: str | None = None,
+    user: User | None = None,
 ) -> OtpRequestOut:
     """Send a code. The response is the same whether or not the phone has an account.
 
-    The rate limits count per phone and per IP across every purpose.
+    The rate limits count per phone and per IP across every purpose. The SMS
+    is in the language of the account holding the phone (``user`` for a
+    phone being added to an account), else ``accept_language``, else English.
     """
     phone = normalize_phone(phone)
     await rate_limit.hit(
@@ -153,6 +167,7 @@ async def request_otp(
         Limit(f"rl:otp:phone:hour:{phone}", OTP_PHONE_HOURLY_LIMIT, HOUR_SECONDS),
         Limit(f"rl:otp:ip:hour:{client_ip}", OTP_IP_HOURLY_LIMIT, HOUR_SECONDS),
     )
+    language = await _sms_language(session, phone, user, accept_language)
 
     code = security.generate_otp_code()
     await redis_store.store_otp(
@@ -161,13 +176,13 @@ async def request_otp(
         phone=phone,
         code_hash=security.hash_otp(settings, purpose=purpose, phone=phone, code=code),
     )
-    text = OTP_SMS_TEXT.format(code=code, minutes=redis_store.OTP_TTL_SECONDS // 60)
+    text = otp_sms.otp_text(language, code=code, minutes=redis_store.OTP_TTL_SECONDS // 60)
     try:
         await sms.send_sms(phone, text)
     except Exception:
         await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
         raise
-    logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose)
+    logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose, language=language.value)
     return OtpRequestOut(expires_in=redis_store.OTP_TTL_SECONDS, resend_after=OTP_RESEND_SECONDS)
 
 
@@ -314,6 +329,7 @@ async def _lock_user(session: AsyncSession, user: User) -> User:
 
 
 async def request_phone_otp(
+    session: AsyncSession,
     redis: Redis,
     sms: SmsAdapter,
     settings: Settings,
@@ -330,7 +346,14 @@ async def request_phone_otp(
     if user.phone is not None:
         raise PhoneAlreadyVerified()
     return await request_otp(
-        redis, sms, settings, phone=phone, purpose=PHONE_LINK_PURPOSE, client_ip=client_ip
+        session,
+        redis,
+        sms,
+        settings,
+        phone=phone,
+        purpose=PHONE_LINK_PURPOSE,
+        client_ip=client_ip,
+        user=user,
     )
 
 
@@ -420,21 +443,75 @@ async def unlink_google(session: AsyncSession, user: User) -> None:
 # Refresh tokens
 
 
-async def refresh(session: AsyncSession, settings: Settings, *, refresh_token: str) -> TokenPairOut:
+async def _grace_replacement(
+    session: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    token: RefreshToken,
+    *,
+    refresh_token: str,
+    token_hash: str,
+    now: datetime,
+) -> TokenPairOut | None:
+    """The pair ``token``'s rotation issued, if it may be handed out again.
+
+    Only within ``REFRESH_REUSE_GRACE_SECONDS`` of the rotation, and only while
+    the replacement token is unused (not rotated, logged out or revoked). The
+    replacement row is locked (old row first, then new: the order every
+    refresh takes), so it cannot be rotated while this pair is returned.
+    """
+    grace = timedelta(seconds=settings.refresh_reuse_grace_seconds)
+    if token.replaced_by is None or token.revoked_at is None or now - token.revoked_at > grace:
+        return None
+    replacement = await repository.get_refresh_token_by_id_for_update(session, token.replaced_by)
+    if replacement is None or replacement.revoked_at is not None:
+        return None
+    pair = await refresh_grace.recall(redis, settings, old_token=refresh_token, old_hash=token_hash)
+    if pair is None:
+        return None
+    user = await users_repository.get_by_id(session, token.user_id)
+    if user is None:
+        return None
+    ensure_can_sign_in(user)
+    return pair
+
+
+async def refresh(
+    session: AsyncSession, redis: Redis, settings: Settings, *, refresh_token: str
+) -> TokenPairOut:
     """Rotate a refresh token: revoke it and issue a new pair in the same family.
 
-    Presenting a token that was already revoked means it was copied (the
-    legitimate client would hold its replacement), so every token in its
-    family is revoked and the user must sign in again.
+    The token row is locked, so concurrent refreshes of one token run one
+    after the other. A token rotated less than ``REFRESH_REUSE_GRACE_SECONDS``
+    ago whose replacement is still unused gets that same replacement pair
+    (two requests sent at once, or a retry). Any other use of a revoked token
+    means it was copied (the legitimate client would hold its replacement),
+    so every token in its family is revoked and the user must sign in again.
     """
     now = _now()
-    token = await repository.get_refresh_token_for_update(
-        session, security.hash_refresh_token(refresh_token)
-    )
+    token_hash = security.hash_refresh_token(refresh_token)
+    token = await repository.get_refresh_token_for_update(session, token_hash)
     if token is None:
         raise InvalidRefreshToken()
     if token.revoked_at is not None:
+        pair = await _grace_replacement(
+            session,
+            redis,
+            settings,
+            token,
+            refresh_token=refresh_token,
+            token_hash=token_hash,
+            now=now,
+        )
+        if pair is not None:
+            logger.info(
+                "refresh_token_grace_reuse",
+                user_id=str(token.user_id),
+                family_id=str(token.family_id),
+            )
+            return pair
         await repository.revoke_family(session, token.family_id, now)
+        await refresh_grace.forget(redis, token_hash)
         # Commit now: raising below makes the request session roll back.
         await session.commit()
         logger.warning(
@@ -457,6 +534,11 @@ async def refresh(session: AsyncSession, settings: Settings, *, refresh_token: s
     token.revoked_at = now
     token.replaced_by = new_id
     await session.flush()
+    # Before the request commits and releases the row lock, so a concurrent
+    # refresh of this token, waiting on that lock, finds the pair.
+    await refresh_grace.remember(
+        redis, settings, old_token=refresh_token, old_hash=token_hash, pair=pair
+    )
     return pair
 
 

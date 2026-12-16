@@ -21,6 +21,7 @@ from app.modules.couriers.schemas import (
     DocumentOut,
     RejectIn,
 )
+from app.modules.dispatch.router import GeoDep
 from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/couriers", tags=["couriers"])
@@ -166,10 +167,15 @@ async def reject_courier(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def suspend_courier(
-    courier_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    courier_id: uuid.UUID,
+    actor: AdminActorDep,
+    session: SessionDep,
+    storage: StorageDep,
+    geo: GeoDep,
 ) -> CourierAdminOut:
-    """``approved`` -> ``suspended``, and the courier is forced offline at once. Audited."""
-    return await service.change_status(session, storage, actor, courier_id, "suspend")
+    """``approved`` -> ``suspended``; the courier is forced offline and leaves the
+    online-couriers GEO set at once. Audited."""
+    return await service.change_status(session, storage, actor, courier_id, "suspend", geo=geo)
 
 
 @admin_router.post(

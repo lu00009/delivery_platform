@@ -148,7 +148,12 @@ async def test_detail_includes_presigned_document_urls(
     assert body["national_id_number"] == "987654321098"
     assert body["current_order_count"] == 0
     assert body["last_location_at"] is None
-    assert [d["type"] for d in body["documents"]] == ["id_card", "photo", "driving_license"]
+    assert [d["type"] for d in body["documents"]] == [
+        "id_card",
+        "photo",
+        "driving_license",
+        "vehicle_registration",
+    ]
     for out, document in zip(body["documents"], documents, strict=True):
         assert out["id"] == str(document.id)
         assert out["status"] == "pending"
@@ -352,10 +357,12 @@ async def test_full_lifecycle(
     courier_id = created["id"]
     await attach_documents(client, courier_headers, db_session, user, ["id_card", "photo"])
 
-    # A car needs a driving licence.
+    # A car needs a driving licence and its registration.
     response = await client.post(f"{ME_URL}/submit", headers=courier_headers)
     assert response.status_code == 422
-    await attach_documents(client, courier_headers, db_session, user, ["driving_license"])
+    await attach_documents(
+        client, courier_headers, db_session, user, ["driving_license", "vehicle_registration"]
+    )
     assert (await client.post(f"{ME_URL}/submit", headers=courier_headers)).status_code == 200
 
     response = await client.post(

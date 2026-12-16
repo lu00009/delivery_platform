@@ -36,6 +36,17 @@ is posted too):
   platform -amount, customer +amount) and it goes back to the customer
   (``refund``: customer -amount, payment_gateway +amount).
 
+**Settlement** (``settlement:<order id>``, from ``orders.service`` when an
+admin cancels or fails an order with less than a full refund): whatever the
+customer still holds for the order (paid, not refunded) leaves the customer
+account, so every final order leaves the customer a zero balance for it:
+
+- ``retain_platform``: platform ``adjustment`` +held;
+- ``compensate_merchant``: merchant +subtotal -commission (platform
+  +commission), the courier +courier_earning if the order was picked up
+  (platform -courier_earning), platform ``adjustment`` +(held - subtotal):
+  the platform keeps the rest or funds the shortfall.
+
 **Payout** (``payout:<payout id>``, from ``payouts.service`` when an admin
 marks a payout paid): the party -amount, ``payment_gateway`` +amount.
 """
@@ -48,6 +59,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import Page, PageParams
 from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.couriers import repository as couriers_repository
 from app.modules.couriers.errors import CourierNotFound
@@ -61,13 +73,14 @@ from app.modules.ledger.models import (
 )
 from app.modules.ledger.schemas import (
     CourierEarningsOut,
+    CustomerBalanceOut,
     EarningsDayOut,
     EarningsOut,
     EarningsTotalsOut,
     MerchantEarningsOut,
 )
 from app.modules.merchants import service as merchants_service
-from app.modules.orders.models import Order, OrderStatus
+from app.modules.orders.models import Order, OrderStatus, SettlementChoice
 from app.modules.payouts import repository as payouts_repository
 from app.modules.payouts.models import PayoutPartyType
 from app.modules.users.models import User
@@ -83,8 +96,11 @@ def courier_account(courier_id: uuid.UUID) -> str:
     return f"courier:{courier_id}"
 
 
+CUSTOMER_ACCOUNT_PREFIX = "customer:"
+
+
 def customer_account(user_id: uuid.UUID) -> str:
-    return f"customer:{user_id}"
+    return f"{CUSTOMER_ACCOUNT_PREFIX}{user_id}"
 
 
 def capture_key(order_id: uuid.UUID) -> str:
@@ -97,6 +113,10 @@ def delivery_key(order_id: uuid.UUID) -> str:
 
 def refund_key(refund_id: uuid.UUID) -> str:
     return f"refund:{refund_id}"
+
+
+def settlement_key(order_id: uuid.UUID) -> str:
+    return f"settlement:{order_id}"
 
 
 def payout_key(payout_id: uuid.UUID) -> str:
@@ -237,6 +257,56 @@ async def record_refund(
         order_id=order.id if order is not None else None,
         payment_id=payment_id,
         refund_id=refund_id,
+    )
+
+
+async def customer_held_for_order(session: AsyncSession, order: Order) -> int:
+    """Money the customer paid for ``order`` that was neither delivered nor refunded."""
+    return await repository.order_balance(session, customer_account(order.customer_id), order.id)
+
+
+async def record_settlement(
+    session: AsyncSession, order: Order, choice: SettlementChoice, *, picked_up: bool
+) -> int:
+    """Settle what the customer still holds for ``order``; returns the amount settled (0: none)."""
+    held = await customer_held_for_order(session, order)
+    if held <= 0:
+        return 0
+    postings = [Posting(customer_account(order.customer_id), T.ORDER_PAYMENT, -held)]
+    if choice == SettlementChoice.RETAIN_PLATFORM:
+        postings.append(Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, held))
+    else:
+        merchant = merchant_account(order.merchant_id)
+        postings += [
+            Posting(merchant, T.ORDER_PAYMENT, order.subtotal_santim),
+            Posting(merchant, T.COMMISSION, -order.commission_santim),
+            Posting(PLATFORM_ACCOUNT, T.COMMISSION, order.commission_santim),
+            Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, held - order.subtotal_santim),
+        ]
+        if picked_up and order.courier_id is not None:
+            postings += [
+                Posting(
+                    courier_account(order.courier_id), T.COURIER_FEE, order.courier_earning_santim
+                ),
+                Posting(PLATFORM_ACCOUNT, T.COURIER_FEE, -order.courier_earning_santim),
+            ]
+    await post(session, settlement_key(order.id), postings, order_id=order.id)
+    return held
+
+
+async def customer_balances(session: AsyncSession, page: PageParams) -> Page[CustomerBalanceOut]:
+    """Customer accounts with a non-zero balance: paid, neither delivered nor refunded."""
+    rows = await repository.nonzero_balances(
+        session, CUSTOMER_ACCOUNT_PREFIX, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build(
+        [
+            CustomerBalanceOut(
+                customer_id=uuid.UUID(account.removeprefix(CUSTOMER_ACCOUNT_PREFIX)),
+                balance_santim=amount,
+            )
+            for account, amount in rows
+        ]
     )
 
 

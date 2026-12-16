@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, time
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -177,6 +177,35 @@ class _MerchantBaseOut(BaseModel):
 
 class MerchantOut(_MerchantBaseOut):
     documents: list[DocumentOut]
+
+
+class MerchantOwnerMeOut(MerchantOut):
+    """``GET /merchants/me`` for the owner: everything, documents included."""
+
+    view: Literal["owner"] = "owner"
+
+
+class MerchantStaffMeOut(BaseModel):
+    """``GET /merchants/me`` for staff: the store's information only."""
+
+    view: Literal["staff"] = "staff"
+    id: uuid.UUID
+    name: str
+    slug: str | None
+    category: MerchantCategory
+    description: str | None
+    phone: str | None
+    latitude: float | None
+    longitude: float | None
+    address_text: str | None
+    logo_url: str | None
+    cover_url: str | None
+    is_open: bool
+    prep_time_default_min: int
+    hours: list[HoursOut] = Field(description="Ordered by weekday.")
+
+
+MerchantMeOut = Annotated[MerchantOwnerMeOut | MerchantStaffMeOut, Field(discriminator="view")]
 
 
 class MerchantAdminOut(_MerchantBaseOut):

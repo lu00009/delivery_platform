@@ -2,11 +2,11 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
-from app.modules.orders.models import CheckoutGroup, Order, OrderItem
+from app.modules.orders.models import CheckoutGroup, Order, OrderItem, OrderStatus
 from app.modules.payments.models import (
     Payment,
     PaymentStatus,
@@ -58,32 +58,49 @@ async def orders_of_group(session: AsyncSession, group_id: uuid.UUID) -> list[Or
     return list(result)
 
 
-async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> None:
-    """Put the orders' quantities back on tracked stock, products locked by id."""
+async def restore_stock(session: AsyncSession, order_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Put the orders' quantities back on tracked stock, once per order. Returns the restored ids.
+
+    The one stock-restore helper: every cancel, reject, fail and timeout path
+    calls it. Each order is claimed by setting ``stock_restored_at`` where it
+    is still NULL (one atomic UPDATE), so an order already restored, by this
+    call or a concurrent one, is skipped. Products are locked by id.
+    """
     if not order_ids:
-        return
+        return []
+    claimed = list(
+        await session.scalars(
+            update(Order)
+            .where(Order.id.in_(order_ids), Order.stock_restored_at.is_(None))
+            .values(stock_restored_at=func.now())
+            .returning(Order.id)
+            .execution_options(synchronize_session=False)
+        )
+    )
+    if not claimed:
+        return []
     rows = await session.execute(
         select(OrderItem.product_id, func.sum(OrderItem.quantity))
-        .where(OrderItem.order_id.in_(order_ids), OrderItem.product_id.is_not(None))
+        .where(OrderItem.order_id.in_(claimed), OrderItem.product_id.is_not(None))
         .group_by(OrderItem.product_id)
     )
     quantities: dict[uuid.UUID, int] = defaultdict(int)
     for product_id, quantity in rows:
         if product_id is not None:
             quantities[product_id] += int(quantity)
-    if not quantities:
-        return
-    products = await session.scalars(
-        select(Product)
-        .where(Product.id.in_(quantities), Product.stock_qty.is_not(None))
-        .order_by(Product.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    for product in products:
-        if product.stock_qty is not None:
-            product.stock_qty += quantities[product.id]
+    if quantities:
+        products = await session.scalars(
+            select(Product)
+            .where(Product.id.in_(quantities), Product.stock_qty.is_not(None))
+            .order_by(Product.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        for product in products:
+            if product.stock_qty is not None:
+                product.stock_qty += quantities[product.id]
     await session.flush()
+    return claimed
 
 
 # ---------------------------------------------------------------------------
@@ -96,11 +113,50 @@ async def add_payment(session: AsyncSession, payment: Payment) -> Payment:
     return payment
 
 
+_SUCCESS_STATUSES = (
+    PaymentStatus.SUCCEEDED,
+    PaymentStatus.REFUNDED,
+    PaymentStatus.PARTIALLY_REFUNDED,
+)
+_ACTIVE_STATUSES = (PaymentStatus.INITIATED, PaymentStatus.PENDING)
+
+
 async def payment_for_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
+    """The group's current attempt: the successful one, else the active one, else the latest."""
+    rank = case(
+        (Payment.status.in_(_SUCCESS_STATUSES), 0),
+        (Payment.status.in_(_ACTIVE_STATUSES), 1),
+        else_=2,
+    )
     payment: Payment | None = await session.scalar(
-        select(Payment).where(Payment.checkout_group_id == group_id)
+        select(Payment)
+        .where(Payment.checkout_group_id == group_id)
+        .order_by(rank, Payment.id.desc())
+        .limit(1)
+        .execution_options(populate_existing=True)
     )
     return payment
+
+
+async def other_payments_of_group(
+    session: AsyncSession,
+    group_id: uuid.UUID,
+    payment_id: uuid.UUID,
+    statuses: tuple[PaymentStatus, ...],
+) -> list[Payment]:
+    """The group's other attempts in one of ``statuses``, locked, oldest first."""
+    result = await session.scalars(
+        select(Payment)
+        .where(
+            Payment.checkout_group_id == group_id,
+            Payment.id != payment_id,
+            Payment.status.in_(statuses),
+        )
+        .order_by(Payment.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return list(result)
 
 
 async def get_payment(session: AsyncSession, payment_id: uuid.UUID) -> Payment | None:
@@ -205,5 +261,40 @@ async def list_refunds(
         query = query.where(Refund.status == status)
     result = await session.scalars(
         query.order_by(Refund.created_at.desc(), Refund.id.desc()).limit(limit).offset(offset)
+    )
+    return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Safety sweeps
+
+
+async def stale_unpaid_group_ids(
+    session: AsyncSession, created_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Checkout groups with an order still ``pending_payment`` placed before the cutoff."""
+    result = await session.scalars(
+        select(Order.checkout_group_id)
+        .where(Order.status == OrderStatus.PENDING_PAYMENT, Order.created_at < created_before)
+        .group_by(Order.checkout_group_id)
+        .order_by(func.min(Order.created_at))
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def closed_payment_ids_to_recheck(
+    session: AsyncSession, reasons: tuple[str, ...], closed_after: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Payments we closed for one of ``reasons`` (no answer from the provider) since the cutoff."""
+    result = await session.scalars(
+        select(Payment.id)
+        .where(
+            Payment.status.in_((PaymentStatus.FAILED, PaymentStatus.CANCELLED)),
+            Payment.failure_reason.in_(reasons),
+            Payment.updated_at >= closed_after,
+        )
+        .order_by(Payment.updated_at)
+        .limit(limit)
     )
     return list(result)

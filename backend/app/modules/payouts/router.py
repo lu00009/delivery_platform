@@ -1,19 +1,29 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
 from app.modules.audit.dependencies import AdminActorDep
+from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
 from app.modules.payouts import service
 from app.modules.payouts.models import PayoutPartyType, PayoutStatus
-from app.modules.payouts.schemas import PayoutCreateIn, PayoutMarkPaidIn, PayoutOut
+from app.modules.payouts.schemas import (
+    CourierPayoutOut,
+    PayoutCreateIn,
+    PayoutMarkPaidIn,
+    PayoutOut,
+)
+from app.modules.users.models import User, UserRole
 
 admin_router = APIRouter(prefix="/admin/payouts", tags=["admin: payouts"])
+courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
+
+CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -100,3 +110,16 @@ async def cancel_payout(
     409 ``INVALID_PAYOUT_STATUS`` unless it is ``requested``.
     """
     return await service.cancel_payout(session, actor, payout_id, now)
+
+
+@courier_router.get(
+    "", response_model=Page[CourierPayoutOut], responses=_errors(401, 403, 404, 422)
+)
+async def courier_payouts(
+    user: CourierUser, session: SessionDep, page: PageParamsDep
+) -> Page[CourierPayoutOut]:
+    """The calling courier's payouts (requested, paid, cancelled), newest first.
+
+    404 ``COURIER_NOT_FOUND`` without a courier profile.
+    """
+    return await service.list_courier_payouts(session, user, page)

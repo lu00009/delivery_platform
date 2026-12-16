@@ -1,0 +1,25 @@
+{
+  "$description": "Foreground/background token pairs that must meet WCAG 2.2 AA. min 4.5 = normal text (SC 1.4.3); min 3 = large text (24 px+, or 18.66 px+ bold) and icons/graphics (SC 1.4.11). A pair applies to both themes unless it lists `themes`. Checked by design/tokens/scripts/check_contrast.py.",
+  "pairs": [
+    { "fg": "text", "bg": "bg", "min": 4.5, "why": "Body text on the page background." },
+    { "fg": "text", "bg": "surface", "min": 4.5, "why": "Body text on cards, sheets and inputs." },
+    { "fg": "text-secondary", "bg": "bg", "min": 4.5, "why": "Captions and meta on the page background." },
+    { "fg": "on-action", "bg": "action", "min": 4.5, "why": "Primary button label." },
+    { "fg": "brand-pressed", "bg": "bg", "min": 4.5, "why": "Orange text and links on the page background." },
+    { "fg": "success", "bg": "surface", "min": 4.5, "why": "Status text on cards." },
+    { "fg": "warning", "bg": "surface", "min": 4.5, "why": "Status text on cards." },
+    { "fg": "error", "bg": "surface", "min": 4.5, "why": "Status and validation text on cards and inputs." },
+    { "fg": "info", "bg": "surface", "min": 4.5, "why": "Status text on cards." },
+    { "fg": "brand", "bg": "surface", "min": 3, "why": "Brand icons, progress and route on cards (non-text)." },
+
+    { "fg": "text-secondary", "bg": "surface", "min": 4.5, "why": "Captions and placeholders on cards and inputs." },
+    { "fg": "text", "bg": "surface-2", "min": 4.5, "why": "Text in grouped sections." },
+    { "fg": "text", "bg": "brand-soft", "min": 4.5, "why": "Selected chip label and check icon." },
+    { "fg": "brand-pressed", "bg": "surface", "min": 4.5, "why": "Orange text and links on cards." },
+    { "fg": "brand", "bg": "bg", "min": 3, "why": "Brand icons and 24 px+ brand text on the page background." },
+    { "fg": "on-action", "bg": "brand-pressed", "min": 4.5, "why": "Primary button label while pressed." },
+    { "fg": "on-action", "bg": "error", "min": 4.5, "why": "Destructive button label." },
+    { "fg": "text", "bg": "brand", "min": 4.5, "themes": ["light"], "why": "Cart badge count (white on brand is only 3.5:1 in light)." },
+    { "fg": "on-action", "bg": "brand", "min": 4.5, "themes": ["dark"], "why": "Cart badge count." }
+  ]
+}

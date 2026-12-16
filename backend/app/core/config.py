@@ -5,10 +5,12 @@ variable is missing or a production safety check fails, so the app refuses to
 start without a valid configuration.
 """
 
+import ipaddress
+import sys
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NoReturn
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["dev", "staging", "prod"]
@@ -45,6 +47,12 @@ class Settings(BaseSettings):
     # HMAC key for the OTP hashes kept in Redis. Without it, a Redis dump would
     # let anyone brute-force the 10^6 possible codes offline.
     otp_hash_secret: SecretStr
+
+    # A refresh token rotated less than this many seconds ago may be presented
+    # again (two requests at once, a retried request) and gets the same new pair,
+    # if that pair is still unused. Later reuse revokes the whole session family.
+    # 0 disables the grace window.
+    refresh_reuse_grace_seconds: int = Field(default=20, ge=0, le=300)
 
     sms_provider: SmsProvider = "console"
 
@@ -91,6 +99,12 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. "https://a.example,https://b.example".
     cors_origins: Annotated[list[str], NoDecode] = []
 
+    # Reverse proxies whose X-Forwarded-For / X-Forwarded-Proto uvicorn trusts
+    # (its forwarded_allow_ips; see app/server.py). IPs or CIDR networks,
+    # comma-separated. Requests from any other peer keep their socket address.
+    # '*' is rejected: anyone could then forge their IP past the rate limits.
+    trusted_proxy_ips: Annotated[list[str], NoDecode] = ["127.0.0.1"]
+
     @field_validator(
         "sentry_dsn",
         "s3_endpoint_url",
@@ -108,7 +122,7 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("cors_origins", "google_client_ids", mode="before")
+    @field_validator("cors_origins", "google_client_ids", "trusted_proxy_ips", mode="before")
     @classmethod
     def _split_comma_separated(cls, value: object) -> object:
         if isinstance(value, str):
@@ -122,6 +136,20 @@ class Settings(BaseSettings):
         # would let any site make authenticated requests.
         if "*" in value:
             raise ValueError("CORS_ORIGINS must list explicit origins, not '*'")
+        return value
+
+    @field_validator("trusted_proxy_ips")
+    @classmethod
+    def _check_trusted_proxy_ips(cls, value: list[str]) -> list[str]:
+        if "*" in value:
+            raise ValueError("TRUSTED_PROXY_IPS must list explicit proxy addresses, not '*'")
+        for entry in value:
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError:
+                raise ValueError(
+                    f"TRUSTED_PROXY_IPS entry {entry!r} is not an IP address or network"
+                ) from None
         return value
 
     @model_validator(mode="after")
@@ -189,3 +217,42 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def describe_settings_error(exc: ValidationError) -> str:
+    """A startup message for ``exc`` that names every missing or invalid variable.
+
+    Missing variables are listed by their environment name (``OTP_HASH_SECRET``),
+    so the operator knows exactly what to add. Values are never included.
+    """
+    missing: list[str] = []
+    invalid: list[str] = []
+    for error in exc.errors(include_input=False, include_url=False):
+        name = ".".join(str(part) for part in error["loc"]).upper()
+        if error["type"] == "missing":
+            missing.append(name)
+        else:
+            invalid.append(f"{name}: {error['msg']}" if name else error["msg"])
+    lines = ["Invalid configuration; refusing to start."]
+    if missing:
+        lines.append(f"Missing required environment variable(s): {', '.join(missing)}")
+    lines += [f"Invalid: {item}" for item in invalid]
+    return "\n".join(lines)
+
+
+def _exit_with(message: str) -> NoReturn:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def load_settings_or_exit(component: str) -> Settings:
+    """``get_settings()``, or print which variables are wrong and exit with status 1.
+
+    Used by processes that start without the API's error handling (the Celery
+    worker and beat), so they validate the same ``Settings`` and stop with a
+    readable message instead of a traceback.
+    """
+    try:
+        return get_settings()
+    except ValidationError as exc:
+        _exit_with(f"[{component}] {describe_settings_error(exc)}")

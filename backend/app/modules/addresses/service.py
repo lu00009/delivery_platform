@@ -114,6 +114,10 @@ async def update_address(
 
 
 async def delete_address(session: AsyncSession, user: User, address_id: uuid.UUID) -> None:
-    """Deleting the default address leaves the user with no default."""
+    """Deleting the default address makes the most recently added remaining one the default."""
     await _lock_user(session, user)
-    await repository.delete(session, await _get_owned(session, user, address_id))
+    address = await _get_owned(session, user, address_id)
+    was_default = address.is_default
+    await repository.delete(session, address)
+    if was_default:
+        await repository.promote_latest_to_default(session, user.id)

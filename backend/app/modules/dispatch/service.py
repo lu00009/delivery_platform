@@ -88,6 +88,7 @@ from app.modules.dispatch.schemas import (
     LocationIgnoredReason,
     LocationIn,
     LocationOut,
+    OfferDropOffOut,
     OfferMerchantOut,
     OfferOut,
     ReassignIn,
@@ -278,18 +279,21 @@ async def update_location(
 
 async def _offer_out(session: AsyncSession, offer: DeliveryOffer, now: datetime) -> OfferOut:
     location = func.geometry(Merchant.location)
+    drop_off = func.geometry(Order.delivery_location)
     item_count = (
         select(func.coalesce(func.sum(OrderItem.quantity), 0))
         .where(OrderItem.order_id == Order.id)
         .scalar_subquery()
     )
-    order, merchant, latitude, longitude, items = (
+    order, merchant, latitude, longitude, drop_lat, drop_lng, items = (
         await session.execute(
             select(
                 Order,
                 Merchant,
                 func.ST_Y(location, type_=Float),
                 func.ST_X(location, type_=Float),
+                func.ST_Y(drop_off, type_=Float),
+                func.ST_X(drop_off, type_=Float),
                 item_count,
             )
             .join(Merchant, Merchant.id == Order.merchant_id)
@@ -310,6 +314,7 @@ async def _offer_out(session: AsyncSession, offer: DeliveryOffer, now: datetime)
             latitude=latitude,
             longitude=longitude,
         ),
+        drop_off=OfferDropOffOut(latitude=drop_lat, longitude=drop_lng),
         distance_to_merchant_m=offer.distance_m,
         delivery_distance_m=order.delivery_distance_m,
         courier_earning_santim=order.courier_earning_santim,
@@ -596,6 +601,47 @@ async def sweep(
             continue
         done += 1
     return done
+
+
+async def sweep_expired_offers(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    geo: CourierGeo,
+    now: datetime,
+) -> int:
+    """Beat, every 30 s: expire offers still ``offered`` past ``expires_at`` and move dispatch on.
+
+    Catches offer timers that were lost. Per order, in one transaction with
+    the order locked: an engine run (which expires the current offer and asks
+    the next courier, or stops if the order no longer searches), then any
+    other stale ``offered`` row of the order is expired. Returns the offers expired.
+    """
+    async with sessionmaker() as session:
+        order_ids = await repository.orders_with_expired_offers(session, now, SWEEP_BATCH)
+    expired = errors = 0
+    for order_id in order_ids:
+        try:
+            async with sessionmaker() as session:
+                before = await repository.expired_offer_count(session, order_id, now)
+                await advance(session, geo, order_id, now)
+                order = await orders_repository.lock_order(session, order_id)
+                leftovers = await repository.expire_offers_of_order(session, order_id, now)
+                if order is not None and leftovers:
+                    await state_machine.record_offers_revoked(
+                        session,
+                        order,
+                        leftovers,
+                        event_types.REVOKED_EXPIRED,
+                        state_machine.Actor.system(),
+                    )
+                await session.commit()
+            expired += before
+        except Exception:
+            errors += 1
+            logger.exception("dispatch.sweep_expired_offer_failed", order_id=str(order_id))
+    logger.info(
+        "dispatch.sweep_expired_offers", orders=len(order_ids), expired=expired, errors=errors
+    )
+    return expired
 
 
 # ---------------------------------------------------------------------------

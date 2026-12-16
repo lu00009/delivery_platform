@@ -1,0 +1,1472 @@
+{
+  "@@locale": "en",
+  "commonRetry": "Try again",
+  "@commonRetry": {},
+  "commonCancel": "Cancel",
+  "@commonCancel": {},
+  "commonContinue": "Continue",
+  "@commonContinue": {},
+  "commonClose": "Close",
+  "@commonClose": {},
+  "commonLater": "Later",
+  "@commonLater": {},
+  "commonSignOut": "Sign out",
+  "@commonSignOut": {},
+  "commonLoading": "Loading…",
+  "@commonLoading": {},
+  "commonOr": "or",
+  "@commonOr": {},
+  "commonDismiss": "Dismiss",
+  "@commonDismiss": {},
+  "errorNoConnection": "You're offline. Check your internet connection and try again.",
+  "@errorNoConnection": {},
+  "errorTimeout": "The server is taking too long to respond. Please try again.",
+  "@errorTimeout": {},
+  "errorServerUnavailable": "Our service is temporarily unavailable. Please try again in a moment.",
+  "@errorServerUnavailable": {},
+  "errorUnknown": "Something went wrong. Please try again.",
+  "@errorUnknown": {},
+  "errorSessionExpired": "Your session has ended. Please sign in again.",
+  "@errorSessionExpired": {},
+  "errorInvalidPhone": "Enter an Ethiopian mobile number, e.g. 0911234567.",
+  "@errorInvalidPhone": {},
+  "errorOtpInvalid": "That code is incorrect.",
+  "@errorOtpInvalid": {},
+  "errorOtpInvalidAttempts": "That code is incorrect. Attempts left: {count}.",
+  "@errorOtpInvalidAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorOtpExpired": "This code has expired. Request a new one.",
+  "@errorOtpExpired": {},
+  "errorOtpAttemptsExceeded": "Too many wrong codes. Request a new one.",
+  "@errorOtpAttemptsExceeded": {},
+  "errorRateLimited": "Too many attempts. Try again in {seconds} s.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorRateLimitedGeneric": "Too many attempts. Please wait a moment and try again.",
+  "@errorRateLimitedGeneric": {},
+  "errorPhoneRequired": "Add and verify your phone number to continue.",
+  "@errorPhoneRequired": {},
+  "errorPhoneInUse": "This phone number is already used by another account.",
+  "@errorPhoneInUse": {},
+  "errorPhoneAlreadyVerified": "Your account already has a verified phone number.",
+  "@errorPhoneAlreadyVerified": {},
+  "errorAccountSuspended": "Your account is suspended. Please contact support.",
+  "@errorAccountSuspended": {},
+  "errorForbidden": "You don't have access to this.",
+  "@errorForbidden": {},
+  "errorNotFound": "We couldn't find what you were looking for.",
+  "@errorNotFound": {},
+  "errorValidation": "Some details are not valid. Check them and try again.",
+  "@errorValidation": {},
+  "errorConflict": "This changed in the meantime. Refresh and try again.",
+  "@errorConflict": {},
+  "errorGoogleAccountInUse": "This Google account is linked to another account.",
+  "@errorGoogleAccountInUse": {},
+  "errorGoogleSignInFailed": "Google sign-in didn't work. Try again or use your phone number.",
+  "@errorGoogleSignInFailed": {},
+  "errorReference": "Reference: {requestId}",
+  "@errorReference": {
+    "placeholders": {
+      "requestId": {
+        "type": "String"
+      }
+    }
+  },
+  "authSignInTitle": "Sign in",
+  "@authSignInTitle": {},
+  "authSignInSubtitle": "Enter your phone number. We'll send you a 6-digit code.",
+  "@authSignInSubtitle": {},
+  "authPhoneLabel": "Phone number",
+  "@authPhoneLabel": {},
+  "authPhoneHint": "09 11 22 33 44",
+  "@authPhoneHint": {},
+  "authPhoneRequired": "Enter your phone number.",
+  "@authPhoneRequired": {},
+  "authSendCode": "Send code",
+  "@authSendCode": {},
+  "authContinueWithGoogle": "Continue with Google",
+  "@authContinueWithGoogle": {},
+  "authCodeTitle": "Enter the code",
+  "@authCodeTitle": {},
+  "authCodeSentTo": "We sent a 6-digit code to {phone}.",
+  "@authCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "authCodeLabel": "6-digit code",
+  "@authCodeLabel": {},
+  "authCodeIncomplete": "Enter all 6 digits.",
+  "@authCodeIncomplete": {},
+  "authVerify": "Verify",
+  "@authVerify": {},
+  "authResendIn": "Resend code in {seconds} s",
+  "@authResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authResend": "Resend code",
+  "@authResend": {},
+  "authCodeResent": "A new code is on its way.",
+  "@authCodeResent": {},
+  "authChangeNumber": "Change number",
+  "@authChangeNumber": {},
+  "authAddPhoneTitle": "Add your phone number",
+  "@authAddPhoneTitle": {},
+  "authAddPhoneBody": "We need your phone number for deliveries and payments. We'll send a code to confirm it.",
+  "@authAddPhoneBody": {},
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {},
+  "settingsTheme": "Appearance",
+  "@settingsTheme": {},
+  "themeSystem": "Use device setting",
+  "@themeSystem": {},
+  "themeLight": "Light",
+  "@themeLight": {},
+  "themeDark": "Dark",
+  "@themeDark": {},
+  "languageEnglish": "English",
+  "@languageEnglish": {},
+  "languageAmharic": "አማርኛ",
+  "@languageAmharic": {},
+  "languageOromo": "Afaan Oromoo",
+  "@languageOromo": {},
+  "stateOfflineBanner": "You're offline. Showing saved information.",
+  "@stateOfflineBanner": {},
+  "stateBackOnline": "Back online",
+  "@stateBackOnline": {},
+  "stateEmptyTitle": "Nothing here yet",
+  "@stateEmptyTitle": {},
+  "stateErrorTitle": "Couldn't load this",
+  "@stateErrorTitle": {},
+  "stateOfflineTitle": "You're offline",
+  "@stateOfflineTitle": {},
+  "stateOfflineBody": "Check your connection. We'll refresh when you're back online.",
+  "@stateOfflineBody": {},
+  "orderStatusPendingPayment": "Awaiting payment",
+  "@orderStatusPendingPayment": {},
+  "orderStatusPaymentConfirmed": "Paid",
+  "@orderStatusPaymentConfirmed": {},
+  "orderStatusAccepted": "Accepted",
+  "@orderStatusAccepted": {},
+  "orderStatusPreparing": "Preparing",
+  "@orderStatusPreparing": {},
+  "orderStatusReadyForPickup": "Ready for pickup",
+  "@orderStatusReadyForPickup": {},
+  "orderStatusCourierAssigned": "Courier assigned",
+  "@orderStatusCourierAssigned": {},
+  "orderStatusPickedUp": "Picked up",
+  "@orderStatusPickedUp": {},
+  "orderStatusOnTheWay": "On the way",
+  "@orderStatusOnTheWay": {},
+  "orderStatusDelivered": "Delivered",
+  "@orderStatusDelivered": {},
+  "orderStatusCancelled": "Cancelled",
+  "@orderStatusCancelled": {},
+  "orderStatusRejected": "Rejected",
+  "@orderStatusRejected": {},
+  "orderStatusFailed": "Failed",
+  "@orderStatusFailed": {},
+  "orderStatusUnknown": "Updating",
+  "@orderStatusUnknown": {},
+  "orderItemCount": "Items: {count}",
+  "@orderItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantOpen": "Open",
+  "@merchantOpen": {},
+  "merchantClosed": "Closed",
+  "@merchantClosed": {},
+  "merchantPrepMinutes": "{minutes} min",
+  "@merchantPrepMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "merchantDistanceKm": "{km} km",
+  "@merchantDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantRatingLabel": "Rating {rating} from {count} reviews",
+  "@merchantRatingLabel": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productAdd": "Add",
+  "@productAdd": {},
+  "productSoldOut": "Sold out",
+  "@productSoldOut": {},
+  "productInCart": "In cart: {count}",
+  "@productInCart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payButton": "Pay {amount}",
+  "@payButton": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "otpDigitsEntered": "{entered} of {total} digits entered",
+  "@otpDigitsEntered": {
+    "placeholders": {
+      "entered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetHandleLabel": "Drag to resize, or tap outside to close",
+  "@sheetHandleLabel": {},
+  "demoComponentGallery": "Component gallery",
+  "@demoComponentGallery": {
+    "description": "Placeholder home: opens the widget gallery."
+  },
+  "quantityLabel": "Quantity",
+  "@quantityLabel": {},
+  "quantityDecrease": "Decrease quantity",
+  "@quantityDecrease": {},
+  "quantityIncrease": "Increase quantity",
+  "@quantityIncrease": {},
+  "listLoadMoreFailed": "Couldn't load more.",
+  "@listLoadMoreFailed": {},
+  "onboardingLanguageTitle": "Choose your language",
+  "@onboardingLanguageTitle": {},
+  "onboardingLanguageBody": "You can change it later.",
+  "@onboardingLanguageBody": {},
+  "locationTitle": "Where should we deliver?",
+  "@locationTitle": {},
+  "locationBody": "Allow location access so we can show restaurants, shops and pharmacies near you and send couriers to the right door. We use it only while you use the app.",
+  "@locationBody": {},
+  "locationUseCurrent": "Use my current location",
+  "@locationUseCurrent": {},
+  "locationPickOnMap": "Pick on the map",
+  "@locationPickOnMap": {},
+  "locationSavedAddresses": "Saved addresses",
+  "@locationSavedAddresses": {},
+  "locationNoSavedAddresses": "You have no saved addresses yet.",
+  "@locationNoSavedAddresses": {},
+  "locationDenied": "Location access is off. Pick your location on the map or choose a saved address.",
+  "@locationDenied": {},
+  "locationDeniedForever": "Location access is blocked for this app. Turn it on in settings, or pick your location on the map.",
+  "@locationDeniedForever": {},
+  "locationServiceOff": "Location is switched off on your phone. Turn it on, or pick your location on the map.",
+  "@locationServiceOff": {},
+  "locationNoFix": "We couldn't find your location. Try again, or pick it on the map.",
+  "@locationNoFix": {},
+  "locationOpenSettings": "Open settings",
+  "@locationOpenSettings": {},
+  "locationCurrent": "Current location",
+  "@locationCurrent": {},
+  "locationPinned": "Pinned location",
+  "@locationPinned": {},
+  "locationMapTitle": "Pick delivery location",
+  "@locationMapTitle": {},
+  "locationMapHint": "Move the map to put the pin on your door.",
+  "@locationMapHint": {},
+  "locationMapMyLocation": "Go to my location",
+  "@locationMapMyLocation": {},
+  "locationConfirm": "Deliver here",
+  "@locationConfirm": {},
+  "locationChange": "Change delivery location",
+  "@locationChange": {},
+  "deliverTo": "Deliver to",
+  "@deliverTo": {},
+  "addressLabelHome": "Home",
+  "@addressLabelHome": {},
+  "addressLabelWork": "Work",
+  "@addressLabelWork": {},
+  "addressLabelOther": "Other",
+  "@addressLabelOther": {},
+  "homeSearchHint": "Search restaurants, shops and medicine",
+  "@homeSearchHint": {},
+  "categoryFood": "Food",
+  "@categoryFood": {},
+  "categoryGroceries": "Groceries",
+  "@categoryGroceries": {},
+  "categoryPharmacy": "Pharmacy",
+  "@categoryPharmacy": {},
+  "homePromotions": "Offers",
+  "@homePromotions": {},
+  "homeNoMerchantsTitle": "Nothing nearby yet",
+  "@homeNoMerchantsTitle": {},
+  "homeNoMerchantsBody": "No merchants deliver to this location right now. Try another category or location.",
+  "@homeNoMerchantsBody": {},
+  "searchRecent": "Recent searches",
+  "@searchRecent": {},
+  "searchClearRecent": "Clear",
+  "@searchClearRecent": {},
+  "searchMerchants": "Shops and restaurants",
+  "@searchMerchants": {},
+  "searchProducts": "Products",
+  "@searchProducts": {},
+  "searchPrompt": "Find food, groceries and medicine near you.",
+  "@searchPrompt": {},
+  "searchMinLength": "Type at least 2 letters.",
+  "@searchMinLength": {},
+  "searchNoResultsTitle": "No results for “{query}”",
+  "@searchNoResultsTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsBody": "Check the spelling or try a shorter word.",
+  "@searchNoResultsBody": {},
+  "merchantOpensToday": "Opens today at {time}",
+  "@merchantOpensToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantOpensTomorrow": "Opens tomorrow at {time}",
+  "@merchantOpensTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantOpensOn": "Opens {day} at {time}",
+  "@merchantOpensOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantClosedUntil": "Closed now. {opens}. You can look at the menu, but adding to the cart is off until then.",
+  "@merchantClosedUntil": {
+    "placeholders": {
+      "opens": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantClosedUnknown": "Closed now. You can look at the menu, but adding to the cart is off until it opens.",
+  "@merchantClosedUnknown": {},
+  "merchantHours": "Opening hours",
+  "@merchantHours": {},
+  "merchantHoursToday": "Today: {hours}",
+  "@merchantHoursToday": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantHoursRange": "{opens} – {closes}",
+  "@merchantHoursRange": {
+    "placeholders": {
+      "opens": {
+        "type": "String"
+      },
+      "closes": {
+        "type": "String"
+      }
+    }
+  },
+  "merchantHoursClosedDay": "Closed",
+  "@merchantHoursClosedDay": {},
+  "merchantHoursNotSet": "Hours not set",
+  "@merchantHoursNotSet": {},
+  "merchantRatingNew": "New",
+  "@merchantRatingNew": {},
+  "merchantMenuEmpty": "This menu is empty for now.",
+  "@merchantMenuEmpty": {},
+  "merchantSectionEmpty": "Nothing in this section right now.",
+  "@merchantSectionEmpty": {},
+  "weekdayMonday": "Monday",
+  "@weekdayMonday": {},
+  "weekdayTuesday": "Tuesday",
+  "@weekdayTuesday": {},
+  "weekdayWednesday": "Wednesday",
+  "@weekdayWednesday": {},
+  "weekdayThursday": "Thursday",
+  "@weekdayThursday": {},
+  "weekdayFriday": "Friday",
+  "@weekdayFriday": {},
+  "weekdaySaturday": "Saturday",
+  "@weekdaySaturday": {},
+  "weekdaySunday": "Sunday",
+  "@weekdaySunday": {},
+  "productOptionRequired": "Required",
+  "@productOptionRequired": {},
+  "productOptionOptional": "Optional",
+  "@productOptionOptional": {},
+  "productChooseExactly": "Choose {count}",
+  "@productChooseExactly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productChooseRange": "Choose {min} to {max}",
+  "@productChooseRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "productChooseUpTo": "Choose up to {max}",
+  "@productChooseUpTo": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "productErrorTooFew": "Choose at least {min}.",
+  "@productErrorTooFew": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "productErrorTooMany": "Choose no more than {max}.",
+  "@productErrorTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "productFixChoices": "Complete the choices marked above.",
+  "@productFixChoices": {},
+  "productOptionUnavailable": "Unavailable",
+  "@productOptionUnavailable": {},
+  "productPriceDelta": "+{amount}",
+  "@productPriceDelta": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productNoteLabel": "Note for the shop",
+  "@productNoteLabel": {},
+  "productNoteHint": "e.g. no onions",
+  "@productNoteHint": {},
+  "productAddToCart": "Add to cart · {amount}",
+  "@productAddToCart": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productAddedToCart": "Added to cart",
+  "@productAddedToCart": {},
+  "productPhotoLabel": "Photo {index} of {count}",
+  "@productPhotoLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorOutOfStock": "There is not enough of this item in stock.",
+  "@errorOutOfStock": {},
+  "errorProductUnavailable": "This item is not available right now.",
+  "@errorProductUnavailable": {},
+  "errorCartMerchantLimit": "Your cart already has items from the most shops allowed. Order or remove those first.",
+  "@errorCartMerchantLimit": {},
+  "errorOptionInvalid": "Some choices are no longer available. Check them and try again.",
+  "@errorOptionInvalid": {},
+  "errorQuantityLimit": "That is more than the most you can order of one item.",
+  "@errorQuantityLimit": {},
+  "errorCartEmpty": "Your cart is empty.",
+  "@errorCartEmpty": {},
+  "errorCartHasProblems": "Some items in your cart need attention. Check your cart.",
+  "@errorCartHasProblems": {},
+  "errorMerchantClosed": "A shop in your cart is closed right now.",
+  "@errorMerchantClosed": {},
+  "errorAddressNotServed": "We don't deliver to this address yet. Choose another address.",
+  "@errorAddressNotServed": {},
+  "errorDeliveryTooFar": "This address is too far from a shop in your cart.",
+  "@errorDeliveryTooFar": {},
+  "errorBelowMinOrder": "The order from one of the shops is below its minimum. Add more items from it.",
+  "@errorBelowMinOrder": {},
+  "errorPromoInvalid": "This promo code is not valid.",
+  "@errorPromoInvalid": {},
+  "errorPromoMinSubtotal": "Your order is too small for this promo code.",
+  "@errorPromoMinSubtotal": {},
+  "errorPromoUsedUp": "This promo code can't be used any more.",
+  "@errorPromoUsedUp": {},
+  "errorPricesUpdated": "Prices were updated. Check the new total before paying.",
+  "@errorPricesUpdated": {},
+  "errorPaymentProvider": "We couldn't reach the payment service. Try again.",
+  "@errorPaymentProvider": {},
+  "errorOrdersNotPayable": "This order can no longer be paid. It was cancelled because payment took too long.",
+  "@errorOrdersNotPayable": {},
+  "errorPaymentClosed": "This payment is already closed.",
+  "@errorPaymentClosed": {},
+  "errorPaymentStillPending": "Your last payment is still being processed. Wait a moment, then check again.",
+  "@errorPaymentStillPending": {},
+  "errorAddressLimit": "You have saved the most addresses allowed.",
+  "@errorAddressLimit": {},
+  "cartTitle": "Cart",
+  "@cartTitle": {},
+  "cartOpen": "Open cart",
+  "@cartOpen": {},
+  "cartEmptyTitle": "Your cart is empty",
+  "@cartEmptyTitle": {},
+  "cartEmptyBody": "Add items from a restaurant, shop or pharmacy.",
+  "@cartEmptyBody": {},
+  "cartBrowse": "Browse shops",
+  "@cartBrowse": {},
+  "cartSubtotal": "Subtotal",
+  "@cartSubtotal": {},
+  "cartCheckout": "Go to checkout",
+  "@cartCheckout": {},
+  "cartFixProblems": "Fix the items marked above to continue.",
+  "@cartFixProblems": {},
+  "cartSeparateDeliveries": "Each shop is delivered separately.",
+  "@cartSeparateDeliveries": {},
+  "cartRemove": "Remove",
+  "@cartRemove": {},
+  "cartRemoveItem": "Remove {name}",
+  "@cartRemoveItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartItemQuantity": "Qty {count}",
+  "@cartItemQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartMerchantClosed": "Closed now. Items from this shop can't be ordered until it opens.",
+  "@cartMerchantClosed": {},
+  "cartProblemPriceChanged": "Price changed from {oldPrice} to {newPrice}.",
+  "@cartProblemPriceChanged": {
+    "placeholders": {
+      "oldPrice": {
+        "type": "String"
+      },
+      "newPrice": {
+        "type": "String"
+      }
+    }
+  },
+  "cartAcceptPrice": "Accept new price",
+  "@cartAcceptPrice": {},
+  "cartProblemUnavailable": "No longer available.",
+  "@cartProblemUnavailable": {},
+  "cartProblemOutOfStock": "Only {count} left.",
+  "@cartProblemOutOfStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartProblemSoldOut": "Out of stock.",
+  "@cartProblemSoldOut": {},
+  "cartReduceTo": "Change to {count}",
+  "@cartReduceTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartProblemMerchantClosed": "The shop is closed now.",
+  "@cartProblemMerchantClosed": {},
+  "cartProblemOptionInvalid": "Some choices are no longer available. Remove it and add it again.",
+  "@cartProblemOptionInvalid": {},
+  "cartProblemUnknown": "This item can't be ordered as it is.",
+  "@cartProblemUnknown": {},
+  "addressPickerTitle": "Delivery address",
+  "@addressPickerTitle": {},
+  "addressAddNew": "Add a new address",
+  "@addressAddNew": {},
+  "addressOutsideZone": "We don't deliver here yet. Move the pin inside our delivery area in Adama, or choose another address.",
+  "@addressOutsideZone": {},
+  "addressSavedOutsideZone": "We don't deliver to this address yet. Choose another one or add a new address.",
+  "@addressSavedOutsideZone": {},
+  "addressCheckingZone": "Checking the delivery area…",
+  "@addressCheckingZone": {},
+  "addressNewTitle": "New address",
+  "@addressNewTitle": {},
+  "addressMapHint": "Drag the pin or tap the map to mark your door.",
+  "@addressMapHint": {},
+  "addressFieldText": "Address",
+  "@addressFieldText": {},
+  "addressFieldTextHint": "e.g. Kebele 04, behind the bus station",
+  "@addressFieldTextHint": {},
+  "addressFieldTextRequired": "Enter the address.",
+  "@addressFieldTextRequired": {},
+  "addressFieldLandmark": "Landmark",
+  "@addressFieldLandmark": {},
+  "addressFieldLandmarkHint": "e.g. near Adama University main gate",
+  "@addressFieldLandmarkHint": {},
+  "addressFieldLandmarkHelper": "Couriers find you fastest by a landmark everyone knows.",
+  "@addressFieldLandmarkHelper": {},
+  "addressFieldInstructions": "Instructions for the courier",
+  "@addressFieldInstructions": {},
+  "addressFieldInstructionsHint": "e.g. blue gate, call when you arrive",
+  "@addressFieldInstructionsHint": {},
+  "addressLabelTitle": "Save as",
+  "@addressLabelTitle": {},
+  "addressSave": "Save address",
+  "@addressSave": {},
+  "addressNoLocation": "We couldn't get your location. Move the pin by hand.",
+  "@addressNoLocation": {},
+  "checkoutTitle": "Checkout",
+  "@checkoutTitle": {},
+  "checkoutDeliverTo": "Deliver to",
+  "@checkoutDeliverTo": {},
+  "checkoutChooseAddress": "Choose a delivery address",
+  "@checkoutChooseAddress": {},
+  "checkoutChange": "Change",
+  "@checkoutChange": {},
+  "checkoutDeliveryFee": "Delivery fee",
+  "@checkoutDeliveryFee": {},
+  "checkoutServiceFee": "Service fee",
+  "@checkoutServiceFee": {},
+  "checkoutDiscount": "Discount",
+  "@checkoutDiscount": {},
+  "checkoutTotal": "Total",
+  "@checkoutTotal": {},
+  "checkoutPromoLabel": "Promo code",
+  "@checkoutPromoLabel": {},
+  "checkoutPromoApply": "Apply",
+  "@checkoutPromoApply": {},
+  "checkoutPromoApplied": "Promo code {code} applied",
+  "@checkoutPromoApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutPaymentMethod": "Payment method",
+  "@checkoutPaymentMethod": {},
+  "paymentMethodTelebirr": "telebirr",
+  "@paymentMethodTelebirr": {},
+  "paymentMethodCbeBirr": "CBE Birr",
+  "@paymentMethodCbeBirr": {},
+  "paymentMethodChapa": "Chapa (card, bank or mobile wallet)",
+  "@paymentMethodChapa": {},
+  "checkoutPay": "Pay {amount}",
+  "@checkoutPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutBackToCart": "Back to cart",
+  "@checkoutBackToCart": {},
+  "paymentTitle": "Payment",
+  "@paymentTitle": {},
+  "paymentWaitingTitle": "Waiting for your payment",
+  "@paymentWaitingTitle": {},
+  "paymentWaitingBody": "Finish paying on the payment page. We'll confirm here as soon as the payment service tells us.",
+  "@paymentWaitingBody": {},
+  "paymentSucceededTitle": "Payment received",
+  "@paymentSucceededTitle": {},
+  "paymentSucceededBody": "Thank you! Your order has been sent to the shop.",
+  "@paymentSucceededBody": {},
+  "paymentFailedTitle": "Payment didn't go through",
+  "@paymentFailedTitle": {},
+  "paymentFailedBody": "Your order is kept for a short time. You can try paying again.",
+  "@paymentFailedBody": {},
+  "paymentRefundedTitle": "Payment refunded",
+  "@paymentRefundedTitle": {},
+  "paymentRefundedBody": "This payment was refunded.",
+  "@paymentRefundedBody": {},
+  "paymentStillPendingTitle": "Still waiting for confirmation",
+  "@paymentStillPendingTitle": {},
+  "paymentStillPendingBody": "The payment service hasn't confirmed your payment yet. If you paid, it will be confirmed soon. Don't pay twice.",
+  "@paymentStillPendingBody": {},
+  "paymentCheckAgain": "Check again",
+  "@paymentCheckAgain": {},
+  "paymentPayAgain": "Pay again",
+  "@paymentPayAgain": {},
+  "paymentOpenPage": "Open the payment page",
+  "@paymentOpenPage": {},
+  "paymentOpenFailed": "We couldn't open the payment page. Try again.",
+  "@paymentOpenFailed": {},
+  "paymentBackHome": "Back to home",
+  "@paymentBackHome": {},
+  "errorOrderMovedOn": "This order has moved on and can't be changed now.",
+  "@errorOrderMovedOn": {},
+  "errorOrderNotFound": "We couldn't find this order.",
+  "@errorOrderNotFound": {},
+  "errorOrderNotDelivered": "You can rate an order once it has been delivered.",
+  "@errorOrderNotDelivered": {},
+  "errorReviewExists": "You've already rated this.",
+  "@errorReviewExists": {},
+  "errorReviewWindowClosed": "Ratings are closed for this order (7 days after delivery).",
+  "@errorReviewWindowClosed": {},
+  "errorNoCourierToReview": "No courier delivered this order.",
+  "@errorNoCourierToReview": {},
+  "ordersTitle": "My orders",
+  "@ordersTitle": {},
+  "ordersActive": "Active",
+  "@ordersActive": {},
+  "ordersPast": "Past orders",
+  "@ordersPast": {},
+  "ordersEmptyTitle": "No orders yet",
+  "@ordersEmptyTitle": {},
+  "ordersEmptyBody": "Your orders will show up here.",
+  "@ordersEmptyBody": {},
+  "ordersBrowse": "Find something to order",
+  "@ordersBrowse": {},
+  "profileTitle": "Profile",
+  "@profileTitle": {},
+  "orderTitle": "Order #{code}",
+  "@orderTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "orderProgress": "Progress",
+  "@orderProgress": {},
+  "orderPrepReadyAt": "Ready around {time}",
+  "@orderPrepReadyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderWaitingForShop": "Waiting for the shop to accept your order.",
+  "@orderWaitingForShop": {},
+  "orderSearchingCourier": "Looking for a courier near the shop.",
+  "@orderSearchingCourier": {},
+  "orderCourierTitle": "Your courier",
+  "@orderCourierTitle": {},
+  "orderCallCourier": "Call courier",
+  "@orderCallCourier": {},
+  "orderCallFailed": "Couldn't start the call.",
+  "@orderCallFailed": {},
+  "vehicleBicycle": "Bicycle",
+  "@vehicleBicycle": {},
+  "vehicleMotorbike": "Motorbike",
+  "@vehicleMotorbike": {},
+  "vehicleCar": "Car",
+  "@vehicleCar": {},
+  "vehicleOnFoot": "On foot",
+  "@vehicleOnFoot": {},
+  "orderOtpTitle": "Delivery code",
+  "@orderOtpTitle": {},
+  "orderOtpBody": "Tell this code to the courier only when you have your order in hand.",
+  "@orderOtpBody": {},
+  "orderOtpSemantics": "Delivery code {digits}",
+  "@orderOtpSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "orderMapCourier": "Courier's position",
+  "@orderMapCourier": {},
+  "orderMapDropOff": "Delivery address",
+  "@orderMapDropOff": {},
+  "orderLivePaused": "Live updates are paused. We refresh every 15 seconds.",
+  "@orderLivePaused": {},
+  "orderItems": "Items",
+  "@orderItems": {},
+  "orderReceipt": "Receipt",
+  "@orderReceipt": {},
+  "orderPlacedAt": "Placed",
+  "@orderPlacedAt": {},
+  "orderPaidAt": "Paid",
+  "@orderPaidAt": {},
+  "orderPaymentReference": "Payment reference",
+  "@orderPaymentReference": {},
+  "orderPaymentShared": "One payment of {amount} covered all the orders of this checkout.",
+  "@orderPaymentShared": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancelReasonShown": "Reason: {reason}",
+  "@orderCancelReasonShown": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "orderCancel": "Cancel order",
+  "@orderCancel": {},
+  "orderCancelTitle": "Cancel this order?",
+  "@orderCancelTitle": {},
+  "orderCancelBody": "If you already paid, the money will be refunded.",
+  "@orderCancelBody": {},
+  "orderCancelReasonLabel": "Why are you cancelling?",
+  "@orderCancelReasonLabel": {},
+  "orderCancelReasonRequired": "Please give a reason.",
+  "@orderCancelReasonRequired": {},
+  "orderCancelKeep": "Keep order",
+  "@orderCancelKeep": {},
+  "orderCancelled": "Your order was cancelled.",
+  "@orderCancelled": {},
+  "orderRateMerchant": "Rate {name}",
+  "@orderRateMerchant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderRateCourier": "Rate your courier",
+  "@orderRateCourier": {},
+  "orderRated": "Rated, thank you",
+  "@orderRated": {},
+  "orderRateComment": "Comment (optional)",
+  "@orderRateComment": {},
+  "orderRateSubmit": "Send rating",
+  "@orderRateSubmit": {},
+  "orderRateThanks": "Thanks for your rating!",
+  "@orderRateThanks": {},
+  "orderRateStar": "{count} of 5 stars",
+  "@orderRateStar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderRateChooseStars": "Choose 1 to 5 stars.",
+  "@orderRateChooseStars": {},
+  "orderReportProblem": "Report a problem",
+  "@orderReportProblem": {},
+  "orderTrack": "Track my order",
+  "@orderTrack": {},
+  "complaintAboutOrder": "About order #{code}",
+  "@complaintAboutOrder": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintCategoryLabel": "What went wrong?",
+  "@complaintCategoryLabel": {},
+  "complaintCategoryLateDelivery": "Late delivery",
+  "@complaintCategoryLateDelivery": {},
+  "complaintCategoryMissingOrWrongItems": "Missing or wrong items",
+  "@complaintCategoryMissingOrWrongItems": {},
+  "complaintCategoryQuality": "Quality",
+  "@complaintCategoryQuality": {},
+  "complaintCategoryPayment": "Payment",
+  "@complaintCategoryPayment": {},
+  "complaintCategoryBehaviour": "Courier or shop behaviour",
+  "@complaintCategoryBehaviour": {},
+  "complaintCategoryAppProblem": "Problem with the app",
+  "@complaintCategoryAppProblem": {},
+  "complaintCategoryOther": "Something else",
+  "@complaintCategoryOther": {},
+  "complaintDescriptionLabel": "Tell us what happened",
+  "@complaintDescriptionLabel": {},
+  "complaintDescriptionRequired": "Please describe the problem.",
+  "@complaintDescriptionRequired": {},
+  "complaintChooseCategory": "Choose what went wrong.",
+  "@complaintChooseCategory": {},
+  "complaintSend": "Send",
+  "@complaintSend": {},
+  "complaintSent": "Thanks. Our support team will look into it.",
+  "@complaintSent": {},
+  "pushView": "View",
+  "@pushView": {},
+  "pushOrderUpdated": "Your order was updated.",
+  "@pushOrderUpdated": {},
+  "profileName": "Name",
+  "@profileName": {},
+  "profileNameRequired": "Enter your name.",
+  "@profileNameRequired": {},
+  "profileNameSaved": "Name saved.",
+  "@profileNameSaved": {},
+  "profilePhone": "Phone",
+  "@profilePhone": {},
+  "commonSave": "Save",
+  "@commonSave": {},
+  "commonDelete": "Delete",
+  "@commonDelete": {},
+  "profileAddressDeleteTitle": "Delete this address?",
+  "@profileAddressDeleteTitle": {},
+  "profileSignOutTitle": "Sign out?",
+  "@profileSignOutTitle": {},
+  "profileSignOutBody": "You'll stop getting notifications about your orders on this phone.",
+  "@profileSignOutBody": {},
+  "profileDeleteAccount": "Delete my account",
+  "@profileDeleteAccount": {},
+  "profileDeleteTitle": "Delete your account?",
+  "@profileDeleteTitle": {},
+  "profileDeleteBody": "We'll send a deletion request to our support team. They'll contact you to confirm, then delete your account and personal data, except records the law requires us to keep.",
+  "@profileDeleteBody": {},
+  "profileDeleteConfirm": "Send request",
+  "@profileDeleteConfirm": {},
+  "profileDeleteSent": "Request sent. Our support team will contact you.",
+  "@profileDeleteSent": {},
+  "courierTrackingTitle": "You're online",
+  "@courierTrackingTitle": {},
+  "courierTrackingBody": "AdamaGo is sharing your location to send you orders.",
+  "@courierTrackingBody": {},
+  "courierWrongAccountTitle": "This isn't a courier account",
+  "@courierWrongAccountTitle": {},
+  "courierWrongAccountBody": "This phone number is registered in another AdamaGo app. Sign out and use a different number to deliver with AdamaGo.",
+  "@courierWrongAccountBody": {},
+  "courierRegisterTitle": "Become a courier",
+  "@courierRegisterTitle": {},
+  "courierRegisterIntro": "Tell us about you and your vehicle. Next, you'll photograph your documents.",
+  "@courierRegisterIntro": {},
+  "courierFullName": "Full name",
+  "@courierFullName": {},
+  "courierFullNameRequired": "Enter your full name.",
+  "@courierFullNameRequired": {},
+  "courierVehicle": "How you deliver",
+  "@courierVehicle": {},
+  "courierVehicleBicycle": "Bicycle",
+  "@courierVehicleBicycle": {},
+  "courierVehicleMotorbike": "Motorbike",
+  "@courierVehicleMotorbike": {},
+  "courierVehicleCar": "Car",
+  "@courierVehicleCar": {},
+  "courierVehicleOnFoot": "On foot",
+  "@courierVehicleOnFoot": {},
+  "courierNationalId": "National ID number",
+  "@courierNationalId": {},
+  "courierNationalIdInvalid": "Use 4 to 50 letters, digits, spaces, / or -.",
+  "@courierNationalIdInvalid": {},
+  "courierPlate": "Plate number",
+  "@courierPlate": {},
+  "courierPlateInvalid": "Use 2 to 20 letters, digits, spaces or -.",
+  "@courierPlateInvalid": {},
+  "courierApplicationTitle": "Your application",
+  "@courierApplicationTitle": {},
+  "courierDetails": "Your details",
+  "@courierDetails": {},
+  "courierEditDetails": "Edit",
+  "@courierEditDetails": {},
+  "courierDocuments": "Documents",
+  "@courierDocuments": {},
+  "courierDocumentsHint": "Take clear photos in good light, with all four corners of the document visible.",
+  "@courierDocumentsHint": {},
+  "courierDocIdCard": "National ID card",
+  "@courierDocIdCard": {},
+  "courierDocDrivingLicense": "Driving licence",
+  "@courierDocDrivingLicense": {},
+  "courierDocVehicleRegistration": "Vehicle registration (libre)",
+  "@courierDocVehicleRegistration": {},
+  "courierDocPhoto": "Photo of you",
+  "@courierDocPhoto": {},
+  "courierDocUploaded": "Uploaded",
+  "@courierDocUploaded": {},
+  "courierDocMissing": "Not uploaded yet",
+  "@courierDocMissing": {},
+  "courierTakePhoto": "Take photo",
+  "@courierTakePhoto": {},
+  "courierChooseFromGallery": "Gallery",
+  "@courierChooseFromGallery": {},
+  "courierCompressing": "Preparing photo…",
+  "@courierCompressing": {},
+  "courierUploading": "Uploading {percent}%",
+  "@courierUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "courierAttaching": "Saving…",
+  "@courierAttaching": {},
+  "courierPhotoTooLarge": "This photo is too large. Choose another one.",
+  "@courierPhotoTooLarge": {},
+  "courierPhotoUnreadable": "This photo couldn't be opened. Try another one.",
+  "@courierPhotoUnreadable": {},
+  "courierSubmit": "Submit for approval",
+  "@courierSubmit": {},
+  "courierSubmitMissing": "Upload every document to submit.",
+  "@courierSubmitMissing": {},
+  "courierPendingTitle": "Application under review",
+  "@courierPendingTitle": {},
+  "courierPendingBody": "We're checking your details and documents. We'll let you know when it's done.",
+  "@courierPendingBody": {},
+  "courierCheckAgain": "Check again",
+  "@courierCheckAgain": {},
+  "courierRejectedTitle": "Application not approved",
+  "@courierRejectedTitle": {},
+  "courierRejectedReason": "Reason: {reason}",
+  "@courierRejectedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "courierRejectedNoReason": "No reason was given. Contact AdamaGo support.",
+  "@courierRejectedNoReason": {},
+  "courierRejectedAction": "Update and resubmit",
+  "@courierRejectedAction": {},
+  "courierSuspendedTitle": "Account suspended",
+  "@courierSuspendedTitle": {},
+  "courierSuspendedBody": "You can't go online while your account is suspended. Contact AdamaGo support to find out why.",
+  "@courierSuspendedBody": {},
+  "courierOnline": "Online",
+  "@courierOnline": {},
+  "courierOffline": "Offline",
+  "@courierOffline": {},
+  "courierGoOnline": "Go online",
+  "@courierGoOnline": {},
+  "courierGoOffline": "Go offline",
+  "@courierGoOffline": {},
+  "courierOnlineHint": "You'll receive delivery offers near you.",
+  "@courierOnlineHint": {},
+  "courierOfflineHint": "Go online to start receiving delivery offers.",
+  "@courierOfflineHint": {},
+  "courierDeliveringHint": "On a delivery: precise location is on.",
+  "@courierDeliveringHint": {},
+  "courierTodayEarnings": "Today's earnings",
+  "@courierTodayEarnings": {},
+  "courierTodayDeliveries": "{count, plural, =0{No deliveries yet} =1{1 delivery} other{{count} deliveries}}",
+  "@courierTodayDeliveries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courierPendingPayout": "Not paid out yet: {amount}",
+  "@courierPendingPayout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierEarningsError": "Couldn't load today's earnings.",
+  "@courierEarningsError": {},
+  "courierForcedSuspended": "You were taken offline because your account was suspended.",
+  "@courierForcedSuspended": {},
+  "courierForcedNotApproved": "You were taken offline because your account is no longer approved.",
+  "@courierForcedNotApproved": {},
+  "courierForcedServer": "AdamaGo took you offline. Go online again to keep receiving orders.",
+  "@courierForcedServer": {},
+  "courierStaleNoConnection": "You're not receiving orders: no internet connection. Your location will be sent when it's back.",
+  "@courierStaleNoConnection": {},
+  "courierStaleServiceOff": "You're not receiving orders: location is turned off on this phone.",
+  "@courierStaleServiceOff": {},
+  "courierStalePermission": "You're not receiving orders: AdamaGo can't access your location.",
+  "@courierStalePermission": {},
+  "courierStaleNoFix": "You're not receiving orders: your phone can't find your location. Move to an open area.",
+  "@courierStaleNoFix": {},
+  "courierStaleGeneric": "You're not receiving orders: your location hasn't reached AdamaGo for over 2 minutes.",
+  "@courierStaleGeneric": {},
+  "courierNeedsPermission": "You're online, but AdamaGo can't access your location. Allow it to keep receiving orders.",
+  "@courierNeedsPermission": {},
+  "courierAllow": "Allow",
+  "@courierAllow": {},
+  "courierNotNow": "Not now",
+  "@courierNotNow": {},
+  "courierTurnOn": "Turn on",
+  "@courierTurnOn": {},
+  "courierPermTitle": "Before you go online",
+  "@courierPermTitle": {},
+  "courierPermStep": "Step {step} of {total}",
+  "@courierPermStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "courierPermLocationTitle": "Your location",
+  "@courierPermLocationTitle": {},
+  "courierPermLocationBody": "AdamaGo needs your precise location to offer you nearby orders and to show customers where their order is. We use it only while you're online.",
+  "@courierPermLocationBody": {},
+  "courierPermBackgroundTitle": "Location in the background",
+  "@courierPermBackgroundTitle": {},
+  "courierPermBackgroundBody": "Choose \"Allow all the time\" so orders keep coming when the screen is off or you use another app. Tracking stops when you go offline.",
+  "@courierPermBackgroundBody": {},
+  "courierPermNotificationTitle": "Notifications",
+  "@courierPermNotificationTitle": {},
+  "courierPermNotificationBody": "While you're online, a notification shows that your location is being shared. Allow notifications so you can see it.",
+  "@courierPermNotificationBody": {},
+  "courierPermDenied": "Permission refused. Open settings to allow it.",
+  "@courierPermDenied": {},
+  "courierPermServiceOff": "Location is turned off on this phone.",
+  "@courierPermServiceOff": {},
+  "errorCourierStatus": "Your account can't do this right now.",
+  "@errorCourierStatus": {},
+  "errorActiveDelivery": "Finish your delivery before going offline.",
+  "@errorActiveDelivery": {},
+  "errorCourierDocumentsRequired": "Upload every required document first.",
+  "@errorCourierDocumentsRequired": {},
+  "errorCourierIncomplete": "Add your national ID number, and a plate number for a motorbike or car.",
+  "@errorCourierIncomplete": {},
+  "errorPlateNotAllowed": "Bicycles and couriers on foot have no plate number.",
+  "@errorPlateNotAllowed": {},
+  "errorUploadFailed": "The upload didn't finish. Try again.",
+  "@errorUploadFailed": {},
+  "errorCourierExists": "You've already registered.",
+  "@errorCourierExists": {},
+  "storeNotMerchantTitle": "This isn't a store account",
+  "@storeNotMerchantTitle": {},
+  "storeNotMerchantBody": "Sign in with the phone number of a store owner or staff member.",
+  "@storeNotMerchantBody": {},
+  "storeNoStoreTitle": "Register your store first",
+  "@storeNoStoreTitle": {},
+  "storeNoStoreBody": "Registration, documents and your menu are managed in the AdamaGo web portal. Once we approve your store, its orders arrive here.",
+  "@storeNoStoreBody": {},
+  "storeOpenPortal": "Open the web portal",
+  "@storeOpenPortal": {},
+  "storePortalFailed": "Couldn't open the web portal.",
+  "@storePortalFailed": {},
+  "storeStatusTitle": "Your store can't take orders yet",
+  "@storeStatusTitle": {},
+  "storeStatusDraft": "Your registration isn't finished. Complete it and send it for review in the web portal.",
+  "@storeStatusDraft": {},
+  "storeStatusSubmitted": "We're reviewing your registration. Orders arrive here once your store is approved.",
+  "@storeStatusSubmitted": {},
+  "storeStatusRejected": "Your registration was not approved. Fix it in the web portal and send it again.",
+  "@storeStatusRejected": {},
+  "storeStatusSuspended": "Your store is suspended. Contact AdamaGo support.",
+  "@storeStatusSuspended": {},
+  "storeStatusOther": "Your store can't take orders right now. Check the web portal for details.",
+  "@storeStatusOther": {},
+  "storeReason": "Reason: {reason}",
+  "@storeReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "storeCheckAgain": "Check again",
+  "@storeCheckAgain": {},
+  "storeChooseTitle": "Choose a store",
+  "@storeChooseTitle": {},
+  "storeChooseBody": "You work for several stores. Choose the one this device takes orders for.",
+  "@storeChooseBody": {},
+  "storeSwitch": "Switch store",
+  "@storeSwitch": {},
+  "storeNavOrders": "Orders",
+  "@storeNavOrders": {},
+  "storeNavProducts": "Products",
+  "@storeNavProducts": {},
+  "storeNavToday": "Today",
+  "@storeNavToday": {},
+  "storeNavSettings": "Settings",
+  "@storeNavSettings": {},
+  "storeIsOpen": "Open",
+  "@storeIsOpen": {},
+  "storeIsClosed": "Closed",
+  "@storeIsClosed": {},
+  "storeOpenHint": "Taking new orders",
+  "@storeOpenHint": {},
+  "storeClosedHint": "Not taking new orders",
+  "@storeClosedHint": {},
+  "storeCloseTitle": "Stop taking new orders?",
+  "@storeCloseTitle": {},
+  "storeCloseBody": "Customers can't order from you until you open again. Orders already placed carry on.",
+  "@storeCloseBody": {},
+  "storeCloseConfirm": "Close store",
+  "@storeCloseConfirm": {},
+  "storeSwitchFailed": "Couldn't change the store's status. Try again.",
+  "@storeSwitchFailed": {},
+  "storeTabNew": "New",
+  "@storeTabNew": {},
+  "storeTabPreparing": "Preparing",
+  "@storeTabPreparing": {},
+  "storeTabReady": "Ready",
+  "@storeTabReady": {},
+  "storeTabCompleted": "Completed",
+  "@storeTabCompleted": {},
+  "storeTabCount": "{label}, {count}",
+  "@storeTabCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeEmptyNew": "No new orders. New orders ring and show up here.",
+  "@storeEmptyNew": {},
+  "storeEmptyPreparing": "Nothing is being prepared.",
+  "@storeEmptyPreparing": {},
+  "storeEmptyReady": "Nothing is waiting for pickup.",
+  "@storeEmptyReady": {},
+  "storeEmptyCompleted": "No completed orders today.",
+  "@storeEmptyCompleted": {},
+  "storeAutoRejectIn": "Auto-reject in {time}",
+  "@storeAutoRejectIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "storeAutoRejecting": "Being rejected automatically…",
+  "@storeAutoRejecting": {},
+  "storeReadyBy": "Ready by {time}",
+  "@storeReadyBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "storePlacedAt": "Placed {time}",
+  "@storePlacedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "storeWaitingCourier": "Waiting for the courier",
+  "@storeWaitingCourier": {},
+  "storeAlarmTitle": "{count, plural, =1{New order} other{{count} new orders}}",
+  "@storeAlarmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeAlarmBodyCode": "Order #{code} is waiting. Accept it before it's rejected automatically.",
+  "@storeAlarmBodyCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "storeAlarmBody": "Accept or reject before it's rejected automatically.",
+  "@storeAlarmBody": {},
+  "storeAlarmAcknowledge": "Stop the sound and view",
+  "@storeAlarmAcknowledge": {},
+  "storeAlarmChannelName": "New orders",
+  "@storeAlarmChannelName": {},
+  "storeAlarmChannelDescription": "Rings until someone looks at the new order.",
+  "@storeAlarmChannelDescription": {},
+  "storeNotificationsOff": "Notifications are off: new orders can't ring while the app is closed.",
+  "@storeNotificationsOff": {},
+  "storeFullScreenOff": "Allow full-screen alerts so new orders show on a locked screen.",
+  "@storeFullScreenOff": {},
+  "storeAllow": "Allow",
+  "@storeAllow": {},
+  "storeItemNote": "Note: {note}",
+  "@storeItemNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "storeCustomerPhone": "Customer: {phone}",
+  "@storeCustomerPhone": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "storeDeliverTo": "Deliver to",
+  "@storeDeliverTo": {},
+  "storeLandmark": "Landmark: {landmark}",
+  "@storeLandmark": {
+    "placeholders": {
+      "landmark": {
+        "type": "String"
+      }
+    }
+  },
+  "storeSubtotal": "Items total",
+  "@storeSubtotal": {},
+  "storeCommission": "AdamaGo commission",
+  "@storeCommission": {},
+  "storeYouEarn": "You earn",
+  "@storeYouEarn": {},
+  "storeAccept": "Accept",
+  "@storeAccept": {},
+  "storeReject": "Reject",
+  "@storeReject": {},
+  "storeMarkPreparing": "Start preparing",
+  "@storeMarkPreparing": {},
+  "storeMarkReady": "Ready for pickup",
+  "@storeMarkReady": {},
+  "storePrepTitle": "How long will it take?",
+  "@storePrepTitle": {},
+  "storePrepMinutes": "{minutes} min",
+  "@storePrepMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "storeAcceptWithTime": "Accept · {minutes} min",
+  "@storeAcceptWithTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "storeRejectTitle": "Why are you rejecting this order?",
+  "@storeRejectTitle": {},
+  "storeRejectBody": "The customer gets a full refund.",
+  "@storeRejectBody": {},
+  "storeRejectOutOfStock": "Items out of stock",
+  "@storeRejectOutOfStock": {},
+  "storeRejectClosing": "Closing soon",
+  "@storeRejectClosing": {},
+  "storeRejectTooBusy": "Too busy",
+  "@storeRejectTooBusy": {},
+  "storeRejectOther": "Other reason",
+  "@storeRejectOther": {},
+  "storeRejectTimeout": "Not answered in time",
+  "@storeRejectTimeout": {},
+  "storeRejectNote": "Reason",
+  "@storeRejectNote": {},
+  "storeRejectNoteRequired": "Write a short reason.",
+  "@storeRejectNoteRequired": {},
+  "storeRejectConfirm": "Reject order",
+  "@storeRejectConfirm": {},
+  "storeOrderChanged": "This order changed in the meantime. Showing the latest.",
+  "@storeOrderChanged": {},
+  "storeProductsTitle": "Product availability",
+  "@storeProductsTitle": {},
+  "storeProductsSearch": "Search products",
+  "@storeProductsSearch": {},
+  "storeProductsEmpty": "No products yet. Add them in the web portal.",
+  "@storeProductsEmpty": {},
+  "storeProductsNoMatch": "No products match \"{query}\".",
+  "@storeProductsNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "storeProductAvailable": "Available",
+  "@storeProductAvailable": {},
+  "storeProductSoldOut": "Sold out",
+  "@storeProductSoldOut": {},
+  "storeProductHidden": "Hidden in the web portal",
+  "@storeProductHidden": {},
+  "storeProductStock": "{count} left",
+  "@storeProductStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeProductsAllAvailable": "Mark all shown available",
+  "@storeProductsAllAvailable": {},
+  "storeProductsAllSoldOut": "Mark all shown sold out",
+  "@storeProductsAllSoldOut": {},
+  "storeProductsSaveFailed": "Couldn't save. Try again.",
+  "@storeProductsSaveFailed": {},
+  "storeProductsEditInPortal": "Prices, photos and new products are edited in the web portal.",
+  "@storeProductsEditInPortal": {},
+  "storeTodayTitle": "Today",
+  "@storeTodayTitle": {},
+  "storeTodayOrders": "Orders",
+  "@storeTodayOrders": {},
+  "storeTodaySales": "Sales",
+  "@storeTodaySales": {},
+  "storeTodayActive": "In progress",
+  "@storeTodayActive": {},
+  "storeTodayDropped": "Rejected or cancelled",
+  "@storeTodayDropped": {},
+  "storeTodaySalesNote": "Sales are the items total of today's orders, before commission. Rejected and cancelled orders don't count.",
+  "@storeTodaySalesNote": {},
+  "storeTodayEarnings": "Earnings from orders delivered today",
+  "@storeTodayEarnings": {},
+  "storeTodayNet": "You earn",
+  "@storeTodayNet": {},
+  "storeTodayRefunds": "Refunds",
+  "@storeTodayRefunds": {},
+  "storeTodayPendingPayout": "Waiting to be paid out",
+  "@storeTodayPendingPayout": {},
+  "storeTodayOwnerOnly": "Only the store owner can see earnings.",
+  "@storeTodayOwnerOnly": {},
+  "storeKeepAwake": "Keep the screen on",
+  "@storeKeepAwake": {},
+  "storeKeepAwakeHint": "For a counter tablet: the screen stays on while this app is open.",
+  "@storeKeepAwakeHint": {},
+  "storeWebPortal": "Web portal",
+  "@storeWebPortal": {},
+  "storeWebPortalHint": "Registration, menu, prices and photos",
+  "@storeWebPortalHint": {},
+  "storeSignOutBody": "New orders will stop ringing on this device.",
+  "@storeSignOutBody": {}
+}

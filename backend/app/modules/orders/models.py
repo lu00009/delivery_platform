@@ -95,6 +95,22 @@ class AttentionReason(StrEnum):
     NO_COURIER_FOUND = "NO_COURIER_FOUND"
     # The courier entered a wrong delivery code too often.
     DELIVERY_OTP_LOCKED = "DELIVERY_OTP_LOCKED"
+    # Money arrived for a payment we had closed (or with the wrong amount):
+    # the orders were refunded, not revived; check the provider's dashboard.
+    PAYMENT_MISMATCH = "PAYMENT_MISMATCH"
+
+
+class SettlementChoice(StrEnum):
+    """Where the money of an order cancelled or failed with less than a full refund goes.
+
+    ``retain_platform``: the platform keeps what was not refunded.
+    ``compensate_merchant``: the merchant earns subtotal minus commission, the
+    courier its fee if the order was picked up, the platform the rest (it
+    funds any shortfall).
+    """
+
+    RETAIN_PLATFORM = "retain_platform"
+    COMPENSATE_MERCHANT = "compensate_merchant"
 
 
 class ActorRole(StrEnum):
@@ -246,6 +262,12 @@ class Order(IdTimestampMixin, Base):
     needs_attention: Mapped[bool] = mapped_column(default=False, server_default="false")
     needs_attention_reason: Mapped[str | None] = mapped_column(String(ATTENTION_REASON_MAX_LENGTH))
     needs_attention_at: Mapped[datetime | None]
+    # When the order's tracked stock was put back (cancel, reject, fail, timeout).
+    # Set once: restoring is idempotent (payments.repository.restore_stock).
+    stock_restored_at: Mapped[datetime | None]
+    # An admin's settlement of money not refunded on cancel/fail (SettlementChoice).
+    settlement: Mapped[str | None] = mapped_column(String(32))
+    settlement_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     # The reason given for the move to cancelled, rejected or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

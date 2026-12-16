@@ -58,11 +58,14 @@ from app.modules.cart.schemas import (
 from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.errors import ProductNotFound
 from app.modules.catalog.models import Product, ProductOption, ProductOptionGroup
+from app.modules.idempotency import service as idempotency
 from app.modules.merchants.models import Merchant, MerchantStatus
 from app.modules.users.models import User
 
 # Each merchant in a cart becomes a separate pickup; more would make dispatch unmanageable.
 MAX_MERCHANTS_PER_CART = 3
+# Idempotency-Key scope of POST /cart/items.
+ADD_ITEM_IDEMPOTENCY_SCOPE = "cart.add_item"
 
 # Lines with these problems cannot be ordered and are left out of subtotals.
 BLOCKING_PROBLEMS = frozenset(
@@ -312,6 +315,33 @@ async def get_cart(
 
 
 async def add_item(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    user: User,
+    now: datetime,
+    data: CartItemAddIn,
+    *,
+    idempotency_key: str | None = None,
+) -> CartOut:
+    if idempotency_key is None:
+        return await _add_item(session, storage, settings, user, now, data)
+    claim = await idempotency.begin(
+        session,
+        user_id=user.id,
+        scope=ADD_ITEM_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload=data.model_dump(mode="json"),
+        now=now,
+    )
+    if claim.replay is not None:
+        return CartOut.model_validate(claim.replay)
+    out = await _add_item(session, storage, settings, user, now, data)
+    await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
+    return out
+
+
+async def _add_item(
     session: AsyncSession,
     storage: Storage,
     settings: Settings,

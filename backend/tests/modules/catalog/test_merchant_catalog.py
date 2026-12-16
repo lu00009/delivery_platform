@@ -435,10 +435,10 @@ async def test_list_products_paginates(
     await insert_product(db_session, section, name="Hidden", is_active=False, sort_order=9)
 
     first = await client.get(
-        catalog_url(merchant.id, "products"), params={"page_size": 3}, headers=headers
+        catalog_url(merchant.id, "catalog/products"), params={"page_size": 3}, headers=headers
     )
     second = await client.get(
-        catalog_url(merchant.id, "products"),
+        catalog_url(merchant.id, "catalog/products"),
         params={"page_size": 3, "page": 2},
         headers=headers,
     )
@@ -455,7 +455,7 @@ async def test_list_products_page_size_is_capped(
     client: AsyncClient, headers: dict[str, str], merchant: Merchant
 ) -> None:
     response = await client.get(
-        catalog_url(merchant.id, "products"), params={"page_size": 51}, headers=headers
+        catalog_url(merchant.id, "catalog/products"), params={"page_size": 51}, headers=headers
     )
 
     assert response.status_code == 422

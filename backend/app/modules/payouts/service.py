@@ -33,7 +33,13 @@ from app.modules.payouts.errors import (
     PayoutNotFound,
 )
 from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
-from app.modules.payouts.schemas import PayoutCreateIn, PayoutMarkPaidIn, PayoutOut
+from app.modules.payouts.schemas import (
+    CourierPayoutOut,
+    PayoutCreateIn,
+    PayoutMarkPaidIn,
+    PayoutOut,
+)
+from app.modules.users.models import User
 
 IDEMPOTENCY_SCOPE = "payouts.create"
 MARK_PAID_IDEMPOTENCY_SCOPE = "payouts.mark_paid"
@@ -268,3 +274,36 @@ async def list_payouts(
         offset=page.offset,
     )
     return page.build([payout_out(p) for p in rows])
+
+
+def courier_payout_out(payout: Payout) -> CourierPayoutOut:
+    return CourierPayoutOut(
+        id=payout.id,
+        amount_santim=payout.amount_santim,
+        period_start=payout.period_start,
+        period_end=payout.period_end,
+        status=payout.status,
+        method=payout.method,
+        reference=payout.reference,
+        paid_at=payout.paid_at,
+        cancelled_at=payout.cancelled_at,
+        created_at=payout.created_at,
+    )
+
+
+async def list_courier_payouts(
+    session: AsyncSession, user: User, page: PageParams
+) -> Page[CourierPayoutOut]:
+    """The calling courier's payouts, newest first."""
+    courier = await couriers_repository.get_by_user(session, user.id)
+    if courier is None:
+        raise CourierNotFound()
+    rows = await repository.list_payouts(
+        session,
+        status=None,
+        party_type=PayoutPartyType.COURIER,
+        party_id=courier.id,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build([courier_payout_out(p) for p in rows])

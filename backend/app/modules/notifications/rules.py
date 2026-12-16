@@ -5,7 +5,8 @@ no database, so the outbox relay can call it to skip events that notify no
 one. Recipients are named by audience; ``service`` turns them into users.
 
 - status -> ``payment_confirmed``: customer ``payment_confirmed``; merchant
-  staff ``new_order`` (high priority)
+  staff ``new_order`` (high priority, an Android alarm: the merchant app
+  rings until someone acknowledges it)
 - status -> ``accepted``: customer ``order_accepted``
 - status -> ``rejected``: customer ``order_rejected``
 - ``order.courier_assigned``: customer ``courier_assigned``
@@ -46,12 +47,13 @@ class Planned:
     audience: Audience
     high_priority: bool = False
     data_only: bool = False
+    android_alarm: bool = False
 
 
 _ON_STATUS: dict[str, list[Planned]] = {
     S.PAYMENT_CONFIRMED: [
         Planned(K.PAYMENT_CONFIRMED, Audience.CUSTOMER),
-        Planned(K.NEW_ORDER, Audience.MERCHANT_STAFF, high_priority=True),
+        Planned(K.NEW_ORDER, Audience.MERCHANT_STAFF, high_priority=True, android_alarm=True),
     ],
     S.ACCEPTED: [Planned(K.ORDER_ACCEPTED, Audience.CUSTOMER)],
     S.REJECTED: [Planned(K.ORDER_REJECTED, Audience.CUSTOMER)],

@@ -1,0 +1,11 @@
+{
+  "FLAVOR": "dev",
+  "APP_NAME": "AdamaGo Courier Dev",
+  "APP_ID_SUFFIX": ".dev",
+  "API_BASE_URL": "http://10.0.2.2:8000/api/v1",
+  "WS_URL": "ws://10.0.2.2:8000/ws",
+  "SENTRY_DSN": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": "",
+  "GOOGLE_IOS_REVERSED_CLIENT_ID": ""
+}

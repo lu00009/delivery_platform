@@ -55,8 +55,16 @@ async def _all_at_once(
     start = asyncio.Barrier(len(calls))
     after_read = asyncio.Barrier(len(calls))
     lock_order = repository.lock_order
+    # Only each call's first lock meets: the cancel locks the order twice in
+    # one transaction (the payments lock order, then the transition).
+    seen: set[asyncio.Task[Any] | None] = set()
 
     async def lock_then_meet(session: AsyncSession, order_id: uuid.UUID) -> Order | None:
+        task = asyncio.current_task()
+        first = task not in seen
+        seen.add(task)
+        if not first:
+            return await lock_order(session, order_id)
         await start.wait()
         order = await lock_order(session, order_id)
         with contextlib.suppress(TimeoutError, asyncio.BrokenBarrierError):

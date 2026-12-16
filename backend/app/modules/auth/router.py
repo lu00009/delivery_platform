@@ -1,8 +1,9 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Header, Request, status
 from redis.asyncio import Redis
 
+from app.core.client_ip import get_client_ip
 from app.core.config import Settings, get_settings
 from app.core.errors import ErrorResponse
 from app.core.google_auth import GoogleVerifierDep
@@ -42,30 +43,38 @@ def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """The rate-limit key for the client (``get_client_ip``; "unknown" if none)."""
+    return get_client_ip(request) or "unknown"
 
 
 @router.post("/otp/request", response_model=OtpRequestOut, responses=_errors(422, 429, 502))
 async def request_otp(
     body: OtpRequestIn,
     request: Request,
+    session: SessionDep,
     redis: RedisDep,
     sms: SmsAdapterDep,
     settings: SettingsDep,
+    accept_language: Annotated[str | None, Header(max_length=256)] = None,
 ) -> OtpRequestOut:
     """Send a 6-digit login code by SMS.
+
+    The SMS is in the account's preferred language; for a phone without an
+    account, in the ``Accept-Language`` (``am``, ``om``, ``en``), else English.
 
     Answers 200 whether or not the phone has an account. Limits: one request
     per phone per 60 s, 5 per phone per hour, 20 per IP per hour (429
     ``RATE_LIMITED`` with ``details.retry_after``).
     """
     return await service.request_otp(
+        session,
         redis,
         sms,
         settings,
         phone=body.phone,
         purpose=body.purpose,
         client_ip=_client_ip(request),
+        accept_language=accept_language,
     )
 
 
@@ -113,9 +122,16 @@ async def google_login(
 
 
 @router.post("/refresh", response_model=TokenPairOut, responses=_errors(401, 403, 422))
-async def refresh(body: RefreshIn, session: SessionDep, settings: SettingsDep) -> TokenPairOut:
-    """Rotate a refresh token. Reusing a rotated token ends the whole session family."""
-    return await service.refresh(session, settings, refresh_token=body.refresh_token)
+async def refresh(
+    body: RefreshIn, session: SessionDep, redis: RedisDep, settings: SettingsDep
+) -> TokenPairOut:
+    """Rotate a refresh token. Reusing a rotated token ends the whole session family.
+
+    Exception: within ``REFRESH_REUSE_GRACE_SECONDS`` (default 20) of its
+    rotation, a token whose replacement is still unused returns that same
+    replacement pair, so two refreshes sent at once both succeed.
+    """
+    return await service.refresh(session, redis, settings, refresh_token=body.refresh_token)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, responses=_errors(401, 403, 422))
@@ -148,16 +164,19 @@ async def request_phone_otp(
     body: PhoneOtpRequestIn,
     request: Request,
     user: CurrentUser,
+    session: SessionDep,
     redis: RedisDep,
     sms: SmsAdapterDep,
     settings: SettingsDep,
 ) -> OtpRequestOut:
     """Send a code to the phone to add to this account (same limits as ``/auth/otp/request``).
 
+    The SMS is in the user's preferred language.
+
     409 ``PHONE_ALREADY_VERIFIED`` if the account already has a phone.
     """
     return await service.request_phone_otp(
-        redis, sms, settings, user, phone=body.phone, client_ip=_client_ip(request)
+        session, redis, sms, settings, user, phone=body.phone, client_ip=_client_ip(request)
     )
 
 

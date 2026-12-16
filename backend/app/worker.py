@@ -5,13 +5,17 @@ worker registers its tasks.
 """
 
 from celery import Celery
+from celery.schedules import crontab
 
-from app.core.config import get_settings
+from app.core.config import load_settings_or_exit
 
-settings = get_settings()
+# The worker and beat both import this module, so both validate the same
+# Settings as the API at startup and exit with the missing variable names.
+settings = load_settings_or_exit("worker/beat")
 
 TASK_MODULES = [
     "app.modules.dispatch.tasks",
+    "app.modules.idempotency.tasks",
     "app.modules.notifications.tasks",
     "app.modules.orders.tasks",
     "app.modules.payments.tasks",
@@ -24,6 +28,12 @@ PAYMENTS_RECONCILE_SECONDS = 120.0
 # Runs the courier search for orders still searching: lost offer timers, empty-round
 # retries (app.modules.dispatch.service.RETRY_INTERVAL is 30 s).
 DISPATCH_SWEEP_SECONDS = 15.0
+# Safety sweeps for lost timers. Each is idempotent and row-locked; task names
+# are spelled out (not imported) so beat does not load the ORM models.
+UNPAID_ORDERS_SWEEP_SECONDS = 120.0  # payments.service.sweep_unpaid_orders
+UNACCEPTED_ORDERS_SWEEP_SECONDS = 60.0  # orders.service.sweep_unaccepted
+EXPIRED_OFFERS_SWEEP_SECONDS = 30.0  # dispatch.service.sweep_expired_offers
+CLOSED_PAYMENTS_RECHECK_SECONDS = 600.0  # payments.service.recheck_closed_payments
 
 celery_app = Celery(
     "delivery_platform",
@@ -56,6 +66,31 @@ celery_app.conf.update(
             "task": "dispatch.sweep",
             "schedule": DISPATCH_SWEEP_SECONDS,
             "options": {"expires": DISPATCH_SWEEP_SECONDS},
+        },
+        "sweep-unpaid-orders": {
+            "task": "payments.sweep_unpaid_orders",
+            "schedule": UNPAID_ORDERS_SWEEP_SECONDS,
+            "options": {"expires": UNPAID_ORDERS_SWEEP_SECONDS},
+        },
+        "sweep-unaccepted-orders": {
+            "task": "orders.sweep_unaccepted",
+            "schedule": UNACCEPTED_ORDERS_SWEEP_SECONDS,
+            "options": {"expires": UNACCEPTED_ORDERS_SWEEP_SECONDS},
+        },
+        "sweep-expired-offers": {
+            "task": "dispatch.sweep_expired_offers",
+            "schedule": EXPIRED_OFFERS_SWEEP_SECONDS,
+            "options": {"expires": EXPIRED_OFFERS_SWEEP_SECONDS},
+        },
+        "recheck-closed-payments": {
+            "task": "payments.recheck_closed_payments",
+            "schedule": CLOSED_PAYMENTS_RECHECK_SECONDS,
+            "options": {"expires": CLOSED_PAYMENTS_RECHECK_SECONDS},
+        },
+        "purge-idempotency-keys": {
+            "task": "idempotency.purge_expired",
+            # Daily at 00:30 UTC (03:30 in Adama), off-peak.
+            "schedule": crontab(hour=0, minute=30),
         },
     },
 )

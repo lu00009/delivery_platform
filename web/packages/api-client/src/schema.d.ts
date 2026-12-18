@@ -393,6 +393,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/realtime/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Ticket
+         * @description A single-use ticket to open ``/ws?ticket=...`` within 30 s.
+         *
+         *     For browsers, whose access token lives in an httpOnly cookie the page
+         *     cannot read: the web server calls this with the token and passes only the
+         *     ticket to the page.
+         */
+        post: operations["issue_ticket_api_v1_realtime_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uploads/presign": {
         parameters: {
             query?: never;
@@ -1175,6 +1199,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Reorder Categories
+         * @description Order the categories under one parent (``sort_order`` 0, 1, 2...). Audited.
+         *
+         *     422 ``CATEGORY_REORDER_MISMATCH`` unless every sibling is listed exactly once.
+         */
+        post: operations["admin_reorder_categories_api_v1_admin_categories_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories/{category_id}": {
         parameters: {
             query?: never;
@@ -1850,6 +1896,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/refunds/{refund_id}/mark-refunded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Refunded
+         * @description Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.
+         *
+         *     ``Idempotency-Key`` is required: a retry with the same key and body
+         *     returns the first response. 409 ``INVALID_REFUND_STATUS`` for any other
+         *     status (a refund is never marked twice).
+         */
+        post: operations["mark_refunded_api_v1_admin_refunds__refund_id__mark_refunded_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payments
+         * @description Payment attempts, newest first. 422 ``INVALID_DATE_RANGE`` if from_date > to_date.
+         */
+        get: operations["list_payments_api_v1_admin_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/promo-codes": {
         parameters: {
             query?: never;
@@ -2208,9 +2298,31 @@ export interface paths {
          *
          *     Each order's ``attention`` says why it is there: ``no_courier``,
          *     ``delivery_issue`` (``needs_attention_reason`` is the issue type),
-         *     ``otp_locked`` or ``payment_mismatch``.
+         *     ``otp_locked`` or ``payment_mismatch``. 422 ``INVALID_DATE_RANGE`` when
+         *     ``from_date`` is after ``to_date``.
          */
         get: operations["list_orders_as_admin_api_v1_admin_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order As Admin
+         * @description One order with its parties, items, status history, payment attempts and refunds,
+         *     courier offers and delivery issues. ``allowed_actions`` lists what an admin may do now.
+         */
+        get: operations["get_order_as_admin_api_v1_admin_orders__order_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2306,6 +2418,52 @@ export interface paths {
          *     ``COURIER_BUSY``). Clears ``needs_attention``. Audited.
          */
         post: operations["reassign_api_v1_admin_orders__order_id__reassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/couriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Couriers Near Order
+         * @description Online couriers near the order's merchant, nearest first (at most 50), for a reassignment.
+         *
+         *     ``assignable`` couriers can be passed to ``POST /reassign``; busy ones
+         *     show their ``active_order_id``.
+         */
+        get: operations["couriers_near_order_api_v1_admin_orders__order_id__couriers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/live-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Map
+         * @description Online couriers with their last location, and orders from accepted to on the way.
+         *
+         *     Meant to be polled about every 10 s; each list holds at most 1000 rows
+         *     (``truncated``).
+         */
+        get: operations["live_map_api_v1_admin_live_map_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2467,6 +2625,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/complaints/{complaint_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Complaint Note
+         * @description Add an internal note (``note_added`` event), also on a closed complaint. Audited.
+         *
+         *     Whoever filed the complaint never sees notes.
+         */
+        post: operations["add_complaint_note_api_v1_admin_complaints__complaint_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{complaint_id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Complaint Order
+         * @description Link the complaint to ``order_id``, or unlink it with null. Audited.
+         *
+         *     404 ``ORDER_NOT_FOUND``; 409 ``COMPLAINT_CLOSED`` once it is resolved or rejected.
+         */
+        post: operations["link_complaint_order_api_v1_admin_complaints__complaint_id__order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/earnings": {
         parameters: {
             query?: never;
@@ -2564,6 +2766,28 @@ export interface paths {
          *     (``details.available_santim``).
          */
         post: operations["create_payout_api_v1_admin_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Party Balances
+         * @description Merchant or courier balances, largest first: what the platform owes each one.
+         *
+         *     ``available_santim`` is what ``POST /admin/payouts`` may still take.
+         */
+        get: operations["party_balances_api_v1_admin_payouts_balances_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2957,6 +3181,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales
+         * @description Orders and delivered money per day, week (from Monday) or month of the order date.
+         *
+         *     422 ``INVALID_DATE_RANGE`` or ``REPORT_RANGE_TOO_LONG`` (over 366 days).
+         */
+        get: operations["sales_api_v1_admin_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchants
+         * @description Per merchant: paid orders placed in the range and how they ended, GMV and commission.
+         */
+        get: operations["merchants_api_v1_admin_reports_merchants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/couriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Couriers
+         * @description Per courier: offers made in the range and their answers, deliveries, earnings, speed.
+         */
+        get: operations["couriers_api_v1_admin_reports_couriers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/cancellations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cancellations
+         * @description Orders placed in the range that were cancelled, rejected or failed, grouped by reason.
+         */
+        get: operations["cancellations_api_v1_admin_reports_cancellations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Commission
+         * @description Commission booked in the ledger in the range, per merchant.
+         */
+        get: operations["commission_api_v1_admin_reports_commission_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settlement
+         * @description Per merchant or courier: opening balance, movements by kind and closing balance.
+         */
+        get: operations["settlement_api_v1_admin_reports_settlement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exports
+         * @description The caller's exports, newest first.
+         */
+        get: operations["list_exports_api_v1_admin_reports_exports_get"];
+        put?: never;
+        /**
+         * Create Export
+         * @description A CSV of one report. Money columns are ETB with two decimals.
+         *
+         *     Up to 31 days: generated now, 201 with ``status`` ``ready`` and a
+         *     ``download_url`` (``failed`` if storage refused it). Longer: 202
+         *     ``pending``, generated by the worker; poll ``GET /exports/{id}``.
+         */
+        post: operations["create_export_api_v1_admin_reports_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Export
+         * @description One of the caller's exports; when ``ready``, a fresh ``download_url`` (5 minutes).
+         */
+        get: operations["get_export_api_v1_admin_reports_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3078,6 +3472,30 @@ export interface components {
             /** @description Required with partial or none when the customer has paid for the order (422 SETTLEMENT_REQUIRED otherwise). */
             settlement?: components["schemas"]["SettlementIn"] | null;
         };
+        /** AdminCourierPartyOut */
+        AdminCourierPartyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Phone
+             * @description The account's login phone (admins see it in full).
+             */
+            phone: string | null;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Is Online */
+            is_online: boolean;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Location At */
+            location_at: string | null;
+        };
         /** AdminCreateIn */
         AdminCreateIn: {
             /**
@@ -3102,6 +3520,34 @@ export interface components {
              * Format: uuid
              */
             role_id: string;
+        };
+        /** AdminDeliveryIssueOut */
+        AdminDeliveryIssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+            type: components["schemas"]["DeliveryIssueType"];
+            /** Note */
+            note: string | null;
+            /**
+             * Photo Url
+             * @description Presigned, valid for photo_url_expires_in seconds.
+             */
+            photo_url: string | null;
+            /** Photo Url Expires In */
+            photo_url_expires_in: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** AdminFailIn */
         AdminFailIn: {
@@ -3137,6 +3583,177 @@ export interface components {
             role: components["schemas"]["AdminRoleRef"] | null;
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
+        };
+        /** AdminMerchantPartyOut */
+        AdminMerchantPartyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Phone
+             * @description The account's login phone (admins see it in full).
+             */
+            phone: string | null;
+            /**
+             * Latitude
+             * @description Null if the store has no location yet.
+             */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+        };
+        /** AdminOfferOut */
+        AdminOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+            /** Courier Name */
+            courier_name: string;
+            status: components["schemas"]["OfferStatus"];
+            /** Round */
+            round: number;
+            /** Distance M */
+            distance_m: number;
+            /** Radius M */
+            radius_m: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Responded At */
+            responded_at: string | null;
+            /** Decline Reason */
+            decline_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AdminOrderAction
+         * @enum {string}
+         */
+        AdminOrderAction: "reassign" | "cancel" | "fail" | "unlock_otp";
+        /**
+         * AdminOrderDetailOut
+         * @description Everything an admin needs about one order.
+         */
+        AdminOrderDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /** Courier Id */
+            courier_id: string | null;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Needs Attention Reason */
+            needs_attention_reason: string | null;
+            /** Needs Attention At */
+            needs_attention_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Refund Santim
+             * @description What this action refunded, if anything.
+             */
+            refund_santim?: number | null;
+            /** @description How money not refunded on cancel or fail was settled. */
+            settlement?: components["schemas"]["SettlementChoice"] | null;
+            /** Settlement Reason */
+            settlement_reason?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** @description Why it needs attention (null when it does not); needs_attention_reason has the detail, e.g. the delivery issue type. */
+            attention: components["schemas"]["AttentionCategory"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            customer: components["schemas"]["AdminPartyOut"];
+            merchant: components["schemas"]["AdminMerchantPartyOut"];
+            courier: components["schemas"]["AdminCourierPartyOut"] | null;
+            delivery_address: components["schemas"]["DeliveryAddressOut"];
+            /** Distance M */
+            distance_m: number;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /** Discount Santim */
+            discount_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Merchant Prep Min */
+            merchant_prep_min: number;
+            /** Delivery Otp Attempts */
+            delivery_otp_attempts: number;
+            /**
+             * History
+             * @description Oldest first.
+             */
+            history: components["schemas"]["AdminStatusChangeOut"][];
+            payment: components["schemas"]["AdminOrderPaymentOut"];
+            /**
+             * Offers
+             * @description Every courier offer, oldest first.
+             */
+            offers: components["schemas"]["AdminOfferOut"][];
+            /**
+             * Delivery Issues
+             * @description Oldest first.
+             */
+            delivery_issues: components["schemas"]["AdminDeliveryIssueOut"][];
+            /**
+             * Allowed Actions
+             * @description What an admin may do now; the endpoints still check it.
+             */
+            allowed_actions: components["schemas"]["AdminOrderAction"][];
         };
         /** AdminOrderOut */
         AdminOrderOut: {
@@ -3178,6 +3795,27 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** AdminOrderPaymentOut */
+        AdminOrderPaymentOut: {
+            method: components["schemas"]["PaymentMethod"];
+            /** Checkout Total Santim */
+            checkout_total_santim: number;
+            /**
+             * Attempts
+             * @description Oldest first.
+             */
+            attempts: components["schemas"]["AdminPaymentAttemptOut"][];
+            /**
+             * Refunds
+             * @description Refunds of this order, oldest first.
+             */
+            refunds: components["schemas"]["AdminRefundOut"][];
+            /**
+             * Refunded Santim
+             * @description Sum of this order's refunds that were not failed.
+             */
+            refunded_santim: number;
         };
         /**
          * AdminOrderSummaryOut
@@ -3242,6 +3880,123 @@ export interface components {
              */
             created_at: string;
         };
+        /** AdminPartyOut */
+        AdminPartyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Phone
+             * @description The account's login phone (admins see it in full).
+             */
+            phone: string | null;
+        };
+        /**
+         * AdminPaymentAttemptOut
+         * @description One payment attempt of the order's checkout (shared by its other orders).
+         */
+        AdminPaymentAttemptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            provider: components["schemas"]["PaymentProviderName"];
+            status: components["schemas"]["PaymentStatus"];
+            /** Tx Ref */
+            tx_ref: string;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /**
+             * Amount Santim
+             * @description The whole checkout's amount, not only this order.
+             */
+            amount_santim: number;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminPaymentOut */
+        AdminPaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Checkout Group Id
+             * Format: uuid
+             */
+            checkout_group_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /**
+             * Order Short Codes
+             * @description The checkout's orders.
+             */
+            order_short_codes: string[];
+            provider: components["schemas"]["PaymentProviderName"];
+            status: components["schemas"]["PaymentStatus"];
+            /** Tx Ref */
+            tx_ref: string;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Refunded Santim
+             * @description Refunds that did not fail.
+             */
+            refunded_santim: number;
+            /** Amount Mismatch */
+            amount_mismatch: boolean;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminRefundOut */
+        AdminRefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["RefundStatus"];
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /** Processed At */
+            processed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AdminRoleAssignIn */
         AdminRoleAssignIn: {
             /**
@@ -3292,6 +4047,25 @@ export interface components {
          * @enum {string}
          */
         AdminSort: "created_at" | "-created_at" | "full_name" | "-full_name" | "email" | "-email" | "-last_login_at";
+        /** AdminStatusChangeOut */
+        AdminStatusChangeOut: {
+            /** @description Null for the order's creation. */
+            from_status: components["schemas"]["OrderStatus"] | null;
+            to_status: components["schemas"]["OrderStatus"];
+            actor_role: components["schemas"]["ActorRole"];
+            /**
+             * Actor User Id
+             * @description Null for the system.
+             */
+            actor_user_id: string | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AdminUnlockOtpIn */
         AdminUnlockOtpIn: {
             /**
@@ -3444,6 +4218,50 @@ export interface components {
              * @description Why the customer cancels; shown to the merchant.
              */
             reason: string;
+        };
+        /** CancellationRowOut */
+        CancellationRowOut: {
+            /** @description cancelled, rejected or failed. */
+            status: components["schemas"]["OrderStatus"];
+            /** @description Who ended the order. */
+            actor_role: components["schemas"]["ActorRole"];
+            /**
+             * Reason Code
+             * @description The code (e.g. OUT_OF_STOCK, PAYMENT_TIMEOUT); null for a reason written in words by a customer or an admin.
+             */
+            reason_code: string | null;
+            /**
+             * Paid
+             * @description Whether the customer had paid.
+             */
+            paid: boolean;
+            /** Orders */
+            orders: number;
+            /**
+             * Total Santim
+             * @description Order totals affected.
+             */
+            total_santim: number;
+        };
+        /** CancellationsReportOut */
+        CancellationsReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Rows
+             * @description Most orders first.
+             */
+            rows: components["schemas"]["CancellationRowOut"][];
+            /** Total Orders */
+            total_orders: number;
         };
         /**
          * CartItemAddIn
@@ -3703,6 +4521,20 @@ export interface components {
              */
             sort_order: number;
         };
+        /** CategoryReorderIn */
+        CategoryReorderIn: {
+            merchant_category: components["schemas"]["MerchantCategory"];
+            /**
+             * Parent Id
+             * @description The siblings' parent; null for the roots.
+             */
+            parent_id: string | null;
+            /**
+             * Ordered Ids
+             * @description Every category under this parent, in the new order.
+             */
+            ordered_ids: string[];
+        };
         /** CategoryTreeListOut */
         CategoryTreeListOut: {
             /**
@@ -3757,6 +4589,53 @@ export interface components {
          * @enum {string}
          */
         CheckoutGroupStatus: "pending_payment" | "paid" | "cancelled";
+        /** CommissionReportOut */
+        CommissionReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Rows
+             * @description Largest commission first.
+             */
+            rows: components["schemas"]["CommissionRowOut"][];
+            /** @description merchant_id is the nil UUID. */
+            totals: components["schemas"]["CommissionRowOut"];
+        };
+        /** CommissionRowOut */
+        CommissionRowOut: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /**
+             * Orders
+             * @description Orders whose commission was booked in the period.
+             */
+            orders: number;
+            /**
+             * Gmv Santim
+             * @description Their item subtotal.
+             */
+            gmv_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /**
+             * Effective Rate Bps
+             * @description commission / gmv in basis points.
+             */
+            effective_rate_bps: number;
+        };
         /** ComplaintAssignIn */
         ComplaintAssignIn: {
             /**
@@ -3826,12 +4705,22 @@ export interface components {
         ComplaintEventOut: {
             event_type: components["schemas"]["ComplaintEventType"];
             actor_role: components["schemas"]["ComplaintPartyRole"];
+            /**
+             * Actor User Id
+             * @description Who acted; shown to admins only.
+             */
+            actor_user_id?: string | null;
             from_status: components["schemas"]["ComplaintStatus"] | null;
             to_status: components["schemas"]["ComplaintStatus"] | null;
             /** Assigned Admin Id */
             assigned_admin_id: string | null;
             /** Note */
             note: string | null;
+            /**
+             * Order Id
+             * @description order_linked: the order linked (null when unlinked).
+             */
+            order_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3842,7 +4731,23 @@ export interface components {
          * ComplaintEventType
          * @enum {string}
          */
-        ComplaintEventType: "created" | "assigned" | "status_changed";
+        ComplaintEventType: "created" | "assigned" | "status_changed" | "note_added" | "order_linked";
+        /** ComplaintLinkOrderIn */
+        ComplaintLinkOrderIn: {
+            /**
+             * Order Id
+             * @description The order to link; null to unlink.
+             */
+            order_id: string | null;
+        };
+        /** ComplaintNoteIn */
+        ComplaintNoteIn: {
+            /**
+             * Note
+             * @description An internal note; the filer never sees it.
+             */
+            note: string;
+        };
         /** ComplaintOut */
         ComplaintOut: {
             /**
@@ -4105,6 +5010,41 @@ export interface components {
              */
             created_at: string;
         };
+        /** CourierPerformanceOut */
+        CourierPerformanceOut: {
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+            /** Courier Name */
+            courier_name: string;
+            /**
+             * Offers
+             * @description Offers made to the courier in the period.
+             */
+            offers: number;
+            /** Offers Accepted */
+            offers_accepted: number;
+            /** Offers Declined */
+            offers_declined: number;
+            /** Offers Expired */
+            offers_expired: number;
+            /** Delivered Orders */
+            delivered_orders: number;
+            /** Failed Orders */
+            failed_orders: number;
+            /**
+             * Earnings Santim
+             * @description courier_earning of delivered orders.
+             */
+            earnings_santim: number;
+            /**
+             * Average Delivery Minutes
+             * @description Pickup to delivery, delivered orders only.
+             */
+            average_delivery_minutes: number | null;
+        };
         /** CourierShiftOut */
         CourierShiftOut: {
             status: components["schemas"]["CourierStatus"];
@@ -4187,6 +5127,24 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
             vehicle_type?: components["schemas"]["VehicleType"] | null;
+        };
+        /** CouriersReportOut */
+        CouriersReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Rows
+             * @description Most deliveries first.
+             */
+            rows: components["schemas"]["CourierPerformanceOut"][];
         };
         /**
          * CurrentDeliveryOut
@@ -4658,6 +5616,61 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** ExportCreateIn */
+        ExportCreateIn: {
+            report: components["schemas"]["ReportKind"];
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** @description sales only; default day. */
+            granularity?: components["schemas"]["Granularity"] | null;
+            /** @description settlement only; required there. */
+            party_type?: components["schemas"]["PayoutPartyType"] | null;
+        };
+        /** ExportOut */
+        ExportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            report: components["schemas"]["ReportKind"];
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
+            status: components["schemas"]["ExportStatus"];
+            /** Row Count */
+            row_count: number | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Download Url
+             * @description Presigned, set when ready.
+             */
+            download_url: string | null;
+            /** Download Url Expires In */
+            download_url_expires_in: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * ExportStatus
+         * @enum {string}
+         */
+        ExportStatus: "pending" | "running" | "ready" | "failed";
         /**
          * GeoJsonPolygon
          * @description A GeoJSON Polygon geometry (RFC 7946): the outer ring first, then any holes.
@@ -4728,6 +5741,11 @@ export interface components {
             /** Is New User */
             is_new_user: boolean;
         };
+        /**
+         * Granularity
+         * @enum {string}
+         */
+        Granularity: "day" | "week" | "month";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4846,6 +5864,93 @@ export interface components {
              * @description ID token from Google Sign-In.
              */
             id_token: string;
+        };
+        /** LiveCourierOut */
+        LiveCourierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Last Location At
+             * Format: date-time
+             */
+            last_location_at: string;
+            /** Location Fresh */
+            location_fresh: boolean;
+            /** Active Order Id */
+            active_order_id: string | null;
+            /** Active Order Short Code */
+            active_order_short_code: string | null;
+        };
+        /** LiveDeliveryOut */
+        LiveDeliveryOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Short Code */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Courier Id */
+            courier_id: string | null;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /** @description Null if the store has no location. */
+            pickup: components["schemas"]["LivePointOut"] | null;
+            dropoff: components["schemas"]["LivePointOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** LiveMapOut */
+        LiveMapOut: {
+            /**
+             * Couriers
+             * @description Online couriers with a known location.
+             */
+            couriers: components["schemas"]["LiveCourierOut"][];
+            /**
+             * Deliveries
+             * @description Orders from accepted to on_the_way, oldest first.
+             */
+            deliveries: components["schemas"]["LiveDeliveryOut"][];
+            /**
+             * Truncated
+             * @description True when either list hit its limit.
+             */
+            truncated: boolean;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /** LivePointOut */
+        LivePointOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
         };
         /**
          * LocationIgnoredReason
@@ -5400,6 +6505,35 @@ export interface components {
              */
             view: "owner";
         };
+        /** MerchantPerformanceOut */
+        MerchantPerformanceOut: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /** Paid Orders */
+            paid_orders: number;
+            /** Delivered Orders */
+            delivered_orders: number;
+            /** Rejected Orders */
+            rejected_orders: number;
+            /** Cancelled Orders */
+            cancelled_orders: number;
+            /** Failed Orders */
+            failed_orders: number;
+            /** Gmv Santim */
+            gmv_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /**
+             * Average Order Santim
+             * @description Delivered total / delivered orders, rounded.
+             */
+            average_order_santim: number;
+        };
         /** MerchantRefOut */
         MerchantRefOut: {
             /**
@@ -5552,6 +6686,68 @@ export interface components {
             category?: components["schemas"]["MerchantCategory"] | null;
             /** Is Open */
             is_open?: boolean | null;
+        };
+        /** MerchantsReportOut */
+        MerchantsReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Rows
+             * @description Largest GMV first.
+             */
+            rows: components["schemas"]["MerchantPerformanceOut"][];
+        };
+        /** NearbyCourierOut */
+        NearbyCourierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Phone */
+            phone: string | null;
+            /** Rating Avg */
+            rating_avg: number | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Last Location At
+             * Format: date-time
+             */
+            last_location_at: string;
+            /**
+             * Distance M
+             * @description Straight-line distance from the merchant.
+             */
+            distance_m: number;
+            /**
+             * Location Fresh
+             * @description Location from the last 2 minutes.
+             */
+            location_fresh: boolean;
+            /**
+             * Active Order Id
+             * @description Set when busy with another order.
+             */
+            active_order_id: string | null;
+            /**
+             * Assignable
+             * @description Free with a fresh location: POST /reassign with this courier will work.
+             */
+            assignable: boolean;
         };
         /**
          * NotificationKind
@@ -6208,6 +7404,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[AdminPaymentOut] */
+        Page_AdminPaymentOut_: {
+            /** Items */
+            items: components["schemas"]["AdminPaymentOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[AdminUserOut] */
         Page_AdminUserOut_: {
             /** Items */
@@ -6361,6 +7574,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[ExportOut] */
+        Page_ExportOut_: {
+            /** Items */
+            items: components["schemas"]["ExportOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[MerchantCardOut] */
         Page_MerchantCardOut_: {
             /** Items */
@@ -6433,6 +7663,23 @@ export interface components {
         Page_OrderSummaryOut_: {
             /** Items */
             items: components["schemas"]["OrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[PartyBalanceOut] */
+        Page_PartyBalanceOut_: {
+            /** Items */
+            items: components["schemas"]["PartyBalanceOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -6530,6 +7777,32 @@ export interface components {
              * @description True when another page follows.
              */
             has_next: boolean;
+        };
+        /** PartyBalanceOut */
+        PartyBalanceOut: {
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Balance Santim
+             * @description What the platform owes the party (ledger balance).
+             */
+            balance_santim: number;
+            /**
+             * Requested Santim
+             * @description Reserved by payouts still requested.
+             */
+            requested_santim: number;
+            /**
+             * Available Santim
+             * @description balance - requested: what a new payout may take.
+             */
+            available_santim: number;
         };
         /** PaymentInitiateIn */
         PaymentInitiateIn: {
@@ -6668,6 +7941,11 @@ export interface components {
              * Format: uuid
              */
             party_id: string;
+            /**
+             * Party Name
+             * @description The merchant's or courier's name; set in lists.
+             */
+            party_name?: string | null;
             /** Amount Santim */
             amount_santim: number;
             /**
@@ -6722,7 +8000,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "overview.view" | "merchants.view" | "merchants.approve" | "couriers.view" | "couriers.approve" | "customers.view" | "customers.manage" | "orders.view" | "orders.manage" | "complaints.manage" | "finance.view" | "finance.payout" | "settings.edit" | "audit.view" | "admins.manage";
+        Permission: "overview.view" | "merchants.view" | "merchants.approve" | "couriers.view" | "couriers.approve" | "customers.view" | "customers.manage" | "orders.view" | "orders.manage" | "complaints.manage" | "finance.view" | "finance.payout" | "settings.edit" | "reports.view" | "audit.view" | "admins.manage";
         /** PhoneOtpRequestIn */
         PhoneOtpRequestIn: {
             /**
@@ -7446,6 +8724,11 @@ export interface components {
              * @description Assign this approved, online, free courier; null to search automatically.
              */
             courier_id: string | null;
+            /**
+             * Reason
+             * @description Why; kept in the audit log.
+             */
+            reason: string;
         };
         /** RefreshIn */
         RefreshIn: {
@@ -7457,6 +8740,20 @@ export interface components {
          * @enum {string}
          */
         RefundChoice: "full" | "partial" | "none";
+        /** RefundMarkProcessedIn */
+        RefundMarkProcessedIn: {
+            /**
+             * Provider Reference
+             * @description The provider's or bank's reference for the money sent back.
+             * @example CHAPA-RF-12345
+             */
+            provider_reference: string;
+            /**
+             * Note
+             * @description How it was refunded; kept in the audit log.
+             */
+            note: string;
+        };
         /** RefundOut */
         RefundOut: {
             /**
@@ -7499,6 +8796,11 @@ export interface components {
          * @enum {string}
          */
         RejectReasonCode: "OUT_OF_STOCK" | "CLOSING" | "TOO_BUSY" | "OTHER";
+        /**
+         * ReportKind
+         * @enum {string}
+         */
+        ReportKind: "sales" | "merchants" | "couriers" | "cancellations" | "commission" | "settlement";
         /** ReviewCreateIn */
         ReviewCreateIn: {
             /** @description Rate the order's merchant or its courier. */
@@ -7547,6 +8849,68 @@ export interface components {
          * @enum {string}
          */
         ReviewTarget: "merchant" | "courier";
+        /** SalesReportOut */
+        SalesReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            granularity: components["schemas"]["Granularity"];
+            /**
+             * Rows
+             * @description One per bucket, oldest first, empty ones too.
+             */
+            rows: components["schemas"]["SalesRowOut"][];
+            /** @description period_start is from_date. */
+            totals: components["schemas"]["SalesRowOut"];
+        };
+        /** SalesRowOut */
+        SalesRowOut: {
+            /**
+             * Period Start
+             * Format: date
+             * @description First day of the bucket; the first and last buckets may be partial.
+             */
+            period_start: string;
+            /**
+             * Paid Orders
+             * @description Orders placed in the period whose payment succeeded.
+             */
+            paid_orders: number;
+            /** Delivered Orders */
+            delivered_orders: number;
+            /**
+             * Cancelled Orders
+             * @description Paid orders cancelled, rejected or failed.
+             */
+            cancelled_orders: number;
+            /**
+             * Gmv Santim
+             * @description Item subtotal of delivered orders.
+             */
+            gmv_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /** Discount Santim */
+            discount_santim: number;
+            /**
+             * Total Santim
+             * @description What customers paid for delivered orders.
+             */
+            total_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+        };
         /** SearchOut */
         SearchOut: {
             /**
@@ -7631,6 +8995,63 @@ export interface components {
              * @description Why; stored on the order and in the audit log.
              */
             reason: string;
+        };
+        /** SettlementReportOut */
+        SettlementReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Rows
+             * @description Largest closing balance first.
+             */
+            rows: components["schemas"]["SettlementRowOut"][];
+        };
+        /** SettlementRowOut */
+        SettlementRowOut: {
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Opening Balance Santim
+             * @description Owed before from_date.
+             */
+            opening_balance_santim: number;
+            /**
+             * Earned Santim
+             * @description Order payments, commission and courier fees.
+             */
+            earned_santim: number;
+            /**
+             * Refunds Santim
+             * @description Reversed by refunds (negative).
+             */
+            refunds_santim: number;
+            /** Adjustments Santim */
+            adjustments_santim: number;
+            /**
+             * Payouts Santim
+             * @description Paid out (negative).
+             */
+            payouts_santim: number;
+            /**
+             * Closing Balance Santim
+             * @description Owed at the end of to_date.
+             */
+            closing_balance_santim: number;
         };
         /** StatusChangeOut */
         StatusChangeOut: {
@@ -7755,6 +9176,20 @@ export interface components {
              * @default true
              */
             received: boolean;
+        };
+        /** WsTicketOut */
+        WsTicketOut: {
+            /**
+             * Ticket
+             * @description Open /ws?ticket=<ticket> with it; it works once.
+             */
+            ticket: string;
+            /**
+             * Expires In
+             * @description Seconds the ticket stays valid.
+             * @example 30
+             */
+            expires_in: number;
         };
         /** ZoneCheckOut */
         ZoneCheckOut: {
@@ -9113,6 +10548,44 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    issue_ticket_api_v1_realtime_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsTicketOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12096,6 +13569,57 @@ export interface operations {
             };
         };
     };
+    admin_reorder_categories_api_v1_admin_categories_reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryReorderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAdminOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     admin_get_category_api_v1_admin_categories__category_id__get: {
         parameters: {
             query?: never;
@@ -14119,6 +15643,138 @@ export interface operations {
             };
         };
     };
+    mark_refunded_api_v1_admin_refunds__refund_id__mark_refunded_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                refund_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundMarkProcessedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_admin_payments_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PaymentStatus"] | null;
+                provider?: components["schemas"]["PaymentProviderName"] | null;
+                /** @description Exact tx_ref, provider reference or order code. */
+                q?: string | null;
+                /** @description Created on or after this day (Africa/Addis_Ababa). */
+                from_date?: string | null;
+                /** @description Created on or before this day (Africa/Addis_Ababa). */
+                to_date?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminPaymentOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_codes_api_v1_admin_promo_codes_get: {
         parameters: {
             query?: {
@@ -15253,6 +16909,14 @@ export interface operations {
                 /** @description Only this customer's orders. */
                 customer_id?: string | null;
                 status?: components["schemas"]["OrderStatus"] | null;
+                /** @description Only this merchant's orders. */
+                merchant_id?: string | null;
+                /** @description Only orders assigned to this courier. */
+                courier_id?: string | null;
+                /** @description Placed on or after this day (Africa/Addis_Ababa). */
+                from_date?: string | null;
+                /** @description Placed on or before this day (Africa/Addis_Ababa). */
+                to_date?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -15282,6 +16946,64 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_order_as_admin_api_v1_admin_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15584,6 +17306,105 @@ export interface operations {
             };
         };
     };
+    couriers_near_order_api_v1_admin_orders__order_id__couriers_get: {
+        parameters: {
+            query?: {
+                /** @description Search radius around the merchant. */
+                radius_m?: number;
+            };
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyCourierOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_map_api_v1_admin_live_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveMapOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     create_review_api_v1_orders__order_id__reviews_post: {
         parameters: {
             query?: never;
@@ -15828,6 +17649,10 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["ComplaintStatus"] | null;
                 assigned_admin_id?: string | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+                order_id?: string | null;
+                /** @description Only complaints nobody has taken. */
+                unassigned?: boolean;
                 page?: number;
                 page_size?: number;
             };
@@ -16016,6 +17841,139 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ComplaintStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_complaint_note_api_v1_admin_complaints__complaint_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link_complaint_order_api_v1_admin_complaints__complaint_id__order_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintLinkOrderIn"];
             };
         };
         responses: {
@@ -16356,6 +18314,61 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    party_balances_api_v1_admin_payouts_balances_get: {
+        parameters: {
+            query: {
+                party_type: components["schemas"]["PayoutPartyType"];
+                /** @description Part of the name. */
+                q?: string | null;
+                /** @description Only parties with a balance or a requested payout. */
+                nonzero_only?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PartyBalanceOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17464,6 +19477,488 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sales_api_v1_admin_reports_sales_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+                granularity?: components["schemas"]["Granularity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merchants_api_v1_admin_reports_merchants_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantsReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    couriers_api_v1_admin_reports_couriers_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouriersReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancellations_api_v1_admin_reports_cancellations_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationsReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    commission_api_v1_admin_reports_commission_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    settlement_api_v1_admin_reports_settlement_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+                party_type: components["schemas"]["PayoutPartyType"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_admin_reports_exports_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExportOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_admin_reports_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_export_api_v1_admin_reports_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

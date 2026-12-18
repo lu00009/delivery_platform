@@ -110,6 +110,18 @@ class CategoryUpdateIn(_PartialIn):
     sort_order: SortOrder | None = None
 
 
+class CategoryReorderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant_category: MerchantCategory
+    parent_id: uuid.UUID | None = Field(description="The siblings' parent; null for the roots.")
+    ordered_ids: list[uuid.UUID] = Field(
+        min_length=1,
+        max_length=1000,
+        description="Every category under this parent, in the new order.",
+    )
+
+
 class CategoryAdminOut(BaseModel):
     id: uuid.UUID
     parent_id: uuid.UUID | None

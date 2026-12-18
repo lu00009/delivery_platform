@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
+from app.core.storage import StorageDep
 from app.db.session import SessionDep
 from app.modules.admins.dependencies import OrdersManage, OrdersView
 from app.modules.auth.dependencies import require_roles
@@ -17,6 +18,7 @@ from app.modules.orders.models import OrderStatus
 from app.modules.orders.schemas import (
     AdminCancelIn,
     AdminFailIn,
+    AdminOrderDetailOut,
     AdminOrderOut,
     AdminOrderSummaryOut,
     AdminUnlockOtpIn,
@@ -201,16 +203,49 @@ async def list_orders_as_admin(
         uuid.UUID | None, Query(description="Only this customer's orders.")
     ] = None,
     status: OrderStatus | None = None,
+    merchant_id: Annotated[
+        uuid.UUID | None, Query(description="Only this merchant's orders.")
+    ] = None,
+    courier_id: Annotated[
+        uuid.UUID | None, Query(description="Only orders assigned to this courier.")
+    ] = None,
+    from_date: Annotated[
+        date | None, Query(description="Placed on or after this day (Africa/Addis_Ababa).")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(description="Placed on or before this day (Africa/Addis_Ababa).")
+    ] = None,
 ) -> Page[AdminOrderSummaryOut]:
     """Orders for admins, newest first; with ``needs_attention=true`` the attention queue.
 
     Each order's ``attention`` says why it is there: ``no_courier``,
     ``delivery_issue`` (``needs_attention_reason`` is the issue type),
-    ``otp_locked`` or ``payment_mismatch``.
+    ``otp_locked`` or ``payment_mismatch``. 422 ``INVALID_DATE_RANGE`` when
+    ``from_date`` is after ``to_date``.
     """
     return await service.list_admin_orders(
-        session, needs_attention, page, customer_id=customer_id, status=status
+        session,
+        needs_attention,
+        page,
+        customer_id=customer_id,
+        status=status,
+        merchant_id=merchant_id,
+        courier_id=courier_id,
+        from_date=from_date,
+        to_date=to_date,
     )
+
+
+@admin_router.get(
+    "/{order_id}", response_model=AdminOrderDetailOut, responses=_errors(401, 403, 404, 422)
+)
+async def get_order_as_admin(
+    order_id: uuid.UUID, _actor: OrdersView, session: SessionDep, storage: StorageDep
+) -> AdminOrderDetailOut:
+    """One order with its parties, items, status history, payment attempts and refunds,
+    courier offers and delivery issues. ``allowed_actions`` lists what an admin may do now.
+    """
+    return await service.get_admin_order(session, storage, order_id)
 
 
 @admin_router.post("/{order_id}/unlock-otp", response_model=AdminOrderOut, responses=_MOVE_ERRORS)

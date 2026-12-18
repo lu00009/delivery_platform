@@ -258,3 +258,21 @@ async def list_options(
     if available_only:
         statement = statement.where(ProductOption.is_available.is_(True))
     return list(await session.scalars(statement))
+
+
+async def lock_siblings(
+    session: AsyncSession, merchant_category: MerchantCategory, parent_id: uuid.UUID | None
+) -> list[PlatformCategory]:
+    """The categories directly under ``parent_id`` (roots for None), locked."""
+    parent = (
+        PlatformCategory.parent_id.is_(None)
+        if parent_id is None
+        else PlatformCategory.parent_id == parent_id
+    )
+    result = await session.scalars(
+        select(PlatformCategory)
+        .where(PlatformCategory.merchant_category == merchant_category, parent)
+        .order_by(PlatformCategory.id)
+        .with_for_update()
+    )
+    return list(result)

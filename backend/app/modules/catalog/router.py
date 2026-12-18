@@ -16,6 +16,7 @@ from app.modules.catalog.schemas import (
     BulkAvailabilityOut,
     CategoryAdminOut,
     CategoryCreateIn,
+    CategoryReorderIn,
     CategoryTreeListOut,
     CategoryUpdateIn,
     OptionCreateIn,
@@ -81,6 +82,19 @@ async def admin_list_categories(
     return await service.list_categories_for_admin(
         session, page, merchant_category=merchant_category
     )
+
+
+@admin_router.post(
+    "/reorder", response_model=list[CategoryAdminOut], responses=_errors(401, 403, 422)
+)
+async def admin_reorder_categories(
+    body: CategoryReorderIn, actor: SettingsEdit, session: SessionDep
+) -> list[CategoryAdminOut]:
+    """Order the categories under one parent (``sort_order`` 0, 1, 2...). Audited.
+
+    422 ``CATEGORY_REORDER_MISMATCH`` unless every sibling is listed exactly once.
+    """
+    return await service.reorder_categories(session, actor, body)
 
 
 @admin_router.get("/{category_id}", response_model=CategoryAdminOut, responses=_READ_ERRORS)

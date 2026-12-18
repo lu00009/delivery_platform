@@ -59,3 +59,9 @@ class InvalidSelectionRange(ValidationFailed):
         "min_select must not exceed max_select, and required must be true exactly "
         "when min_select is at least 1."
     )
+
+
+class CategoryReorderMismatch(ValidationFailed):
+    # details: expected_ids (the siblings to order, each exactly once)
+    default_code = "CATEGORY_REORDER_MISMATCH"
+    default_message = "List every category under this parent exactly once."

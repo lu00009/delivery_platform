@@ -1495,6 +1495,53 @@
         }
       }
     },
+    "/api/v1/realtime/ticket": {
+      "post": {
+        "tags": [
+          "realtime"
+        ],
+        "summary": "Issue Ticket",
+        "description": "A single-use ticket to open ``/ws?ticket=...`` within 30 s.\n\nFor browsers, whose access token lives in an httpOnly cookie the page\ncannot read: the web server calls this with the token and passes only the\nticket to the page.",
+        "operationId": "issue_ticket_api_v1_realtime_ticket_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsTicketOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/uploads/presign": {
       "post": {
         "tags": [
@@ -5893,6 +5940,77 @@
         }
       }
     },
+    "/api/v1/admin/categories/reorder": {
+      "post": {
+        "tags": [
+          "admin: categories"
+        ],
+        "summary": "Admin Reorder Categories",
+        "description": "Order the categories under one parent (``sort_order`` 0, 1, 2...). Audited.\n\n422 ``CATEGORY_REORDER_MISMATCH`` unless every sibling is listed exactly once.",
+        "operationId": "admin_reorder_categories_api_v1_admin_categories_reorder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryReorderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryAdminOut"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Reorder Categories Api V1 Admin Categories Reorder Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/categories/{category_id}": {
       "get": {
         "tags": [
@@ -8874,6 +8992,291 @@
         }
       }
     },
+    "/api/v1/admin/refunds/{refund_id}/mark-refunded": {
+      "post": {
+        "tags": [
+          "admin: refunds"
+        ],
+        "summary": "Mark Refunded",
+        "description": "Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.\n\n``Idempotency-Key`` is required: a retry with the same key and body\nreturns the first response. 409 ``INVALID_REFUND_STATUS`` for any other\nstatus (a refund is never marked twice).",
+        "operationId": "mark_refunded_api_v1_admin_refunds__refund_id__mark_refunded_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "refund_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Refund Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundMarkProcessedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "tags": [
+          "admin: payments"
+        ],
+        "summary": "List Payments",
+        "description": "Payment attempts, newest first. 422 ``INVALID_DATE_RANGE`` if from_date > to_date.",
+        "operationId": "list_payments_api_v1_admin_payments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PaymentStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PaymentProviderName"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact tx_ref, provider reference or order code.",
+              "title": "Q"
+            },
+            "description": "Exact tx_ref, provider reference or order code."
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Created on or after this day (Africa/Addis_Ababa).",
+              "title": "From Date"
+            },
+            "description": "Created on or after this day (Africa/Addis_Ababa)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Created on or before this day (Africa/Addis_Ababa).",
+              "title": "To Date"
+            },
+            "description": "Created on or before this day (Africa/Addis_Ababa)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AdminPaymentOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/promo-codes": {
       "get": {
         "tags": [
@@ -10377,7 +10780,7 @@
           "admin: orders"
         ],
         "summary": "List Orders As Admin",
-        "description": "Orders for admins, newest first; with ``needs_attention=true`` the attention queue.\n\nEach order's ``attention`` says why it is there: ``no_courier``,\n``delivery_issue`` (``needs_attention_reason`` is the issue type),\n``otp_locked`` or ``payment_mismatch``.",
+        "description": "Orders for admins, newest first; with ``needs_attention=true`` the attention queue.\n\nEach order's ``attention`` says why it is there: ``no_courier``,\n``delivery_issue`` (``needs_attention_reason`` is the issue type),\n``otp_locked`` or ``payment_mismatch``. 422 ``INVALID_DATE_RANGE`` when\n``from_date`` is after ``to_date``.",
         "operationId": "list_orders_as_admin_api_v1_admin_orders_get",
         "security": [
           {
@@ -10439,6 +10842,82 @@
             }
           },
           {
+            "name": "merchant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this merchant's orders.",
+              "title": "Merchant Id"
+            },
+            "description": "Only this merchant's orders."
+          },
+          {
+            "name": "courier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only orders assigned to this courier.",
+              "title": "Courier Id"
+            },
+            "description": "Only orders assigned to this courier."
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Placed on or after this day (Africa/Addis_Ababa).",
+              "title": "From Date"
+            },
+            "description": "Placed on or after this day (Africa/Addis_Ababa)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Placed on or before this day (Africa/Addis_Ababa).",
+              "title": "To Date"
+            },
+            "description": "Placed on or before this day (Africa/Addis_Ababa)."
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -10493,6 +10972,85 @@
               }
             },
             "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "admin: orders"
+        ],
+        "summary": "Get Order As Admin",
+        "description": "One order with its parties, items, status history, payment attempts and refunds,\ncourier offers and delivery issues. ``allowed_actions`` lists what an admin may do now.",
+        "operationId": "get_order_as_admin_api_v1_admin_orders__order_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -10903,6 +11461,150 @@
         }
       }
     },
+    "/api/v1/admin/orders/{order_id}/couriers": {
+      "get": {
+        "tags": [
+          "admin: orders"
+        ],
+        "summary": "Couriers Near Order",
+        "description": "Online couriers near the order's merchant, nearest first (at most 50), for a reassignment.\n\n``assignable`` couriers can be passed to ``POST /reassign``; busy ones\nshow their ``active_order_id``.",
+        "operationId": "couriers_near_order_api_v1_admin_orders__order_id__couriers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "radius_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50000,
+              "minimum": 500,
+              "description": "Search radius around the merchant.",
+              "default": 10000,
+              "title": "Radius M"
+            },
+            "description": "Search radius around the merchant."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NearbyCourierOut"
+                  },
+                  "title": "Response Couriers Near Order Api V1 Admin Orders  Order Id  Couriers Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/live-map": {
+      "get": {
+        "tags": [
+          "admin: live map"
+        ],
+        "summary": "Live Map",
+        "description": "Online couriers with their last location, and orders from accepted to on the way.\n\nMeant to be polled about every 10 s; each list holds at most 1000 rows\n(``truncated``).",
+        "operationId": "live_map_api_v1_admin_live_map_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveMapOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/orders/{order_id}/reviews": {
       "post": {
         "tags": [
@@ -11287,6 +11989,51 @@
             }
           },
           {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplaintCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "unassigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only complaints nobody has taken.",
+              "default": false,
+              "title": "Unassigned"
+            },
+            "description": "Only complaints nobody has taken."
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -11563,6 +12310,194 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ComplaintStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaints/{complaint_id}/notes": {
+      "post": {
+        "tags": [
+          "admin: complaints"
+        ],
+        "summary": "Add Complaint Note",
+        "description": "Add an internal note (``note_added`` event), also on a closed complaint. Audited.\n\nWhoever filed the complaint never sees notes.",
+        "operationId": "add_complaint_note_api_v1_admin_complaints__complaint_id__notes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintNoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaints/{complaint_id}/order": {
+      "post": {
+        "tags": [
+          "admin: complaints"
+        ],
+        "summary": "Link Complaint Order",
+        "description": "Link the complaint to ``order_id``, or unlink it with null. Audited.\n\n404 ``ORDER_NOT_FOUND``; 409 ``COMPLAINT_CLOSED`` once it is resolved or rejected.",
+        "operationId": "link_complaint_order_api_v1_admin_complaints__complaint_id__order_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintLinkOrderIn"
               }
             }
           }
@@ -12115,6 +13050,128 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_PayoutOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/balances": {
+      "get": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Party Balances",
+        "description": "Merchant or courier balances, largest first: what the platform owes each one.\n\n``available_santim`` is what ``POST /admin/payouts`` may still take.",
+        "operationId": "party_balances_api_v1_admin_payouts_balances_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PayoutPartyType"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Part of the name.",
+              "title": "Q"
+            },
+            "description": "Part of the name."
+          },
+          {
+            "name": "nonzero_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only parties with a balance or a requested payout.",
+              "default": true,
+              "title": "Nonzero Only"
+            },
+            "description": "Only parties with a balance or a requested payout."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PartyBalanceOut_"
                 }
               }
             }
@@ -13911,6 +14968,758 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/reports/sales": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Sales",
+        "description": "Orders and delivered money per day, week (from Monday) or month of the order date.\n\n422 ``INVALID_DATE_RANGE`` or ``REPORT_RANGE_TOO_LONG`` (over 366 days).",
+        "operationId": "sales_api_v1_admin_reports_sales_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/merchants": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Merchants",
+        "description": "Per merchant: paid orders placed in the range and how they ended, GMV and commission.",
+        "operationId": "merchants_api_v1_admin_reports_merchants_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantsReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/couriers": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Couriers",
+        "description": "Per courier: offers made in the range and their answers, deliveries, earnings, speed.",
+        "operationId": "couriers_api_v1_admin_reports_couriers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouriersReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/cancellations": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Cancellations",
+        "description": "Orders placed in the range that were cancelled, rejected or failed, grouped by reason.",
+        "operationId": "cancellations_api_v1_admin_reports_cancellations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationsReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/commission": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Commission",
+        "description": "Commission booked in the ledger in the range, per merchant.",
+        "operationId": "commission_api_v1_admin_reports_commission_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/settlement": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Settlement",
+        "description": "Per merchant or courier: opening balance, movements by kind and closing balance.",
+        "operationId": "settlement_api_v1_admin_reports_settlement_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          },
+          {
+            "name": "party_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PayoutPartyType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/exports": {
+      "post": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Create Export",
+        "description": "A CSV of one report. Money columns are ETB with two decimals.\n\nUp to 31 days: generated now, 201 with ``status`` ``ready`` and a\n``download_url`` (``failed`` if storage refused it). Longer: 202\n``pending``, generated by the worker; poll ``GET /exports/{id}``.",
+        "operationId": "create_export_api_v1_admin_reports_exports_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            }
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "List Exports",
+        "description": "The caller's exports, newest first.",
+        "operationId": "list_exports_api_v1_admin_reports_exports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ExportOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/exports/{export_id}": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Get Export",
+        "description": "One of the caller's exports; when ``ready``, a fresh ``download_url`` (5 minutes).",
+        "operationId": "get_export_api_v1_admin_reports_exports__export_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14238,6 +16047,84 @@
         ],
         "title": "AdminCancelIn"
       },
+      "AdminCourierPartyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "The account's login phone (admins see it in full)."
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "is_online": {
+            "type": "boolean",
+            "title": "Is Online"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "location_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "vehicle_type",
+          "is_online",
+          "latitude",
+          "longitude",
+          "location_at"
+        ],
+        "title": "AdminCourierPartyOut"
+      },
       "AdminCreateIn": {
         "properties": {
           "email": {
@@ -14284,6 +16171,73 @@
           "role_id"
         ],
         "title": "AdminCreateIn"
+      },
+      "AdminDeliveryIssueOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "courier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Courier Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DeliveryIssueType"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Presigned, valid for photo_url_expires_in seconds."
+          },
+          "photo_url_expires_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url Expires In"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "courier_id",
+          "type",
+          "note",
+          "photo_url",
+          "photo_url_expires_in",
+          "created_at"
+        ],
+        "title": "AdminDeliveryIssueOut"
       },
       "AdminFailIn": {
         "properties": {
@@ -14406,6 +16360,436 @@
         ],
         "title": "AdminMeOut",
         "description": "The signed-in admin and what they may do; the admin app hides actions they lack."
+      },
+      "AdminMerchantPartyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "The account's login phone (admins see it in full)."
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude",
+            "description": "Null if the store has no location yet."
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "latitude",
+          "longitude"
+        ],
+        "title": "AdminMerchantPartyOut"
+      },
+      "AdminOfferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "courier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Courier Id"
+          },
+          "courier_name": {
+            "type": "string",
+            "title": "Courier Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OfferStatus"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "radius_m": {
+            "type": "integer",
+            "title": "Radius M"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "responded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responded At"
+          },
+          "decline_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "courier_id",
+          "courier_name",
+          "status",
+          "round",
+          "distance_m",
+          "radius_m",
+          "expires_at",
+          "responded_at",
+          "decline_reason",
+          "created_at"
+        ],
+        "title": "AdminOfferOut"
+      },
+      "AdminOrderAction": {
+        "type": "string",
+        "enum": [
+          "reassign",
+          "cancel",
+          "fail",
+          "unlock_otp"
+        ],
+        "title": "AdminOrderAction"
+      },
+      "AdminOrderDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AD-7K3Q9"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "dispatch_status": {
+            "$ref": "#/components/schemas/DispatchStatus"
+          },
+          "courier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Id"
+          },
+          "needs_attention": {
+            "type": "boolean",
+            "title": "Needs Attention"
+          },
+          "needs_attention_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention Reason"
+          },
+          "needs_attention_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention At"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "refund_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Santim",
+            "description": "What this action refunded, if anything."
+          },
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettlementChoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How money not refunded on cancel or fail was settled."
+          },
+          "settlement_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Reason"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it needs attention (null when it does not); needs_attention_reason has the detail, e.g. the delivery issue type."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/AdminPartyOut"
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/AdminMerchantPartyOut"
+          },
+          "courier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminCourierPartyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery_address": {
+            "$ref": "#/components/schemas/DeliveryAddressOut"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "subtotal_santim": {
+            "type": "integer",
+            "title": "Subtotal Santim"
+          },
+          "delivery_fee_santim": {
+            "type": "integer",
+            "title": "Delivery Fee Santim"
+          },
+          "service_fee_santim": {
+            "type": "integer",
+            "title": "Service Fee Santim"
+          },
+          "discount_santim": {
+            "type": "integer",
+            "title": "Discount Santim"
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          },
+          "merchant_prep_min": {
+            "type": "integer",
+            "title": "Merchant Prep Min"
+          },
+          "delivery_otp_attempts": {
+            "type": "integer",
+            "title": "Delivery Otp Attempts"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AdminStatusChangeOut"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Oldest first."
+          },
+          "payment": {
+            "$ref": "#/components/schemas/AdminOrderPaymentOut"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOfferOut"
+            },
+            "type": "array",
+            "title": "Offers",
+            "description": "Every courier offer, oldest first."
+          },
+          "delivery_issues": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDeliveryIssueOut"
+            },
+            "type": "array",
+            "title": "Delivery Issues",
+            "description": "Oldest first."
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions",
+            "description": "What an admin may do now; the endpoints still check it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "dispatch_status",
+          "courier_id",
+          "needs_attention",
+          "needs_attention_reason",
+          "needs_attention_at",
+          "cancel_reason",
+          "total_santim",
+          "updated_at",
+          "merchant_id",
+          "merchant_name",
+          "customer_id",
+          "attention",
+          "created_at",
+          "customer",
+          "merchant",
+          "courier",
+          "delivery_address",
+          "distance_m",
+          "items",
+          "subtotal_santim",
+          "delivery_fee_santim",
+          "service_fee_santim",
+          "discount_santim",
+          "commission_santim",
+          "courier_earning_santim",
+          "merchant_prep_min",
+          "delivery_otp_attempts",
+          "history",
+          "payment",
+          "offers",
+          "delivery_issues",
+          "allowed_actions"
+        ],
+        "title": "AdminOrderDetailOut",
+        "description": "Everything an admin needs about one order."
       },
       "AdminOrderOut": {
         "properties": {
@@ -14536,6 +16920,47 @@
           "updated_at"
         ],
         "title": "AdminOrderOut"
+      },
+      "AdminOrderPaymentOut": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "checkout_total_santim": {
+            "type": "integer",
+            "title": "Checkout Total Santim"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentAttemptOut"
+            },
+            "type": "array",
+            "title": "Attempts",
+            "description": "Oldest first."
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRefundOut"
+            },
+            "type": "array",
+            "title": "Refunds",
+            "description": "Refunds of this order, oldest first."
+          },
+          "refunded_santim": {
+            "type": "integer",
+            "title": "Refunded Santim",
+            "description": "Sum of this order's refunds that were not failed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "checkout_total_santim",
+          "attempts",
+          "refunds",
+          "refunded_santim"
+        ],
+        "title": "AdminOrderPaymentOut"
       },
       "AdminOrderSummaryOut": {
         "properties": {
@@ -14703,6 +17128,293 @@
         "title": "AdminOrderSummaryOut",
         "description": "An order in the admin list."
       },
+      "AdminPartyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "The account's login phone (admins see it in full)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone"
+        ],
+        "title": "AdminPartyOut"
+      },
+      "AdminPaymentAttemptOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/PaymentProviderName"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "tx_ref": {
+            "type": "string",
+            "title": "Tx Ref"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim",
+            "description": "The whole checkout's amount, not only this order."
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "status",
+          "tx_ref",
+          "provider_reference",
+          "amount_santim",
+          "paid_at",
+          "created_at"
+        ],
+        "title": "AdminPaymentAttemptOut",
+        "description": "One payment attempt of the order's checkout (shared by its other orders)."
+      },
+      "AdminPaymentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "checkout_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Checkout Group Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "order_short_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Order Short Codes",
+            "description": "The checkout's orders."
+          },
+          "provider": {
+            "$ref": "#/components/schemas/PaymentProviderName"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "tx_ref": {
+            "type": "string",
+            "title": "Tx Ref"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "refunded_santim": {
+            "type": "integer",
+            "title": "Refunded Santim",
+            "description": "Refunds that did not fail."
+          },
+          "amount_mismatch": {
+            "type": "boolean",
+            "title": "Amount Mismatch"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "checkout_group_id",
+          "customer_id",
+          "customer_name",
+          "order_short_codes",
+          "provider",
+          "status",
+          "tx_ref",
+          "provider_reference",
+          "amount_santim",
+          "refunded_santim",
+          "amount_mismatch",
+          "failure_reason",
+          "paid_at",
+          "created_at"
+        ],
+        "title": "AdminPaymentOut"
+      },
+      "AdminRefundOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_santim",
+          "reason",
+          "status",
+          "provider_reference",
+          "failure_reason",
+          "processed_at",
+          "created_at"
+        ],
+        "title": "AdminRefundOut"
+      },
       "AdminRoleAssignIn": {
         "properties": {
           "role_id": {
@@ -14796,6 +17508,66 @@
           "-last_login_at"
         ],
         "title": "AdminSort"
+      },
+      "AdminStatusChangeOut": {
+        "properties": {
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for the order's creation."
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "actor_role": {
+            "$ref": "#/components/schemas/ActorRole"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id",
+            "description": "Null for the system."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_status",
+          "to_status",
+          "actor_role",
+          "actor_user_id",
+          "reason",
+          "created_at"
+        ],
+        "title": "AdminStatusChangeOut"
       },
       "AdminUnlockOtpIn": {
         "properties": {
@@ -15196,6 +17968,88 @@
           "reason"
         ],
         "title": "CancelIn"
+      },
+      "CancellationRowOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus",
+            "description": "cancelled, rejected or failed."
+          },
+          "actor_role": {
+            "$ref": "#/components/schemas/ActorRole",
+            "description": "Who ended the order."
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code",
+            "description": "The code (e.g. OUT_OF_STOCK, PAYMENT_TIMEOUT); null for a reason written in words by a customer or an admin."
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid",
+            "description": "Whether the customer had paid."
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim",
+            "description": "Order totals affected."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "actor_role",
+          "reason_code",
+          "paid",
+          "orders",
+          "total_santim"
+        ],
+        "title": "CancellationRowOut"
+      },
+      "CancellationsReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CancellationRowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Most orders first."
+          },
+          "total_orders": {
+            "type": "integer",
+            "title": "Total Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "rows",
+          "total_orders"
+        ],
+        "title": "CancellationsReportOut"
       },
       "CartItemAddIn": {
         "properties": {
@@ -15765,6 +18619,45 @@
         ],
         "title": "CategoryCreateIn"
       },
+      "CategoryReorderIn": {
+        "properties": {
+          "merchant_category": {
+            "$ref": "#/components/schemas/MerchantCategory"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "The siblings' parent; null for the roots."
+          },
+          "ordered_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Ordered Ids",
+            "description": "Every category under this parent, in the new order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "merchant_category",
+          "parent_id",
+          "ordered_ids"
+        ],
+        "title": "CategoryReorderIn"
+      },
       "CategoryTreeListOut": {
         "properties": {
           "items": {
@@ -15939,6 +18832,82 @@
           "cancelled"
         ],
         "title": "CheckoutGroupStatus"
+      },
+      "CommissionReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CommissionRowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Largest commission first."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CommissionRowOut",
+            "description": "merchant_id is the nil UUID."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "rows",
+          "totals"
+        ],
+        "title": "CommissionReportOut"
+      },
+      "CommissionRowOut": {
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Orders whose commission was booked in the period."
+          },
+          "gmv_santim": {
+            "type": "integer",
+            "title": "Gmv Santim",
+            "description": "Their item subtotal."
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "effective_rate_bps": {
+            "type": "integer",
+            "title": "Effective Rate Bps",
+            "description": "commission / gmv in basis points."
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "merchant_name",
+          "orders",
+          "gmv_santim",
+          "commission_santim",
+          "effective_rate_bps"
+        ],
+        "title": "CommissionRowOut"
       },
       "ComplaintAssignIn": {
         "properties": {
@@ -16124,6 +19093,19 @@
           "actor_role": {
             "$ref": "#/components/schemas/ComplaintPartyRole"
           },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id",
+            "description": "Who acted; shown to admins only."
+          },
           "from_status": {
             "anyOf": [
               {
@@ -16167,6 +19149,19 @@
             ],
             "title": "Note"
           },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "order_linked: the order linked (null when unlinked)."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -16190,9 +19185,51 @@
         "enum": [
           "created",
           "assigned",
-          "status_changed"
+          "status_changed",
+          "note_added",
+          "order_linked"
         ],
         "title": "ComplaintEventType"
+      },
+      "ComplaintLinkOrderIn": {
+        "properties": {
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "The order to link; null to unlink."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "order_id"
+        ],
+        "title": "ComplaintLinkOrderIn"
+      },
+      "ComplaintNoteIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note",
+            "description": "An internal note; the filer never sees it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "ComplaintNoteIn"
       },
       "ComplaintOut": {
         "properties": {
@@ -16836,6 +19873,75 @@
         "title": "CourierPayoutOut",
         "description": "A payout as the courier it is for sees it."
       },
+      "CourierPerformanceOut": {
+        "properties": {
+          "courier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Courier Id"
+          },
+          "courier_name": {
+            "type": "string",
+            "title": "Courier Name"
+          },
+          "offers": {
+            "type": "integer",
+            "title": "Offers",
+            "description": "Offers made to the courier in the period."
+          },
+          "offers_accepted": {
+            "type": "integer",
+            "title": "Offers Accepted"
+          },
+          "offers_declined": {
+            "type": "integer",
+            "title": "Offers Declined"
+          },
+          "offers_expired": {
+            "type": "integer",
+            "title": "Offers Expired"
+          },
+          "delivered_orders": {
+            "type": "integer",
+            "title": "Delivered Orders"
+          },
+          "failed_orders": {
+            "type": "integer",
+            "title": "Failed Orders"
+          },
+          "earnings_santim": {
+            "type": "integer",
+            "title": "Earnings Santim",
+            "description": "courier_earning of delivered orders."
+          },
+          "average_delivery_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Delivery Minutes",
+            "description": "Pickup to delivery, delivered orders only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "courier_id",
+          "courier_name",
+          "offers",
+          "offers_accepted",
+          "offers_declined",
+          "offers_expired",
+          "delivered_orders",
+          "failed_orders",
+          "earnings_santim",
+          "average_delivery_minutes"
+        ],
+        "title": "CourierPerformanceOut"
+      },
       "CourierShiftOut": {
         "properties": {
           "status": {
@@ -17044,6 +20150,35 @@
         "type": "object",
         "title": "CourierUpdateIn",
         "description": "Only the fields sent change."
+      },
+      "CouriersReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CourierPerformanceOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Most deliveries first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "rows"
+        ],
+        "title": "CouriersReportOut"
       },
       "CurrentDeliveryOut": {
         "properties": {
@@ -18101,6 +21236,161 @@
         ],
         "title": "ErrorResponse"
       },
+      "ExportCreateIn": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "granularity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Granularity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sales only; default day."
+          },
+          "party_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutPartyType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "settlement only; required there."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report",
+          "from_date",
+          "to_date"
+        ],
+        "title": "ExportCreateIn"
+      },
+      "ExportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Params"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExportStatus"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url",
+            "description": "Presigned, set when ready."
+          },
+          "download_url_expires_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url Expires In"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report",
+          "params",
+          "status",
+          "row_count",
+          "error",
+          "download_url",
+          "download_url_expires_in",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ExportOut"
+      },
+      "ExportStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "ready",
+          "failed"
+        ],
+        "title": "ExportStatus"
+      },
       "GeoJsonPolygon": {
         "properties": {
           "type": {
@@ -18254,6 +21544,15 @@
           "is_new_user"
         ],
         "title": "GoogleLoginOut"
+      },
+      "Granularity": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month"
+        ],
+        "title": "Granularity"
       },
       "HTTPValidationError": {
         "properties": {
@@ -18542,6 +21841,209 @@
           "id_token"
         ],
         "title": "LinkGoogleIn"
+      },
+      "LiveCourierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "last_location_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Location At"
+          },
+          "location_fresh": {
+            "type": "boolean",
+            "title": "Location Fresh"
+          },
+          "active_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Order Id"
+          },
+          "active_order_short_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Order Short Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "vehicle_type",
+          "latitude",
+          "longitude",
+          "last_location_at",
+          "location_fresh",
+          "active_order_id",
+          "active_order_short_code"
+        ],
+        "title": "LiveCourierOut"
+      },
+      "LiveDeliveryOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "dispatch_status": {
+            "$ref": "#/components/schemas/DispatchStatus"
+          },
+          "needs_attention": {
+            "type": "boolean",
+            "title": "Needs Attention"
+          },
+          "courier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Id"
+          },
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
+          "pickup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LivePointOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if the store has no location."
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/LivePointOut"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "short_code",
+          "status",
+          "dispatch_status",
+          "needs_attention",
+          "courier_id",
+          "merchant_id",
+          "merchant_name",
+          "pickup",
+          "dropoff",
+          "created_at"
+        ],
+        "title": "LiveDeliveryOut"
+      },
+      "LiveMapOut": {
+        "properties": {
+          "couriers": {
+            "items": {
+              "$ref": "#/components/schemas/LiveCourierOut"
+            },
+            "type": "array",
+            "title": "Couriers",
+            "description": "Online couriers with a known location."
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/LiveDeliveryOut"
+            },
+            "type": "array",
+            "title": "Deliveries",
+            "description": "Orders from accepted to on_the_way, oldest first."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True when either list hit its limit."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "couriers",
+          "deliveries",
+          "truncated",
+          "generated_at"
+        ],
+        "title": "LiveMapOut"
+      },
+      "LivePointOut": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "LivePointOut"
       },
       "LocationIgnoredReason": {
         "type": "string",
@@ -20080,6 +23582,66 @@
         "title": "MerchantOwnerMeOut",
         "description": "``GET /merchants/me`` for the owner: everything, documents included."
       },
+      "MerchantPerformanceOut": {
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name"
+          },
+          "paid_orders": {
+            "type": "integer",
+            "title": "Paid Orders"
+          },
+          "delivered_orders": {
+            "type": "integer",
+            "title": "Delivered Orders"
+          },
+          "rejected_orders": {
+            "type": "integer",
+            "title": "Rejected Orders"
+          },
+          "cancelled_orders": {
+            "type": "integer",
+            "title": "Cancelled Orders"
+          },
+          "failed_orders": {
+            "type": "integer",
+            "title": "Failed Orders"
+          },
+          "gmv_santim": {
+            "type": "integer",
+            "title": "Gmv Santim"
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "average_order_santim": {
+            "type": "integer",
+            "title": "Average Order Santim",
+            "description": "Delivered total / delivered orders, rounded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "merchant_name",
+          "paid_orders",
+          "delivered_orders",
+          "rejected_orders",
+          "cancelled_orders",
+          "failed_orders",
+          "gmv_santim",
+          "commission_santim",
+          "average_order_santim"
+        ],
+        "title": "MerchantPerformanceOut"
+      },
       "MerchantRefOut": {
         "properties": {
           "id": {
@@ -20543,6 +24105,130 @@
         "type": "object",
         "title": "MerchantUpdateIn",
         "description": "Only the fields sent change."
+      },
+      "MerchantsReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantPerformanceOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Largest GMV first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "rows"
+        ],
+        "title": "MerchantsReportOut"
+      },
+      "NearbyCourierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "rating_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Avg"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "last_location_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Location At"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M",
+            "description": "Straight-line distance from the merchant."
+          },
+          "location_fresh": {
+            "type": "boolean",
+            "title": "Location Fresh",
+            "description": "Location from the last 2 minutes."
+          },
+          "active_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Order Id",
+            "description": "Set when busy with another order."
+          },
+          "assignable": {
+            "type": "boolean",
+            "title": "Assignable",
+            "description": "Free with a fresh location: POST /reassign with this courier will work."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "vehicle_type",
+          "phone",
+          "rating_avg",
+          "latitude",
+          "longitude",
+          "last_location_at",
+          "distance_m",
+          "location_fresh",
+          "active_order_id",
+          "assignable"
+        ],
+        "title": "NearbyCourierOut"
       },
       "NotificationKind": {
         "type": "string",
@@ -21940,6 +25626,39 @@
         ],
         "title": "Page[AdminOrderSummaryOut]"
       },
+      "Page_AdminPaymentOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[AdminPaymentOut]"
+      },
       "Page_AdminUserOut_": {
         "properties": {
           "items": {
@@ -22237,6 +25956,39 @@
         ],
         "title": "Page[DeliveryHistoryOut]"
       },
+      "Page_ExportOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[ExportOut]"
+      },
       "Page_MerchantCardOut_": {
         "properties": {
           "items": {
@@ -22402,6 +26154,39 @@
         ],
         "title": "Page[OrderSummaryOut]"
       },
+      "Page_PartyBalanceOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PartyBalanceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[PartyBalanceOut]"
+      },
       "Page_PayoutOut_": {
         "properties": {
           "items": {
@@ -22566,6 +26351,47 @@
           "has_next"
         ],
         "title": "Page[ZoneOut]"
+      },
+      "PartyBalanceOut": {
+        "properties": {
+          "party_type": {
+            "$ref": "#/components/schemas/PayoutPartyType"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "balance_santim": {
+            "type": "integer",
+            "title": "Balance Santim",
+            "description": "What the platform owes the party (ledger balance)."
+          },
+          "requested_santim": {
+            "type": "integer",
+            "title": "Requested Santim",
+            "description": "Reserved by payouts still requested."
+          },
+          "available_santim": {
+            "type": "integer",
+            "title": "Available Santim",
+            "description": "balance - requested: what a new payout may take."
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_type",
+          "party_id",
+          "name",
+          "balance_santim",
+          "requested_santim",
+          "available_santim"
+        ],
+        "title": "PartyBalanceOut"
       },
       "PaymentInitiateIn": {
         "properties": {
@@ -22825,6 +26651,18 @@
             "format": "uuid",
             "title": "Party Id"
           },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name",
+            "description": "The merchant's or courier's name; set in lists."
+          },
           "amount_santim": {
             "type": "integer",
             "title": "Amount Santim"
@@ -22980,6 +26818,7 @@
           "finance.view",
           "finance.payout",
           "settings.edit",
+          "reports.view",
           "audit.view",
           "admins.manage"
         ],
@@ -24693,12 +28532,20 @@
             ],
             "title": "Courier Id",
             "description": "Assign this approved, online, free courier; null to search automatically."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; kept in the audit log."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "courier_id"
+          "courier_id",
+          "reason"
         ],
         "title": "ReassignIn"
       },
@@ -24725,6 +28572,34 @@
           "none"
         ],
         "title": "RefundChoice"
+      },
+      "RefundMarkProcessedIn": {
+        "properties": {
+          "provider_reference": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Provider Reference",
+            "description": "The provider's or bank's reference for the money sent back.",
+            "examples": [
+              "CHAPA-RF-12345"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "description": "How it was refunded; kept in the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider_reference",
+          "note"
+        ],
+        "title": "RefundMarkProcessedIn"
       },
       "RefundOut": {
         "properties": {
@@ -24836,6 +28711,18 @@
         ],
         "title": "RejectReasonCode",
         "description": "Why a merchant rejects an order; stored as the order's ``cancel_reason``."
+      },
+      "ReportKind": {
+        "type": "string",
+        "enum": [
+          "sales",
+          "merchants",
+          "couriers",
+          "cancellations",
+          "commission",
+          "settlement"
+        ],
+        "title": "ReportKind"
       },
       "ReviewCreateIn": {
         "properties": {
@@ -24962,6 +28849,113 @@
           "courier"
         ],
         "title": "ReviewTarget"
+      },
+      "SalesReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "granularity": {
+            "$ref": "#/components/schemas/Granularity"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SalesRowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "One per bucket, oldest first, empty ones too."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesRowOut",
+            "description": "period_start is from_date."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "granularity",
+          "rows",
+          "totals"
+        ],
+        "title": "SalesReportOut"
+      },
+      "SalesRowOut": {
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start",
+            "description": "First day of the bucket; the first and last buckets may be partial."
+          },
+          "paid_orders": {
+            "type": "integer",
+            "title": "Paid Orders",
+            "description": "Orders placed in the period whose payment succeeded."
+          },
+          "delivered_orders": {
+            "type": "integer",
+            "title": "Delivered Orders"
+          },
+          "cancelled_orders": {
+            "type": "integer",
+            "title": "Cancelled Orders",
+            "description": "Paid orders cancelled, rejected or failed."
+          },
+          "gmv_santim": {
+            "type": "integer",
+            "title": "Gmv Santim",
+            "description": "Item subtotal of delivered orders."
+          },
+          "delivery_fee_santim": {
+            "type": "integer",
+            "title": "Delivery Fee Santim"
+          },
+          "service_fee_santim": {
+            "type": "integer",
+            "title": "Service Fee Santim"
+          },
+          "discount_santim": {
+            "type": "integer",
+            "title": "Discount Santim"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim",
+            "description": "What customers paid for delivered orders."
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "paid_orders",
+          "delivered_orders",
+          "cancelled_orders",
+          "gmv_santim",
+          "delivery_fee_santim",
+          "service_fee_santim",
+          "discount_santim",
+          "total_santim",
+          "commission_santim",
+          "courier_earning_santim"
+        ],
+        "title": "SalesRowOut"
       },
       "SearchOut": {
         "properties": {
@@ -25133,6 +29127,97 @@
           "reason"
         ],
         "title": "SettlementIn"
+      },
+      "SettlementReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "party_type": {
+            "$ref": "#/components/schemas/PayoutPartyType"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementRowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Largest closing balance first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "party_type",
+          "rows"
+        ],
+        "title": "SettlementReportOut"
+      },
+      "SettlementRowOut": {
+        "properties": {
+          "party_type": {
+            "$ref": "#/components/schemas/PayoutPartyType"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "opening_balance_santim": {
+            "type": "integer",
+            "title": "Opening Balance Santim",
+            "description": "Owed before from_date."
+          },
+          "earned_santim": {
+            "type": "integer",
+            "title": "Earned Santim",
+            "description": "Order payments, commission and courier fees."
+          },
+          "refunds_santim": {
+            "type": "integer",
+            "title": "Refunds Santim",
+            "description": "Reversed by refunds (negative)."
+          },
+          "adjustments_santim": {
+            "type": "integer",
+            "title": "Adjustments Santim"
+          },
+          "payouts_santim": {
+            "type": "integer",
+            "title": "Payouts Santim",
+            "description": "Paid out (negative)."
+          },
+          "closing_balance_santim": {
+            "type": "integer",
+            "title": "Closing Balance Santim",
+            "description": "Owed at the end of to_date."
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_type",
+          "party_id",
+          "name",
+          "opening_balance_santim",
+          "earned_santim",
+          "refunds_santim",
+          "adjustments_santim",
+          "payouts_santim",
+          "closing_balance_santim"
+        ],
+        "title": "SettlementRowOut"
       },
       "StatusChangeOut": {
         "properties": {
@@ -25406,6 +29491,29 @@
         },
         "type": "object",
         "title": "WebhookAckOut"
+      },
+      "WsTicketOut": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket",
+            "description": "Open /ws?ticket=<ticket> with it; it works once."
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Seconds the ticket stays valid.",
+            "examples": [
+              30
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "expires_in"
+        ],
+        "title": "WsTicketOut"
       },
       "ZoneCheckOut": {
         "properties": {

@@ -85,9 +85,14 @@ from app.modules.dispatch.schemas import (
     CourierShiftOut,
     CurrentOfferOut,
     DeclineIn,
+    LiveCourierOut,
+    LiveDeliveryOut,
+    LiveMapOut,
+    LivePointOut,
     LocationIgnoredReason,
     LocationIn,
     LocationOut,
+    NearbyCourierOut,
     OfferDropOffOut,
     OfferMerchantOut,
     OfferOut,
@@ -699,7 +704,11 @@ async def reassign(
                 await couriers_repository.adjust_order_count(session, previous, -1)
             await couriers_repository.adjust_order_count(session, courier.id, +1)
         await state_machine.record_event(
-            session, order, EVENT_COURIER_ASSIGNED, admin, {"previous_courier_id": str(previous)}
+            session,
+            order,
+            EVENT_COURIER_ASSIGNED,
+            admin,
+            {"previous_courier_id": str(previous)},
         )
     else:
 
@@ -734,6 +743,90 @@ async def reassign(
         entity_type=AUDIT_ENTITY_TYPE,
         entity_id=order.id,
         before=before,
-        after=_audit_snapshot(order),
+        after={**_audit_snapshot(order), "reason": data.reason},
     )
     return await orders_service.admin_order_out(session, order.id)
+
+
+# ---------------------------------------------------------------------------
+# Admin: couriers near an order, live map
+
+NEARBY_LIMIT: Final = 50
+LIVE_MAP_LIMIT: Final = 1000
+
+
+async def couriers_near_order(
+    session: AsyncSession, order_id: uuid.UUID, radius_m: int, now: datetime
+) -> list[NearbyCourierOut]:
+    """Online couriers near the order's merchant, nearest first, for a manual reassignment."""
+    order = await orders_repository.get_order(session, order_id)
+    if order is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    rows = await repository.couriers_near(session, order.merchant_id, radius_m, NEARBY_LIMIT)
+    fresh_after = now - STALE_AFTER
+    out = []
+    for courier, phone, latitude, longitude, distance, active in rows:
+        # last_location is set, so last_location_at is too (both written together).
+        located_at = courier.last_location_at or now
+        busy = active is not None and active != order.id
+        out.append(
+            NearbyCourierOut(
+                id=courier.id,
+                full_name=courier.full_name,
+                vehicle_type=courier.vehicle_type,
+                phone=phone,
+                rating_avg=float(courier.rating_avg) if courier.rating_avg is not None else None,
+                latitude=latitude,
+                longitude=longitude,
+                last_location_at=located_at,
+                distance_m=round(distance),
+                location_fresh=located_at >= fresh_after,
+                active_order_id=active if busy else None,
+                assignable=not busy and courier.id != order.courier_id,
+            )
+        )
+    return out
+
+
+async def live_map(session: AsyncSession, now: datetime) -> LiveMapOut:
+    couriers = await repository.online_couriers(session, LIVE_MAP_LIMIT)
+    orders = await repository.live_orders(session, LIVE_MAP_LIMIT)
+    fresh_after = now - STALE_AFTER
+    return LiveMapOut(
+        couriers=[
+            LiveCourierOut(
+                id=courier.id,
+                full_name=courier.full_name,
+                vehicle_type=courier.vehicle_type,
+                latitude=latitude,
+                longitude=longitude,
+                last_location_at=courier.last_location_at or now,
+                location_fresh=(courier.last_location_at or now) >= fresh_after,
+                active_order_id=active_id,
+                active_order_short_code=active_code,
+            )
+            for courier, latitude, longitude, active_id, active_code in couriers
+        ],
+        deliveries=[
+            LiveDeliveryOut(
+                order_id=order.id,
+                short_code=order.short_code,
+                status=order.status,
+                dispatch_status=order.dispatch_status,
+                needs_attention=order.needs_attention,
+                courier_id=order.courier_id,
+                merchant_id=order.merchant_id,
+                merchant_name=merchant_name,
+                pickup=(
+                    LivePointOut(latitude=shop_lat, longitude=shop_lng)
+                    if shop_lat is not None and shop_lng is not None
+                    else None
+                ),
+                dropoff=LivePointOut(latitude=drop_lat, longitude=drop_lng),
+                created_at=order.created_at,
+            )
+            for order, merchant_name, shop_lat, shop_lng, drop_lat, drop_lng in orders
+        ],
+        truncated=len(couriers) >= LIVE_MAP_LIMIT or len(orders) >= LIVE_MAP_LIMIT,
+        generated_at=now,
+    )

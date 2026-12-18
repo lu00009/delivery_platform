@@ -27,6 +27,7 @@ from app.modules.catalog import repository
 from app.modules.catalog.errors import (
     CategoryInUse,
     CategoryNotFound,
+    CategoryReorderMismatch,
     CategorySlugTaken,
     InvalidParentCategory,
     InvalidPlatformCategory,
@@ -50,6 +51,7 @@ from app.modules.catalog.schemas import (
     BulkAvailabilityOut,
     CategoryAdminOut,
     CategoryCreateIn,
+    CategoryReorderIn,
     CategoryTreeListOut,
     CategoryTreeOut,
     CategoryUpdateIn,
@@ -345,6 +347,43 @@ async def update_category(
         after=_audit_snapshot(category),
     )
     return _category_admin_out(category)
+
+
+async def reorder_categories(
+    session: AsyncSession, actor: AdminActor, data: CategoryReorderIn
+) -> list[CategoryAdminOut]:
+    """Give the siblings ``sort_order`` 0, 1, 2... in the order sent. Audited per change.
+
+    422 ``CATEGORY_REORDER_MISMATCH`` unless ``ordered_ids`` holds every
+    category under the parent exactly once.
+    """
+    await _lock_category_tree(session)
+    siblings = {
+        c.id: c
+        for c in await repository.lock_siblings(session, data.merchant_category, data.parent_id)
+    }
+    if len(data.ordered_ids) != len(set(data.ordered_ids)) or set(data.ordered_ids) != set(
+        siblings
+    ):
+        raise CategoryReorderMismatch(details={"expected_ids": sorted(str(i) for i in siblings)})
+    changed = []
+    for position, category_id in enumerate(data.ordered_ids):
+        category = siblings[category_id]
+        if category.sort_order != position:
+            changed.append((category, category.sort_order))
+            category.sort_order = position
+    await repository.save(session)
+    for category, old_position in changed:
+        await record_admin_action(
+            session,
+            actor,
+            action=f"{AUDIT_ENTITY_TYPE}.reorder",
+            entity_type=AUDIT_ENTITY_TYPE,
+            entity_id=category.id,
+            before={"sort_order": old_position},
+            after={"sort_order": category.sort_order},
+        )
+    return [_category_admin_out(siblings[i]) for i in data.ordered_ids]
 
 
 async def delete_category(session: AsyncSession, actor: AdminActor, category_id: uuid.UUID) -> None:

@@ -38,7 +38,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.pagination import Page, PageParams
 from app.core.phone import mask_phone
+from app.core.storage import Storage
 from app.modules.audit.dependencies import AdminActor
+from app.modules.audit.errors import InvalidDateRange
 from app.modules.audit.service import record_admin_action
 from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut, OrderItemOut
@@ -57,6 +59,7 @@ from app.modules.orders.errors import (
     SettlementRequired,
 )
 from app.modules.orders.models import (
+    ActorRole,
     AttentionReason,
     Order,
     OrderItem,
@@ -66,9 +69,20 @@ from app.modules.orders.models import (
 )
 from app.modules.orders.schemas import (
     AdminCancelIn,
+    AdminCourierPartyOut,
+    AdminDeliveryIssueOut,
     AdminFailIn,
+    AdminMerchantPartyOut,
+    AdminOfferOut,
+    AdminOrderAction,
+    AdminOrderDetailOut,
     AdminOrderOut,
+    AdminOrderPaymentOut,
     AdminOrderSummaryOut,
+    AdminPartyOut,
+    AdminPaymentAttemptOut,
+    AdminRefundOut,
+    AdminStatusChangeOut,
     AdminUnlockOtpIn,
     AttentionCategory,
     CancelIn,
@@ -88,8 +102,10 @@ from app.modules.orders.schemas import (
 from app.modules.payments import repository as payments_repository
 from app.modules.payments import service as payments_service
 from app.modules.payments.errors import PaymentNotRefundable
-from app.modules.payments.models import Payment
+from app.modules.payments.models import Payment, RefundStatus
 from app.modules.payments.providers import PaymentProvider
+from app.modules.uploads import service as uploads_service
+from app.modules.uploads.models import UploadPurpose
 from app.modules.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -825,12 +841,23 @@ async def list_admin_orders(
     *,
     customer_id: uuid.UUID | None = None,
     status: OrderStatus | None = None,
+    merchant_id: uuid.UUID | None = None,
+    courier_id: uuid.UUID | None = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
 ) -> Page[AdminOrderSummaryOut]:
+    """``from_date`` / ``to_date``: the day the order was placed in Addis Ababa, inclusive."""
+    if from_date and to_date and from_date > to_date:
+        raise InvalidDateRange()
     orders = await repository.list_for_admin(
         session,
         needs_attention=needs_attention,
         customer_id=customer_id,
         status=status,
+        merchant_id=merchant_id,
+        courier_id=courier_id,
+        created_from=_local_day_utc(from_date)[0] if from_date else None,
+        created_before=_local_day_utc(to_date)[1] if to_date else None,
         limit=page.fetch_limit,
         offset=page.offset,
     )
@@ -893,3 +920,191 @@ async def admin_unlock_otp(
         },
     )
     return await admin_order_out(session, order.id)
+
+
+# ---------------------------------------------------------------------------
+# Admin order detail
+
+ISSUE_PHOTO_URL_EXPIRES_SECONDS = 300
+# The same set as dispatch.service.REASSIGNABLE_STATUSES (not imported: dispatch
+# imports this module).
+ADMIN_REASSIGNABLE_STATUSES = dispatch_repository.DISPATCHABLE_STATUSES | {
+    OrderStatus.COURIER_ASSIGNED
+}
+
+
+def admin_allowed_actions(order: Order) -> list[AdminOrderAction]:
+    actions = []
+    if order.status in ADMIN_REASSIGNABLE_STATUSES:
+        actions.append(AdminOrderAction.REASSIGN)
+    if state_machine.is_allowed(order.status, OrderStatus.CANCELLED, ActorRole.ADMIN):
+        actions.append(AdminOrderAction.CANCEL)
+    if state_machine.is_allowed(order.status, OrderStatus.FAILED, ActorRole.ADMIN):
+        actions.append(AdminOrderAction.FAIL)
+    if (
+        order.status in OTP_LOCKABLE_STATUSES
+        and order.delivery_otp_attempts >= delivery_otp.MAX_ATTEMPTS
+    ):
+        actions.append(AdminOrderAction.UNLOCK_OTP)
+    return actions
+
+
+async def _admin_courier(session: AsyncSession, order: Order) -> AdminCourierPartyOut | None:
+    if order.courier_id is None:
+        return None
+    row = await repository.courier_card(session, order.courier_id)
+    if row is None:
+        return None
+    courier, phone, latitude, longitude = row
+    return AdminCourierPartyOut(
+        id=courier.id,
+        name=courier.full_name,
+        phone=phone,
+        vehicle_type=courier.vehicle_type,
+        is_online=courier.is_online,
+        latitude=latitude,
+        longitude=longitude,
+        location_at=courier.last_location_at,
+    )
+
+
+async def _admin_payment(session: AsyncSession, order: Order) -> AdminOrderPaymentOut:
+    group = await repository.checkout_group(session, order.checkout_group_id)
+    attempts = await repository.payments_of_group(session, group.id)
+    refunds = await repository.refunds_of_order(session, order.id)
+    return AdminOrderPaymentOut(
+        method=group.payment_method,
+        checkout_total_santim=group.total_santim,
+        attempts=[
+            AdminPaymentAttemptOut(
+                id=p.id,
+                provider=p.provider,
+                status=p.status,
+                tx_ref=p.tx_ref,
+                provider_reference=p.provider_reference,
+                amount_santim=p.amount_santim,
+                paid_at=p.paid_at,
+                created_at=p.created_at,
+            )
+            for p in attempts
+        ],
+        refunds=[
+            AdminRefundOut(
+                id=r.id,
+                amount_santim=r.amount_santim,
+                reason=r.reason,
+                status=r.status,
+                provider_reference=r.provider_reference,
+                failure_reason=r.failure_reason,
+                processed_at=r.processed_at,
+                created_at=r.created_at,
+            )
+            for r in refunds
+        ],
+        refunded_santim=sum(r.amount_santim for r in refunds if r.status != RefundStatus.FAILED),
+    )
+
+
+async def get_admin_order(
+    session: AsyncSession, storage: Storage, order_id: uuid.UUID
+) -> AdminOrderDetailOut:
+    """The order with its parties, items, status history, payment, offers and delivery issues."""
+    row = await repository.get_for_admin(session, order_id)
+    if row is None:
+        raise OrderNotFound(details={"order_id": str(order_id)})
+    order, merchant, shop_lat, shop_lng, drop_lat, drop_lng, customer = row
+    items = await repository.items_of(session, order.id)
+    history = await repository.history_of(session, order.id)
+    offers = await repository.offers_of_order(session, order.id)
+    issues = await repository.issues_of_order(session, order.id)
+    photo_bucket = uploads_service.bucket_for(UploadPurpose.DELIVERY_ISSUE_PHOTO)
+    return AdminOrderDetailOut.model_validate(
+        {
+            **_admin_fields(order),
+            "merchant_id": order.merchant_id,
+            "merchant_name": merchant.name,
+            "customer_id": order.customer_id,
+            "attention": attention_category(order),
+            "created_at": order.created_at,
+            "customer": AdminPartyOut(
+                id=customer.id, name=customer.full_name or "", phone=customer.phone
+            ),
+            "merchant": AdminMerchantPartyOut(
+                id=merchant.id,
+                name=merchant.name,
+                phone=await repository.merchant_owner_phone(session, merchant),
+                latitude=shop_lat,
+                longitude=shop_lng,
+            ),
+            "courier": await _admin_courier(session, order),
+            "delivery_address": DeliveryAddressOut(
+                latitude=drop_lat,
+                longitude=drop_lng,
+                address_text=order.delivery_address_text,
+                landmark=order.delivery_landmark,
+                instructions=order.delivery_instructions,
+                contact_phone=order.contact_phone,
+            ),
+            "distance_m": order.delivery_distance_m,
+            "items": [_item_out(item) for item in items],
+            "subtotal_santim": order.subtotal_santim,
+            "delivery_fee_santim": order.delivery_fee_santim,
+            "service_fee_santim": order.service_fee_santim,
+            "discount_santim": order.discount_santim,
+            "commission_santim": order.commission_santim,
+            "courier_earning_santim": order.courier_earning_santim,
+            "merchant_prep_min": order.merchant_prep_min,
+            "delivery_otp_attempts": order.delivery_otp_attempts,
+            "history": [
+                AdminStatusChangeOut(
+                    from_status=h.from_status,
+                    to_status=h.to_status,
+                    actor_role=h.actor_role,
+                    actor_user_id=h.actor_user_id,
+                    reason=h.reason,
+                    created_at=h.created_at,
+                )
+                for h in history
+            ],
+            "payment": await _admin_payment(session, order),
+            "offers": [
+                AdminOfferOut(
+                    id=offer.id,
+                    courier_id=offer.courier_id,
+                    courier_name=courier_name,
+                    status=offer.status,
+                    round=offer.round,
+                    distance_m=offer.distance_m,
+                    radius_m=offer.radius_m,
+                    expires_at=offer.expires_at,
+                    responded_at=offer.responded_at,
+                    decline_reason=offer.decline_reason,
+                    created_at=offer.created_at,
+                )
+                for offer, courier_name in offers
+            ],
+            "delivery_issues": [
+                AdminDeliveryIssueOut(
+                    id=issue.id,
+                    courier_id=issue.courier_id,
+                    type=issue.type,
+                    note=issue.note,
+                    photo_url=(
+                        storage.presign_get(
+                            photo_bucket,
+                            issue.photo_key,
+                            expires_in=ISSUE_PHOTO_URL_EXPIRES_SECONDS,
+                        )
+                        if issue.photo_key
+                        else None
+                    ),
+                    photo_url_expires_in=(
+                        ISSUE_PHOTO_URL_EXPIRES_SECONDS if issue.photo_key else None
+                    ),
+                    created_at=issue.created_at,
+                )
+                for issue in issues
+            ],
+            "allowed_actions": admin_allowed_actions(order),
+        }
+    )

@@ -7,7 +7,7 @@ holds none.
 
 The system roles are seeded by migration ``e5f7a9b1c3d4``, which keeps a
 frozen copy of ``SYSTEM_ROLES``: change a system role's permissions with a new
-migration, then here.
+migration, then here (``reports.view`` was added by ``b2d4f6a8c0e1``).
 """
 
 from enum import StrEnum
@@ -28,6 +28,7 @@ class Permission(StrEnum):
     FINANCE_VIEW = "finance.view"  # refunds, payouts, ledger balances
     FINANCE_PAYOUT = "finance.payout"  # create payouts and mark them paid
     SETTINGS_EDIT = "settings.edit"  # platform settings, zones, categories, promo codes
+    REPORTS_VIEW = "reports.view"  # sales, performance and finance reports, CSV exports
     AUDIT_VIEW = "audit.view"
     ADMINS_MANAGE = "admins.manage"  # create admins, assign roles, deactivate
 
@@ -56,6 +57,7 @@ SYSTEM_ROLES: Final[dict[str, tuple[str, frozenset[Permission]]]] = {
                 Permission.ORDERS_VIEW,
                 Permission.ORDERS_MANAGE,
                 Permission.COMPLAINTS_MANAGE,
+                Permission.REPORTS_VIEW,
             }
         ),
     ),
@@ -70,6 +72,7 @@ SYSTEM_ROLES: Final[dict[str, tuple[str, frozenset[Permission]]]] = {
                 Permission.ORDERS_VIEW,
                 Permission.FINANCE_VIEW,
                 Permission.FINANCE_PAYOUT,
+                Permission.REPORTS_VIEW,
             }
         ),
     ),

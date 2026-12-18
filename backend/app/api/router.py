@@ -21,6 +21,7 @@ from app.modules.customers.router import admin_router as admin_customers_router
 from app.modules.deliveries.router import current_router as current_delivery_router
 from app.modules.deliveries.router import router as deliveries_router
 from app.modules.devices.router import router as devices_router
+from app.modules.dispatch.router import admin_map_router as admin_live_map_router
 from app.modules.dispatch.router import admin_router as admin_dispatch_router
 from app.modules.dispatch.router import router as dispatch_router
 from app.modules.ledger.router import admin_router as admin_ledger_router
@@ -33,12 +34,15 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import admin_router as admin_orders_router
 from app.modules.orders.router import merchant_router as merchant_orders_router
 from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import admin_payments_router
 from app.modules.payments.router import admin_router as admin_refunds_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payouts.router import admin_router as admin_payouts_router
 from app.modules.payouts.router import courier_router as courier_payouts_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
+from app.modules.realtime.router import ticket_router as realtime_ticket_router
+from app.modules.reports.router import admin_router as admin_reports_router
 from app.modules.reviews.router import router as reviews_router
 from app.modules.stats.router import admin_router as admin_stats_router
 from app.modules.system.router import router as system_router
@@ -57,6 +61,7 @@ api_router.include_router(users_router)
 api_router.include_router(addresses_router)
 api_router.include_router(devices_router)
 api_router.include_router(notifications_router)
+api_router.include_router(realtime_ticket_router)
 api_router.include_router(uploads_router)
 api_router.include_router(merchants_router)
 api_router.include_router(admin_merchants_router)
@@ -76,12 +81,14 @@ api_router.include_router(orders_router)
 api_router.include_router(merchant_orders_router)
 api_router.include_router(payments_router)
 api_router.include_router(admin_refunds_router)
+api_router.include_router(admin_payments_router)
 api_router.include_router(admin_promos_router)
 api_router.include_router(dispatch_router)
 api_router.include_router(deliveries_router)
 api_router.include_router(current_delivery_router)
 api_router.include_router(admin_orders_router)
 api_router.include_router(admin_dispatch_router)
+api_router.include_router(admin_live_map_router)
 api_router.include_router(reviews_router)
 api_router.include_router(complaints_router)
 api_router.include_router(admin_complaints_router)
@@ -94,3 +101,4 @@ api_router.include_router(admins_router)
 api_router.include_router(admin_stats_router)
 api_router.include_router(admin_customers_router)
 api_router.include_router(admin_audit_router)
+api_router.include_router(admin_reports_router)

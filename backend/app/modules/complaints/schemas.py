@@ -52,10 +52,16 @@ class ComplaintStatusIn(BaseModel):
 class ComplaintEventOut(BaseModel):
     event_type: ComplaintEventType
     actor_role: ComplaintPartyRole
+    actor_user_id: uuid.UUID | None = Field(
+        default=None, description="Who acted; shown to admins only."
+    )
     from_status: ComplaintStatus | None
     to_status: ComplaintStatus | None
     assigned_admin_id: uuid.UUID | None
     note: str | None
+    order_id: uuid.UUID | None = Field(
+        default=None, description="order_linked: the order linked (null when unlinked)."
+    )
     created_at: datetime
 
 
@@ -76,3 +82,15 @@ class ComplaintOut(BaseModel):
 
 class ComplaintDetailOut(ComplaintOut):
     events: list[ComplaintEventOut] = Field(description="Oldest first.")
+
+
+class ComplaintNoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: NoteText = Field(description="An internal note; the filer never sees it.")
+
+
+class ComplaintLinkOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    order_id: uuid.UUID | None = Field(description="The order to link; null to unlink.")

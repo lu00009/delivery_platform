@@ -25,6 +25,7 @@ from app.modules.payments import models as payments_models
 from app.modules.payouts import models as payouts_models
 from app.modules.platform_settings import models as platform_settings_models
 from app.modules.promos import models as promos_models
+from app.modules.reports import models as reports_models
 from app.modules.reviews import models as reviews_models
 from app.modules.uploads import models as uploads_models
 from app.modules.users import models as users_models
@@ -52,6 +53,7 @@ __all__ = [
     "payouts_models",
     "platform_settings_models",
     "promos_models",
+    "reports_models",
     "reviews_models",
     "uploads_models",
     "users_models",

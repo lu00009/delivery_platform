@@ -46,6 +46,10 @@ class ComplaintEventType(StrEnum):
     CREATED = "created"
     ASSIGNED = "assigned"
     STATUS_CHANGED = "status_changed"
+    # Admin-only: an internal note, never shown to whoever filed the complaint.
+    NOTE_ADDED = "note_added"
+    # An admin linked the complaint to an order (order_id), or unlinked it (null).
+    ORDER_LINKED = "order_linked"
 
 
 class Complaint(IdTimestampMixin, Base):
@@ -119,3 +123,4 @@ class ComplaintEvent(IdTimestampMixin, Base):
         ForeignKey("users.id", ondelete="RESTRICT")
     )
     note: Mapped[str | None] = mapped_column(String(RESOLUTION_NOTE_MAX_LENGTH))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))

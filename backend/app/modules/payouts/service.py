@@ -35,6 +35,7 @@ from app.modules.payouts.errors import (
 from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
     CourierPayoutOut,
+    PartyBalanceOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -273,7 +274,44 @@ async def list_payouts(
         limit=page.fetch_limit,
         offset=page.offset,
     )
-    return page.build([payout_out(p) for p in rows])
+    names = await repository.party_names(session, rows)
+    return page.build(
+        [
+            payout_out(p).model_copy(update={"party_name": names.get((p.party_type, p.party_id))})
+            for p in rows
+        ]
+    )
+
+
+async def party_balances(
+    session: AsyncSession,
+    party_type: PayoutPartyType,
+    page: PageParams,
+    *,
+    q: str | None,
+    nonzero_only: bool,
+) -> Page[PartyBalanceOut]:
+    rows = await repository.party_balances(
+        session,
+        party_type,
+        q=q,
+        nonzero_only=nonzero_only,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build(
+        [
+            PartyBalanceOut(
+                party_type=party_type,
+                party_id=party_id,
+                name=name,
+                balance_santim=balance,
+                requested_santim=requested,
+                available_santim=balance - requested,
+            )
+            for party_id, name, balance, requested in rows
+        ]
+    )
 
 
 def courier_payout_out(payout: Payout) -> CourierPayoutOut:

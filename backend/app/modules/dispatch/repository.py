@@ -3,7 +3,7 @@ from collections.abc import Collection
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import ColumnElement, Float, exists, func, select, update
+from sqlalchemy import ColumnElement, Float, Row, ScalarSelect, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,7 @@ from app.modules.couriers.models import Courier, CourierStatus
 from app.modules.dispatch.models import DeliveryOffer, DispatchJob, OfferStatus
 from app.modules.merchants.models import Merchant
 from app.modules.orders.models import DispatchStatus, Order, OrderStatus
+from app.modules.users.models import User
 
 # The same set as state_machine.FINAL_STATUSES (asserted in the tests); not imported
 # from there because the state machine imports this module.
@@ -316,3 +317,104 @@ async def expired_offer_count(session: AsyncSession, order_id: uuid.UUID, now: d
         )
     )
     return int(count or 0)
+
+
+# ---------------------------------------------------------------------------
+# Admin: couriers near an order, live map
+
+# The order is with the merchant or on its way: what the live map shows.
+LIVE_STATUSES: Final = DISPATCHABLE_STATUSES | {
+    OrderStatus.COURIER_ASSIGNED,
+    OrderStatus.PICKED_UP,
+    OrderStatus.ON_THE_WAY,
+}
+
+
+def _active_order[T](column: InstrumentedAttribute[T]) -> ScalarSelect[T]:
+    """``column`` of the courier's unfinished order, if any (the lowest id if several)."""
+    return (
+        select(column)
+        .where(Order.courier_id == Courier.id, Order.status.not_in(FINAL_STATUSES))
+        .order_by(Order.id)
+        .limit(1)
+        .correlate(Courier)
+        .scalar_subquery()
+    )
+
+
+async def couriers_near(
+    session: AsyncSession, merchant_id: uuid.UUID, radius_m: int, limit: int
+) -> list[Row[Courier, str | None, float, float, float, uuid.UUID | None]]:
+    """Approved, online couriers with a location within ``radius_m`` of the merchant, nearest first.
+
+    Each row: the courier, their login phone, latitude, longitude, distance in
+    metres and their unfinished order id (null when free).
+    """
+    shop = select(Merchant.location).where(Merchant.id == merchant_id).scalar_subquery()
+    position = func.geometry(Courier.last_location)
+    distance = func.ST_Distance(Courier.last_location, shop)
+    result = await session.execute(
+        select(
+            Courier,
+            User.phone,
+            func.ST_Y(position, type_=Float),
+            func.ST_X(position, type_=Float),
+            distance.label("distance_m"),
+            _active_order(Order.id),
+        )
+        .join(User, User.id == Courier.user_id)
+        .where(
+            Courier.status == CourierStatus.APPROVED,
+            Courier.is_online.is_(True),
+            Courier.last_location.is_not(None),
+            func.ST_DWithin(Courier.last_location, shop, radius_m),
+        )
+        .order_by(distance, Courier.id)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def online_couriers(
+    session: AsyncSession, limit: int
+) -> list[Row[Courier, float, float, uuid.UUID | None, str | None]]:
+    """Online couriers with a location: courier, latitude, longitude, active order id and code."""
+    position = func.geometry(Courier.last_location)
+    active = _active_order(Order.id)
+    active_code = _active_order(Order.short_code)
+    result = await session.execute(
+        select(
+            Courier,
+            func.ST_Y(position, type_=Float),
+            func.ST_X(position, type_=Float),
+            active,
+            active_code,
+        )
+        .where(Courier.is_online.is_(True), Courier.last_location.is_not(None))
+        .order_by(Courier.id)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def live_orders(
+    session: AsyncSession, limit: int
+) -> list[Row[Order, str, float | None, float | None, float, float]]:
+    """Orders from accepted to on the way, oldest first: order, merchant name, pickup, drop-off."""
+    shop = func.geometry(Merchant.location)
+    drop_off = func.geometry(Order.delivery_location)
+    result = await session.execute(
+        select(
+            Order,
+            Merchant.name,
+            func.ST_Y(shop, type_=Float),
+            func.ST_X(shop, type_=Float),
+            func.ST_Y(drop_off, type_=Float),
+            func.ST_X(drop_off, type_=Float),
+        )
+        .join(Merchant, Merchant.id == Order.merchant_id)
+        .where(Order.status.in_(LIVE_STATUSES))
+        .order_by(Order.created_at, Order.id)
+        .limit(limit)
+    )
+    return list(result)

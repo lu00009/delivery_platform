@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
@@ -10,11 +10,13 @@ from app.modules.admins.dependencies import ComplaintsManage
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.complaints import service
-from app.modules.complaints.models import ComplaintStatus
+from app.modules.complaints.models import ComplaintCategory, ComplaintStatus
 from app.modules.complaints.schemas import (
     ComplaintAssignIn,
     ComplaintCreateIn,
     ComplaintDetailOut,
+    ComplaintLinkOrderIn,
+    ComplaintNoteIn,
     ComplaintOut,
     ComplaintStatusIn,
 )
@@ -76,10 +78,19 @@ async def list_complaints(
     page: PageParamsDep,
     status: ComplaintStatus | None = None,
     assigned_admin_id: uuid.UUID | None = None,
+    category: ComplaintCategory | None = None,
+    order_id: uuid.UUID | None = None,
+    unassigned: Annotated[bool, Query(description="Only complaints nobody has taken.")] = False,
 ) -> Page[ComplaintOut]:
     """All complaints, newest first."""
     return await service.list_complaints(
-        session, status=status, assigned_admin_id=assigned_admin_id, page=page
+        session,
+        status=status,
+        assigned_admin_id=assigned_admin_id,
+        page=page,
+        category=category,
+        order_id=order_id,
+        unassigned=unassigned,
     )
 
 
@@ -126,3 +137,36 @@ async def change_complaint_status(
     An unassigned complaint is assigned to the caller. Audited.
     """
     return await service.change_status(session, actor, complaint_id, body, now)
+
+
+@admin_router.post(
+    "/{complaint_id}/notes",
+    response_model=ComplaintDetailOut,
+    responses=_errors(401, 403, 404, 422),
+)
+async def add_complaint_note(
+    complaint_id: uuid.UUID, body: ComplaintNoteIn, actor: ComplaintsManage, session: SessionDep
+) -> ComplaintDetailOut:
+    """Add an internal note (``note_added`` event), also on a closed complaint. Audited.
+
+    Whoever filed the complaint never sees notes.
+    """
+    return await service.add_note(session, actor, complaint_id, body)
+
+
+@admin_router.post(
+    "/{complaint_id}/order",
+    response_model=ComplaintDetailOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def link_complaint_order(
+    complaint_id: uuid.UUID,
+    body: ComplaintLinkOrderIn,
+    actor: ComplaintsManage,
+    session: SessionDep,
+) -> ComplaintDetailOut:
+    """Link the complaint to ``order_id``, or unlink it with null. Audited.
+
+    404 ``ORDER_NOT_FOUND``; 409 ``COMPLAINT_CLOSED`` once it is resolved or rejected.
+    """
+    return await service.link_order(session, actor, complaint_id, body)

@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
@@ -14,6 +14,7 @@ from app.modules.payouts import service
 from app.modules.payouts.models import PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
     CourierPayoutOut,
+    PartyBalanceOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -51,6 +52,26 @@ async def create_payout(
     (``details.available_santim``).
     """
     return await service.create_payout(session, actor, now, idempotency_key, body)
+
+
+@admin_router.get(
+    "/balances", response_model=Page[PartyBalanceOut], responses=_errors(401, 403, 422)
+)
+async def party_balances(
+    _: FinanceView,
+    session: SessionDep,
+    page: PageParamsDep,
+    party_type: PayoutPartyType,
+    q: Annotated[str | None, Query(max_length=100, description="Part of the name.")] = None,
+    nonzero_only: Annotated[
+        bool, Query(description="Only parties with a balance or a requested payout.")
+    ] = True,
+) -> Page[PartyBalanceOut]:
+    """Merchant or courier balances, largest first: what the platform owes each one.
+
+    ``available_santim`` is what ``POST /admin/payouts`` may still take.
+    """
+    return await service.party_balances(session, party_type, page, q=q, nonzero_only=nonzero_only)
 
 
 @admin_router.get("", response_model=Page[PayoutOut], responses=_errors(401, 403, 422))

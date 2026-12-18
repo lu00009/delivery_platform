@@ -8,8 +8,10 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { SidebarNav } from "@/components/sidebar-nav";
+import { env } from "@/env";
 import { authConfig } from "@/lib/auth";
 import { PermissionsProvider } from "@/lib/permissions";
+import { RealtimeProvider } from "@/lib/realtime";
 import { getApi, requireSession } from "@/lib/server-auth";
 
 /**
@@ -22,20 +24,24 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
   const me = await unwrap(api.GET("/api/v1/admin/me"));
   const t = await getTranslations("admin");
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  // The browser's WebSocket goes straight to the API (the CSP allows its ws(s) origin).
+  const wsOrigin = (env.API_PUBLIC_URL ?? env.API_BASE_URL).replace(/^http/, "ws");
   return (
     <PermissionsProvider adminId={me.id} permissions={me.permissions}>
-      <AppHeader title={t("title")}>
-        <span className="hidden text-body-sm text-text-secondary sm:inline">
-          {me.full_name ?? me.email}
-          {me.role ? ` · ${t("roleName", { name: me.role.name })}` : ` · ${t("noRole")}`}
-        </span>
-        <ThemeToggle initial={theme} />
-        <SignOutButton loginPath={authConfig.loginPath} />
-      </AppHeader>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row md:px-8">
-        <SidebarNav />
-        <main className="flex min-w-0 flex-1 flex-col gap-6">{children}</main>
-      </div>
+      <RealtimeProvider wsOrigin={wsOrigin} enabled={me.permissions.includes("orders.view")}>
+        <AppHeader title={t("title")}>
+          <span className="hidden text-body-sm text-text-secondary sm:inline">
+            {me.full_name ?? me.email}
+            {me.role ? ` · ${t("roleName", { name: me.role.name })}` : ` · ${t("noRole")}`}
+          </span>
+          <ThemeToggle initial={theme} />
+          <SignOutButton loginPath={authConfig.loginPath} />
+        </AppHeader>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row md:px-8">
+          <SidebarNav />
+          <main className="flex min-w-0 flex-1 flex-col gap-6">{children}</main>
+        </div>
+      </RealtimeProvider>
     </PermissionsProvider>
   );
 }

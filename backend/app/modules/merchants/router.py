@@ -4,23 +4,28 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, status
 
 from app.core.errors import ErrorResponse
+from app.core.pagination import Page, PageParamsDep
 from app.core.storage import StorageDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import MerchantsApprove, MerchantsView
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.errors import PhoneRequired
 from app.modules.merchants import service
-from app.modules.merchants.models import MerchantStatus
+from app.modules.merchants.models import MerchantCategory, MerchantStatus
+from app.modules.merchants.repository import MerchantSort
 from app.modules.merchants.schemas import (
     DocumentIn,
     DocumentOut,
     MerchantAdminOut,
     MerchantCreateIn,
-    MerchantListOut,
     MerchantMeOut,
     MerchantOut,
+    MerchantSummaryOut,
     MerchantUpdateIn,
     RejectIn,
+    StaffInviteIn,
+    StaffListOut,
+    StaffOut,
     StoreStatusOut,
 )
 from app.modules.users.models import User, UserRole
@@ -141,27 +146,76 @@ async def submit_merchant(
     return await service.submit_merchant(session, storage, user, merchant_id)
 
 
+@router.get(
+    "/{merchant_id}/staff", response_model=StaffListOut, responses=_errors(401, 403, 404, 422)
+)
+async def list_staff(merchant_id: uuid.UUID, user: Owner, session: SessionDep) -> StaffListOut:
+    """Everyone who works for the merchant: the owner first, then staff."""
+    return await service.list_staff(session, user, merchant_id)
+
+
+@router.post(
+    "/{merchant_id}/staff",
+    response_model=StaffOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def invite_staff(
+    merchant_id: uuid.UUID, body: StaffInviteIn, user: Owner, session: SessionDep
+) -> StaffOut:
+    """Add a staff member by phone; they then sign in with it (phone code).
+
+    Staff handle orders, the menu and the open/closed switch, not the
+    merchant's settings, staff or earnings. 422 ``INVALID_PHONE``; 409
+    ``PHONE_NOT_INVITABLE`` for a phone of a customer, courier, owner or admin
+    account; 409 ``STAFF_ALREADY_ADDED``; 409 ``STAFF_LIMIT_REACHED`` at 20 staff.
+    """
+    return await service.invite_staff(session, user, merchant_id, body)
+
+
+@router.delete(
+    "/{merchant_id}/staff/{staff_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def remove_staff(
+    merchant_id: uuid.UUID, staff_id: uuid.UUID, user: Owner, session: SessionDep
+) -> None:
+    """Take a staff member off the merchant.
+
+    409 ``CANNOT_REMOVE_OWNER``; 404 ``STAFF_NOT_FOUND``.
+    """
+    await service.remove_staff(session, user, merchant_id, staff_id)
+
+
 # ---------------------------------------------------------------------------
 # Admin
 
 
-@admin_router.get("", response_model=MerchantListOut, responses=_errors(401, 403, 422))
+@admin_router.get("", response_model=Page[MerchantSummaryOut], responses=_errors(401, 403, 422))
 async def list_merchants(
-    _: AdminActorDep,
+    _: MerchantsView,
     session: SessionDep,
+    page: PageParamsDep,
     status: MerchantStatus | None = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> MerchantListOut:
-    """Merchants, optionally by status (``?status=submitted`` is the review queue)."""
-    return await service.list_merchants(session, status=status, limit=limit, offset=offset)
+    category: MerchantCategory | None = None,
+    q: Annotated[
+        str | None, Query(min_length=1, max_length=100, description="Part of the name or phone.")
+    ] = None,
+    sort: MerchantSort = MerchantSort.UPDATED_AT,
+) -> Page[MerchantSummaryOut]:
+    """Merchants, least recently updated first by default, so the longest-waiting
+    submissions lead (``?status=submitted`` is the review queue)."""
+    return await service.list_merchants(
+        session, status=status, category=category, q=q, sort=sort, page=page
+    )
 
 
 @admin_router.get(
     "/{merchant_id}", response_model=MerchantAdminOut, responses=_errors(401, 403, 404, 422)
 )
 async def get_merchant(
-    merchant_id: uuid.UUID, _: AdminActorDep, session: SessionDep, storage: StorageDep
+    merchant_id: uuid.UUID, _: MerchantsView, session: SessionDep, storage: StorageDep
 ) -> MerchantAdminOut:
     """One merchant, with presigned document URLs valid for 5 minutes."""
     return await service.get_merchant_for_admin(session, storage, merchant_id)
@@ -173,7 +227,7 @@ async def get_merchant(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def approve_merchant(
-    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    merchant_id: uuid.UUID, actor: MerchantsApprove, session: SessionDep, storage: StorageDep
 ) -> MerchantAdminOut:
     """``submitted`` -> ``approved``; pending documents become ``verified``. Audited."""
     return await service.change_status(session, storage, actor, merchant_id, "approve")
@@ -187,7 +241,7 @@ async def approve_merchant(
 async def reject_merchant(
     merchant_id: uuid.UUID,
     body: RejectIn,
-    actor: AdminActorDep,
+    actor: MerchantsApprove,
     session: SessionDep,
     storage: StorageDep,
 ) -> MerchantAdminOut:
@@ -201,7 +255,7 @@ async def reject_merchant(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def suspend_merchant(
-    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    merchant_id: uuid.UUID, actor: MerchantsApprove, session: SessionDep, storage: StorageDep
 ) -> MerchantAdminOut:
     """``approved`` -> ``suspended``. Audited."""
     return await service.change_status(session, storage, actor, merchant_id, "suspend")
@@ -213,7 +267,7 @@ async def suspend_merchant(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def reactivate_merchant(
-    merchant_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    merchant_id: uuid.UUID, actor: MerchantsApprove, session: SessionDep, storage: StorageDep
 ) -> MerchantAdminOut:
     """``suspended`` -> ``approved``. Audited."""
     return await service.change_status(session, storage, actor, merchant_id, "reactivate")

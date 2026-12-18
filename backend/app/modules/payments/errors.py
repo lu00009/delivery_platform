@@ -57,3 +57,14 @@ class RefundExceedsPayment(Conflict):
 class PaymentProviderError(ExternalServiceError):
     default_code = "PAYMENT_PROVIDER_ERROR"
     default_message = "The payment provider could not be reached. Try again."
+
+
+class RefundNotFound(NotFound):
+    default_code = "REFUND_NOT_FOUND"
+    default_message = "The refund does not exist."
+
+
+class InvalidRefundStatus(Conflict):
+    # details: status
+    default_code = "INVALID_REFUND_STATUS"
+    default_message = "Only a refund waiting to be done by hand can be marked refunded."

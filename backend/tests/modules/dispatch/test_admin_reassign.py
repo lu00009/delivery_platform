@@ -1,4 +1,4 @@
-"""POST /admin/orders/{id}/reassign {courier_id | null}."""
+"""POST /admin/orders/{id}/reassign {courier_id | null, reason}."""
 
 import uuid
 from datetime import datetime
@@ -34,6 +34,8 @@ from tests.modules.dispatch.helpers import (
     to_status,
 )
 from tests.modules.orders.helpers import Parties, error_code
+
+REASON = "Courier's bike broke down"
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +73,7 @@ async def test_reassign_to_another_courier(
 
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": str(replacement.id)},
+        json={"courier_id": str(replacement.id), "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -91,6 +93,7 @@ async def test_reassign_to_another_courier(
     assert audit.before is not None and audit.after is not None
     assert audit.before["courier_id"] == str(parties.courier.id)
     assert audit.after["courier_id"] == str(replacement.id)
+    assert audit.after["reason"] == REASON
 
 
 async def test_reassign_to_a_courier_while_searching_withdraws_the_offer(
@@ -108,7 +111,7 @@ async def test_reassign_to_a_courier_while_searching_withdraws_the_offer(
 
     response = await client.post(
         admin_order_url(order.id, "reassign"),
-        json={"courier_id": str(chosen.id)},
+        json={"courier_id": str(chosen.id), "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -132,7 +135,7 @@ async def test_reassign_to_null_searches_again(
 
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": None},
+        json={"courier_id": None, "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -164,7 +167,7 @@ async def test_reassign_to_a_busy_courier_is_refused(
 
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": str(busy.id)},
+        json={"courier_id": str(busy.id), "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -185,7 +188,7 @@ async def test_reassign_to_an_offline_courier_is_refused(
 
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": str(offline.id)},
+        json={"courier_id": str(offline.id), "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -207,7 +210,7 @@ async def test_reassign_after_pickup_is_refused(
 
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": None},
+        json={"courier_id": None, "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -220,7 +223,7 @@ async def test_reassign_unknown_courier_is_404(
 ) -> None:
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": str(uuid.uuid4())},
+        json={"courier_id": str(uuid.uuid4()), "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -233,7 +236,7 @@ async def test_reassign_unknown_order_is_404(
 ) -> None:
     response = await client.post(
         admin_order_url(uuid.uuid4(), "reassign"),
-        json={"courier_id": None},
+        json={"courier_id": None, "reason": REASON},
         headers=auth_headers(parties.admin),
     )
 
@@ -241,7 +244,18 @@ async def test_reassign_unknown_order_is_404(
     assert error_code(response) == "ORDER_NOT_FOUND"
 
 
-@pytest.mark.parametrize("body", [{}, {"courier_id": "nope"}, {"courier_id": None, "x": 1}])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"courier_id": "nope", "reason": REASON},
+        {"courier_id": None, "reason": REASON, "x": 1},
+        {"courier_id": None},
+        {"courier_id": None, "reason": "   "},
+        {"courier_id": None, "reason": "x" * 501},
+    ],
+    ids=["empty", "bad-id", "extra", "no-reason", "blank-reason", "long-reason"],
+)
 async def test_reassign_validation(
     client: AsyncClient,
     parties: Parties,
@@ -259,7 +273,7 @@ async def test_reassign_validation(
 
 async def test_reassign_needs_authentication(client: AsyncClient) -> None:
     response = await client.post(
-        admin_order_url(uuid.uuid4(), "reassign"), json={"courier_id": None}
+        admin_order_url(uuid.uuid4(), "reassign"), json={"courier_id": None, "reason": REASON}
     )
 
     assert response.status_code == 401
@@ -275,7 +289,7 @@ async def test_reassign_is_for_admins_only(
 ) -> None:
     response = await client.post(
         admin_order_url(assigned.id, "reassign"),
-        json={"courier_id": None},
+        json={"courier_id": None, "reason": REASON},
         headers=auth_headers(await user_factory(role=role)),
     )
 

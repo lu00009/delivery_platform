@@ -317,6 +317,7 @@ jobs:
     env:
       API_BASE_URL: http://localhost:8000
       IMAGE_HOSTS: http://localhost:9000
+      UPLOAD_HOSTS: http://localhost:9000
       MAP_TILE_HOSTS: https://tile.openstreetmap.org
       GOOGLE_CLIENT_ID: 000000000000-ci.apps.googleusercontent.com
       SITE_URL: http://localhost:3000

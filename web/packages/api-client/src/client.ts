@@ -23,7 +23,7 @@ type FetchResult<D> =
  *
  *   const me = await unwrap(api.GET("/api/v1/me"));
  */
-export async function unwrap<D>(request: Promise<FetchResult<D>>): Promise<D> {
+export async function unwrap<D>(request: Promise<FetchResult<D>>): Promise<Exclude<D, undefined>> {
   let result: FetchResult<D>;
   try {
     result = await request;
@@ -38,5 +38,6 @@ export async function unwrap<D>(request: Promise<FetchResult<D>>): Promise<D> {
       response.headers.get(REQUEST_ID_HEADER),
     );
   }
-  return result.data as D;
+  // Only the error branch lacks data (typed `never`, inferred as undefined).
+  return result.data as Exclude<D, undefined>;
 }

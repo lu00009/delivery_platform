@@ -53,3 +53,35 @@ class RefundOut(BaseModel):
     failure_reason: str | None
     processed_at: datetime | None
     created_at: datetime
+
+
+class RefundMarkProcessedIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider_reference: str = Field(
+        min_length=1,
+        max_length=128,
+        description="The provider's or bank's reference for the money sent back.",
+        examples=["CHAPA-RF-12345"],
+    )
+    note: str = Field(
+        min_length=1, max_length=500, description="How it was refunded; kept in the audit log."
+    )
+
+
+class AdminPaymentOut(BaseModel):
+    id: uuid.UUID
+    checkout_group_id: uuid.UUID
+    customer_id: uuid.UUID
+    customer_name: str | None
+    order_short_codes: list[str] = Field(description="The checkout's orders.")
+    provider: PaymentProviderName
+    status: PaymentStatus
+    tx_ref: str
+    provider_reference: str | None
+    amount_santim: int
+    refunded_santim: int = Field(description="Refunds that did not fail.")
+    amount_mismatch: bool
+    failure_reason: str | None
+    paid_at: datetime | None
+    created_at: datetime

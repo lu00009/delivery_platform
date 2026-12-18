@@ -10,7 +10,8 @@ Two buckets:
 Clients upload directly to storage with a presigned PUT URL; the API never
 proxies file bytes. Presigning is a local computation (no network call).
 
-``S3Storage`` calls storage only for ``head`` and ``delete``. Both are
+``S3Storage`` calls storage only for ``head``, ``delete`` and ``put_object``
+(server-generated files such as report exports, overwritten whole). All are
 idempotent, so botocore retries them (standard mode, 3 attempts with
 backoff). Connect and read timeouts are 10 s. Failures raise
 ``ExternalServiceError``.
@@ -68,6 +69,18 @@ class Storage(Protocol):
 
     async def head(self, bucket: Bucket, key: str) -> StoredObject | None:
         """The object's size and type, or None if it does not exist."""
+        ...
+
+    async def put_object(
+        self,
+        bucket: Bucket,
+        key: str,
+        body: bytes,
+        *,
+        content_type: str,
+        content_disposition: str | None = None,
+    ) -> None:
+        """Upload ``body`` from the server (e.g. a generated report). Idempotent: overwrites."""
         ...
 
     async def delete(self, bucket: Bucket, key: str) -> None:
@@ -166,6 +179,28 @@ class S3Storage:
             size=int(response["ContentLength"]), content_type=response.get("ContentType")
         )
 
+    async def put_object(
+        self,
+        bucket: Bucket,
+        key: str,
+        body: bytes,
+        *,
+        content_type: str,
+        content_disposition: str | None = None,
+    ) -> None:
+        extra = {"ContentDisposition": content_disposition} if content_disposition else {}
+        try:
+            await asyncio.to_thread(
+                self._client.put_object,
+                Bucket=self._buckets[bucket],
+                Key=key,
+                Body=body,
+                ContentType=content_type,
+                **extra,
+            )
+        except (ClientError, BotoCoreError) as exc:
+            raise _storage_error("put", exc) from exc
+
     async def delete(self, bucket: Bucket, key: str) -> None:
         try:
             await asyncio.to_thread(
@@ -191,6 +226,7 @@ class InMemoryStorage:
 
     base_url: str = "https://storage.test"
     objects: dict[tuple[Bucket, str], StoredObject] = field(default_factory=dict)
+    bodies: dict[tuple[Bucket, str], bytes] = field(default_factory=dict)
 
     def put(self, bucket: Bucket, key: str, *, size: int, content_type: str | None) -> None:
         self.objects[(bucket, key)] = StoredObject(size=size, content_type=content_type)
@@ -208,6 +244,18 @@ class InMemoryStorage:
 
     async def head(self, bucket: Bucket, key: str) -> StoredObject | None:
         return self.objects.get((bucket, key))
+
+    async def put_object(
+        self,
+        bucket: Bucket,
+        key: str,
+        body: bytes,
+        *,
+        content_type: str,
+        content_disposition: str | None = None,
+    ) -> None:
+        self.objects[(bucket, key)] = StoredObject(size=len(body), content_type=content_type)
+        self.bodies[(bucket, key)] = body
 
     async def delete(self, bucket: Bucket, key: str) -> None:
         self.objects.pop((bucket, key), None)

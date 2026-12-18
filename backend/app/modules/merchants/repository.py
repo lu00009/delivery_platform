@@ -1,17 +1,22 @@
 import uuid
 from collections.abc import Sequence
+from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import UnaryExpression, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.merchants.models import (
     Merchant,
+    MerchantCategory,
     MerchantDocument,
     MerchantDocumentStatus,
     MerchantHours,
     MerchantStaff,
+    MerchantStaffRole,
     MerchantStatus,
 )
+from app.modules.users.models import User
 
 
 async def add(session: AsyncSession, merchant: Merchant) -> Merchant:
@@ -81,12 +86,48 @@ async def slug_exists(session: AsyncSession, slug: str) -> bool:
     return found is not None
 
 
+class MerchantSort(StrEnum):
+    UPDATED_AT = "updated_at"
+    UPDATED_AT_DESC = "-updated_at"
+    CREATED_AT = "created_at"
+    CREATED_AT_DESC = "-created_at"
+    NAME = "name"
+    NAME_DESC = "-name"
+
+
+_MERCHANT_ORDER: dict[MerchantSort, tuple[UnaryExpression[Any], ...]] = {
+    MerchantSort.UPDATED_AT: (Merchant.updated_at.asc(), Merchant.id.asc()),
+    MerchantSort.UPDATED_AT_DESC: (Merchant.updated_at.desc(), Merchant.id.desc()),
+    MerchantSort.CREATED_AT: (Merchant.created_at.asc(), Merchant.id.asc()),
+    MerchantSort.CREATED_AT_DESC: (Merchant.created_at.desc(), Merchant.id.desc()),
+    MerchantSort.NAME: (Merchant.name.asc(), Merchant.id.asc()),
+    MerchantSort.NAME_DESC: (Merchant.name.desc(), Merchant.id.desc()),
+}
+
+
 async def list_all(
-    session: AsyncSession, *, status: MerchantStatus | None, limit: int, offset: int
+    session: AsyncSession,
+    *,
+    status: MerchantStatus | None,
+    category: MerchantCategory | None = None,
+    q: str | None = None,
+    sort: MerchantSort = MerchantSort.UPDATED_AT,
+    limit: int,
+    offset: int,
 ) -> list[Merchant]:
-    statement = select(Merchant).order_by(Merchant.updated_at, Merchant.id)
+    """Merchants for admins; ``q`` matches part of the name or the phone."""
+    statement = select(Merchant).order_by(*_MERCHANT_ORDER[sort])
     if status is not None:
         statement = statement.where(Merchant.status == status)
+    if category is not None:
+        statement = statement.where(Merchant.category == category)
+    if q:
+        statement = statement.where(
+            or_(
+                Merchant.name.icontains(q, autoescape=True),
+                Merchant.phone.contains(q, autoescape=True),
+            )
+        )
     return list(await session.scalars(statement.limit(limit).offset(offset)))
 
 
@@ -144,3 +185,46 @@ async def verify_pending_documents(session: AsyncSession, merchant_id: uuid.UUID
         .values(status=MerchantDocumentStatus.VERIFIED)
         .execution_options(synchronize_session="fetch")
     )
+
+
+async def list_staff(
+    session: AsyncSession, merchant_id: uuid.UUID
+) -> list[tuple[MerchantStaff, User]]:
+    """Members with their users: the owner first, then by when they joined."""
+    result = await session.execute(
+        select(MerchantStaff, User)
+        .join(User, User.id == MerchantStaff.user_id)
+        .where(MerchantStaff.merchant_id == merchant_id)
+        .order_by(
+            (MerchantStaff.role != MerchantStaffRole.OWNER),
+            MerchantStaff.created_at,
+            MerchantStaff.id,
+        )
+    )
+    return [(staff, user) for staff, user in result.all()]
+
+
+async def get_staff(
+    session: AsyncSession, merchant_id: uuid.UUID, staff_id: uuid.UUID
+) -> MerchantStaff | None:
+    return await session.scalar(
+        select(MerchantStaff).where(
+            MerchantStaff.id == staff_id, MerchantStaff.merchant_id == merchant_id
+        )
+    )
+
+
+async def count_staff(session: AsyncSession, merchant_id: uuid.UUID) -> int:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(MerchantStaff)
+        .where(
+            MerchantStaff.merchant_id == merchant_id, MerchantStaff.role == MerchantStaffRole.STAFF
+        )
+    )
+    return count or 0
+
+
+async def remove_staff(session: AsyncSession, staff: MerchantStaff) -> None:
+    await session.delete(staff)
+    await session.flush()

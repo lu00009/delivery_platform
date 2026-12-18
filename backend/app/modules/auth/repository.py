@@ -60,6 +60,15 @@ async def revoke_family(session: AsyncSession, family_id: uuid.UUID, now: dateti
     )
 
 
+async def revoke_all_for_user(session: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
+    """End every session of ``user_id`` (an admin suspended them): no refresh token works again."""
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+
+
 async def revoke_user_token(
     session: AsyncSession, *, user_id: uuid.UUID, token_hash: str, now: datetime
 ) -> None:

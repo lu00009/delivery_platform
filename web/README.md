@@ -99,6 +99,6 @@ The test picks a seeded merchant that is open now and skips when none is (seed o
 
 Every variable is server-only (no `NEXT_PUBLIC_`) and checked with zod in `next.config.ts`, so `next build`, `next dev` and `next start` stop on a missing or invalid one. See each app's `.env.example`.
 
-`next.config.ts` sets CSP (self, the API, `IMAGE_HOSTS`, `MAP_TILE_HOSTS`, and Google Identity Services where used), `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options` and `Cross-Origin-Opener-Policy`. `script-src` allows `'unsafe-inline'` because Next.js inlines its bootstrap scripts; nonces would need per-request rendering.
+`next.config.ts` sets CSP (self, the API, `IMAGE_HOSTS`, `MAP_TILE_HOSTS`, `UPLOAD_HOSTS` (merchant-portal: presigned uploads straight to storage), and Google Identity Services where used), `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options` and `Cross-Origin-Opener-Policy`. `script-src` allows `'unsafe-inline'` because Next.js inlines its bootstrap scripts; nonces would need per-request rendering.
 
 Next.js evaluates `headers()` at build time, so the CSP host lists are fixed in the build output. Build-once deployment (AGENTS.md section 8) therefore needs the same API, image and map hosts in every environment, or the CSP moved into `proxy.ts`.

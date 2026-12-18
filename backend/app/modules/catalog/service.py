@@ -7,13 +7,15 @@ option is a 404 too, so ids of other merchants' data are never confirmed.
 
 Writes to a product, its option groups or its options lock the product row
 (``SELECT ... FOR UPDATE``), so two staff members editing the same product
-are serialised. Changes to the category tree take a transaction-level
+are serialised. A product import locks the merchant row, so two imports of
+the same merchant run one after the other. Changes to the category tree take a transaction-level
 advisory lock, so two admins cannot build a cycle between them.
 """
 
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -27,12 +29,14 @@ from app.modules.catalog import repository
 from app.modules.catalog.errors import (
     CategoryInUse,
     CategoryNotFound,
+    CategoryReorderMismatch,
     CategorySlugTaken,
     InvalidParentCategory,
     InvalidPlatformCategory,
     InvalidSelectionRange,
     OptionGroupNotFound,
     OptionNotFound,
+    ProductImportInvalid,
     ProductNotFound,
     SectionNotEmpty,
     SectionNotFound,
@@ -50,6 +54,7 @@ from app.modules.catalog.schemas import (
     BulkAvailabilityOut,
     CategoryAdminOut,
     CategoryCreateIn,
+    CategoryReorderIn,
     CategoryTreeListOut,
     CategoryTreeOut,
     CategoryUpdateIn,
@@ -60,6 +65,8 @@ from app.modules.catalog.schemas import (
     OptionOut,
     OptionUpdateIn,
     ProductCreateIn,
+    ProductImportIn,
+    ProductImportOut,
     ProductOut,
     ProductUpdateIn,
     SectionCreateIn,
@@ -67,6 +74,7 @@ from app.modules.catalog.schemas import (
     SectionOut,
     SectionUpdateIn,
 )
+from app.modules.idempotency import service as idempotency
 from app.modules.merchants import repository as merchants_repository
 from app.modules.merchants.errors import MerchantNotFound
 from app.modules.merchants.models import Merchant, MerchantCategory
@@ -75,6 +83,7 @@ from app.modules.uploads.models import UploadPurpose
 from app.modules.users.models import User
 
 AUDIT_ENTITY_TYPE = "platform_category"
+IMPORT_IDEMPOTENCY_SCOPE = "catalog.product_import"
 # Any constant works; it only has to be the same for every tree change.
 CATEGORY_TREE_LOCK_KEY = 7_401_001
 
@@ -191,8 +200,12 @@ async def _one_product_out(session: AsyncSession, storage: Storage, product: Pro
 # Lookups
 
 
-async def _get_merchant(session: AsyncSession, user: User, merchant_id: uuid.UUID) -> Merchant:
-    merchant = await merchants_repository.get_for_member(session, user.id, merchant_id)
+async def _get_merchant(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID, *, for_update: bool = False
+) -> Merchant:
+    merchant = await merchants_repository.get_for_member(
+        session, user.id, merchant_id, for_update=for_update
+    )
     if merchant is None:
         raise MerchantNotFound()
     return merchant
@@ -345,6 +358,43 @@ async def update_category(
         after=_audit_snapshot(category),
     )
     return _category_admin_out(category)
+
+
+async def reorder_categories(
+    session: AsyncSession, actor: AdminActor, data: CategoryReorderIn
+) -> list[CategoryAdminOut]:
+    """Give the siblings ``sort_order`` 0, 1, 2... in the order sent. Audited per change.
+
+    422 ``CATEGORY_REORDER_MISMATCH`` unless ``ordered_ids`` holds every
+    category under the parent exactly once.
+    """
+    await _lock_category_tree(session)
+    siblings = {
+        c.id: c
+        for c in await repository.lock_siblings(session, data.merchant_category, data.parent_id)
+    }
+    if len(data.ordered_ids) != len(set(data.ordered_ids)) or set(data.ordered_ids) != set(
+        siblings
+    ):
+        raise CategoryReorderMismatch(details={"expected_ids": sorted(str(i) for i in siblings)})
+    changed = []
+    for position, category_id in enumerate(data.ordered_ids):
+        category = siblings[category_id]
+        if category.sort_order != position:
+            changed.append((category, category.sort_order))
+            category.sort_order = position
+    await repository.save(session)
+    for category, old_position in changed:
+        await record_admin_action(
+            session,
+            actor,
+            action=f"{AUDIT_ENTITY_TYPE}.reorder",
+            entity_type=AUDIT_ENTITY_TYPE,
+            entity_id=category.id,
+            before={"sort_order": old_position},
+            after={"sort_order": category.sort_order},
+        )
+    return [_category_admin_out(siblings[i]) for i in data.ordered_ids]
 
 
 async def delete_category(session: AsyncSession, actor: AdminActor, category_id: uuid.UUID) -> None:
@@ -580,6 +630,101 @@ async def bulk_set_availability(
         session, merchant.id, data.product_ids, is_available=data.is_available
     )
     return BulkAvailabilityOut(product_ids=data.product_ids, is_available=data.is_available)
+
+
+def _section_key(name: str) -> str:
+    return name.strip().casefold()
+
+
+async def import_products(
+    session: AsyncSession,
+    user: User,
+    merchant_id: uuid.UUID,
+    data: ProductImportIn,
+    idempotency_key: str,
+    now: datetime,
+) -> ProductImportOut:
+    """Create every row's product, or none: any invalid row fails the whole import.
+
+    Rows name their section; sections that do not exist yet (compared without
+    case) are created. A row is invalid when its category is unknown, inactive
+    or for another kind of merchant, when the file repeats a product name in
+    a section, or when the section already has a product of that name (so
+    importing the same file twice is refused). Errors list every bad row.
+    """
+    claim = await idempotency.begin(
+        session,
+        user_id=user.id,
+        scope=IMPORT_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload={"merchant_id": str(merchant_id), **data.model_dump(mode="json")},
+        now=now,
+    )
+    if claim.replay is not None:
+        return ProductImportOut.model_validate(claim.replay)
+
+    merchant = await _get_merchant(session, user, merchant_id, for_update=True)
+    sections = {
+        _section_key(s.name): s for s in await repository.list_sections(session, merchant.id)
+    }
+    slugs = sorted({row.platform_category for row in data.rows if row.platform_category})
+    categories = await repository.active_categories_by_slug(session, merchant.category, slugs)
+    existing = await repository.product_names_by_section(session, merchant.id)
+
+    errors: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for index, row in enumerate(data.rows):
+        if row.platform_category and row.platform_category not in categories:
+            errors.append(
+                {"row": index, "field": "platform_category", "code": "invalid_platform_category"}
+            )
+        key = (_section_key(row.section), row.name.casefold())
+        if key in seen:
+            errors.append({"row": index, "field": "name", "code": "duplicate_in_file"})
+        seen.add(key)
+        section = sections.get(key[0])
+        if section is not None and (section.id, row.name.lower()) in existing:
+            errors.append({"row": index, "field": "name", "code": "product_exists"})
+    if errors:
+        raise ProductImportInvalid(details={"rows": errors})
+
+    next_sort = max((s.sort_order for s in sections.values()), default=-1) + 1
+    created_sections: list[MenuSection] = []
+    for row in data.rows:
+        section_key = _section_key(row.section)
+        if section_key not in sections:
+            section = MenuSection(merchant_id=merchant.id, name=row.section, sort_order=next_sort)
+            next_sort += 1
+            sections[section_key] = section
+            created_sections.append(section)
+    await repository.add_all(session, created_sections)
+
+    products = [
+        Product(
+            merchant_id=merchant.id,
+            section_id=sections[_section_key(row.section)].id,
+            platform_category_id=categories[row.platform_category]
+            if row.platform_category
+            else None,
+            name=row.name,
+            description=row.description,
+            price_santim=row.price_santim,
+            stock_qty=row.stock_qty,
+            is_available=row.is_available,
+            requires_prescription=row.requires_prescription,
+            sort_order=row.sort_order,
+        )
+        for row in data.rows
+    ]
+    await repository.add_all(session, products)
+
+    out = ProductImportOut(
+        created_count=len(products),
+        product_ids=[p.id for p in products],
+        sections_created=[_section_out(s) for s in created_sections],
+    )
+    await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
+    return out
 
 
 # ---------------------------------------------------------------------------

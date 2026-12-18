@@ -34,7 +34,7 @@ import json
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Final
 
 import sentry_sdk
@@ -44,6 +44,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.pagination import Page, PageParams
 from app.db.ids import uuid7
+from app.modules.audit.dependencies import AdminActor
+from app.modules.audit.errors import InvalidDateRange
+from app.modules.audit.service import record_admin_action
 from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
 from app.modules.orders import attention, event_types, state_machine
@@ -57,6 +60,7 @@ from app.modules.orders.models import (
 from app.modules.payments import queue, repository
 from app.modules.payments.errors import (
     CheckoutGroupNotFound,
+    InvalidRefundStatus,
     InvalidWebhookSignature,
     NothingToPay,
     OrdersNotPayable,
@@ -66,6 +70,7 @@ from app.modules.payments.errors import (
     PaymentProviderError,
     PaymentStillPending,
     RefundExceedsPayment,
+    RefundNotFound,
 )
 from app.modules.payments.models import (
     CURRENCY_ETB,
@@ -85,9 +90,11 @@ from app.modules.payments.providers import (
     chapa_signature_valid,
 )
 from app.modules.payments.schemas import (
+    AdminPaymentOut,
     PaymentInitiateIn,
     PaymentInitiateOut,
     PaymentStatusOut,
+    RefundMarkProcessedIn,
     RefundOut,
     WebhookAckOut,
 )
@@ -695,6 +702,128 @@ async def list_refunds(
         session, status, limit=page.fetch_limit, offset=page.offset
     )
     return page.build([_refund_out(r) for r in rows])
+
+
+MARK_REFUNDED_IDEMPOTENCY_SCOPE = "refunds.mark_refunded"
+REFUND_AUDIT_ENTITY_TYPE = "refund"
+
+
+def _refund_snapshot(refund: Refund) -> dict[str, object]:
+    return {
+        "status": refund.status.value,
+        "provider_reference": refund.provider_reference,
+        "processed_at": refund.processed_at.isoformat() if refund.processed_at else None,
+    }
+
+
+async def mark_refund_processed(
+    session: AsyncSession,
+    actor: AdminActor,
+    refund_id: uuid.UUID,
+    data: RefundMarkProcessedIn,
+    now: datetime,
+    idempotency_key: str,
+) -> RefundOut:
+    """Record that an admin sent a ``manual_required`` refund by hand. Audited.
+
+    The ledger already holds the refund (it was posted when requested); only
+    the refund and its payment's status change. Locks the payment, then the
+    refund, like ``request_refund``.
+    """
+    claim = await idempotency.begin(
+        session,
+        user_id=actor.user.id,
+        scope=MARK_REFUNDED_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload={"refund_id": str(refund_id), **data.model_dump(mode="json")},
+        now=now,
+    )
+    if claim.replay is not None:
+        return RefundOut.model_validate(claim.replay)
+    unlocked = await repository.get_refund(session, refund_id)
+    if unlocked is None:
+        raise RefundNotFound(details={"refund_id": str(refund_id)})
+    payment = await repository.lock_payment(session, unlocked.payment_id)
+    refund = await repository.lock_refund(session, refund_id)
+    if payment is None or refund is None:  # never deleted
+        raise RefundNotFound(details={"refund_id": str(refund_id)})
+    if refund.status != RefundStatus.MANUAL_REQUIRED:
+        raise InvalidRefundStatus(details={"status": refund.status.value})
+    before = _refund_snapshot(refund)
+    refund.status = RefundStatus.PROCESSED
+    refund.provider_reference = data.provider_reference
+    refund.processed_at = now
+    processed = sum(
+        r.amount_santim
+        for r in await repository.refunds_of_payment(session, payment.id)
+        if r.status == RefundStatus.PROCESSED
+    )
+    payment.status = (
+        PaymentStatus.REFUNDED
+        if processed >= payment.amount_santim
+        else PaymentStatus.PARTIALLY_REFUNDED
+    )
+    await repository.save(session)
+    await record_admin_action(
+        session,
+        actor,
+        action="refund.mark_refunded",
+        entity_type=REFUND_AUDIT_ENTITY_TYPE,
+        entity_id=refund.id,
+        before=before,
+        after={**_refund_snapshot(refund), "note": data.note},
+    )
+    logger.info("refund.marked_refunded", refund_id=str(refund.id), payment_id=str(payment.id))
+    out = _refund_out(refund)
+    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+    return out
+
+
+async def list_payments_for_admin(
+    session: AsyncSession,
+    page: PageParams,
+    *,
+    status: PaymentStatus | None,
+    provider: PaymentProviderName | None,
+    q: str | None,
+    from_date: date | None,
+    to_date: date | None,
+) -> Page[AdminPaymentOut]:
+    """``from_date`` / ``to_date``: local days (Africa/Addis_Ababa), inclusive."""
+    if from_date and to_date and from_date > to_date:
+        raise InvalidDateRange()
+    rows = await repository.list_payments(
+        session,
+        status=status,
+        provider=provider,
+        q=q,
+        created_from=ledger.local_range_utc(from_date, from_date)[0] if from_date else None,
+        created_before=ledger.local_range_utc(to_date, to_date)[1] if to_date else None,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build(
+        [
+            AdminPaymentOut(
+                id=payment.id,
+                checkout_group_id=group.id,
+                customer_id=group.customer_id,
+                customer_name=customer_name,
+                order_short_codes=sorted(codes),
+                provider=payment.provider,
+                status=payment.status,
+                tx_ref=payment.tx_ref,
+                provider_reference=payment.provider_reference,
+                amount_santim=payment.amount_santim,
+                refunded_santim=refunded,
+                amount_mismatch=payment.amount_mismatch,
+                failure_reason=payment.failure_reason,
+                paid_at=payment.paid_at,
+                created_at=payment.created_at,
+            )
+            for payment, group, customer_name, codes, refunded in rows
+        ]
+    )
 
 
 # ---------------------------------------------------------------------------

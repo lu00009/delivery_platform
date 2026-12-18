@@ -15,7 +15,7 @@ import json
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Final
 
 from redis.asyncio import Redis
@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import Unauthorized
 from app.db.ids import uuid7
+from app.modules.auth import security
 from app.modules.auth import service as auth_service
 from app.modules.couriers import repository as couriers_repository
 from app.modules.merchants import repository as merchants_repository
@@ -33,7 +34,6 @@ from app.modules.realtime.schemas import (
     DIRECT_CHANNEL,
     MessageType,
     ServerMessage,
-    WsTicketOut,
     courier_topic,
     merchant_topic,
     user_topic,
@@ -43,12 +43,6 @@ from app.modules.users.models import User, UserRole
 
 LOCATION_INTERVAL_SECONDS: Final = 5
 _LOCATION_THROTTLE_KEY = "rt:courier_location:{order_id}"
-
-# Web apps keep the access token in an httpOnly cookie, out of reach of the
-# browser's WebSocket. They fetch a ticket through their own server instead:
-# random, single use, short-lived, and stored only as a hash.
-TICKET_TTL_SECONDS: Final = 30
-_TICKET_KEY = "rt:ticket:{digest}"
 
 
 @dataclass(frozen=True)
@@ -82,27 +76,34 @@ async def subscriber_for_token(
     return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
 
 
+# A ticket lets a browser open the socket without handing it the access token
+# (web apps keep tokens in httpOnly cookies): the web server, which holds the
+# token, asks for one and gives it to the page, which opens /ws?ticket=...
+TICKET_TTL_SECONDS: Final = 30
+_TICKET_KEY = "rt:ws_ticket:{digest}"
+
+
 def _ticket_key(ticket: str) -> str:
     return _TICKET_KEY.format(digest=hashlib.sha256(ticket.encode()).hexdigest())
 
 
-async def issue_ticket(redis: Redis, user: User, now: datetime) -> WsTicketOut:
-    """A ticket that opens one WebSocket as ``user`` within ``TICKET_TTL_SECONDS``."""
+async def issue_ticket(redis: Redis, user: User) -> str:
+    """A single-use ticket for ``/ws``, valid ``TICKET_TTL_SECONDS``; only its hash is stored."""
     ticket = secrets.token_urlsafe(32)
     await redis.set(_ticket_key(ticket), str(user.id), ex=TICKET_TTL_SECONDS)
-    return WsTicketOut(ticket=ticket, expires_at=now + timedelta(seconds=TICKET_TTL_SECONDS))
+    return ticket
 
 
 async def subscriber_for_ticket(session: AsyncSession, redis: Redis, ticket: str) -> Subscriber:
-    """Redeems a ticket (once). Raises ``Unauthorized`` (401) or ``AccountSuspended`` (403)."""
+    """Redeem a ticket (once). 401 ``INVALID_TOKEN`` for an unknown, used or expired one."""
     raw = await redis.getdel(_ticket_key(ticket))
     if raw is None:
-        raise Unauthorized()
-    user_id = raw.decode() if isinstance(raw, bytes) else raw
-    user = await users_repository.get_by_id(session, uuid.UUID(user_id))
+        raise security.InvalidToken()
+    user = await users_repository.get_by_id(
+        session, uuid.UUID(raw.decode() if isinstance(raw, bytes) else str(raw))
+    )
     if user is None:
-        raise Unauthorized()
-    # Suspended since the ticket was issued: refused like a token would be.
+        raise security.InvalidToken()
     auth_service.ensure_can_sign_in(user)
     return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
 

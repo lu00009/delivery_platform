@@ -6,7 +6,7 @@ from redis.asyncio import Redis
 from app.core.errors import ErrorResponse
 from app.core.redis import get_redis
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import SettingsEdit
 from app.modules.platform_settings import service
 from app.modules.platform_settings.schemas import PlatformSettingsOut, PlatformSettingsValues
 
@@ -20,7 +20,7 @@ def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
 
 
 @admin_router.get("", response_model=PlatformSettingsOut, responses=_errors(401, 403))
-async def get_settings(_: AdminActorDep, session: SessionDep) -> PlatformSettingsOut:
+async def get_settings(_: SettingsEdit, session: SessionDep) -> PlatformSettingsOut:
     """The settings in force (the latest version)."""
     return await service.get_settings_for_admin(session)
 
@@ -28,7 +28,7 @@ async def get_settings(_: AdminActorDep, session: SessionDep) -> PlatformSetting
 @admin_router.put("", response_model=PlatformSettingsOut, responses=_errors(401, 403, 422))
 async def update_settings(
     body: PlatformSettingsValues,
-    actor: AdminActorDep,
+    actor: SettingsEdit,
     session: SessionDep,
     redis: RedisDep,
     background_tasks: BackgroundTasks,

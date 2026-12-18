@@ -5,12 +5,18 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
-from app.modules.couriers.models import CourierStatus
+from app.modules.couriers.models import CourierStatus, VehicleType
 from app.modules.dispatch.models import DECLINE_REASON_MAX_LENGTH, OfferStatus
+from app.modules.orders.models import CANCEL_REASON_MAX_LENGTH, DispatchStatus, OrderStatus
 
 DeclineReason = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=DECLINE_REASON_MAX_LENGTH),
+]
+
+ReassignReason = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=CANCEL_REASON_MAX_LENGTH),
 ]
 
 
@@ -95,3 +101,65 @@ class ReassignIn(BaseModel):
     courier_id: uuid.UUID | None = Field(
         description="Assign this approved, online, free courier; null to search automatically."
     )
+    reason: ReassignReason = Field(description="Why; kept in the audit log.")
+
+
+# ---------------------------------------------------------------------------
+# Admin: couriers near an order, live map
+
+
+class NearbyCourierOut(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    vehicle_type: VehicleType
+    phone: str | None
+    rating_avg: float | None
+    latitude: float
+    longitude: float
+    last_location_at: datetime
+    distance_m: int = Field(description="Straight-line distance from the merchant.")
+    location_fresh: bool = Field(description="Location from the last 2 minutes.")
+    active_order_id: uuid.UUID | None = Field(description="Set when busy with another order.")
+    assignable: bool = Field(
+        description="Free with a fresh location: POST /reassign with this courier will work."
+    )
+
+
+class LiveCourierOut(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    vehicle_type: VehicleType
+    latitude: float
+    longitude: float
+    last_location_at: datetime
+    location_fresh: bool
+    active_order_id: uuid.UUID | None
+    active_order_short_code: str | None
+
+
+class LivePointOut(BaseModel):
+    latitude: float
+    longitude: float
+
+
+class LiveDeliveryOut(BaseModel):
+    order_id: uuid.UUID
+    short_code: str
+    status: OrderStatus
+    dispatch_status: DispatchStatus
+    needs_attention: bool
+    courier_id: uuid.UUID | None
+    merchant_id: uuid.UUID
+    merchant_name: str
+    pickup: LivePointOut | None = Field(description="Null if the store has no location.")
+    dropoff: LivePointOut
+    created_at: datetime
+
+
+class LiveMapOut(BaseModel):
+    couriers: list[LiveCourierOut] = Field(description="Online couriers with a known location.")
+    deliveries: list[LiveDeliveryOut] = Field(
+        description="Orders from accepted to on_the_way, oldest first."
+    )
+    truncated: bool = Field(description="True when either list hit its limit.")
+    generated_at: datetime

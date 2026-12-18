@@ -30,6 +30,7 @@ from app.modules.complaints.errors import (
 )
 from app.modules.complaints.models import (
     Complaint,
+    ComplaintCategory,
     ComplaintEvent,
     ComplaintEventType,
     ComplaintPartyRole,
@@ -40,6 +41,8 @@ from app.modules.complaints.schemas import (
     ComplaintCreateIn,
     ComplaintDetailOut,
     ComplaintEventOut,
+    ComplaintLinkOrderIn,
+    ComplaintNoteIn,
     ComplaintOut,
     ComplaintStatusIn,
 )
@@ -83,7 +86,14 @@ def complaint_out(complaint: Complaint) -> ComplaintOut:
     )
 
 
-async def _detail_out(session: AsyncSession, complaint: Complaint) -> ComplaintDetailOut:
+# Events only admins see: their internal notes.
+ADMIN_ONLY_EVENTS: Final = frozenset({ComplaintEventType.NOTE_ADDED})
+
+
+async def _detail_out(
+    session: AsyncSession, complaint: Complaint, *, for_admin: bool
+) -> ComplaintDetailOut:
+    """The complaint with its history. Filers never see internal notes nor who acted."""
     events = await repository.events_of(session, complaint.id)
     return ComplaintDetailOut(
         **complaint_out(complaint).model_dump(),
@@ -91,13 +101,16 @@ async def _detail_out(session: AsyncSession, complaint: Complaint) -> ComplaintD
             ComplaintEventOut(
                 event_type=e.event_type,
                 actor_role=e.actor_role,
+                actor_user_id=e.actor_user_id if for_admin else None,
                 from_status=e.from_status,
                 to_status=e.to_status,
                 assigned_admin_id=e.assigned_admin_id,
                 note=e.note,
+                order_id=e.order_id,
                 created_at=e.created_at,
             )
             for e in events
+            if for_admin or e.event_type not in ADMIN_ONLY_EVENTS
         ],
     )
 
@@ -165,7 +178,7 @@ async def create_complaint(
             to_status=S.OPEN,
         ),
     )
-    return await _detail_out(session, complaint)
+    return await _detail_out(session, complaint, for_admin=False)
 
 
 async def list_my_complaints(
@@ -183,7 +196,7 @@ async def get_my_complaint(
     complaint = await repository.get_for_creator(session, complaint_id, user.id)
     if complaint is None:
         raise ComplaintNotFound(details={"complaint_id": str(complaint_id)})
-    return await _detail_out(session, complaint)
+    return await _detail_out(session, complaint, for_admin=False)
 
 
 # ---------------------------------------------------------------------------
@@ -196,11 +209,17 @@ async def list_complaints(
     status: ComplaintStatus | None,
     assigned_admin_id: uuid.UUID | None,
     page: PageParams,
+    category: ComplaintCategory | None = None,
+    order_id: uuid.UUID | None = None,
+    unassigned: bool = False,
 ) -> Page[ComplaintOut]:
     rows = await repository.list_all(
         session,
         status=status,
         assigned_admin_id=assigned_admin_id,
+        category=category,
+        order_id=order_id,
+        unassigned=unassigned,
         limit=page.fetch_limit,
         offset=page.offset,
     )
@@ -211,7 +230,7 @@ async def get_complaint(session: AsyncSession, complaint_id: uuid.UUID) -> Compl
     complaint = await repository.get(session, complaint_id)
     if complaint is None:
         raise ComplaintNotFound(details={"complaint_id": str(complaint_id)})
-    return await _detail_out(session, complaint)
+    return await _detail_out(session, complaint, for_admin=True)
 
 
 async def _lock(session: AsyncSession, complaint_id: uuid.UUID) -> Complaint:
@@ -259,7 +278,7 @@ async def assign(
         before=before,
         after=_snapshot(complaint),
     )
-    return await _detail_out(session, complaint)
+    return await _detail_out(session, complaint, for_admin=True)
 
 
 async def change_status(
@@ -313,4 +332,71 @@ async def change_status(
         before=before,
         after=_snapshot(complaint),
     )
-    return await _detail_out(session, complaint)
+    return await _detail_out(session, complaint, for_admin=True)
+
+
+async def add_note(
+    session: AsyncSession, actor: AdminActor, complaint_id: uuid.UUID, data: ComplaintNoteIn
+) -> ComplaintDetailOut:
+    """Add an internal note (also on a closed complaint). Audited; the filer never sees it."""
+    complaint = await _lock(session, complaint_id)
+    event = await repository.add_event(
+        session,
+        ComplaintEvent(
+            complaint_id=complaint.id,
+            event_type=ComplaintEventType.NOTE_ADDED,
+            actor_user_id=actor.user.id,
+            actor_role=ComplaintPartyRole.ADMIN,
+            note=data.note,
+        ),
+    )
+    # A new event is a change to the complaint: the inbox sorts and refreshes on it.
+    complaint.updated_at = event.created_at
+    await repository.save(session)
+    await record_admin_action(
+        session,
+        actor,
+        action="complaint.note",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=complaint.id,
+        before=None,
+        after={"note": data.note},
+    )
+    return await _detail_out(session, complaint, for_admin=True)
+
+
+async def link_order(
+    session: AsyncSession, actor: AdminActor, complaint_id: uuid.UUID, data: ComplaintLinkOrderIn
+) -> ComplaintDetailOut:
+    """Link the complaint to an order, or unlink it (null). Audited.
+
+    404 ``ORDER_NOT_FOUND``; 409 ``COMPLAINT_CLOSED`` once resolved or rejected.
+    """
+    if data.order_id is not None and await repository.get_order(session, data.order_id) is None:
+        raise OrderNotFound(details={"order_id": str(data.order_id)})
+    complaint = await _lock(session, complaint_id)
+    if complaint.status in CLOSED_STATUSES:
+        raise ComplaintClosed(details={"status": complaint.status.value})
+    before = {"order_id": str(complaint.order_id) if complaint.order_id else None}
+    complaint.order_id = data.order_id
+    await repository.save(session)
+    await repository.add_event(
+        session,
+        ComplaintEvent(
+            complaint_id=complaint.id,
+            event_type=ComplaintEventType.ORDER_LINKED,
+            actor_user_id=actor.user.id,
+            actor_role=ComplaintPartyRole.ADMIN,
+            order_id=data.order_id,
+        ),
+    )
+    await record_admin_action(
+        session,
+        actor,
+        action="complaint.link_order",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=complaint.id,
+        before=before,
+        after={"order_id": str(data.order_id) if data.order_id else None},
+    )
+    return await _detail_out(session, complaint, for_admin=True)

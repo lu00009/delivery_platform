@@ -1,7 +1,6 @@
-from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, WebSocket, status
+from fastapi import APIRouter, Depends, Query, WebSocket
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -16,36 +15,26 @@ from app.modules.realtime.schemas import CloseCode, WsTicketOut
 
 # Mounted at the root (/ws), not under /api/v1: the socket is not a versioned REST resource.
 router = APIRouter(tags=["realtime"])
-# The ticket endpoint is a REST resource: under /api/v1.
-api_router = APIRouter(prefix="/realtime", tags=["realtime"])
+# The ticket is an ordinary REST call, under /api/v1.
+ticket_router = APIRouter(prefix="/realtime", tags=["realtime"])
 
 RedisDep = Annotated[Redis, Depends(get_redis)]
-
-
-def utc_now() -> datetime:
-    """The request's clock; tests override it to pin "now"."""
-    return datetime.now(UTC)
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
     return {code: {"model": ErrorResponse} for code in statuses}
 
 
-@api_router.post(
-    "/tickets",
-    response_model=WsTicketOut,
-    status_code=status.HTTP_201_CREATED,
-    responses=_errors(401, 403),
-)
-async def create_ticket(
-    user: CurrentUser, redis: RedisDep, now: Annotated[datetime, Depends(utc_now)]
-) -> WsTicketOut:
-    """A one-time ticket for ``/ws?ticket=``, valid for 30 s. Any signed-in user.
+@ticket_router.post("/ticket", response_model=WsTicketOut, responses=_errors(401, 403))
+async def issue_ticket(user: CurrentUser, redis: RedisDep) -> WsTicketOut:
+    """A single-use ticket to open ``/ws?ticket=...`` within 30 s.
 
-    For web apps, whose browsers never see the access token: their server asks
-    for the ticket with the token and hands only the ticket to the page.
+    For browsers, whose access token lives in an httpOnly cookie the page
+    cannot read: the web server calls this with the token and passes only the
+    ticket to the page.
     """
-    return await service.issue_ticket(redis, user, now)
+    ticket = await service.issue_ticket(redis, user)
+    return WsTicketOut(ticket=ticket, expires_in=service.TICKET_TTL_SECONDS)
 
 
 @router.websocket("/ws")
@@ -56,20 +45,20 @@ async def websocket_endpoint(
     redis: RedisDep,
     token: Annotated[str | None, Query(description="An access token from /auth.")] = None,
     ticket: Annotated[
-        str | None,
-        Query(max_length=128, description="Instead of token: from POST /api/v1/realtime/tickets."),
+        str | None, Query(description="A ticket from POST /api/v1/realtime/ticket.")
     ] = None,
 ) -> None:
     """Live order signals: see ``app.modules.realtime.schemas`` for the protocol.
 
-    Authenticates with ``token`` (apps) or a one-time ``ticket`` (web). Closes
-    with 4401 for a missing, invalid, expired or used token or ticket, 4403
-    for a suspended account and 4429 when the user already has 3 connections open.
+    Authenticate with ``token`` (mobile apps) or a single-use ``ticket``
+    (browsers). Closes with 4401 for a missing, invalid or expired token or
+    ticket, 4403 for a suspended account and 4429 when the user already has 3
+    connections open.
     """
     try:
         # A short session: the socket may stay open for hours.
         async with sessionmaker() as session:
-            if ticket:
+            if ticket is not None:
                 subscriber = await service.subscriber_for_ticket(session, redis, ticket)
             else:
                 subscriber = await service.subscriber_for_token(session, settings, token)

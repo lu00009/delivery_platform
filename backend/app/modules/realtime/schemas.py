@@ -58,13 +58,6 @@ class ServerMessage(BaseModel):
     ts: datetime
 
 
-class WsTicketOut(BaseModel):
-    """A one-time ticket for ``/ws?ticket=...``: for browsers, which never hold the access token."""
-
-    ticket: str = Field(description="Pass as ``/ws?ticket=``. Works once, before ``expires_at``.")
-    expires_at: datetime
-
-
 class ClientMessage(BaseModel):
     type: Literal["pong"]
 
@@ -80,3 +73,8 @@ class CloseCode(IntEnum):
     FORBIDDEN = 4403
     PONG_TIMEOUT = 4408
     TOO_MANY_CONNECTIONS = 4429
+
+
+class WsTicketOut(BaseModel):
+    ticket: str = Field(description="Open /ws?ticket=<ticket> with it; it works once.")
+    expires_in: int = Field(description="Seconds the ticket stays valid.", examples=[30])

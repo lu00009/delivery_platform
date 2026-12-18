@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
@@ -10,17 +11,19 @@ from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.core.redis import get_redis
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import FinancePayout, FinanceView
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
 from app.modules.payments import dev_checkout, service
-from app.modules.payments.models import RefundStatus
+from app.modules.payments.models import PaymentProviderName, PaymentStatus, RefundStatus
 from app.modules.payments.providers import FakeOutcome, PaymentProvider, build_provider
 from app.modules.payments.schemas import (
+    AdminPaymentOut,
     PaymentInitiateIn,
     PaymentInitiateOut,
     PaymentStatusOut,
+    RefundMarkProcessedIn,
     RefundOut,
     WebhookAckOut,
 )
@@ -28,6 +31,7 @@ from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 admin_router = APIRouter(prefix="/admin/refunds", tags=["admin: refunds"])
+admin_payments_router = APIRouter(prefix="/admin/payments", tags=["admin: payments"])
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 RedisDep = Annotated[Redis, Depends(get_redis)]
@@ -139,10 +143,60 @@ async def fake_checkout_complete(
 
 @admin_router.get("", response_model=Page[RefundOut], responses=_errors(401, 403, 422))
 async def list_refunds(
-    _: AdminActorDep,
+    _: FinanceView,
     session: SessionDep,
     page: PageParamsDep,
     status: RefundStatus | None = None,
 ) -> Page[RefundOut]:
     """Refunds, newest first. ``status=manual_required`` lists those to do by hand."""
     return await service.list_refunds(session, status, page)
+
+
+@admin_router.post(
+    "/{refund_id}/mark-refunded",
+    response_model=RefundOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def mark_refunded(
+    refund_id: uuid.UUID,
+    body: RefundMarkProcessedIn,
+    idempotency_key: IdempotencyKeyHeader,
+    actor: FinancePayout,
+    session: SessionDep,
+    now: NowDep,
+) -> RefundOut:
+    """Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.
+
+    ``Idempotency-Key`` is required: a retry with the same key and body
+    returns the first response. 409 ``INVALID_REFUND_STATUS`` for any other
+    status (a refund is never marked twice).
+    """
+    return await service.mark_refund_processed(
+        session, actor, refund_id, body, now, idempotency_key
+    )
+
+
+@admin_payments_router.get(
+    "", response_model=Page[AdminPaymentOut], responses=_errors(401, 403, 422)
+)
+async def list_payments(
+    _: FinanceView,
+    session: SessionDep,
+    page: PageParamsDep,
+    status: PaymentStatus | None = None,
+    provider: PaymentProviderName | None = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=128, description="Exact tx_ref, provider reference or order code."),
+    ] = None,
+    from_date: Annotated[
+        date | None, Query(description="Created on or after this day (Africa/Addis_Ababa).")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(description="Created on or before this day (Africa/Addis_Ababa).")
+    ] = None,
+) -> Page[AdminPaymentOut]:
+    """Payment attempts, newest first. 422 ``INVALID_DATE_RANGE`` if from_date > to_date."""
+    return await service.list_payments_for_admin(
+        session, page, status=status, provider=provider, q=q, from_date=from_date, to_date=to_date
+    )

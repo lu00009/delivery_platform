@@ -1,19 +1,22 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import FinancePayout, FinanceView
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
+from app.modules.merchants.router import MerchantIdQuery
 from app.modules.payouts import service
 from app.modules.payouts.models import PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
     CourierPayoutOut,
+    MerchantPayoutOut,
+    PartyBalanceOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -22,8 +25,11 @@ from app.modules.users.models import User, UserRole
 
 admin_router = APIRouter(prefix="/admin/payouts", tags=["admin: payouts"])
 courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
+merchant_router = APIRouter(prefix="/merchant/payouts", tags=["merchant earnings"])
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
+# Payouts are the owner's business, like earnings: staff get 403 FORBIDDEN.
+MerchantOwner = Annotated[User, Depends(require_roles(UserRole.MERCHANT_OWNER))]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -39,7 +45,7 @@ def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
 async def create_payout(
     body: PayoutCreateIn,
     idempotency_key: IdempotencyKeyHeader,
-    actor: AdminActorDep,
+    actor: FinancePayout,
     session: SessionDep,
     now: NowDep,
 ) -> PayoutOut:
@@ -53,9 +59,29 @@ async def create_payout(
     return await service.create_payout(session, actor, now, idempotency_key, body)
 
 
+@admin_router.get(
+    "/balances", response_model=Page[PartyBalanceOut], responses=_errors(401, 403, 422)
+)
+async def party_balances(
+    _: FinanceView,
+    session: SessionDep,
+    page: PageParamsDep,
+    party_type: PayoutPartyType,
+    q: Annotated[str | None, Query(max_length=100, description="Part of the name.")] = None,
+    nonzero_only: Annotated[
+        bool, Query(description="Only parties with a balance or a requested payout.")
+    ] = True,
+) -> Page[PartyBalanceOut]:
+    """Merchant or courier balances, largest first: what the platform owes each one.
+
+    ``available_santim`` is what ``POST /admin/payouts`` may still take.
+    """
+    return await service.party_balances(session, party_type, page, q=q, nonzero_only=nonzero_only)
+
+
 @admin_router.get("", response_model=Page[PayoutOut], responses=_errors(401, 403, 422))
 async def list_payouts(
-    _: AdminActorDep,
+    _: FinanceView,
     session: SessionDep,
     page: PageParamsDep,
     status: PayoutStatus | None = None,
@@ -69,7 +95,7 @@ async def list_payouts(
 
 
 @admin_router.get("/{payout_id}", response_model=PayoutOut, responses=_errors(401, 403, 404, 422))
-async def get_payout(payout_id: uuid.UUID, _: AdminActorDep, session: SessionDep) -> PayoutOut:
+async def get_payout(payout_id: uuid.UUID, _: FinanceView, session: SessionDep) -> PayoutOut:
     return await service.get_payout(session, payout_id)
 
 
@@ -82,7 +108,7 @@ async def mark_paid(
     payout_id: uuid.UUID,
     body: PayoutMarkPaidIn,
     idempotency_key: IdempotencyKeyHeader,
-    actor: AdminActorDep,
+    actor: FinancePayout,
     session: SessionDep,
     now: NowDep,
 ) -> PayoutOut:
@@ -103,7 +129,7 @@ async def mark_paid(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def cancel_payout(
-    payout_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, now: NowDep
+    payout_id: uuid.UUID, actor: FinancePayout, session: SessionDep, now: NowDep
 ) -> PayoutOut:
     """Cancel a ``requested`` payout, releasing its amount. Audited.
 
@@ -123,3 +149,20 @@ async def courier_payouts(
     404 ``COURIER_NOT_FOUND`` without a courier profile.
     """
     return await service.list_courier_payouts(session, user, page)
+
+
+@merchant_router.get(
+    "", response_model=Page[MerchantPayoutOut], responses=_errors(401, 403, 404, 422)
+)
+async def merchant_payouts(
+    user: MerchantOwner,
+    session: SessionDep,
+    page: PageParamsDep,
+    merchant_id: MerchantIdQuery = None,
+) -> Page[MerchantPayoutOut]:
+    """The owner's merchant's payouts (requested, paid, cancelled), newest first.
+
+    404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422
+    ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
+    """
+    return await service.list_merchant_payouts(session, user, merchant_id, page)

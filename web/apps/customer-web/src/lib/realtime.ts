@@ -52,7 +52,7 @@ export function useRealtime(
     async function connect() {
       let ticket: string;
       try {
-        ticket = (await unwrap(browserApi.POST("/api/v1/realtime/tickets"))).ticket;
+        ticket = (await unwrap(browserApi.POST("/api/v1/realtime/ticket"))).ticket;
       } catch {
         setState("closed");
         attempt += 1;

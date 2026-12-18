@@ -6,8 +6,10 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.modules.checkout.schemas import OrderItemOut, OrderOut
+from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOut, OrderOut
 from app.modules.couriers.models import VehicleType
+from app.modules.deliveries.models import DeliveryIssueType
+from app.modules.dispatch.models import OfferStatus
 from app.modules.orders.models import (
     CANCEL_REASON_MAX_LENGTH,
     ActorRole,
@@ -16,7 +18,7 @@ from app.modules.orders.models import (
     PaymentMethod,
     SettlementChoice,
 )
-from app.modules.payments.models import PaymentProviderName, PaymentStatus
+from app.modules.payments.models import PaymentProviderName, PaymentStatus, RefundStatus
 from app.modules.reviews.models import ReviewTarget
 
 ReasonText = Annotated[
@@ -311,9 +313,131 @@ class AdminOrderSummaryOut(AdminOrderOut):
     """An order in the admin list."""
 
     merchant_id: uuid.UUID
+    merchant_name: str
     customer_id: uuid.UUID
     attention: AttentionCategory | None = Field(
         description="Why it needs attention (null when it does not); "
         "needs_attention_reason has the detail, e.g. the delivery issue type."
     )
     created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Admin order detail
+
+
+class AdminPartyOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    phone: str | None = Field(description="The account's login phone (admins see it in full).")
+
+
+class AdminMerchantPartyOut(AdminPartyOut):
+    latitude: float | None = Field(description="Null if the store has no location yet.")
+    longitude: float | None
+
+
+class AdminCourierPartyOut(AdminPartyOut):
+    vehicle_type: VehicleType
+    is_online: bool
+    latitude: float | None
+    longitude: float | None
+    location_at: datetime | None
+
+
+class AdminStatusChangeOut(BaseModel):
+    from_status: OrderStatus | None = Field(description="Null for the order's creation.")
+    to_status: OrderStatus
+    actor_role: ActorRole
+    actor_user_id: uuid.UUID | None = Field(description="Null for the system.")
+    reason: str | None
+    created_at: datetime
+
+
+class AdminRefundOut(BaseModel):
+    id: uuid.UUID
+    amount_santim: int
+    reason: str
+    status: RefundStatus
+    provider_reference: str | None
+    failure_reason: str | None
+    processed_at: datetime | None
+    created_at: datetime
+
+
+class AdminPaymentAttemptOut(BaseModel):
+    """One payment attempt of the order's checkout (shared by its other orders)."""
+
+    id: uuid.UUID
+    provider: PaymentProviderName
+    status: PaymentStatus
+    tx_ref: str
+    provider_reference: str | None
+    amount_santim: int = Field(description="The whole checkout's amount, not only this order.")
+    paid_at: datetime | None
+    created_at: datetime
+
+
+class AdminOrderPaymentOut(BaseModel):
+    method: PaymentMethod
+    checkout_total_santim: int
+    attempts: list[AdminPaymentAttemptOut] = Field(description="Oldest first.")
+    refunds: list[AdminRefundOut] = Field(description="Refunds of this order, oldest first.")
+    refunded_santim: int = Field(description="Sum of this order's refunds that were not failed.")
+
+
+class AdminOfferOut(BaseModel):
+    id: uuid.UUID
+    courier_id: uuid.UUID
+    courier_name: str
+    status: OfferStatus
+    round: int
+    distance_m: int
+    radius_m: int
+    expires_at: datetime
+    responded_at: datetime | None
+    decline_reason: str | None
+    created_at: datetime
+
+
+class AdminDeliveryIssueOut(BaseModel):
+    id: uuid.UUID
+    courier_id: uuid.UUID
+    type: DeliveryIssueType
+    note: str | None
+    photo_url: str | None = Field(description="Presigned, valid for photo_url_expires_in seconds.")
+    photo_url_expires_in: int | None
+    created_at: datetime
+
+
+class AdminOrderAction(StrEnum):
+    REASSIGN = "reassign"
+    CANCEL = "cancel"
+    FAIL = "fail"
+    UNLOCK_OTP = "unlock_otp"
+
+
+class AdminOrderDetailOut(AdminOrderSummaryOut):
+    """Everything an admin needs about one order."""
+
+    customer: AdminPartyOut
+    merchant: AdminMerchantPartyOut
+    courier: AdminCourierPartyOut | None
+    delivery_address: DeliveryAddressOut
+    distance_m: int
+    items: list[OrderItemOut]
+    subtotal_santim: int
+    delivery_fee_santim: int
+    service_fee_santim: int
+    discount_santim: int
+    commission_santim: int
+    courier_earning_santim: int
+    merchant_prep_min: int
+    delivery_otp_attempts: int
+    history: list[AdminStatusChangeOut] = Field(description="Oldest first.")
+    payment: AdminOrderPaymentOut
+    offers: list[AdminOfferOut] = Field(description="Every courier offer, oldest first.")
+    delivery_issues: list[AdminDeliveryIssueOut] = Field(description="Oldest first.")
+    allowed_actions: list[AdminOrderAction] = Field(
+        description="What an admin may do now; the endpoints still check it."
+    )

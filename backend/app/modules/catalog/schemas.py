@@ -18,6 +18,7 @@ from app.modules.uploads.schemas import ObjectKey
 MAX_PRODUCT_IMAGES = 5
 MAX_OPTIONS_PER_GROUP = 50
 MAX_BULK_PRODUCTS = 200
+MAX_IMPORT_ROWS = 500
 # 1,000,000.00 ETB: far above any real item, low enough to catch a typo in santim.
 MAX_PRICE_SANTIM = 100_000_000
 MAX_STOCK_QTY = 1_000_000
@@ -108,6 +109,18 @@ class CategoryUpdateIn(_PartialIn):
     slug: CategorySlug | None = None
     is_active: bool | None = None
     sort_order: SortOrder | None = None
+
+
+class CategoryReorderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant_category: MerchantCategory
+    parent_id: uuid.UUID | None = Field(description="The siblings' parent; null for the roots.")
+    ordered_ids: list[uuid.UUID] = Field(
+        min_length=1,
+        max_length=1000,
+        description="Every category under this parent, in the new order.",
+    )
 
 
 class CategoryAdminOut(BaseModel):
@@ -346,3 +359,37 @@ class ProductOut(BaseModel):
     option_groups: list[OptionGroupOut] = Field(description="By sort_order, with every option.")
     created_at: datetime
     updated_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Product import (a CSV file the client has parsed)
+
+
+class ProductImportRowIn(BaseModel):
+    """One product. ``section`` is a section name: an existing one (any case) or a new one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    section: SectionName = Field(examples=["Burgers"])
+    name: ProductName
+    description: ProductDescription | None = None
+    price_santim: PriceSantim
+    stock_qty: StockQty | None = None
+    is_available: bool = True
+    requires_prescription: bool = False
+    platform_category: CategorySlug | None = Field(
+        default=None, description="Slug of an active category for this kind of merchant."
+    )
+    sort_order: SortOrder = 0
+
+
+class ProductImportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rows: list[ProductImportRowIn] = Field(min_length=1, max_length=MAX_IMPORT_ROWS)
+
+
+class ProductImportOut(BaseModel):
+    created_count: int
+    product_ids: list[uuid.UUID] = Field(description="In the order of the rows.")
+    sections_created: list[SectionOut]

@@ -9,6 +9,7 @@ from app.modules.merchants.models import (
     MerchantCategory,
     MerchantDocumentStatus,
     MerchantDocumentType,
+    MerchantStaffRole,
     MerchantStatus,
 )
 from app.modules.uploads.schemas import ObjectKey
@@ -150,6 +151,10 @@ class DocumentOut(BaseModel):
 class AdminDocumentOut(DocumentOut):
     url: str = Field(description="Presigned download URL, valid for url_expires_in seconds.")
     url_expires_in: int
+    content_type: str = Field(
+        examples=["application/pdf"],
+        description="image/jpeg, image/png, image/webp or application/pdf.",
+    )
 
 
 class _MerchantBaseOut(BaseModel):
@@ -220,14 +225,10 @@ class MerchantSummaryOut(BaseModel):
     name: str
     category: MerchantCategory
     status: MerchantStatus
+    phone: str | None
+    address_text: str | None
     created_at: datetime
     updated_at: datetime
-
-
-class MerchantListOut(BaseModel):
-    items: list[MerchantSummaryOut] = Field(
-        description="Least recently updated first, so the longest-waiting submissions lead."
-    )
 
 
 class StoreStatusOut(BaseModel):
@@ -237,3 +238,26 @@ class StoreStatusOut(BaseModel):
         "is approved and its opening hours say open."
     )
     updated_at: datetime
+
+
+class StaffInviteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: PhoneIn = Field(
+        examples=["0911223344"],
+        description="Ethiopian mobile number. They sign in with it in the merchant app or portal.",
+    )
+
+
+class StaffOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    role: MerchantStaffRole
+    phone: str | None
+    full_name: str | None
+    has_signed_in: bool = Field(description="False until they first sign in.")
+    created_at: datetime
+
+
+class StaffListOut(BaseModel):
+    items: list[StaffOut] = Field(description="The owner first, then staff by when they joined.")

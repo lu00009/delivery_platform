@@ -46,3 +46,7 @@ class UploadOut(BaseModel):
     public_url: str | None = Field(
         description="Permanent URL for product images and logos; null for private documents."
     )
+
+
+class RelayOut(BaseModel):
+    object_key: str = Field(description="The key the file was stored under; confirm it next.")

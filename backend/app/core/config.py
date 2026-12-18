@@ -16,6 +16,9 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 Environment = Literal["dev", "staging", "prod"]
 # console: log messages (dev only). gateway: the Ethiopian SMS provider (placeholder).
 SmsProvider = Literal["console", "gateway"]
+# s3: S3 or an S3-compatible service (MinIO in dev). cloudinary: Cloudinary, with
+# uploads relayed through this API (app/core/cloudinary.py).
+StorageProvider = Literal["s3", "cloudinary"]
 # google: verify ID tokens against Google's keys. fake: accept dev tokens (dev only).
 GoogleAuthProvider = Literal["google", "fake"]
 # chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
@@ -84,15 +87,21 @@ class Settings(BaseSettings):
     # its project_id names the Firebase project.
     fcm_service_account_json: SecretStr | None = None
 
+    storage_provider: StorageProvider = "s3"
+    # Required when STORAGE_PROVIDER=cloudinary:
+    # cloudinary://<api_key>:<api_secret>@<cloud_name>[/<folder>].
+    cloudinary_url: SecretStr | None = None
+
+    # Required when STORAGE_PROVIDER=s3 (the default).
     s3_endpoint_url: str | None = None
     # Endpoint used in URLs handed to clients (presigned and public). Defaults to
     # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
     s3_public_endpoint_url: str | None = None
-    s3_region: str
-    s3_access_key_id: str = Field(repr=False)
-    s3_secret_access_key: SecretStr
-    s3_public_bucket: str
-    s3_private_bucket: str
+    s3_region: str | None = None
+    s3_access_key_id: str | None = Field(default=None, repr=False)
+    s3_secret_access_key: SecretStr | None = None
+    s3_public_bucket: str | None = None
+    s3_private_bucket: str | None = None
 
     sentry_dsn: SecretStr | None = None
 
@@ -118,6 +127,7 @@ class Settings(BaseSettings):
         "chapa_secret_key",
         "chapa_webhook_secret",
         "fcm_service_account_json",
+        "cloudinary_url",
         mode="before",
     )
     @classmethod
@@ -200,6 +210,31 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _check_storage(self) -> "Settings":
+        if self.storage_provider == "cloudinary":
+            if self.cloudinary_url is None:
+                raise ValueError("CLOUDINARY_URL is required when STORAGE_PROVIDER=cloudinary")
+            # Imported here: app.core.cloudinary -> app.core.storage -> this module.
+            from app.core.cloudinary import parse_cloudinary_url
+
+            parse_cloudinary_url(self.cloudinary_url.get_secret_value())
+            return self
+        missing = [
+            name.upper()
+            for name in (
+                "s3_region",
+                "s3_access_key_id",
+                "s3_secret_access_key",
+                "s3_public_bucket",
+                "s3_private_bucket",
+            )
+            if not _filled(getattr(self, name))
+        ]
+        if missing:
+            raise ValueError(f"STORAGE_PROVIDER=s3 requires {', '.join(missing)}")
+        return self
+
+    @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":
         if self.env != "prod":
             return self
@@ -218,6 +253,12 @@ class Settings(BaseSettings):
         if self.otp_show_code:
             raise ValueError("OTP_SHOW_CODE must be false when ENV=prod")
         return self
+
+
+def _filled(value: object) -> bool:
+    if isinstance(value, SecretStr):
+        return bool(value.get_secret_value().strip())
+    return bool(value.strip()) if isinstance(value, str) else value is not None
 
 
 @lru_cache

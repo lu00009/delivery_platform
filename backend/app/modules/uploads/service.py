@@ -8,14 +8,20 @@
    its size and type are what was declared. A mismatching object is deleted.
 4. Other modules attach a confirmed upload by its key with
    ``require_confirmed`` (e.g. a merchant's licence or logo).
+
+With ``STORAGE_PROVIDER=cloudinary`` the presigned URL of step 1 points at
+``relay`` on this API, which passes the file on to Cloudinary; steps 2-4 do
+not change.
 """
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import structlog
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cloudinary import CloudinaryStorage, InvalidRelayToken
 from app.core.errors import ExternalServiceError, Forbidden
 from app.core.storage import Bucket, Storage
 from app.db.ids import uuid7
@@ -28,9 +34,11 @@ from app.modules.uploads.errors import (
     UploadNotFound,
     UploadNotReceived,
     UploadPurposeMismatch,
+    UploadRelayNotFound,
+    UploadUrlInvalid,
 )
 from app.modules.uploads.models import Upload, UploadPurpose, UploadStatus
-from app.modules.uploads.schemas import ConfirmIn, PresignIn, PresignOut, UploadOut
+from app.modules.uploads.schemas import ConfirmIn, PresignIn, PresignOut, RelayOut, UploadOut
 from app.modules.users.models import User, UserRole
 
 PRESIGN_EXPIRES_SECONDS = 5 * 60
@@ -211,3 +219,29 @@ async def require_confirmed(
     if upload.status is not UploadStatus.CONFIRMED:
         raise UploadNotConfirmed(details={"object_key": object_key})
     return upload
+
+
+async def relay(storage: Storage, token: str, request: Request) -> RelayOut:
+    """Receive a client's PUT to a relay URL and store the file (Cloudinary only).
+
+    The token is checked before the body is read. The body must have exactly
+    the declared size and content type, as a presigned S3 PUT would require.
+    """
+    if not isinstance(storage, CloudinaryStorage):
+        raise UploadRelayNotFound()
+    try:
+        ticket = storage.read_relay_token(token)
+    except InvalidRelayToken:
+        raise UploadUrlInvalid() from None
+    content_type = _normalize_content_type(request.headers.get("content-type", ""))
+    body = await request.body()
+    if len(body) != ticket.size or content_type != ticket.content_type:
+        raise UploadMismatch(
+            details={
+                "expected": {"size": ticket.size, "content_type": ticket.content_type},
+                "received": {"size": len(body), "content_type": content_type or None},
+            }
+        )
+    await storage.put_object(ticket.bucket, ticket.key, body, content_type=ticket.content_type)
+    logger.info("upload_relayed", object_key=ticket.key, size=ticket.size)
+    return RelayOut(object_key=ticket.key)

@@ -128,6 +128,32 @@ def test_otp_show_code_is_off_by_default() -> None:
     assert make_settings().otp_show_code is False
 
 
+def test_cloudinary_storage_needs_only_cloudinary_url() -> None:
+    settings = make_settings(
+        storage_provider="cloudinary",
+        cloudinary_url="cloudinary://key:secret@cloud",
+        s3_region="",
+        s3_access_key_id="",
+        s3_secret_access_key="",
+        s3_public_bucket="",
+        s3_private_bucket="",
+    )
+
+    assert settings.storage_provider == "cloudinary"
+
+
+@pytest.mark.parametrize("url", ["", "https://key:secret@cloud"])
+def test_cloudinary_storage_requires_a_valid_cloudinary_url(url: str) -> None:
+    with pytest.raises(ValidationError, match="CLOUDINARY_URL"):
+        make_settings(storage_provider="cloudinary", cloudinary_url=url)
+
+
+@pytest.mark.parametrize("name", ["s3_private_bucket", "s3_secret_access_key", "s3_region"])
+def test_s3_storage_requires_its_settings(name: str) -> None:
+    with pytest.raises(ValidationError, match=name.upper()):
+        make_settings(**{name: " "})
+
+
 def test_rejects_unknown_env() -> None:
     with pytest.raises(ValidationError):
         make_settings(env="production")

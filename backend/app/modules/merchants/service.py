@@ -72,6 +72,7 @@ from app.modules.merchants.models import (
 from app.modules.merchants.repository import MerchantSort
 from app.modules.merchants.schemas import (
     AdminDocumentOut,
+    CommissionIn,
     DocumentIn,
     DocumentOut,
     HoursIn,
@@ -492,6 +493,34 @@ async def change_status(
         entity_id=merchant.id,
         before=before,
         after=_audit_snapshot(merchant),
+    )
+    return await _merchant_admin_out(session, storage, merchant)
+
+
+async def set_commission(
+    session: AsyncSession,
+    storage: Storage,
+    actor: AdminActor,
+    merchant_id: uuid.UUID,
+    data: CommissionIn,
+) -> MerchantAdminOut:
+    """Set (or, with null, clear) the merchant's own commission rate. Audited.
+
+    Checkout copies the rate into each order, so orders already placed keep
+    the rate they were placed with.
+    """
+    merchant = await _get(session, merchant_id, for_update=True)
+    before = {"commission_rate_bps": merchant.commission_rate_bps}
+    merchant.commission_rate_bps = data.commission_rate_bps
+    merchant = await repository.save(session, merchant)
+    await record_admin_action(
+        session,
+        actor,
+        action=f"{AUDIT_ENTITY_TYPE}.set_commission",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=merchant.id,
+        before=before,
+        after={"commission_rate_bps": merchant.commission_rate_bps},
     )
     return await _merchant_admin_out(session, storage, merchant)
 

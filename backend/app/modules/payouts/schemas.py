@@ -5,6 +5,7 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.payouts.models import (
+    BONUS_REASON_MAX_LENGTH,
     NOTE_MAX_LENGTH,
     REFERENCE_MAX_LENGTH,
     PayoutMethod,
@@ -14,6 +15,8 @@ from app.modules.payouts.models import (
 
 # Generous: ETB 100 million.
 MAX_PAYOUT_SANTIM = 10_000_000_000
+# One bonus: at most ETB 10,000, a guard against a typo adding zeros.
+MAX_BONUS_SANTIM = 1_000_000
 
 ReferenceText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=REFERENCE_MAX_LENGTH)
@@ -106,3 +109,32 @@ class MerchantPayoutOut(BaseModel):
     paid_at: datetime | None
     cancelled_at: datetime | None
     created_at: datetime
+
+
+BonusReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=BONUS_REASON_MAX_LENGTH)
+]
+
+
+class CourierBonusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount_santim: int = Field(gt=0, le=MAX_BONUS_SANTIM, description="At most ETB 10,000.")
+    reason: BonusReason = Field(
+        description="Shown to the courier.", examples=["Top courier of the week"]
+    )
+
+
+class CourierBonusOut(BaseModel):
+    """A bonus as the courier sees it."""
+
+    id: uuid.UUID
+    amount_santim: int
+    reason: str
+    created_at: datetime
+
+
+class AdminCourierBonusOut(CourierBonusOut):
+    courier_id: uuid.UUID
+    granted_by_admin_id: uuid.UUID
+    granted_by_name: str | None = Field(description="The admin's name, or email when unnamed.")

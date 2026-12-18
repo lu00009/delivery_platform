@@ -14,6 +14,9 @@ from app.modules.merchants.router import MerchantIdQuery
 from app.modules.payouts import service
 from app.modules.payouts.models import PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
+    AdminCourierBonusOut,
+    CourierBonusIn,
+    CourierBonusOut,
     CourierPayoutOut,
     MerchantPayoutOut,
     PartyBalanceOut,
@@ -26,6 +29,8 @@ from app.modules.users.models import User, UserRole
 admin_router = APIRouter(prefix="/admin/payouts", tags=["admin: payouts"])
 courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
 merchant_router = APIRouter(prefix="/merchant/payouts", tags=["merchant earnings"])
+admin_bonus_router = APIRouter(prefix="/admin/couriers", tags=["admin: payouts"])
+courier_bonus_router = APIRouter(prefix="/courier/bonuses", tags=["courier earnings"])
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
 # Payouts are the owner's business, like earnings: staff get 403 FORBIDDEN.
@@ -166,3 +171,52 @@ async def merchant_payouts(
     ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
     """
     return await service.list_merchant_payouts(session, user, merchant_id, page)
+
+
+# ---------------------------------------------------------------------------
+# Courier bonuses
+
+
+@admin_bonus_router.post(
+    "/{courier_id}/bonuses",
+    response_model=AdminCourierBonusOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 422),
+)
+async def grant_courier_bonus(
+    courier_id: uuid.UUID,
+    body: CourierBonusIn,
+    idempotency_key: IdempotencyKeyHeader,
+    actor: FinancePayout,
+    session: SessionDep,
+    now: NowDep,
+) -> AdminCourierBonusOut:
+    """Give a courier a bonus. All of it is theirs: no commission or share is taken.
+
+    Credited to the courier's balance at once and paid out with their next
+    payout. ``Idempotency-Key`` is required. Audited. 404 ``COURIER_NOT_FOUND``.
+    """
+    return await service.grant_courier_bonus(session, actor, now, idempotency_key, courier_id, body)
+
+
+@admin_bonus_router.get(
+    "/{courier_id}/bonuses",
+    response_model=Page[AdminCourierBonusOut],
+    responses=_errors(401, 403, 404, 422),
+)
+async def list_courier_bonuses(
+    courier_id: uuid.UUID, actor: FinanceView, session: SessionDep, page: PageParamsDep
+) -> Page[AdminCourierBonusOut]:
+    """One courier's bonuses, newest first. 404 ``COURIER_NOT_FOUND``."""
+    return await service.list_courier_bonuses(session, courier_id, page)
+
+
+@courier_bonus_router.get(
+    "", response_model=Page[CourierBonusOut], responses=_errors(401, 403, 404, 422)
+)
+async def list_my_bonuses(
+    user: CourierUser, session: SessionDep, page: PageParamsDep
+) -> Page[CourierBonusOut]:
+    """The calling courier's bonuses, newest first. They are in the earnings'
+    ``adjustments_santim`` too. 404 ``COURIER_NOT_FOUND`` before registering."""
+    return await service.list_my_bonuses(session, user, page)

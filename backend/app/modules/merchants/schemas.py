@@ -12,6 +12,7 @@ from app.modules.merchants.models import (
     MerchantStaffRole,
     MerchantStatus,
 )
+from app.modules.platform_settings.models import MAX_COMMISSION_RATE_BPS
 from app.modules.uploads.schemas import ObjectKey
 
 MerchantName = Annotated[
@@ -132,6 +133,19 @@ class RejectIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: Reason = Field(description="Shown to the merchant owner.")
+
+
+class CommissionIn(BaseModel):
+    """This merchant's own commission, instead of the platform's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    commission_rate_bps: int | None = Field(
+        ge=0,
+        le=MAX_COMMISSION_RATE_BPS,
+        description="Basis points (1000 = 10 %); null to use the platform default again. "
+        "Applies to orders placed from now on.",
+    )
 
 
 class HoursOut(BaseModel):

@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.couriers.models import Courier
 from app.modules.ledger.models import LedgerEntry
 from app.modules.merchants.models import Merchant
-from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
+from app.modules.payouts.models import CourierBonus, Payout, PayoutPartyType, PayoutStatus
+from app.modules.users.models import User
 
 
 async def add(session: AsyncSession, payout: Payout) -> Payout:
@@ -130,3 +131,24 @@ async def party_balances(
         statement.order_by(balance.desc(), party.id).limit(limit).offset(offset)
     )
     return [(pid, pname, int(b), int(r)) for pid, pname, b, r in result]
+
+
+async def add_bonus(session: AsyncSession, bonus: CourierBonus) -> CourierBonus:
+    session.add(bonus)
+    await session.flush()
+    return bonus
+
+
+async def list_bonuses(
+    session: AsyncSession, courier_id: uuid.UUID, *, limit: int, offset: int
+) -> list[tuple[CourierBonus, User]]:
+    """The courier's bonuses with the admin who gave each, newest first."""
+    result = await session.execute(
+        select(CourierBonus, User)
+        .join(User, User.id == CourierBonus.granted_by_admin_id)
+        .where(CourierBonus.courier_id == courier_id)
+        .order_by(CourierBonus.created_at.desc(), CourierBonus.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return [(bonus, admin) for bonus, admin in result.all()]

@@ -151,6 +151,10 @@ class DocumentOut(BaseModel):
 class AdminDocumentOut(DocumentOut):
     url: str = Field(description="Presigned download URL, valid for url_expires_in seconds.")
     url_expires_in: int
+    content_type: str = Field(
+        examples=["application/pdf"],
+        description="image/jpeg, image/png, image/webp or application/pdf.",
+    )
 
 
 class _MerchantBaseOut(BaseModel):
@@ -221,14 +225,10 @@ class MerchantSummaryOut(BaseModel):
     name: str
     category: MerchantCategory
     status: MerchantStatus
+    phone: str | None
+    address_text: str | None
     created_at: datetime
     updated_at: datetime
-
-
-class MerchantListOut(BaseModel):
-    items: list[MerchantSummaryOut] = Field(
-        description="Least recently updated first, so the longest-waiting submissions lead."
-    )
 
 
 class StoreStatusOut(BaseModel):

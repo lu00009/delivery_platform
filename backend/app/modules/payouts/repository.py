@@ -1,8 +1,11 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.couriers.models import Courier
+from app.modules.ledger.models import LedgerEntry
+from app.modules.merchants.models import Merchant
 from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
 
 
@@ -65,3 +68,65 @@ async def list_payouts(
         statement.order_by(Payout.created_at.desc(), Payout.id.desc()).limit(limit).offset(offset)
     )
     return list(result)
+
+
+async def party_names(
+    session: AsyncSession, payouts: list[Payout]
+) -> dict[tuple[PayoutPartyType, uuid.UUID], str]:
+    merchant_ids = {p.party_id for p in payouts if p.party_type == PayoutPartyType.MERCHANT}
+    courier_ids = {p.party_id for p in payouts if p.party_type == PayoutPartyType.COURIER}
+    names: dict[tuple[PayoutPartyType, uuid.UUID], str] = {}
+    if merchant_ids:
+        for merchant_id, name in await session.execute(
+            select(Merchant.id, Merchant.name).where(Merchant.id.in_(merchant_ids))
+        ):
+            names[(PayoutPartyType.MERCHANT, merchant_id)] = name
+    if courier_ids:
+        for courier_id, name in await session.execute(
+            select(Courier.id, Courier.full_name).where(Courier.id.in_(courier_ids))
+        ):
+            names[(PayoutPartyType.COURIER, courier_id)] = name
+    return names
+
+
+async def party_balances(
+    session: AsyncSession,
+    party_type: PayoutPartyType,
+    *,
+    q: str | None,
+    nonzero_only: bool,
+    limit: int,
+    offset: int,
+) -> list[tuple[uuid.UUID, str, int, int]]:
+    """(id, name, ledger balance, requested payouts) per merchant or courier, largest balance first.
+
+    The account is ``<party_type>:<id>`` (``ledger.service.merchant_account``).
+    """
+    party = Merchant if party_type == PayoutPartyType.MERCHANT else Courier
+    name = Merchant.name if party_type == PayoutPartyType.MERCHANT else Courier.full_name
+    account = literal(f"{party_type.value}:") + cast(party.id, String)
+    balance = (
+        select(func.coalesce(func.sum(LedgerEntry.amount_santim), 0))
+        .where(LedgerEntry.account == account)
+        .correlate(party)
+        .scalar_subquery()
+    )
+    requested = (
+        select(func.coalesce(func.sum(Payout.amount_santim), 0))
+        .where(
+            Payout.party_type == party_type,
+            Payout.party_id == party.id,
+            Payout.status == PayoutStatus.REQUESTED,
+        )
+        .correlate(party)
+        .scalar_subquery()
+    )
+    statement = select(party.id, name, balance.label("balance"), requested.label("requested"))
+    if q:
+        statement = statement.where(name.icontains(q.strip(), autoescape=True))
+    if nonzero_only:
+        statement = statement.where(or_(balance != 0, requested != 0))
+    result = await session.execute(
+        statement.order_by(balance.desc(), party.id).limit(limit).offset(offset)
+    )
+    return [(pid, pname, int(b), int(r)) for pid, pname, b, r in result]

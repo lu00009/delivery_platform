@@ -1,0 +1,112 @@
+"use client";
+
+import { type Schemas, unwrap } from "@adamago/api-client";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+
+import { type Column, DataTable } from "@/components/data-table";
+import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
+import { api } from "@/lib/api";
+import { formatSantim } from "@/lib/format";
+import { Can } from "@/lib/permissions";
+import { compact } from "@/lib/query";
+import { oneOf, useUrlState } from "@/lib/url-state";
+
+import { CreatePayoutDialog, PARTY_TYPES } from "./create-payout-dialog";
+
+type Balance = Schemas["PartyBalanceOut"];
+
+/** What each merchant or courier is owed (ledger balance), less payouts already requested. */
+export function BalancesTab() {
+  const t = useTranslations("finance");
+  const tParty = useTranslations("partyType");
+  const { get, page } = useUrlState();
+  const partyType = oneOf(get("party_type"), PARTY_TYPES) ?? "merchant";
+  const params = compact({
+    party_type: partyType,
+    q: get("q"),
+    nonzero_only: get("all") !== "true",
+    page,
+  });
+  const query = useQuery({
+    queryKey: ["admin", "finance", "balances", params],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/admin/payouts/balances", { params: { query: { ...params, party_type: partyType } } })),
+    placeholderData: keepPreviousData,
+  });
+
+  const columns: Column<Balance>[] = [
+    {
+      key: "name",
+      header: t("name"),
+      cell: (b) => (
+        <Link className="font-semibold hover:underline" href={`/${b.party_type}s/${b.party_id}`}>
+          {b.name}
+        </Link>
+      ),
+    },
+    { key: "balance", header: t("balance"), className: "text-right", cell: (b) => formatSantim(b.balance_santim) },
+    {
+      key: "requested",
+      header: t("requested"),
+      className: "text-right",
+      cell: (b) => formatSantim(b.requested_santim),
+    },
+    {
+      key: "available",
+      header: t("availableColumn"),
+      className: "text-right font-semibold",
+      cell: (b) => formatSantim(b.available_santim),
+    },
+    {
+      key: "actions",
+      header: t("actions"),
+      cell: (b) =>
+        b.available_santim > 0 ? (
+          <Can permission="finance.payout">
+            <CreatePayoutDialog
+              triggerLabel={t("createPayout")}
+              party={{
+                party_type: b.party_type,
+                party_id: b.party_id,
+                name: b.name,
+                available_santim: b.available_santim,
+              }}
+            />
+          </Can>
+        ) : null,
+    },
+  ];
+
+  return (
+    <>
+      <FilterBar>
+        <SelectFilter
+          name="party_type"
+          label={t("partyType")}
+          allLabel={tParty("merchant")}
+          options={[{ value: "courier", label: tParty("courier") }]}
+        />
+        <SearchFilter label={t("nameSearch")} />
+        <SelectFilter
+          name="all"
+          label={t("show")}
+          allLabel={t("nonzeroOnly")}
+          options={[{ value: "true", label: t("everyone") }]}
+        />
+      </FilterBar>
+      <DataTable
+        caption={t("tab.balances")}
+        columns={columns}
+        data={query.data}
+        isPending={query.isPending}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        rowKey={(b) => b.party_id}
+        sort=""
+        emptyText={t("noBalances")}
+      />
+    </>
+  );
+}

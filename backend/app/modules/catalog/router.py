@@ -7,7 +7,7 @@ from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.core.storage import StorageDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import SettingsEdit
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.catalog import service
@@ -17,6 +17,7 @@ from app.modules.catalog.schemas import (
     BulkAvailabilityOut,
     CategoryAdminOut,
     CategoryCreateIn,
+    CategoryReorderIn,
     CategoryTreeListOut,
     CategoryUpdateIn,
     OptionCreateIn,
@@ -76,7 +77,7 @@ async def list_categories(
 
 @admin_router.get("", response_model=Page[CategoryAdminOut], responses=_errors(401, 403, 422))
 async def admin_list_categories(
-    _: AdminActorDep,
+    _: SettingsEdit,
     session: SessionDep,
     page: PageParamsDep,
     merchant_category: MerchantCategory | None = None,
@@ -87,9 +88,22 @@ async def admin_list_categories(
     )
 
 
+@admin_router.post(
+    "/reorder", response_model=list[CategoryAdminOut], responses=_errors(401, 403, 422)
+)
+async def admin_reorder_categories(
+    body: CategoryReorderIn, actor: SettingsEdit, session: SessionDep
+) -> list[CategoryAdminOut]:
+    """Order the categories under one parent (``sort_order`` 0, 1, 2...). Audited.
+
+    422 ``CATEGORY_REORDER_MISMATCH`` unless every sibling is listed exactly once.
+    """
+    return await service.reorder_categories(session, actor, body)
+
+
 @admin_router.get("/{category_id}", response_model=CategoryAdminOut, responses=_READ_ERRORS)
 async def admin_get_category(
-    category_id: uuid.UUID, _: AdminActorDep, session: SessionDep
+    category_id: uuid.UUID, _: SettingsEdit, session: SessionDep
 ) -> CategoryAdminOut:
     return await service.get_category_for_admin(session, category_id)
 
@@ -101,7 +115,7 @@ async def admin_get_category(
     responses=_errors(401, 403, 409, 422),
 )
 async def admin_create_category(
-    body: CategoryCreateIn, actor: AdminActorDep, session: SessionDep
+    body: CategoryCreateIn, actor: SettingsEdit, session: SessionDep
 ) -> CategoryAdminOut:
     """409 ``CATEGORY_SLUG_TAKEN``; 422 ``INVALID_PARENT_CATEGORY``. Audited."""
     return await service.create_category(session, actor, body)
@@ -109,7 +123,7 @@ async def admin_create_category(
 
 @admin_router.patch("/{category_id}", response_model=CategoryAdminOut, responses=_WRITE_ERRORS)
 async def admin_update_category(
-    category_id: uuid.UUID, body: CategoryUpdateIn, actor: AdminActorDep, session: SessionDep
+    category_id: uuid.UUID, body: CategoryUpdateIn, actor: SettingsEdit, session: SessionDep
 ) -> CategoryAdminOut:
     """Only the fields sent change. 422 ``INVALID_PARENT_CATEGORY`` for a cycle. Audited."""
     return await service.update_category(session, actor, category_id, body)
@@ -119,7 +133,7 @@ async def admin_update_category(
     "/{category_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_WRITE_ERRORS
 )
 async def admin_delete_category(
-    category_id: uuid.UUID, actor: AdminActorDep, session: SessionDep
+    category_id: uuid.UUID, actor: SettingsEdit, session: SessionDep
 ) -> None:
     """409 ``CATEGORY_IN_USE`` with subcategories or products (deactivate it instead). Audited."""
     await service.delete_category(session, actor, category_id)

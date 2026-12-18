@@ -2,18 +2,20 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
 from app.modules.orders.models import CheckoutGroup, Order, OrderItem, OrderStatus
 from app.modules.payments.models import (
     Payment,
+    PaymentProviderName,
     PaymentStatus,
     PaymentWebhookEvent,
     Refund,
     RefundStatus,
 )
+from app.modules.users.models import User
 
 
 async def save(session: AsyncSession) -> None:
@@ -298,3 +300,74 @@ async def closed_payment_ids_to_recheck(
         .limit(limit)
     )
     return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Admin
+
+
+async def lock_refund(session: AsyncSession, refund_id: uuid.UUID) -> Refund | None:
+    refund: Refund | None = await session.scalar(
+        select(Refund)
+        .where(Refund.id == refund_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return refund
+
+
+async def get_refund(session: AsyncSession, refund_id: uuid.UUID) -> Refund | None:
+    return await session.get(Refund, refund_id)
+
+
+async def list_payments(
+    session: AsyncSession,
+    *,
+    status: PaymentStatus | None,
+    provider: PaymentProviderName | None,
+    q: str | None,
+    created_from: datetime | None,
+    created_before: datetime | None,
+    limit: int,
+    offset: int,
+) -> list[tuple[Payment, CheckoutGroup, str | None, list[str], int]]:
+    """Payments newest first, with the checkout, customer name, order codes and refunded total."""
+    codes = (
+        select(func.coalesce(func.array_agg(Order.short_code.distinct()), []))
+        .where(Order.checkout_group_id == Payment.checkout_group_id)
+        .correlate(Payment)
+        .scalar_subquery()
+    )
+    refunded = (
+        select(func.coalesce(func.sum(Refund.amount_santim), 0))
+        .where(Refund.payment_id == Payment.id, Refund.status != RefundStatus.FAILED)
+        .correlate(Payment)
+        .scalar_subquery()
+    )
+    statement = (
+        select(Payment, CheckoutGroup, User.full_name, codes, refunded)
+        .join(CheckoutGroup, CheckoutGroup.id == Payment.checkout_group_id)
+        .join(User, User.id == CheckoutGroup.customer_id)
+    )
+    if status is not None:
+        statement = statement.where(Payment.status == status)
+    if provider is not None:
+        statement = statement.where(Payment.provider == provider)
+    if q:
+        term = q.strip()
+        statement = statement.where(
+            (Payment.tx_ref == term)
+            | (Payment.provider_reference == term)
+            | exists().where(
+                Order.checkout_group_id == Payment.checkout_group_id,
+                Order.short_code == term.upper(),
+            )
+        )
+    if created_from is not None:
+        statement = statement.where(Payment.created_at >= created_from)
+    if created_before is not None:
+        statement = statement.where(Payment.created_at < created_before)
+    result = await session.execute(
+        statement.order_by(Payment.created_at.desc(), Payment.id.desc()).limit(limit).offset(offset)
+    )
+    return [(p, g, name, list(c or []), int(r)) for p, g, name, c, r in result]

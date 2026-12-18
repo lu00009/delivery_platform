@@ -27,3 +27,13 @@ async def get_for_owner(
 async def save(session: AsyncSession, upload: Upload) -> Upload:
     await session.flush()
     return upload
+
+
+async def content_types(session: AsyncSession, object_keys: list[str]) -> dict[str, str]:
+    """``object_key -> content_type`` for the uploads among ``object_keys``."""
+    if not object_keys:
+        return {}
+    rows = await session.execute(
+        select(Upload.object_key, Upload.content_type).where(Upload.object_key.in_(object_keys))
+    )
+    return {key: content_type for key, content_type in rows}

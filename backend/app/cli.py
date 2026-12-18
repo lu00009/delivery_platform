@@ -1,6 +1,7 @@
 """Operator commands. Run inside the api container::
 
     python -m app.cli create-admin --email ops@example.com --phone 0911234567 --full-name "Ops"
+    python -m app.cli create-admin ... --role operations   # default: super_admin
     python -m app.cli seed-dev
 
 The password is prompted for (twice), or read from stdin with ``--password-stdin``.
@@ -17,9 +18,11 @@ from typing import TextIO
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import get_settings
-from app.core.errors import AppError
+from app.core.errors import AppError, ValidationFailed
 from app.db.seed import SeedError, SeedResult, seed_dev
 from app.db.session import get_engine, get_sessionmaker
+from app.modules.admins import repository as admins_repository
+from app.modules.admins.permissions import SUPER_ADMIN, SYSTEM_ROLES
 from app.modules.auth import service
 from app.modules.users.models import User
 
@@ -31,6 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
     create_admin.add_argument("--email", required=True)
     create_admin.add_argument("--phone", required=True, help="Ethiopian mobile number.")
     create_admin.add_argument("--full-name", default=None)
+    create_admin.add_argument(
+        "--role",
+        default=SUPER_ADMIN,
+        help=f"Admin role name (default {SUPER_ADMIN}; also {', '.join(SYSTEM_ROLES)}).",
+    )
     create_admin.add_argument(
         "--password-stdin", action="store_true", help="Read the password from stdin."
     )
@@ -54,10 +62,19 @@ async def create_admin(
     phone: str,
     full_name: str | None,
     password: str,
+    role: str = SUPER_ADMIN,
 ) -> User:
     async with sessionmaker() as session, session.begin():
+        admin_role = await admins_repository.get_role_by_name(session, role)
+        if admin_role is None:
+            raise ValidationFailed(f"No admin role named {role!r}.", code="ADMIN_ROLE_NOT_FOUND")
         return await service.create_admin(
-            session, email=email, phone=phone, full_name=full_name, password=password
+            session,
+            email=email,
+            phone=phone,
+            full_name=full_name,
+            password=password,
+            admin_role_id=admin_role.id,
         )
 
 
@@ -69,6 +86,7 @@ async def _run_create_admin(args: argparse.Namespace, password: str) -> User:
             phone=args.phone,
             full_name=args.full_name,
             password=password,
+            role=args.role,
         )
     finally:
         await get_engine().dispose()

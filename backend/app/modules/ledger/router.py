@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.db.session import SessionDep
+from app.modules.admins.dependencies import FinanceView
 from app.modules.auth.dependencies import require_roles
 from app.modules.ledger import service
 from app.modules.ledger.schemas import (
@@ -23,7 +24,6 @@ admin_router = APIRouter(prefix="/admin/ledger", tags=["admin: ledger"])
 # Earnings are the owner's business: staff get 403 FORBIDDEN.
 MerchantOwner = Annotated[User, Depends(require_roles(UserRole.MERCHANT_OWNER))]
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
-Admin = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
 FromDate = Annotated[date, Query(alias="from", description="First local day, YYYY-MM-DD.")]
 ToDate = Annotated[date, Query(alias="to", description="Last local day (inclusive).")]
 
@@ -70,7 +70,7 @@ async def courier_earnings(
     responses=_errors(401, 403, 422),
 )
 async def customer_balances(
-    _admin: Admin, session: SessionDep, page: PageParamsDep
+    _admin: FinanceView, session: SessionDep, page: PageParamsDep
 ) -> Page[CustomerBalanceOut]:
     """Customer accounts with a non-zero ledger balance, largest first (admins only).
 

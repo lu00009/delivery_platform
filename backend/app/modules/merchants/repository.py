@@ -1,11 +1,14 @@
 import uuid
 from collections.abc import Sequence
+from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import UnaryExpression, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.merchants.models import (
     Merchant,
+    MerchantCategory,
     MerchantDocument,
     MerchantDocumentStatus,
     MerchantHours,
@@ -83,12 +86,48 @@ async def slug_exists(session: AsyncSession, slug: str) -> bool:
     return found is not None
 
 
+class MerchantSort(StrEnum):
+    UPDATED_AT = "updated_at"
+    UPDATED_AT_DESC = "-updated_at"
+    CREATED_AT = "created_at"
+    CREATED_AT_DESC = "-created_at"
+    NAME = "name"
+    NAME_DESC = "-name"
+
+
+_MERCHANT_ORDER: dict[MerchantSort, tuple[UnaryExpression[Any], ...]] = {
+    MerchantSort.UPDATED_AT: (Merchant.updated_at.asc(), Merchant.id.asc()),
+    MerchantSort.UPDATED_AT_DESC: (Merchant.updated_at.desc(), Merchant.id.desc()),
+    MerchantSort.CREATED_AT: (Merchant.created_at.asc(), Merchant.id.asc()),
+    MerchantSort.CREATED_AT_DESC: (Merchant.created_at.desc(), Merchant.id.desc()),
+    MerchantSort.NAME: (Merchant.name.asc(), Merchant.id.asc()),
+    MerchantSort.NAME_DESC: (Merchant.name.desc(), Merchant.id.desc()),
+}
+
+
 async def list_all(
-    session: AsyncSession, *, status: MerchantStatus | None, limit: int, offset: int
+    session: AsyncSession,
+    *,
+    status: MerchantStatus | None,
+    category: MerchantCategory | None = None,
+    q: str | None = None,
+    sort: MerchantSort = MerchantSort.UPDATED_AT,
+    limit: int,
+    offset: int,
 ) -> list[Merchant]:
-    statement = select(Merchant).order_by(Merchant.updated_at, Merchant.id)
+    """Merchants for admins; ``q`` matches part of the name or the phone."""
+    statement = select(Merchant).order_by(*_MERCHANT_ORDER[sort])
     if status is not None:
         statement = statement.where(Merchant.status == status)
+    if category is not None:
+        statement = statement.where(Merchant.category == category)
+    if q:
+        statement = statement.where(
+            or_(
+                Merchant.name.icontains(q, autoescape=True),
+                Merchant.phone.contains(q, autoescape=True),
+            )
+        )
     return list(await session.scalars(statement.limit(limit).offset(offset)))
 
 

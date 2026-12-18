@@ -614,9 +614,18 @@ async def admin_login(
 
 
 async def create_admin(
-    session: AsyncSession, *, email: str, phone: str, full_name: str | None, password: str
+    session: AsyncSession,
+    *,
+    email: str,
+    phone: str,
+    full_name: str | None,
+    password: str,
+    admin_role_id: uuid.UUID | None = None,
 ) -> User:
-    """Create an active admin. Used by ``python -m app.cli create-admin``."""
+    """Create an active admin holding ``admin_role_id``.
+
+    Used by ``python -m app.cli create-admin`` and ``POST /admin/admins``.
+    """
     phone = normalize_phone(phone)
     email = email.strip()
     if "@" not in email:
@@ -636,6 +645,7 @@ async def create_admin(
         email=email,
         full_name=full_name,
         role=UserRole.ADMIN,
+        admin_role_id=admin_role_id,
         password_hash=await security.hash_password(password),
     )
     session.add(user)

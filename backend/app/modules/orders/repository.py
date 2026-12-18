@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.couriers.models import Courier
+from app.modules.deliveries.models import DeliveryIssue
+from app.modules.dispatch.models import DeliveryOffer
 from app.modules.merchants.models import Merchant, MerchantStaff
 from app.modules.orders.models import (
     CheckoutGroup,
@@ -16,6 +18,7 @@ from app.modules.orders.models import (
     OrderStatus,
     OrderStatusHistory,
 )
+from app.modules.payments.models import Payment, Refund
 from app.modules.reviews.models import Review, ReviewTarget
 from app.modules.users.models import User
 
@@ -154,10 +157,36 @@ def mark_processed(events: Sequence[OrderEvent], at: datetime) -> None:
 
 
 async def list_for_admin(
-    session: AsyncSession, *, needs_attention: bool | None, limit: int, offset: int
-) -> list[Order]:
-    """Orders for admins. Flagged ones oldest flag first (the queue); otherwise newest first."""
-    statement = select(Order)
+    session: AsyncSession,
+    *,
+    needs_attention: bool | None,
+    customer_id: uuid.UUID | None = None,
+    status: OrderStatus | None = None,
+    merchant_id: uuid.UUID | None = None,
+    courier_id: uuid.UUID | None = None,
+    created_from: datetime | None = None,
+    created_before: datetime | None = None,
+    limit: int,
+    offset: int,
+) -> list[tuple[Order, str]]:
+    """Orders for admins with the merchant name.
+
+    Flagged ones oldest flag first (the queue); otherwise newest first.
+    ``created_from`` is inclusive, ``created_before`` exclusive.
+    """
+    statement = select(Order, Merchant.name).join(Merchant, Merchant.id == Order.merchant_id)
+    if customer_id is not None:
+        statement = statement.where(Order.customer_id == customer_id)
+    if status is not None:
+        statement = statement.where(Order.status == status)
+    if merchant_id is not None:
+        statement = statement.where(Order.merchant_id == merchant_id)
+    if courier_id is not None:
+        statement = statement.where(Order.courier_id == courier_id)
+    if created_from is not None:
+        statement = statement.where(Order.created_at >= created_from)
+    if created_before is not None:
+        statement = statement.where(Order.created_at < created_before)
     if needs_attention is None:
         statement = statement.order_by(Order.created_at.desc(), Order.id.desc())
     elif needs_attention:
@@ -168,7 +197,8 @@ async def list_for_admin(
         statement = statement.where(Order.needs_attention.is_(False)).order_by(
             Order.created_at.desc(), Order.id.desc()
         )
-    return list(await session.scalars(statement.limit(limit).offset(offset)))
+    result = await session.execute(statement.limit(limit).offset(offset))
+    return [(order, name) for order, name in result]
 
 
 # ---------------------------------------------------------------------------
@@ -400,3 +430,80 @@ async def overdue_confirmed_order_ids(
         .limit(limit)
     )
     return list(result)
+
+
+# ---------------------------------------------------------------------------
+# Admin order detail
+
+
+async def get_for_admin(
+    session: AsyncSession, order_id: uuid.UUID
+) -> Row[Order, Merchant, float | None, float | None, float, float, User] | None:
+    """The order, its merchant with latitude / longitude, the drop-off point and the customer."""
+    drop_off = func.geometry(Order.delivery_location)
+    shop = func.geometry(Merchant.location)
+    result = await session.execute(
+        select(
+            Order,
+            Merchant,
+            func.ST_Y(shop, type_=Float),
+            func.ST_X(shop, type_=Float),
+            func.ST_Y(drop_off, type_=Float),
+            func.ST_X(drop_off, type_=Float),
+            User,
+        )
+        .join(Merchant, Merchant.id == Order.merchant_id)
+        .join(User, User.id == Order.customer_id)
+        .where(Order.id == order_id)
+        .execution_options(populate_existing=True)
+    )
+    return result.one_or_none()
+
+
+async def payments_of_group(session: AsyncSession, group_id: uuid.UUID) -> list[Payment]:
+    """Every payment attempt of a checkout, oldest first."""
+    result = await session.scalars(
+        select(Payment)
+        .where(Payment.checkout_group_id == group_id)
+        .order_by(Payment.created_at, Payment.id)
+    )
+    return list(result)
+
+
+async def refunds_of_order(session: AsyncSession, order_id: uuid.UUID) -> list[Refund]:
+    result = await session.scalars(
+        select(Refund).where(Refund.order_id == order_id).order_by(Refund.created_at, Refund.id)
+    )
+    return list(result)
+
+
+async def offers_of_order(
+    session: AsyncSession, order_id: uuid.UUID
+) -> list[Row[DeliveryOffer, str]]:
+    """Every courier offer of the order with the courier's name, oldest first."""
+    result = await session.execute(
+        select(DeliveryOffer, Courier.full_name)
+        .join(Courier, Courier.id == DeliveryOffer.courier_id)
+        .where(DeliveryOffer.order_id == order_id)
+        .order_by(DeliveryOffer.created_at, DeliveryOffer.id)
+    )
+    return list(result)
+
+
+async def issues_of_order(session: AsyncSession, order_id: uuid.UUID) -> list[DeliveryIssue]:
+    result = await session.scalars(
+        select(DeliveryIssue)
+        .where(DeliveryIssue.order_id == order_id)
+        .order_by(DeliveryIssue.created_at, DeliveryIssue.id)
+    )
+    return list(result)
+
+
+async def merchant_owner_phone(session: AsyncSession, merchant: Merchant) -> str | None:
+    """The store's phone, else its owner's login phone."""
+    if merchant.phone:
+        return merchant.phone
+    phone: str | None = await session.scalar(
+        select(User.phone).where(User.id == merchant.owner_user_id)
+    )
+    return phone

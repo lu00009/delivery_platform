@@ -19,6 +19,7 @@ TASK_MODULES = [
     "app.modules.notifications.tasks",
     "app.modules.orders.tasks",
     "app.modules.payments.tasks",
+    "app.modules.reports.tasks",
 ]
 # Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
 # would load the ORM models into beat).

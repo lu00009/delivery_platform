@@ -3,7 +3,12 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.complaints.models import Complaint, ComplaintEvent, ComplaintStatus
+from app.modules.complaints.models import (
+    Complaint,
+    ComplaintCategory,
+    ComplaintEvent,
+    ComplaintStatus,
+)
 from app.modules.orders.models import Order
 from app.modules.users.models import User
 
@@ -77,6 +82,9 @@ async def list_all(
     *,
     status: ComplaintStatus | None,
     assigned_admin_id: uuid.UUID | None,
+    category: ComplaintCategory | None = None,
+    order_id: uuid.UUID | None = None,
+    unassigned: bool = False,
     limit: int,
     offset: int,
 ) -> list[Complaint]:
@@ -85,6 +93,12 @@ async def list_all(
         statement = statement.where(Complaint.status == status)
     if assigned_admin_id is not None:
         statement = statement.where(Complaint.assigned_admin_id == assigned_admin_id)
+    if unassigned:
+        statement = statement.where(Complaint.assigned_admin_id.is_(None))
+    if category is not None:
+        statement = statement.where(Complaint.category == category)
+    if order_id is not None:
+        statement = statement.where(Complaint.order_id == order_id)
     result = await session.scalars(
         statement.order_by(Complaint.created_at.desc(), Complaint.id.desc())
         .limit(limit)

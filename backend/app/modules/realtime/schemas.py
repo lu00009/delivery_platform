@@ -75,11 +75,6 @@ class CloseCode(IntEnum):
     TOO_MANY_CONNECTIONS = 4429
 
 
-class TicketOut(BaseModel):
-    """A one-time ticket for ``/ws?ticket=...``.
-
-    For browsers, which cannot read their access token (an httpOnly cookie).
-    """
-
-    ticket: str
-    expires_in: int = Field(description="Seconds until the ticket expires; it works once.")
+class WsTicketOut(BaseModel):
+    ticket: str = Field(description="Open /ws?ticket=<ticket> with it; it works once.")
+    expires_in: int = Field(description="Seconds the ticket stays valid.", examples=[30])

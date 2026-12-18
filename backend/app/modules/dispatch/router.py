@@ -1,13 +1,13 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from redis.asyncio import Redis
 
 from app.core.errors import ErrorResponse
 from app.core.redis import get_redis
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import OrdersManage, OrdersView
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.deliveries.schemas import DeliveryOut
@@ -17,8 +17,10 @@ from app.modules.dispatch.schemas import (
     CourierShiftOut,
     CurrentOfferOut,
     DeclineIn,
+    LiveMapOut,
     LocationIn,
     LocationOut,
+    NearbyCourierOut,
     OfferOut,
     ReassignIn,
 )
@@ -27,6 +29,7 @@ from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/courier", tags=["courier: dispatch"])
 admin_router = APIRouter(prefix="/admin/orders", tags=["admin: orders"])
+admin_map_router = APIRouter(prefix="/admin/live-map", tags=["admin: live map"])
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
 RedisDep = Annotated[Redis, Depends(get_redis)]
@@ -140,7 +143,7 @@ async def decline_offer(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def reassign(
-    order_id: uuid.UUID, body: ReassignIn, actor: AdminActorDep, session: SessionDep, now: NowDep
+    order_id: uuid.UUID, body: ReassignIn, actor: OrdersManage, session: SessionDep, now: NowDep
 ) -> AdminOrderOut:
     """Give the order to ``courier_id``, or (null) take it from its courier and search again.
 
@@ -149,3 +152,35 @@ async def reassign(
     ``COURIER_BUSY``). Clears ``needs_attention``. Audited.
     """
     return await service.reassign(session, actor, order_id, body, now)
+
+
+@admin_router.get(
+    "/{order_id}/couriers",
+    response_model=list[NearbyCourierOut],
+    responses=_errors(401, 403, 404, 422),
+)
+async def couriers_near_order(
+    order_id: uuid.UUID,
+    _actor: OrdersManage,
+    session: SessionDep,
+    now: NowDep,
+    radius_m: Annotated[
+        int, Query(ge=500, le=50_000, description="Search radius around the merchant.")
+    ] = 10_000,
+) -> list[NearbyCourierOut]:
+    """Online couriers near the order's merchant, nearest first (at most 50), for a reassignment.
+
+    ``assignable`` couriers can be passed to ``POST /reassign``; busy ones
+    show their ``active_order_id``.
+    """
+    return await service.couriers_near_order(session, order_id, radius_m, now)
+
+
+@admin_map_router.get("", response_model=LiveMapOut, responses=_errors(401, 403))
+async def live_map(_actor: OrdersView, session: SessionDep, now: NowDep) -> LiveMapOut:
+    """Online couriers with their last location, and orders from accepted to on the way.
+
+    Meant to be polled about every 10 s; each list holds at most 1000 rows
+    (``truncated``).
+    """
+    return await service.live_map(session, now)

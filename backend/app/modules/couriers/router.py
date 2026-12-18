@@ -4,18 +4,20 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, status
 
 from app.core.errors import ErrorResponse
+from app.core.pagination import Page, PageParamsDep
 from app.core.storage import StorageDep
 from app.db.session import SessionDep
-from app.modules.audit.dependencies import AdminActorDep
+from app.modules.admins.dependencies import CouriersApprove, CouriersView
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.errors import PhoneRequired
 from app.modules.couriers import service
-from app.modules.couriers.models import CourierStatus
+from app.modules.couriers.models import CourierStatus, VehicleType
+from app.modules.couriers.repository import CourierSort
 from app.modules.couriers.schemas import (
     CourierAdminOut,
     CourierCreateIn,
-    CourierListOut,
     CourierOut,
+    CourierSummaryOut,
     CourierUpdateIn,
     DocumentIn,
     DocumentOut,
@@ -111,23 +113,38 @@ async def submit_my_courier(user: PhoneVerifiedCourier, session: SessionDep) -> 
 # Admin
 
 
-@admin_router.get("", response_model=CourierListOut, responses=_errors(401, 403, 422))
+@admin_router.get("", response_model=Page[CourierSummaryOut], responses=_errors(401, 403, 422))
 async def list_couriers(
-    _: AdminActorDep,
+    _: CouriersView,
     session: SessionDep,
+    page: PageParamsDep,
     status: CourierStatus | None = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> CourierListOut:
-    """Couriers, optionally by status (``?status=submitted`` is the review queue)."""
-    return await service.list_couriers(session, status=status, limit=limit, offset=offset)
+    vehicle_type: VehicleType | None = None,
+    is_online: bool | None = None,
+    q: Annotated[
+        str | None,
+        Query(min_length=1, max_length=100, description="Part of the name, plate or phone."),
+    ] = None,
+    sort: CourierSort = CourierSort.UPDATED_AT,
+) -> Page[CourierSummaryOut]:
+    """Couriers, least recently updated first by default, so the longest-waiting
+    submissions lead (``?status=submitted`` is the review queue)."""
+    return await service.list_couriers(
+        session,
+        status=status,
+        vehicle_type=vehicle_type,
+        is_online=is_online,
+        q=q,
+        sort=sort,
+        page=page,
+    )
 
 
 @admin_router.get(
     "/{courier_id}", response_model=CourierAdminOut, responses=_errors(401, 403, 404, 422)
 )
 async def get_courier(
-    courier_id: uuid.UUID, _: AdminActorDep, session: SessionDep, storage: StorageDep
+    courier_id: uuid.UUID, _: CouriersView, session: SessionDep, storage: StorageDep
 ) -> CourierAdminOut:
     """One courier, with presigned document URLs valid for 5 minutes."""
     return await service.get_courier_for_admin(session, storage, courier_id)
@@ -139,7 +156,7 @@ async def get_courier(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def approve_courier(
-    courier_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    courier_id: uuid.UUID, actor: CouriersApprove, session: SessionDep, storage: StorageDep
 ) -> CourierAdminOut:
     """``submitted`` -> ``approved``; pending documents become ``verified``. Audited."""
     return await service.change_status(session, storage, actor, courier_id, "approve")
@@ -153,7 +170,7 @@ async def approve_courier(
 async def reject_courier(
     courier_id: uuid.UUID,
     body: RejectIn,
-    actor: AdminActorDep,
+    actor: CouriersApprove,
     session: SessionDep,
     storage: StorageDep,
 ) -> CourierAdminOut:
@@ -168,7 +185,7 @@ async def reject_courier(
 )
 async def suspend_courier(
     courier_id: uuid.UUID,
-    actor: AdminActorDep,
+    actor: CouriersApprove,
     session: SessionDep,
     storage: StorageDep,
     geo: GeoDep,
@@ -184,7 +201,7 @@ async def suspend_courier(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def reactivate_courier(
-    courier_id: uuid.UUID, actor: AdminActorDep, session: SessionDep, storage: StorageDep
+    courier_id: uuid.UUID, actor: CouriersApprove, session: SessionDep, storage: StorageDep
 ) -> CourierAdminOut:
     """``suspended`` -> ``approved``. The courier stays offline until they go online. Audited."""
     return await service.change_status(session, storage, actor, courier_id, "reactivate")

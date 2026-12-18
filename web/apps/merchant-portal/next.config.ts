@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // Fails the build (and `next dev`/`next start`) on a missing or invalid variable.
-const env = loadEnv(appEnvSchema({ google: true }));
+const env = loadEnv(appEnvSchema({ google: true, uploads: true }));
 
 const config: NextConfig = {
   reactStrictMode: true,
@@ -17,6 +17,7 @@ const config: NextConfig = {
         headers: securityHeaders({
           apiOrigins: [env.API_PUBLIC_URL ?? env.API_BASE_URL],
           imageHosts: env.IMAGE_HOSTS,
+          uploadHosts: env.UPLOAD_HOSTS,
           mapTileHosts: env.MAP_TILE_HOSTS,
           google: true,
           geolocation: true,

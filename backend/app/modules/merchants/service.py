@@ -16,6 +16,12 @@ Status machine (admin actions are audited)::
 An owner only ever sees their own merchants: another owner's merchant id gets
 the same 404 ``MERCHANT_NOT_FOUND`` as an id that does not exist.
 
+Staff (owner only): the owner adds people by phone number. A phone without
+an account gets a new ``merchant_staff`` user, who signs in with that phone
+(OTP) in the merchant app or portal; a phone of an existing staff user adds
+them to this merchant as well. A phone of any other kind of account
+(customer, courier, owner, admin) cannot be added: a user has one role.
+
 Store switch (``POST /merchant/store/open|close``, owner or staff): turns
 ``is_open`` on or off. Closing pauses new orders only, because checkout
 refuses a closed merchant; orders already placed carry on. Opening needs an
@@ -39,6 +45,7 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.merchants import repository
 from app.modules.merchants.errors import (
+    CannotRemoveOwner,
     CategoryLocked,
     DocumentAlreadyAttached,
     InvalidMerchantStatus,
@@ -46,6 +53,10 @@ from app.modules.merchants.errors import (
     MerchantIdRequired,
     MerchantIncomplete,
     MerchantNotFound,
+    PhoneNotInvitable,
+    StaffAlreadyAdded,
+    StaffLimitReached,
+    StaffNotFound,
 )
 from app.modules.merchants.models import (
     SLUG_MAX_LENGTH,
@@ -73,13 +84,19 @@ from app.modules.merchants.schemas import (
     MerchantSummaryOut,
     MerchantUpdateIn,
     RejectIn,
+    StaffInviteIn,
+    StaffListOut,
+    StaffOut,
     StoreStatusOut,
 )
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
-from app.modules.users.models import User
+from app.modules.users import repository as users_repository
+from app.modules.users.models import User, UserRole
 
 DOCUMENT_URL_EXPIRES_SECONDS = 5 * 60
+# Staff members (the owner not counted) per merchant.
+MAX_STAFF = 20
 AUDIT_ENTITY_TYPE = "merchant"
 
 EDITABLE_STATUSES = frozenset(
@@ -531,3 +548,61 @@ async def set_store_open(
     return StoreStatusOut(
         merchant_id=merchant.id, is_open=merchant.is_open, updated_at=merchant.updated_at
     )
+
+
+# ---------------------------------------------------------------------------
+# Staff accounts (owner)
+
+
+def _staff_out(staff: MerchantStaff, user: User) -> StaffOut:
+    return StaffOut(
+        id=staff.id,
+        user_id=user.id,
+        role=staff.role,
+        phone=user.phone,
+        full_name=user.full_name,
+        has_signed_in=user.last_login_at is not None,
+        created_at=staff.created_at,
+    )
+
+
+async def list_staff(session: AsyncSession, user: User, merchant_id: uuid.UUID) -> StaffListOut:
+    merchant = await _get_owned(session, user, merchant_id)
+    rows = await repository.list_staff(session, merchant.id)
+    return StaffListOut(items=[_staff_out(staff, member) for staff, member in rows])
+
+
+async def invite_staff(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID, data: StaffInviteIn
+) -> StaffOut:
+    """Add the person with this phone, creating a ``merchant_staff`` user if the phone is new.
+
+    The merchant row is locked, so two invitations at once cannot pass the limit.
+    """
+    phone = normalize_phone(data.phone)
+    merchant = await _get_owned(session, user, merchant_id, for_update=True)
+    if await repository.count_staff(session, merchant.id) >= MAX_STAFF:
+        raise StaffLimitReached(details={"limit": MAX_STAFF})
+    member, _ = await users_repository.get_or_create_by_phone(
+        session, phone, UserRole.MERCHANT_STAFF
+    )
+    if member.role is not UserRole.MERCHANT_STAFF:
+        raise PhoneNotInvitable()
+    if await repository.get_for_member(session, member.id, merchant.id) is not None:
+        raise StaffAlreadyAdded()
+    staff = MerchantStaff(merchant_id=merchant.id, user_id=member.id, role=MerchantStaffRole.STAFF)
+    await repository.add_staff(session, staff)
+    return _staff_out(staff, member)
+
+
+async def remove_staff(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID, staff_id: uuid.UUID
+) -> None:
+    """Take a staff member off this merchant. Their account stays (they may work elsewhere)."""
+    merchant = await _get_owned(session, user, merchant_id, for_update=True)
+    staff = await repository.get_staff(session, merchant.id, staff_id)
+    if staff is None:
+        raise StaffNotFound()
+    if staff.role is MerchantStaffRole.OWNER:
+        raise CannotRemoveOwner()
+    await repository.remove_staff(session, staff)

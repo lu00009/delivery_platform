@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import (
@@ -276,3 +276,36 @@ async def lock_siblings(
         .with_for_update()
     )
     return list(result)
+
+
+async def active_categories_by_slug(
+    session: AsyncSession, merchant_category: MerchantCategory, slugs: Sequence[str]
+) -> dict[str, uuid.UUID]:
+    """Active categories for ``merchant_category`` among ``slugs``: slug -> id."""
+    if not slugs:
+        return {}
+    result = await session.execute(
+        select(PlatformCategory.slug, PlatformCategory.id).where(
+            PlatformCategory.slug.in_(slugs),
+            PlatformCategory.is_active.is_(True),
+            PlatformCategory.merchant_category == merchant_category,
+        )
+    )
+    return {slug: category_id for slug, category_id in result.all()}
+
+
+async def product_names_by_section(
+    session: AsyncSession, merchant_id: uuid.UUID
+) -> set[tuple[uuid.UUID, str]]:
+    """(section id, lowercased product name) of every product of the merchant."""
+    result = await session.execute(
+        select(Product.section_id, func.lower(Product.name)).where(
+            Product.merchant_id == merchant_id
+        )
+    )
+    return {(section_id, name) for section_id, name in result.all()}
+
+
+async def add_all(session: AsyncSession, rows: Sequence[MenuSection | Product]) -> None:
+    session.add_all(rows)
+    await session.flush()

@@ -91,3 +91,18 @@ class PartyBalanceOut(BaseModel):
     balance_santim: int = Field(description="What the platform owes the party (ledger balance).")
     requested_santim: int = Field(description="Reserved by payouts still requested.")
     available_santim: int = Field(description="balance - requested: what a new payout may take.")
+
+
+class MerchantPayoutOut(BaseModel):
+    """A payout as the owner of the merchant it is for sees it."""
+
+    id: uuid.UUID
+    amount_santim: int
+    period_start: date
+    period_end: date
+    status: PayoutStatus
+    method: PayoutMethod | None
+    reference: str | None = Field(description="The transfer's reference, once paid.")
+    paid_at: datetime | None
+    cancelled_at: datetime | None
+    created_at: datetime

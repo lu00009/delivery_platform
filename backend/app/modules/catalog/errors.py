@@ -65,3 +65,10 @@ class CategoryReorderMismatch(ValidationFailed):
     # details: expected_ids (the siblings to order, each exactly once)
     default_code = "CATEGORY_REORDER_MISMATCH"
     default_message = "List every category under this parent exactly once."
+
+
+class ProductImportInvalid(ValidationFailed):
+    # details: rows: [{"row": index in rows (0-based), "field": str, "code": str}]
+    # codes: invalid_platform_category, duplicate_in_file, product_exists
+    default_code = "PRODUCT_IMPORT_INVALID"
+    default_message = "Some rows are invalid; nothing was imported."

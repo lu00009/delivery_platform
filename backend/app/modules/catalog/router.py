@@ -9,6 +9,7 @@ from app.core.storage import StorageDep
 from app.db.session import SessionDep
 from app.modules.admins.dependencies import SettingsEdit
 from app.modules.auth.dependencies import require_roles
+from app.modules.browse.router import NowDep
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
     AvailabilityIn,
@@ -26,6 +27,8 @@ from app.modules.catalog.schemas import (
     OptionOut,
     OptionUpdateIn,
     ProductCreateIn,
+    ProductImportIn,
+    ProductImportOut,
     ProductOut,
     ProductUpdateIn,
     SectionCreateIn,
@@ -33,6 +36,7 @@ from app.modules.catalog.schemas import (
     SectionOut,
     SectionUpdateIn,
 )
+from app.modules.idempotency.dependencies import IdempotencyKeyHeader
 from app.modules.merchants.models import MerchantCategory
 from app.modules.users.models import User, UserRole
 
@@ -227,6 +231,32 @@ async def bulk_set_availability(
     """Turn many products on or off at once. All or nothing: 404 ``PRODUCT_NOT_FOUND``
     with ``details.missing`` if any id is not this merchant's."""
     return await service.bulk_set_availability(session, user, merchant_id, body)
+
+
+@merchant_router.post(
+    "/products/import",
+    response_model=ProductImportOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_WRITE_ERRORS,
+)
+async def import_products(
+    merchant_id: uuid.UUID,
+    body: ProductImportIn,
+    idempotency_key: IdempotencyKeyHeader,
+    user: CatalogEditor,
+    session: SessionDep,
+    now: NowDep,
+) -> ProductImportOut:
+    """Create up to 500 products at once (a CSV file the client parsed). All or nothing.
+
+    Sections are named per row and created when missing. 422
+    ``PRODUCT_IMPORT_INVALID`` lists every bad row in ``details.rows`` (``row``
+    is the 0-based index in ``rows``; ``code`` is ``invalid_platform_category``,
+    ``duplicate_in_file`` or ``product_exists``) and imports nothing.
+    ``Idempotency-Key`` is required: a retry with the same key and body
+    returns the first response.
+    """
+    return await service.import_products(session, user, merchant_id, body, idempotency_key, now)
 
 
 @merchant_router.get("/products/{product_id}", response_model=ProductOut, responses=_READ_ERRORS)

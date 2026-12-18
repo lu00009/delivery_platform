@@ -6,4 +6,5 @@ export function securityHeaders(options: {
   geolocation: boolean;
   dev: boolean;
   frameHosts?: string[];
+  uploadHosts?: string[];
 }): { key: string; value: string }[];

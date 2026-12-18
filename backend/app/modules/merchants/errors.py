@@ -36,3 +36,31 @@ class MerchantIdRequired(ValidationFailed):
     # details: merchant_ids (the merchants the caller works for)
     default_code = "MERCHANT_ID_REQUIRED"
     default_message = "You work for several merchants: pass merchant_id."
+
+
+class StaffNotFound(NotFound):
+    # Also the answer for another merchant's staff member.
+    default_code = "STAFF_NOT_FOUND"
+    default_message = "Staff member not found."
+
+
+class StaffAlreadyAdded(Conflict):
+    default_code = "STAFF_ALREADY_ADDED"
+    default_message = "This phone number is already on the staff."
+
+
+class PhoneNotInvitable(Conflict):
+    # The phone belongs to a customer, courier, owner or admin account.
+    default_code = "PHONE_NOT_INVITABLE"
+    default_message = "This phone number belongs to another kind of account."
+
+
+class StaffLimitReached(Conflict):
+    # details: limit
+    default_code = "STAFF_LIMIT_REACHED"
+    default_message = "The merchant has the most staff members allowed."
+
+
+class CannotRemoveOwner(Conflict):
+    default_code = "CANNOT_REMOVE_OWNER"
+    default_message = "The owner cannot be removed from the staff."

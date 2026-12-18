@@ -2,7 +2,7 @@
 
 - ``FcmPushAdapter`` (``PUSH_PROVIDER=fcm``): Firebase Cloud Messaging HTTP v1,
   authorised with the service account in ``FCM_SERVICE_ACCOUNT_JSON``.
-- ``FakePushAdapter`` (``PUSH_PROVIDER=fake``, dev only): logs each push and
+- ``FakePushAdapter`` (``PUSH_PROVIDER=fake``, dev and staging, never prod): logs each push and
   keeps it in a list; tests read that list and choose tokens to report as
   unregistered.
 

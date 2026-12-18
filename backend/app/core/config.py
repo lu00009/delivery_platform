@@ -204,9 +204,9 @@ class Settings(BaseSettings):
             from app.core.push import parse_service_account
 
             parse_service_account(self.fcm_service_account_json.get_secret_value())
-        # The fake adapter never reaches a phone.
-        if self.push_provider == "fake" and self.env != "dev":
-            raise ValueError("PUSH_PROVIDER must not be 'fake' unless ENV=dev")
+        # The fake adapter never reaches a phone: fine for testing, never in production.
+        if self.push_provider == "fake" and self.env == "prod":
+            raise ValueError("PUSH_PROVIDER must not be 'fake' when ENV=prod")
         return self
 
     @model_validator(mode="after")

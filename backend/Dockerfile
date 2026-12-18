@@ -70,6 +70,8 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app alembic.ini ./
 COPY --chown=app:app alembic ./alembic
 COPY --chown=app:app app ./app
+# Start command of the single free-plan service on Render (render.yaml); unused elsewhere.
+COPY --chown=app:app deploy/render-start.sh ./deploy/render-start.sh
 USER app
 EXPOSE 8000
 # app.server: uvicorn with proxy headers trusted only from TRUSTED_PROXY_IPS.

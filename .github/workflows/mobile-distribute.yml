@@ -1,0 +1,189 @@
+# Signed staging APKs of the mobile apps, sent to testers through Firebase App
+# Distribution. Started by hand (Actions > mobile-distribute > Run workflow), so
+# it spends Actions minutes only when you want a new test build.
+#
+# Needs the repository variables and secrets listed in docs/DEPLOY_RENDER.md
+# ("Firebase App Distribution"); the first step names any that are missing.
+name: mobile-distribute
+
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Apps to build, separated by spaces (customer courier merchant)"
+        required: true
+        default: "customer courier merchant"
+      release_notes:
+        description: "What changed, shown to testers"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-distribute
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    name: distribute
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      FLUTTER_VERSION: "3.47.8"
+      MELOS_VERSION: "8.11.0"
+      FIREBASE_TOOLS_VERSION: "16.0.1"
+      APPS: ${{ inputs.apps }}
+      RELEASE_NOTES: ${{ inputs.release_notes }}
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+      STAGING_MERCHANT_PORTAL_URL: ${{ vars.STAGING_MERCHANT_PORTAL_URL }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+      FIREBASE_ANDROID_APP_ID_CUSTOMER: ${{ vars.FIREBASE_ANDROID_APP_ID_CUSTOMER }}
+      FIREBASE_ANDROID_APP_ID_COURIER: ${{ vars.FIREBASE_ANDROID_APP_ID_COURIER }}
+      FIREBASE_ANDROID_APP_ID_MERCHANT: ${{ vars.FIREBASE_ANDROID_APP_ID_MERCHANT }}
+      FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'testers' }}
+      GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+    steps:
+      # Secrets are given only to the steps that use them, never to third-party actions.
+      - name: Check apps, variables and secrets
+        working-directory: .
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=()
+          for name in STAGING_API_URL FIREBASE_PROJECT_ID FIREBASE_MESSAGING_SENDER_ID \
+            FIREBASE_API_KEY FIREBASE_SERVICE_ACCOUNT_JSON ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          for app in $APPS; do
+            case "$app" in
+              customer|courier|merchant) ;;
+              *) echo "::error::Unknown app '$app' (customer, courier or merchant)"; exit 1 ;;
+            esac
+            name="FIREBASE_ANDROID_APP_ID_${app^^}"
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing repository variables or secrets: ${missing[*]} (see docs/DEPLOY_RENDER.md)"
+            exit 1
+          fi
+          case "$STAGING_API_URL" in
+            https://*) ;;
+            *) echo "::error::STAGING_API_URL must start with https://"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/apps/*/android/*.gradle.kts
+            mobile/apps/*/android/app/*.gradle.kts
+            mobile/apps/*/android/gradle/wrapper/gradle-wrapper.properties
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # Node for the Firebase CLI (npx).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install melos
+        run: dart pub global activate melos "${MELOS_VERSION}"
+
+      - name: melos bootstrap
+        run: melos bootstrap
+
+      # The key and the service account are written to the runner's temp folder
+      # (deleted with the runner), never into the workspace.
+      - name: Signing key and Firebase credentials
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json"
+          } >> "$GITHUB_ENV"
+
+      # Release builds fill the runner's disk otherwise (see the mobile job in ci.yml).
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/powershell \
+            /usr/share/miniconda
+          docker image prune --all --force > /dev/null
+
+      - name: Build and send to testers
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          api="${STAGING_API_URL%/}"
+          ws="wss://${api#https://}/ws"
+          notes="${RELEASE_NOTES:-Build ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}}"
+          for app in $APPS; do
+            echo "::group::${app}"
+            app_id_var="FIREBASE_ANDROID_APP_ID_${app^^}"
+            config="$RUNNER_TEMP/${app}-staging.json"
+            # The committed staging config plus this server's URLs and the Firebase app.
+            jq \
+              --arg api "$api/api/v1" \
+              --arg ws "$ws" \
+              --arg portal "$STAGING_MERCHANT_PORTAL_URL" \
+              --arg project "$FIREBASE_PROJECT_ID" \
+              --arg sender "$FIREBASE_MESSAGING_SENDER_ID" \
+              --arg key "$FIREBASE_API_KEY" \
+              --arg app_id "${!app_id_var}" \
+              --arg google "$GOOGLE_SERVER_CLIENT_ID" \
+              '. + {
+                API_BASE_URL: $api,
+                WS_URL: $ws,
+                FIREBASE_PROJECT_ID: $project,
+                FIREBASE_MESSAGING_SENDER_ID: $sender,
+                FIREBASE_API_KEY: $key,
+                FIREBASE_ANDROID_APP_ID: $app_id
+              }
+              + (if $portal != "" then {WEB_PORTAL_URL: $portal} else {} end)
+              + (if $google != "" then {GOOGLE_SERVER_CLIENT_ID: $google} else {} end)' \
+              "apps/${app}/config/staging.json" > "$config"
+            (cd "apps/${app}" && flutter build apk --release \
+              --dart-define-from-file="$config" --build-number="$GITHUB_RUN_NUMBER")
+            npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" appdistribution:distribute \
+              "apps/${app}/build/app/outputs/flutter-apk/app-release.apk" \
+              --app "${!app_id_var}" \
+              --groups "$FIREBASE_TESTER_GROUPS" \
+              --release-notes "$notes"
+            rm -rf "apps/${app}/build"
+            echo "::endgroup::"
+          done
+
+      - name: Remove credentials
+        if: always()
+        working-directory: .
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/firebase-sa.json"

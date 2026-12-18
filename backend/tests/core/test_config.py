@@ -277,14 +277,14 @@ def test_fcm_service_account_needs_its_keys(missing: str) -> None:
     assert "secret-key-material" not in str(excinfo.value)
 
 
-@pytest.mark.parametrize("env", ["staging", "prod"])
-def test_fake_push_provider_refused_outside_dev(env: str) -> None:
+def test_fake_push_provider_refused_in_prod() -> None:
     with pytest.raises(ValidationError, match="PUSH_PROVIDER must not be 'fake'"):
-        make_settings(env=env, push_provider="fake")
+        make_settings(env="prod", push_provider="fake")
 
 
-def test_fake_push_provider_allowed_in_dev_without_a_service_account() -> None:
-    settings = make_settings(push_provider="fake", fcm_service_account_json="")
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_fake_push_provider_allowed_outside_prod_without_a_service_account(env: str) -> None:
+    settings = make_settings(env=env, push_provider="fake", fcm_service_account_json="")
 
     assert settings.push_provider == "fake"
     assert settings.fcm_service_account_json is None

@@ -1,0 +1,178 @@
+# Render Blueprint for the test server (ENV=staging), all on free plans.
+# Setup, the values to fill in and the free-plan limits: docs/DEPLOY_RENDER.md.
+#
+# Values marked `sync: false` are asked for when the Blueprint is created
+# (Render dashboard > New > Blueprint) and are never stored in this file.
+# Every service deploys only after GitHub CI passes for the commit on main
+# (autoDeployTrigger: checksPass), and only when its own files changed.
+
+previews:
+  generation: "off"
+
+databases:
+  - name: adamago-db
+    plan: free # deleted by Render 30 days after creation unless upgraded
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: adamago
+    user: adamago
+
+services:
+  # Redis-compatible store: cache (db 0), Celery broker (db 1) and results (db 2).
+  - type: keyvalue
+    name: adamago-kv
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction # Celery must not lose queued tasks
+    ipAllowList: [] # reachable only from the services below
+
+  # API + Celery worker + beat in one free service (backend/deploy/render-start.sh).
+  - type: web
+    name: adamago-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: /app/deploy/render-start.sh
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: adamago-db
+          property: connectionString
+      - key: KEY_VALUE_URL
+        fromService:
+          type: keyvalue
+          name: adamago-kv
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: OTP_HASH_SECRET
+        generateValue: true
+      # No SMS provider yet: codes go to the log and, with OTP_SHOW_CODE, to the apps' screens.
+      - key: SMS_PROVIDER
+        value: console
+      - key: OTP_SHOW_CODE
+        value: "true"
+      # Test checkout page with Success/Fail buttons; no money moves.
+      - key: PAYMENT_PROVIDER
+        value: fake
+      # https://<this service>.onrender.com (the fake checkout page is served here).
+      - key: PUBLIC_API_BASE_URL
+        sync: false
+      # <customer-web URL>/checkout/return
+      - key: PAYMENT_RETURN_URL
+        sync: false
+      # fcm once Firebase is set up (FCM_SERVICE_ACCOUNT_JSON); fake until then.
+      - key: PUSH_PROVIDER
+        value: fake
+      - key: FCM_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_AUTH_PROVIDER
+        value: google
+      # Firebase's "Web client (auto created by Google Service)" OAuth client ID.
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: cloudinary
+      - key: CLOUDINARY_URL
+        sync: false
+      # The three web apps' URLs, comma-separated.
+      - key: CORS_ORIGINS
+        sync: false
+      # Render's proxies reach the service from its private network.
+      - key: TRUSTED_PROXY_IPS
+        value: 10.0.0.0/8
+      # Celery processes; 1 fits the free plan's 512 MB.
+      - key: WORKER_CONCURRENCY
+        value: "1"
+
+  - type: web
+    name: adamago-admin
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd web && npx --yes pnpm@10.28.2 install --frozen-lockfile && npx --yes pnpm@10.28.2 turbo run build --filter=@adamago/admin
+    startCommand: cd web/apps/admin && ./node_modules/.bin/next start --port $PORT
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - web/**
+        - design/tokens/build/**
+        - design/fonts/**
+    envVars:
+      - fromGroup: adamago-web
+      - key: API_BASE_URL
+        sync: false
+
+  - type: web
+    name: adamago-merchant
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd web && npx --yes pnpm@10.28.2 install --frozen-lockfile && npx --yes pnpm@10.28.2 turbo run build --filter=@adamago/merchant-portal
+    startCommand: cd web/apps/merchant-portal && ./node_modules/.bin/next start --port $PORT
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - web/**
+        - design/tokens/build/**
+        - design/fonts/**
+    envVars:
+      - fromGroup: adamago-web
+      - key: API_BASE_URL
+        sync: false
+      # Uploads go to the API (Cloudinary relay): the API's URL.
+      - key: UPLOAD_HOSTS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+  - type: web
+    name: adamago-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd web && npx --yes pnpm@10.28.2 install --frozen-lockfile && npx --yes pnpm@10.28.2 turbo run build --filter=@adamago/customer-web
+    startCommand: cd web/apps/customer-web && ./node_modules/.bin/next start --port $PORT
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - web/**
+        - design/tokens/build/**
+        - design/fonts/**
+    envVars:
+      - fromGroup: adamago-web
+      - key: API_BASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # This service's own URL (absolute links in OpenGraph tags).
+      - key: SITE_URL
+        sync: false
+
+envVarGroups:
+  - name: adamago-web
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: TURBO_TELEMETRY_DISABLED
+        value: "1"
+      # Product photos and documents (Cloudinary).
+      - key: IMAGE_HOSTS
+        value: https://res.cloudinary.com
+      - key: MAP_TILE_HOSTS
+        value: https://tile.openstreetmap.org

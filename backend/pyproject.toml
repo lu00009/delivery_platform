@@ -4,21 +4,21 @@ version = "0.1.0"
 description = "Backend API and workers for the Adama multi-vendor delivery platform"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.167.0",
-    "uvicorn[standard]==0.56.0",
+    "fastapi==0.168.1",
+    "uvicorn[standard]==0.57.0",
     "sqlalchemy[asyncio]==2.1.10",
     "asyncpg==0.32.0",
     "alembic==1.20.1",
     "geoalchemy2==0.21.0",
     "pydantic-settings==2.16.4",
-    "redis==8.2.0",
+    "redis==8.2.1",
     "celery[redis]==5.7.0",
     "httpx==0.29.0",
     "pyjwt==2.15.1",
-    "google-auth==2.63.5",
+    "google-auth==2.63.6",
     "argon2-cffi==25.1.0",
     "cryptography==51.0.1",
-    "boto3==1.44.23",
+    "boto3==1.45.0",
     "structlog==26.1.0",
     "sentry-sdk==3.1.0",
 ]

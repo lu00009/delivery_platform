@@ -21,6 +21,9 @@ from app.modules.merchants.schemas import (
     MerchantOut,
     MerchantUpdateIn,
     RejectIn,
+    StaffInviteIn,
+    StaffListOut,
+    StaffOut,
     StoreStatusOut,
 )
 from app.modules.users.models import User, UserRole
@@ -139,6 +142,48 @@ async def submit_merchant(
     ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
     """
     return await service.submit_merchant(session, storage, user, merchant_id)
+
+
+@router.get(
+    "/{merchant_id}/staff", response_model=StaffListOut, responses=_errors(401, 403, 404, 422)
+)
+async def list_staff(merchant_id: uuid.UUID, user: Owner, session: SessionDep) -> StaffListOut:
+    """Everyone who works for the merchant: the owner first, then staff."""
+    return await service.list_staff(session, user, merchant_id)
+
+
+@router.post(
+    "/{merchant_id}/staff",
+    response_model=StaffOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def invite_staff(
+    merchant_id: uuid.UUID, body: StaffInviteIn, user: Owner, session: SessionDep
+) -> StaffOut:
+    """Add a staff member by phone; they then sign in with it (phone code).
+
+    Staff handle orders, the menu and the open/closed switch, not the
+    merchant's settings, staff or earnings. 422 ``INVALID_PHONE``; 409
+    ``PHONE_NOT_INVITABLE`` for a phone of a customer, courier, owner or admin
+    account; 409 ``STAFF_ALREADY_ADDED``; 409 ``STAFF_LIMIT_REACHED`` at 20 staff.
+    """
+    return await service.invite_staff(session, user, merchant_id, body)
+
+
+@router.delete(
+    "/{merchant_id}/staff/{staff_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def remove_staff(
+    merchant_id: uuid.UUID, staff_id: uuid.UUID, user: Owner, session: SessionDep
+) -> None:
+    """Take a staff member off the merchant.
+
+    409 ``CANNOT_REMOVE_OWNER``; 404 ``STAFF_NOT_FOUND``.
+    """
+    await service.remove_staff(session, user, merchant_id, staff_id)
 
 
 # ---------------------------------------------------------------------------

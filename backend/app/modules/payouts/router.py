@@ -10,10 +10,12 @@ from app.modules.audit.dependencies import AdminActorDep
 from app.modules.auth.dependencies import require_roles
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
+from app.modules.merchants.router import MerchantIdQuery
 from app.modules.payouts import service
 from app.modules.payouts.models import PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
     CourierPayoutOut,
+    MerchantPayoutOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -22,8 +24,11 @@ from app.modules.users.models import User, UserRole
 
 admin_router = APIRouter(prefix="/admin/payouts", tags=["admin: payouts"])
 courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
+merchant_router = APIRouter(prefix="/merchant/payouts", tags=["merchant earnings"])
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
+# Payouts are the owner's business, like earnings: staff get 403 FORBIDDEN.
+MerchantOwner = Annotated[User, Depends(require_roles(UserRole.MERCHANT_OWNER))]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -123,3 +128,20 @@ async def courier_payouts(
     404 ``COURIER_NOT_FOUND`` without a courier profile.
     """
     return await service.list_courier_payouts(session, user, page)
+
+
+@merchant_router.get(
+    "", response_model=Page[MerchantPayoutOut], responses=_errors(401, 403, 404, 422)
+)
+async def merchant_payouts(
+    user: MerchantOwner,
+    session: SessionDep,
+    page: PageParamsDep,
+    merchant_id: MerchantIdQuery = None,
+) -> Page[MerchantPayoutOut]:
+    """The owner's merchant's payouts (requested, paid, cancelled), newest first.
+
+    404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422
+    ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
+    """
+    return await service.list_merchant_payouts(session, user, merchant_id, page)

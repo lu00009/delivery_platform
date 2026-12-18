@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.merchants.models import (
@@ -10,8 +10,10 @@ from app.modules.merchants.models import (
     MerchantDocumentStatus,
     MerchantHours,
     MerchantStaff,
+    MerchantStaffRole,
     MerchantStatus,
 )
+from app.modules.users.models import User
 
 
 async def add(session: AsyncSession, merchant: Merchant) -> Merchant:
@@ -144,3 +146,46 @@ async def verify_pending_documents(session: AsyncSession, merchant_id: uuid.UUID
         .values(status=MerchantDocumentStatus.VERIFIED)
         .execution_options(synchronize_session="fetch")
     )
+
+
+async def list_staff(
+    session: AsyncSession, merchant_id: uuid.UUID
+) -> list[tuple[MerchantStaff, User]]:
+    """Members with their users: the owner first, then by when they joined."""
+    result = await session.execute(
+        select(MerchantStaff, User)
+        .join(User, User.id == MerchantStaff.user_id)
+        .where(MerchantStaff.merchant_id == merchant_id)
+        .order_by(
+            (MerchantStaff.role != MerchantStaffRole.OWNER),
+            MerchantStaff.created_at,
+            MerchantStaff.id,
+        )
+    )
+    return [(staff, user) for staff, user in result.all()]
+
+
+async def get_staff(
+    session: AsyncSession, merchant_id: uuid.UUID, staff_id: uuid.UUID
+) -> MerchantStaff | None:
+    return await session.scalar(
+        select(MerchantStaff).where(
+            MerchantStaff.id == staff_id, MerchantStaff.merchant_id == merchant_id
+        )
+    )
+
+
+async def count_staff(session: AsyncSession, merchant_id: uuid.UUID) -> int:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(MerchantStaff)
+        .where(
+            MerchantStaff.merchant_id == merchant_id, MerchantStaff.role == MerchantStaffRole.STAFF
+        )
+    )
+    return count or 0
+
+
+async def remove_staff(session: AsyncSession, staff: MerchantStaff) -> None:
+    await session.delete(staff)
+    await session.flush()

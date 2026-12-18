@@ -25,6 +25,7 @@ from app.modules.couriers.errors import CourierNotFound
 from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
 from app.modules.merchants import repository as merchants_repository
+from app.modules.merchants import service as merchants_service
 from app.modules.merchants.errors import MerchantNotFound
 from app.modules.payouts import repository
 from app.modules.payouts.errors import (
@@ -35,6 +36,7 @@ from app.modules.payouts.errors import (
 from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
     CourierPayoutOut,
+    MerchantPayoutOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -307,3 +309,21 @@ async def list_courier_payouts(
         offset=page.offset,
     )
     return page.build([courier_payout_out(p) for p in rows])
+
+
+async def list_merchant_payouts(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID | None, page: PageParams
+) -> Page[MerchantPayoutOut]:
+    """The payouts of the merchant ``user`` works for (``merchant_id``, or their only one)."""
+    merchant = await merchants_service.resolve_staff_merchant(session, user, merchant_id)
+    rows = await repository.list_payouts(
+        session,
+        status=None,
+        party_type=PayoutPartyType.MERCHANT,
+        party_id=merchant.id,
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    return page.build(
+        [MerchantPayoutOut.model_validate(courier_payout_out(p).model_dump()) for p in rows]
+    )

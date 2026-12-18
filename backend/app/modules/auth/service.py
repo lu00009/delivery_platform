@@ -183,7 +183,11 @@ async def request_otp(
         await redis_store.delete_otp(redis, purpose=purpose, phone=phone)
         raise
     logger.info("otp_sent", phone=mask_phone(phone), purpose=purpose, language=language.value)
-    return OtpRequestOut(expires_in=redis_store.OTP_TTL_SECONDS, resend_after=OTP_RESEND_SECONDS)
+    return OtpRequestOut(
+        expires_in=redis_store.OTP_TTL_SECONDS,
+        resend_after=OTP_RESEND_SECONDS,
+        test_code=code if settings.otp_show_code else None,
+    )
 
 
 def _is_dev_test_login(settings: Settings, phone: str, code: str) -> bool:

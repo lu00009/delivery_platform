@@ -78,6 +78,9 @@ abstract class OtpRequestResult with _$OtpRequestResult {
 
     /// Seconds before another code can be requested.
     required int resendAfter,
+
+    /// The code itself, only from a testing server (`OTP_SHOW_CODE=true`).
+    String? testCode,
   }) = _OtpRequestResult;
 
   factory OtpRequestResult.fromJson(Map<String, Object?> json) =>

@@ -7590,6 +7590,11 @@ export interface components {
              * @description Seconds before another code can be requested.
              */
             resend_after: number;
+            /**
+             * Test Code
+             * @description The code itself, for testing: set only when the server runs with OTP_SHOW_CODE=true (never in production). Apps show it on screen.
+             */
+            test_code?: string | null;
         };
         /** OtpVerifyIn */
         OtpVerifyIn: {

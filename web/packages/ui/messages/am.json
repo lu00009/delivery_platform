@@ -52,6 +52,8 @@
     "continueWithGoogle": "በGoogle ይቀጥሉ",
     "codeTitle": "ኮዱን ያስገቡ",
     "codeSentTo": "ባለ 6 አሃዝ ኮድ ወደ {phone} ልከናል።",
+    "testCode": "የሙከራ ኮድ፦ {code}",
+    "useTestCode": "ኮዱን ተጠቀም",
     "codeLabel": "ባለ 6 አሃዝ ኮድ",
     "codeIncomplete": "6ቱንም አሃዞች ያስገቡ።",
     "verify": "አረጋግጥ",

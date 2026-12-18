@@ -52,6 +52,8 @@
     "continueWithGoogle": "Google'n itti fufi",
     "codeTitle": "Koodii galchi",
     "codeSentTo": "Koodii lakkoofsa 6 qabu gara {phone} ergineerra.",
+    "testCode": "Koodii yaalii: {code}",
+    "useTestCode": "Koodii fayyadami",
     "codeLabel": "Koodii lakkoofsa 6",
     "codeIncomplete": "Lakkoofsota 6n hunda galchi.",
     "verify": "Mirkaneessi",

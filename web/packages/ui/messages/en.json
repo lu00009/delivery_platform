@@ -52,6 +52,8 @@
     "continueWithGoogle": "Continue with Google",
     "codeTitle": "Enter the code",
     "codeSentTo": "We sent a 6-digit code to {phone}.",
+    "testCode": "Test code: {code}",
+    "useTestCode": "Use code",
     "codeLabel": "6-digit code",
     "codeIncomplete": "Enter all 6 digits.",
     "verify": "Verify",

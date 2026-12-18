@@ -124,6 +124,17 @@
   "@authResend": {},
   "authCodeResent": "A new code is on its way.",
   "@authCodeResent": {},
+  "authTestCode": "Test code: {code}",
+  "@authTestCode": {
+    "description": "Testing servers only: the sign-in code, shown on screen instead of waiting for the SMS.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authUseTestCode": "Use code",
+  "@authUseTestCode": {},
   "authChangeNumber": "Change number",
   "@authChangeNumber": {},
   "authAddPhoneTitle": "Add your phone number",

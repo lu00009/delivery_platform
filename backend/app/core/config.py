@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     refresh_reuse_grace_seconds: int = Field(default=20, ge=0, le=300)
 
     sms_provider: SmsProvider = "console"
+    # Testing aid: the OTP request response carries the code (``test_code``) so
+    # the apps can show it on screen. Anyone can then sign in as any phone, so
+    # the API refuses to start with it when ENV=prod.
+    otp_show_code: bool = False
 
     google_auth_provider: GoogleAuthProvider = "fake"
     # OAuth client IDs (Android, iOS, web) a Google ID token may be issued to.
@@ -176,9 +180,9 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError(f"PAYMENT_PROVIDER=chapa requires {', '.join(missing)}")
-        # The fake provider lets anyone mark a payment as paid.
-        if self.payment_provider == "fake" and self.env != "dev":
-            raise ValueError("PAYMENT_PROVIDER must not be 'fake' unless ENV=dev")
+        # The fake provider lets anyone mark a payment as paid: never in production.
+        if self.payment_provider == "fake" and self.env == "prod":
+            raise ValueError("PAYMENT_PROVIDER must not be 'fake' when ENV=prod")
         return self
 
     @model_validator(mode="after")
@@ -211,6 +215,8 @@ class Settings(BaseSettings):
         # The console adapter logs the message text, which holds the OTP code.
         if self.sms_provider == "console":
             raise ValueError("SMS_PROVIDER must not be 'console' when ENV=prod")
+        if self.otp_show_code:
+            raise ValueError("OTP_SHOW_CODE must be false when ENV=prod")
         return self
 
 

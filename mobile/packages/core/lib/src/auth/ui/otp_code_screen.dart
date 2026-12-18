@@ -24,6 +24,7 @@ class OtpArgs {
     required this.phoneE164,
     required this.flow,
     required this.resendAfter,
+    this.testCode,
   });
 
   final String phoneE164;
@@ -31,6 +32,9 @@ class OtpArgs {
 
   /// Seconds before "Resend code" is enabled (`resend_after`).
   final int resendAfter;
+
+  /// The code, shown on screen, when a testing server sends it (`test_code`).
+  final String? testCode;
 }
 
 /// 6-digit code entry with a resend countdown (Design Brief C04b).
@@ -48,6 +52,7 @@ class _OtpCodeScreenState extends ConsumerState<OtpCodeScreen> {
   final _code = TextEditingController();
   Timer? _timer;
   late int _secondsLeft = widget.args.resendAfter;
+  late String? _testCode = widget.args.testCode;
   String? _error;
   bool _verifying = false;
   bool _resending = false;
@@ -77,6 +82,10 @@ class _OtpCodeScreenState extends ConsumerState<OtpCodeScreen> {
   }
 
   Future<void> _verify() async {
+    // Filling in the last digit and the "Use code" button can both start it.
+    if (_verifying) {
+      return;
+    }
     final l = context.l10n;
     final code = _code.text;
     if (code.length != _length) {
@@ -133,6 +142,7 @@ class _OtpCodeScreenState extends ConsumerState<OtpCodeScreen> {
           ? await api.requestLoginOtp(widget.args.phoneE164)
           : await api.requestAddPhoneOtp(widget.args.phoneE164);
       _code.clear();
+      setState(() => _testCode = result.testCode);
       _startCountdown(result.resendAfter);
       messenger.showSnackBar(SnackBar(content: Text(l.authCodeResent)));
     } on AppFailure catch (f) {
@@ -168,6 +178,19 @@ class _OtpCodeScreenState extends ConsumerState<OtpCodeScreen> {
                 l.authCodeSentTo(EthiopianPhone.format(widget.args.phoneE164)),
                 style: text.bodyMedium!.copyWith(color: c.textSecondary),
               ),
+              if (_testCode case final testCode?) ...[
+                const SizedBox(height: AdamaGoSpace.s16),
+                AgBanner(
+                  message: l.authTestCode(testCode),
+                  actionLabel: l.authUseTestCode,
+                  onAction: _verifying
+                      ? null
+                      : () {
+                          _code.text = testCode;
+                          _verify();
+                        },
+                ),
+              ],
               const SizedBox(height: AdamaGoSpace.s24),
               AgOtpInput(
                 controller: _code,

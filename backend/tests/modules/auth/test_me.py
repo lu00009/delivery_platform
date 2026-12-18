@@ -87,7 +87,7 @@ async def test_phone_request_sends_a_phone_link_code(
     )
 
     assert response.status_code == 200
-    assert response.json() == {"expires_in": 300, "resend_after": 60}
+    assert response.json() == {"expires_in": 300, "resend_after": 60, "test_code": None}
     assert [m.phone for m in sms.outbox] == [PHONE]
     assert await redis.exists(redis_store.otp_key("phone_link", PHONE))
     assert not await redis.exists(redis_store.otp_key("login", PHONE))

@@ -15,6 +15,8 @@ import { GoogleSignInButton } from "./google-sign-in-button";
 interface OtpRequestOut {
   expires_in: number;
   resend_after: number;
+  /** Only from a testing server (OTP_SHOW_CODE=true): the code, shown on screen. */
+  test_code?: string | null;
 }
 
 /**
@@ -48,6 +50,7 @@ export function PhoneLoginForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  const [testCode, setTestCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -83,6 +86,7 @@ export function PhoneLoginForm({
   async function sendCode() {
     const sent = await postAuth<OtpRequestOut>("otp/request", { phone });
     setResendIn(sent.resend_after);
+    setTestCode(sent.test_code ?? null);
     setStep("code");
   }
 
@@ -128,6 +132,23 @@ export function PhoneLoginForm({
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-body-sm text-text-secondary">{t("codeSentTo", { phone })}</p>
+            {testCode ? (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-2 px-3 py-2"
+              >
+                <span className="text-body-sm tabular-nums">{t("testCode", { code: testCode })}</span>
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => {
+                    setCode(testCode);
+                  }}
+                >
+                  {t("useTestCode")}
+                </Button>
+              </div>
+            ) : null}
             <Label htmlFor={codeId}>{t("codeLabel")}</Label>
             <Input
               id={codeId}

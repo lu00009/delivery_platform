@@ -44,7 +44,7 @@ async def test_request_sends_code_and_stores_only_its_hash(
     response = await client.post(OTP_REQUEST_URL, json={"phone": LOCAL_PHONE, "purpose": "login"})
 
     assert response.status_code == 200
-    assert response.json() == {"expires_in": 300, "resend_after": 60}
+    assert response.json() == {"expires_in": 300, "resend_after": 60, "test_code": None}
     assert [m.phone for m in sms.outbox] == [PHONE]
     code = sms.outbox[0].text.split()[0]  # the code comes first
     assert code.isdigit()
@@ -55,6 +55,25 @@ async def test_request_sends_code_and_stores_only_its_hash(
     assert code.encode() not in stored[b"hash"]
     assert len(stored[b"hash"]) == 64
     assert 295 <= await redis.ttl(key) <= 300
+
+
+@pytest.mark.parametrize("env", ["dev", "staging"])
+async def test_request_returns_the_code_when_otp_show_code_is_on(
+    client: AsyncClient,
+    sms: InMemorySmsAdapter,
+    use_settings: Callable[..., Settings],
+    env: str,
+) -> None:
+    use_settings(env=env, otp_show_code=True)
+
+    response = await post_request(client)
+
+    assert response.status_code == 200
+    sent_code = sms.outbox[0].text.split()[0]
+    assert response.json()["test_code"] == sent_code
+
+    signed_in = await verify(client, PHONE, response.json()["test_code"])
+    assert signed_in.status_code == 200
 
 
 async def test_request_response_is_the_same_for_existing_and_new_phones(

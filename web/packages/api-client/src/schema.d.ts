@@ -564,6 +564,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchants/{merchant_id}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Staff
+         * @description Everyone who works for the merchant: the owner first, then staff.
+         */
+        get: operations["list_staff_api_v1_merchants__merchant_id__staff_get"];
+        put?: never;
+        /**
+         * Invite Staff
+         * @description Add a staff member by phone; they then sign in with it (phone code).
+         *
+         *     Staff handle orders, the menu and the open/closed switch, not the
+         *     merchant's settings, staff or earnings. 422 ``INVALID_PHONE``; 409
+         *     ``PHONE_NOT_INVITABLE`` for a phone of a customer, courier, owner or admin
+         *     account; 409 ``STAFF_ALREADY_ADDED``; 409 ``STAFF_LIMIT_REACHED`` at 20 staff.
+         */
+        post: operations["invite_staff_api_v1_merchants__merchant_id__staff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/staff/{staff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Staff
+         * @description Take a staff member off the merchant.
+         *
+         *     409 ``CANNOT_REMOVE_OWNER``; 404 ``STAFF_NOT_FOUND``.
+         */
+        delete: operations["remove_staff_api_v1_merchants__merchant_id__staff__staff_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/merchants": {
         parameters: {
             query?: never;
@@ -1024,6 +1075,33 @@ export interface paths {
          *     with ``details.missing`` if any id is not this merchant's.
          */
         post: operations["bulk_set_availability_api_v1_merchants__merchant_id__products_availability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Products
+         * @description Create up to 500 products at once (a CSV file the client parsed). All or nothing.
+         *
+         *     Sections are named per row and created when missing. 422
+         *     ``PRODUCT_IMPORT_INVALID`` lists every bad row in ``details.rows`` (``row``
+         *     is the 0-based index in ``rows``; ``code`` is ``invalid_platform_category``,
+         *     ``duplicate_in_file`` or ``product_exists``) and imports nothing.
+         *     ``Idempotency-Key`` is required: a retry with the same key and body
+         *     returns the first response.
+         */
+        post: operations["import_products_api_v1_merchants__merchant_id__products_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2649,6 +2727,52 @@ export interface paths {
         get: operations["courier_payouts_api_v1_courier_payouts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchant Payouts
+         * @description The owner's merchant's payouts (requested, paid, cancelled), newest first.
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422
+         *     ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
+         */
+        get: operations["merchant_payouts_api_v1_merchant_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtime/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Ticket
+         * @description A one-time ticket for ``/ws?ticket=...``, valid for 30 seconds.
+         *
+         *     For web apps, whose access token sits in an httpOnly cookie that browser
+         *     JavaScript cannot read. Mobile apps connect with ``?token=`` directly.
+         */
+        post: operations["create_ticket_api_v1_realtime_ticket_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4836,6 +4960,45 @@ export interface components {
              */
             view: "owner";
         };
+        /**
+         * MerchantPayoutOut
+         * @description A payout as the owner of the merchant it is for sees it.
+         */
+        MerchantPayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            status: components["schemas"]["PayoutStatus"];
+            method: components["schemas"]["PayoutMethod"] | null;
+            /**
+             * Reference
+             * @description The transfer's reference, once paid.
+             */
+            reference: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** MerchantRefOut */
         MerchantRefOut: {
             /**
@@ -4910,6 +5073,11 @@ export interface components {
              */
             hours: components["schemas"]["HoursOut"][];
         };
+        /**
+         * MerchantStaffRole
+         * @enum {string}
+         */
+        MerchantStaffRole: "owner" | "staff";
         /**
          * MerchantStatus
          * @enum {string}
@@ -5697,6 +5865,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[MerchantPayoutOut] */
+        Page_MerchantPayoutOut_: {
+            /** Items */
+            items: components["schemas"]["MerchantPayoutOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[NotificationOut] */
         Page_NotificationOut_: {
             /** Items */
@@ -6283,6 +6468,66 @@ export interface components {
             /** Requires Prescription */
             requires_prescription: boolean;
             merchant: components["schemas"]["MerchantRefOut"];
+        };
+        /** ProductImportIn */
+        ProductImportIn: {
+            /** Rows */
+            rows: components["schemas"]["ProductImportRowIn"][];
+        };
+        /** ProductImportOut */
+        ProductImportOut: {
+            /** Created Count */
+            created_count: number;
+            /**
+             * Product Ids
+             * @description In the order of the rows.
+             */
+            product_ids: string[];
+            /** Sections Created */
+            sections_created: components["schemas"]["SectionOut"][];
+        };
+        /**
+         * ProductImportRowIn
+         * @description One product. ``section`` is a section name: an existing one (any case) or a new one.
+         */
+        ProductImportRowIn: {
+            /**
+             * Section
+             * @example Burgers
+             */
+            section: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             */
+            price_santim: number;
+            /** Stock Qty */
+            stock_qty?: number | null;
+            /**
+             * Is Available
+             * @default true
+             */
+            is_available: boolean;
+            /**
+             * Requires Prescription
+             * @default false
+             */
+            requires_prescription: boolean;
+            /**
+             * Platform Category
+             * @description Slug of an active category for this kind of merchant.
+             */
+            platform_category?: string | null;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
         };
         /** ProductOut */
         ProductOut: {
@@ -6912,6 +7157,51 @@ export interface components {
              */
             reason: string;
         };
+        /** StaffInviteIn */
+        StaffInviteIn: {
+            /**
+             * Phone
+             * @description Ethiopian mobile number. They sign in with it in the merchant app or portal.
+             * @example 0911223344
+             */
+            phone: string;
+        };
+        /** StaffListOut */
+        StaffListOut: {
+            /**
+             * Items
+             * @description The owner first, then staff by when they joined.
+             */
+            items: components["schemas"]["StaffOut"][];
+        };
+        /** StaffOut */
+        StaffOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            role: components["schemas"]["MerchantStaffRole"];
+            /** Phone */
+            phone: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Has Signed In
+             * @description False until they first sign in.
+             */
+            has_signed_in: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** StatusChangeOut */
         StatusChangeOut: {
             /** @description Null for the order's creation. */
@@ -6943,6 +7233,21 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * TicketOut
+         * @description A one-time ticket for ``/ws?ticket=...``.
+         *
+         *     For browsers, which cannot read their access token (an httpOnly cookie).
+         */
+        TicketOut: {
+            /** Ticket */
+            ticket: string;
+            /**
+             * Expires In
+             * @description Seconds until the ticket expires; it works once.
+             */
+            expires_in: number;
         };
         /** TokenPairOut */
         TokenPairOut: {
@@ -8869,6 +9174,201 @@ export interface operations {
             };
         };
     };
+    list_staff_api_v1_merchants__merchant_id__staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_staff_api_v1_merchants__merchant_id__staff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_staff_api_v1_merchants__merchant_id__staff__staff_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_merchants_api_v1_admin_merchants_get: {
         parameters: {
             query?: {
@@ -10490,6 +10990,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkAvailabilityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_products_api_v1_merchants__merchant_id__products_import_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportOut"];
                 };
             };
             /** @description Unauthorized */
@@ -15863,6 +16437,105 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merchant_payouts_api_v1_merchant_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MerchantPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_ticket_api_v1_realtime_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

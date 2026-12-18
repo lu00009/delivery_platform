@@ -7,14 +7,24 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { PortalShell } from "@/components/portal-shell";
+import { env } from "@/env";
 import { authConfig } from "@/lib/auth";
 import { requireSession } from "@/lib/server-auth";
 
-/** Every page in this group needs a signed-in merchant owner or staff member (proxy.ts checks it first). */
+/**
+ * Every page in this group needs a signed-in merchant owner or staff member
+ * (proxy.ts checks it first). PortalShell loads their store and decides which
+ * sections they may open.
+ */
 export default async function PrivateLayout({ children }: { children: ReactNode }) {
   await requireSession();
   const t = await getTranslations("merchant");
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const config = {
+    apiOrigin: env.API_PUBLIC_URL ?? env.API_BASE_URL,
+    tileHost: env.MAP_TILE_HOSTS[0] ?? "https://tile.openstreetmap.org",
+  };
   return (
     <>
       <AppHeader title={t("title")}>
@@ -22,7 +32,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
         <ThemeToggle initial={theme} />
         <SignOutButton loginPath={authConfig.loginPath} />
       </AppHeader>
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">{children}</main>
+      <PortalShell config={config}>{children}</PortalShell>
     </>
   );
 }

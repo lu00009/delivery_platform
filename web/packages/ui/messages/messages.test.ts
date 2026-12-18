@@ -23,8 +23,12 @@ function flatten(tree: Tree, prefix = ""): Map<string, string> {
   return out;
 }
 
+// A brace right after a plural/select selector (`=1`, `one`, `other`…) opens
+// branch text, not an argument: "{count, plural, =1 {New order} …}".
 function args(message: string): string[] {
-  return [...message.matchAll(/\{(\w+)/g)].map((m) => m[1] ?? "").sort();
+  return [...message.matchAll(/(?<!(?:=\d+|zero|one|two|few|many|other)\s*)\{(\w+)/g)]
+    .map((m) => m[1] ?? "")
+    .sort();
 }
 
 const appsDir = join(import.meta.dirname, "../../../apps");

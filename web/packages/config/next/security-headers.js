@@ -23,13 +23,22 @@ function withWebSockets(origins) {
  *   apiOrigins: string[];
  *   imageHosts: string[];
  *   mapTileHosts: string[];
+ *   uploadHosts?: string[];
  *   google: boolean;
  *   geolocation: boolean;
  *   dev: boolean;
  * }} options
  * @returns {{ key: string; value: string }[]}
  */
-export function securityHeaders({ apiOrigins, imageHosts, mapTileHosts, google, geolocation, dev }) {
+export function securityHeaders({
+  apiOrigins,
+  imageHosts,
+  mapTileHosts,
+  uploadHosts = [],
+  google,
+  geolocation,
+  dev,
+}) {
   const csp = {
     "default-src": ["'self'"],
     // 'unsafe-eval' only in `next dev` (React's dev tooling needs it).
@@ -37,7 +46,7 @@ export function securityHeaders({ apiOrigins, imageHosts, mapTileHosts, google, 
     "style-src": ["'self'", "'unsafe-inline'", ...(google ? [`${GSI}style`] : [])],
     "img-src": ["'self'", "data:", "blob:", ...imageHosts, ...mapTileHosts],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", ...withWebSockets(apiOrigins), ...mapTileHosts, ...(google ? [GSI] : [])],
+    "connect-src": ["'self'", ...withWebSockets(apiOrigins), ...uploadHosts, ...mapTileHosts, ...(google ? [GSI] : [])],
     "frame-src": google ? [GSI] : ["'none'"],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],

@@ -59,3 +59,10 @@ class InvalidSelectionRange(ValidationFailed):
         "min_select must not exceed max_select, and required must be true exactly "
         "when min_select is at least 1."
     )
+
+
+class ProductImportInvalid(ValidationFailed):
+    # details: rows: [{"row": index in rows (0-based), "field": str, "code": str}]
+    # codes: invalid_platform_category, duplicate_in_file, product_exists
+    default_code = "PRODUCT_IMPORT_INVALID"
+    default_message = "Some rows are invalid; nothing was imported."

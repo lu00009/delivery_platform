@@ -35,8 +35,9 @@ jobs:
           persist-credentials: false
 
       # Rulesets: Python security (incl. FastAPI/SQLAlchemy patterns), JWT misuse,
-      # SQL injection, Dockerfiles and workflow injection. Ruff's `S` rules already
-      # cover Bandit, so Bandit is not run separately.
+      # SQL injection, Dockerfiles, workflow injection, and JavaScript/TypeScript
+      # with React and Next.js for web/. Ruff's `S` rules already cover Bandit,
+      # so Bandit is not run separately.
       - name: Semgrep scan
         run: |
           semgrep scan \
@@ -47,8 +48,15 @@ jobs:
             --config p/sql-injection \
             --config p/dockerfile \
             --config p/github-actions \
+            --config p/javascript \
+            --config p/typescript \
+            --config p/react \
+            --config p/nextjs \
             --exclude '**/tests/**' \
             --exclude '**/alembic/versions/**' \
+            --exclude '**/*.test.ts' \
+            --exclude 'web/packages/api-client/src/schema.d.ts' \
+            --exclude '**/.next/**' \
             --sarif-output=semgrep.sarif \
             --text \
             --error

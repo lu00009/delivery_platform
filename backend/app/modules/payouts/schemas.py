@@ -79,3 +79,18 @@ class CourierPayoutOut(BaseModel):
     paid_at: datetime | None
     cancelled_at: datetime | None
     created_at: datetime
+
+
+class MerchantPayoutOut(BaseModel):
+    """A payout as the owner of the merchant it is for sees it."""
+
+    id: uuid.UUID
+    amount_santim: int
+    period_start: date
+    period_end: date
+    status: PayoutStatus
+    method: PayoutMethod | None
+    reference: str | None = Field(description="The transfer's reference, once paid.")
+    paid_at: datetime | None
+    cancelled_at: datetime | None
+    created_at: datetime

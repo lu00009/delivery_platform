@@ -1,0 +1,77 @@
+{
+  "common": {
+    "appName": "AdamaGo",
+    "retry": "Irra deebi'ii yaali",
+    "continue": "Itti fufi",
+    "signOut": "Ba'i",
+    "loading": "Fe'amaa jira…",
+    "backHome": "Gara jalqabaatti deebi'i"
+  },
+  "errors": {
+    "noConnection": "Interneetii hin qabdu. Walqunnamtii kee mirkaneeffadhuutii irra deebi'ii yaali.",
+    "timeout": "Sarvarri deebii kennuuf turee jira. Maaloo irra deebi'ii yaali.",
+    "serverUnavailable": "Tajaajilli keenya yeroof hin jiru. Maaloo yeroo muraasa booda yaali.",
+    "unknown": "Rakkoon uumameera. Maaloo irra deebi'ii yaali.",
+    "sessionExpired": "Yeroon seenaa keetii xumurameera. Maaloo irra deebi'ii seeni.",
+    "forbidden": "Kana argachuuf hayyama hin qabdu.",
+    "notFound": "Waan barbaaddu argachuu hin dandeenye.",
+    "conflict": "Kun gidduutti jijjiirameera. Haaromsiitii irra deebi'ii yaali.",
+    "validation": "Odeeffannoon tokko tokko sirrii miti. Mirkaneeffadhuutii irra deebi'ii yaali.",
+    "rateLimited": "Yaaliin baay'ateera. Sekondii {seconds} booda yaali.",
+    "rateLimitedGeneric": "Yaaliin baay'ateera. Maaloo xiqqoo eegiitii irra deebi'ii yaali.",
+    "invalidPhone": "Lakkoofsa bilbila harkaa Itoophiyaa galchi, fkn. 0911234567.",
+    "otpInvalid": "Koodiin sun sirrii miti.",
+    "otpInvalidAttempts": "Koodiin sun sirrii miti. Yaaliiwwan hafan: {count}.",
+    "otpExpired": "Koodiin kun yeroon isaa darbeera. Haaraa gaafadhu.",
+    "otpAttemptsExceeded": "Koodiiwwan dogoggoraa baay'eetu galfame. Haaraa gaafadhu.",
+    "phoneRequired": "Itti fufuuf lakkoofsa bilbila keetii dabaliitii mirkaneessi.",
+    "phoneInUse": "Lakkoofsi bilbilaa kun herrega biraatiin fayyadamameera.",
+    "phoneAlreadyVerified": "Herregni kee lakkoofsa bilbilaa mirkanaa'e qaba.",
+    "accountSuspended": "Herregni kee dhaabbateera. Maaloo garee deeggarsaa qunnami.",
+    "googleAccountInUse": "Herregni Google kun herrega biraa wajjin walqabateera.",
+    "googleSignInFailed": "Google'n seenuun hin milkoofne. Irra deebi'ii yaali yookaan lakkoofsa bilbila keetti fayyadami.",
+    "invalidCredentials": "Imeeliin ykn jechi icciitii dogoggora.",
+    "accountLocked": "Yaaliin seenuu hin milkoofne baay'ateera. Daqiiqaa 15 booda irra deebi'ii yaali.",
+    "wrongApp": "Herregni kun appii kana keessatti hojii irra hin oolu. Herrega biraatiin seeni.",
+    "reference": "Wabii: {requestId}"
+  },
+  "states": {
+    "errorTitle": "Kana fe'uun hin danda'amne",
+    "offlineTitle": "Toora ala jirta",
+    "offlineBody": "Walqunnamtii kee mirkaneeffadhu. Yeroo deebitee walqunnamtu ni haaromsina.",
+    "notFoundTitle": "Fuulli hin argamne",
+    "notFoundBody": "Waan barbaaddu argachuu hin dandeenye."
+  },
+  "auth": {
+    "signInTitle": "Seeni",
+    "signInSubtitle": "Lakkoofsa bilbila keetii galchi. Koodii lakkoofsa 6 qabu siif ergina.",
+    "phoneLabel": "Lakkoofsa bilbilaa",
+    "phoneHint": "09 11 22 33 44",
+    "phoneRequired": "Lakkoofsa bilbila keetii galchi.",
+    "sendCode": "Koodii ergi",
+    "continueWithGoogle": "Google'n itti fufi",
+    "codeTitle": "Koodii galchi",
+    "codeSentTo": "Koodii lakkoofsa 6 qabu gara {phone} ergineerra.",
+    "codeLabel": "Koodii lakkoofsa 6",
+    "codeIncomplete": "Lakkoofsota 6n hunda galchi.",
+    "verify": "Mirkaneessi",
+    "resendIn": "Sekondii {seconds} keessatti koodii irra deebi'ii ergi",
+    "resend": "Koodii irra deebi'ii ergi",
+    "codeResent": "Koodiin haaraan ergamaa jira.",
+    "changePhone": "Lakkoofsa jijjiiri",
+    "or": "ykn",
+    "sessionExpired": "Yeroon seenaa keetii xumurameera. Maaloo irra deebi'ii seeni."
+  },
+  "language": {
+    "label": "Afaan",
+    "en": "English",
+    "am": "አማርኛ",
+    "om": "Afaan Oromoo"
+  },
+  "theme": {
+    "label": "Bifa",
+    "system": "Akka meeshaa",
+    "light": "Ifaa",
+    "dark": "Dukkana"
+  }
+}

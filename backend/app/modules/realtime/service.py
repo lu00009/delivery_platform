@@ -8,9 +8,17 @@ connection's topics from the user's role (see ``routing``).
 whose order the courier is carrying (``picked_up`` or ``on_the_way``), at
 most once per ``LOCATION_INTERVAL_SECONDS`` per order, through Redis so the
 customer gets it whichever API instance they are connected to.
+
+``issue_ticket`` / ``subscriber_for_ticket``: browsers keep the access token
+in an httpOnly cookie that JavaScript cannot read, so they first get a
+ticket (``POST /realtime/ticket``, through their app's server) and connect
+with ``/ws?ticket=...``. A ticket is random, lives ``TICKET_TTL_SECONDS``, works
+once, and only its SHA-256 is stored in Redis.
 """
 
+import hashlib
 import json
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -31,14 +39,18 @@ from app.modules.realtime.schemas import (
     DIRECT_CHANNEL,
     MessageType,
     ServerMessage,
+    TicketOut,
     courier_topic,
     merchant_topic,
     user_topic,
 )
+from app.modules.users import repository as users_repository
 from app.modules.users.models import User, UserRole
 
 LOCATION_INTERVAL_SECONDS: Final = 5
 _LOCATION_THROTTLE_KEY = "rt:courier_location:{order_id}"
+TICKET_TTL_SECONDS: Final = 30
+_TICKET_KEY = "rt:ticket:{digest}"
 
 
 @dataclass(frozen=True)
@@ -69,6 +81,30 @@ async def subscriber_for_token(
     if not token:
         raise Unauthorized()
     user = await auth_service.authenticate(session, settings, token)
+    return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
+
+
+def _ticket_key(ticket: str) -> str:
+    return _TICKET_KEY.format(digest=hashlib.sha256(ticket.encode()).hexdigest())
+
+
+async def issue_ticket(redis: Redis, user: User) -> TicketOut:
+    """A one-time ticket for ``user`` (already authenticated by the HTTP call)."""
+    ticket = secrets.token_urlsafe(32)
+    await redis.set(_ticket_key(ticket), str(user.id), ex=TICKET_TTL_SECONDS)
+    return TicketOut(ticket=ticket, expires_in=TICKET_TTL_SECONDS)
+
+
+async def subscriber_for_ticket(session: AsyncSession, redis: Redis, ticket: str) -> Subscriber:
+    """Use up ``ticket``: 401 if unknown, expired or used; 403 for a suspended account."""
+    raw = await redis.getdel(_ticket_key(ticket))
+    if raw is None:
+        raise Unauthorized()
+    user_id = raw.decode() if isinstance(raw, bytes) else str(raw)
+    user = await users_repository.get_by_id(session, uuid.UUID(user_id))
+    if user is None:
+        raise Unauthorized()
+    auth_service.ensure_can_sign_in(user)
     return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
 
 

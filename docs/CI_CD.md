@@ -76,16 +76,16 @@ A new push to the same branch cancels the run still in progress for it. Every jo
 | `docker` | `backend/` changed, or on `main` | Builds the runtime target of `backend/Dockerfile` with BuildKit and the GitHub Actions cache. Nothing is pushed. Trivy scans the image and fails on **CRITICAL** vulnerabilities that **have a fix**. |
 | `design` | `design/` changed, or on `main` | Python 3.12, standard library only. Steps: `sha256sum --check` of the bundled fonts → `check_contrast.py` (every pair in `design/tokens/contrast-pairs.json` must meet WCAG 2.2 AA in both themes) → `build_tokens.py --check` (fails if the committed files in `design/tokens/build/` or the README color table are stale) → unit tests. See `design/README.md`. |
 | `security` | always | gitleaks scans the **full git history** for secrets. `pip-audit` checks every package in `backend/uv.lock` (all groups, hash-checked) against known vulnerabilities. |
-| `web` | *(P3.1)* | Placeholder comment in the workflow. |
+| `web` | `web/` changed, the API schema's sources (`backend/app/**`, `backend/uv.lock`) or the tokens and fonts `packages/ui` copies (`design/tokens/build/**`, `design/fonts/**`) changed, or on `main` | Node from `web/.nvmrc`, pnpm from `packageManager` in `web/package.json`, with the pnpm store cache (keyed on `pnpm-lock.yaml`) and the Turborepo local cache (`web/.turbo/cache`). Steps: `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm typecheck` → `pnpm test` → `pnpm build` (admin, customer-web, merchant-portal, with placeholder values for the build-time environment check) → Python 3.12 + uv, then `pnpm gen:api` and `git diff --exit-code`: fails if `web/packages/api-client` (`openapi.json`, `src/schema.d.ts`) differs from what the backend generates. The backend paths are in the filter so that a backend change that alters the schema fails here, not in a later web PR. See `web/README.md`. |
 | `mobile` | `mobile` (incl. `design/tokens/build/**`, `design/fonts/**`, which bootstrap copies) | Flutter 3.47.8 with pub cache, `melos bootstrap` (copies tokens and fonts, generates l10n and freezed code), `melos run format:check`, `melos run analyze` (`--fatal-infos`), `melos run test`, and a debug APK of each app with `config/dev.json`. Before the builds it removes preinstalled SDKs the job does not use, and deletes each app's build output after its APK, because three builds otherwise fill the runner's disk. |
 
 **Skipped jobs:** a job skipped by its `if:` shows as *Skipped*, and branch protection treats that as passing. So a docs-only PR does not wait for the backend job. `changes` is a required check too, so if the path filter itself breaks, the PR is still blocked.
 
 ### `.github/workflows/sast.yml`: SAST (Semgrep)
 
-Runs Semgrep CE on every pull request, every push to `main`, and weekly (Monday 03:17 UTC, to pick up new registry rules). It uses the rulesets `p/python`, `p/security-audit`, `p/jwt`, `p/sql-injection`, `p/dockerfile` and `p/github-actions`, and skips `tests/` and `alembic/versions/`. Any finding fails the `sast (semgrep)` job and is printed in the log. The SARIF report is kept as the `semgrep-sarif` run artifact for 14 days.
+Runs Semgrep CE on every pull request, every push to `main`, and weekly (Monday 03:17 UTC, to pick up new registry rules). It uses the rulesets `p/python`, `p/security-audit`, `p/jwt`, `p/sql-injection`, `p/dockerfile`, `p/github-actions`, and for `web/` `p/javascript`, `p/typescript`, `p/react` and `p/nextjs`. It skips `tests/`, `alembic/versions/`, `*.test.ts`, `.next/` and the generated `web/packages/api-client/src/schema.d.ts`. Any finding fails the `sast (semgrep)` job and is printed in the log. The SARIF report is kept as the `semgrep-sarif` run artifact for 14 days.
 
-Everything runs inside the job (pinned `semgrep/semgrep` image, metrics off), so it needs no GitHub Code Security licence and works on a private repo. It replaces the earlier CodeQL workflow. Ruff's `S` rules already cover Bandit, so Bandit is not run separately.
+Everything runs inside the job (pinned `semgrep/semgrep` image, metrics off), so it needs no GitHub Code Security licence and works on a private repo. It replaces the earlier CodeQL workflow; JavaScript and TypeScript are covered by the Semgrep rulesets above rather than by a CodeQL `javascript` language entry. Ruff's `S` rules already cover Bandit, so Bandit is not run separately.
 
 To run it locally:
 
@@ -93,7 +93,9 @@ To run it locally:
 docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
   semgrep scan --metrics=off --config p/python --config p/security-audit --config p/jwt \
   --config p/sql-injection --config p/dockerfile --config p/github-actions \
-  --exclude '**/tests/**' --exclude '**/alembic/versions/**' --error
+  --config p/javascript --config p/typescript --config p/react --config p/nextjs \
+  --exclude '**/tests/**' --exclude '**/alembic/versions/**' --exclude '**/*.test.ts' \
+  --exclude 'web/packages/api-client/src/schema.d.ts' --exclude '**/.next/**' --error
 ```
 
 To silence a false positive, add `# nosemgrep: <rule-id>` on the line with a short reason.
@@ -104,9 +106,11 @@ Weekly (Monday) updates for:
 
 - backend Python packages (`uv` ecosystem, so `uv.lock` is updated as well as `pyproject.toml`),
 - GitHub Actions (SHA pins and their version comments),
-- the backend Dockerfile base image.
+- the backend Dockerfile base image,
+- Flutter packages (`pub`, `/mobile`),
+- web packages (`npm`, `/web`: the pnpm workspace and `pnpm-lock.yaml`).
 
-Minor and patch updates are grouped into one PR per ecosystem. Majors come one PR each. The pub entry (`/mobile`) is enabled; the npm entry (P3.1) is commented out for later.
+Minor and patch updates are grouped into one PR per ecosystem. Majors come one PR each, except for npm packages whose major is a deliberate, separate upgrade (TypeScript, Tailwind CSS, tailwind-merge, ESLint, `@types/node`), which are ignored: see the comments in `dependabot.yml`.
 
 ### Supply-chain rules
 
@@ -132,8 +136,10 @@ Settings → Branches → Add branch ruleset (or classic rule) targeting `main`:
   - `docker`
   - `security`
   - `design`
+  - `mobile`
+  - `web`
 
-  A check appears in the search box only after it has run once, so open this PR first. Add `mobile` now; add `web` when P3.1 adds it.
+  A check appears in the search box only after it has run once, so open the PR that adds a job first.
 - [x] Require branches to be up to date before merging
 - [x] Block force pushes
 - [x] Restrict deletions

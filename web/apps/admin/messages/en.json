@@ -1,0 +1,13 @@
+{
+  "admin": {
+    "title": "AdamaGo Admin",
+    "signInTitle": "Admin sign in",
+    "signInSubtitle": "Use your admin email and password.",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "fieldsRequired": "Enter your email and password.",
+    "homeTitle": "Dashboard",
+    "homeBody": "You are signed in. Admin features will appear here."
+  }
+}

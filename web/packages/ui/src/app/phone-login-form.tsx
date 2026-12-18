@@ -1,0 +1,196 @@
+"use client";
+
+import { postAuth } from "@adamago/api-client/next/browser";
+import { safeNextPath } from "@adamago/api-client/next/config";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { type SubmitEvent, useEffect, useId, useState } from "react";
+
+import { Button } from "../components/button";
+import { Input } from "../components/input";
+import { Label } from "../components/label";
+import { useApiErrorText } from "../lib/use-api-error-toast";
+import { GoogleSignInButton } from "./google-sign-in-button";
+
+interface OtpRequestOut {
+  expires_in: number;
+  resend_after: number;
+}
+
+/**
+ * Sign-in for the customer and merchant apps: phone + SMS code, or Google.
+ * Both post to the app's /api/auth/* route handlers, which set the cookies.
+ */
+export function PhoneLoginForm({
+  next,
+  homePath,
+  googleClientId,
+}: {
+  /** `?next=` from the URL; checked to stay on this site. */
+  next: string | null;
+  homePath: string;
+  googleClientId: string;
+}) {
+  const t = useTranslations("auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const errorText = useApiErrorText();
+  const phoneId = useId();
+  const codeId = useId();
+  const errorId = useId();
+
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => {
+      setResendIn((s) => s - 1);
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [resendIn]);
+
+  function signedIn() {
+    router.replace(safeNextPath(next, homePath));
+    router.refresh();
+  }
+
+  async function run(action: () => Promise<void>) {
+    setPending(true);
+    setError(null);
+    try {
+      await action();
+    } catch (caught) {
+      setError(errorText(caught).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function sendCode() {
+    const sent = await postAuth<OtpRequestOut>("otp/request", { phone });
+    setResendIn(sent.resend_after);
+    setStep("code");
+  }
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (step === "phone") {
+      if (!phone.trim()) {
+        setError(t("phoneRequired"));
+        return;
+      }
+      void run(sendCode);
+    } else {
+      if (!/^[0-9]{6}$/.test(code)) {
+        setError(t("codeIncomplete"));
+        return;
+      }
+      void run(async () => {
+        await postAuth("otp/verify", { phone, code });
+        signedIn();
+      });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4" aria-describedby={error ? errorId : undefined}>
+        {step === "phone" ? (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={phoneId}>{t("phoneLabel")}</Label>
+            <Input
+              id={phoneId}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder={t("phoneHint")}
+              value={phone}
+              aria-invalid={error ? true : undefined}
+              onChange={(event) => {
+                setPhone(event.target.value);
+              }}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p className="text-body-sm text-text-secondary">{t("codeSentTo", { phone })}</p>
+            <Label htmlFor={codeId}>{t("codeLabel")}</Label>
+            <Input
+              id={codeId}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              className="font-display tabular-nums tracking-widest"
+              value={code}
+              aria-invalid={error ? true : undefined}
+              onChange={(event) => {
+                setCode(event.target.value.replace(/\D/g, ""));
+              }}
+            />
+          </div>
+        )}
+
+        {error ? (
+          <p id={errorId} role="alert" className="text-body-sm text-error">
+            {error}
+          </p>
+        ) : null}
+
+        <Button type="submit" disabled={pending}>
+          {step === "phone" ? t("sendCode") : t("verify")}
+        </Button>
+
+        {step === "code" ? (
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => {
+                setStep("phone");
+                setCode("");
+                setError(null);
+              }}
+            >
+              {t("changePhone")}
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              disabled={pending || resendIn > 0}
+              onClick={() => void run(sendCode)}
+            >
+              {resendIn > 0 ? t("resendIn", { seconds: resendIn }) : t("resend")}
+            </Button>
+          </div>
+        ) : null}
+      </form>
+
+      {step === "phone" ? (
+        <>
+          <div className="flex items-center gap-3 text-caption text-text-secondary">
+            <span className="h-px flex-1 bg-border" />
+            {t("or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <GoogleSignInButton
+            clientId={googleClientId}
+            locale={locale}
+            onCredential={(idToken) => {
+              void run(async () => {
+                await postAuth("google", { id_token: idToken });
+                signedIn();
+              });
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}

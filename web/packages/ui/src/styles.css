@@ -1,0 +1,60 @@
+/* AdamaGo base styles. Each app imports this once, before its Tailwind layers:
+ *   @import "@adamago/ui/styles.css";
+ * Plain CSS only (no Tailwind directives): it is inlined by Next.js, not by Tailwind. */
+
+@import "./design/tokens.css";
+
+/* Fonts are bundled, never fetched from a font CDN (design/README.md). The
+ * family names match the stacks in tokens.css. unicode-range keeps the
+ * Ethiopic font from downloading on pages without Ethiopic text.
+ * TODO(perf): serve WOFF2 subsets (Noto Sans: Latin + Qubee) instead of the TTFs. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./design/fonts/PlusJakartaSans/PlusJakartaSans[wght].ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("./design/fonts/NotoSans/NotoSans[wdth,wght].ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+02B0-02FF, U+0300-036F, U+1E00-1EFF, U+2000-206F,
+    U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2200-22FF;
+}
+
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  src: url("./design/fonts/NotoSansEthiopic/NotoSansEthiopic[wdth,wght].ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F, U+1E7E0-1E7FF;
+}
+
+html {
+  background-color: var(--ag-color-bg);
+  color: var(--ag-color-text);
+  font-family: var(--ag-font-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Focus is a 2 px action ring with a 2 px offset, never only a border change. */
+:focus-visible {
+  outline: 2px solid var(--ag-color-action);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

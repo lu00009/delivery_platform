@@ -20,7 +20,7 @@ from datetime import datetime
 from enum import IntEnum, StrEnum
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # The outbox relay publishes order_events payloads on
 # app.modules.orders.outbox.ORDER_EVENTS_CHANNEL. Messages already addressed
@@ -73,3 +73,13 @@ class CloseCode(IntEnum):
     FORBIDDEN = 4403
     PONG_TIMEOUT = 4408
     TOO_MANY_CONNECTIONS = 4429
+
+
+class TicketOut(BaseModel):
+    """A one-time ticket for ``/ws?ticket=...``.
+
+    For browsers, which cannot read their access token (an httpOnly cookie).
+    """
+
+    ticket: str
+    expires_in: int = Field(description="Seconds until the ticket expires; it works once.")

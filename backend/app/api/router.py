@@ -34,8 +34,10 @@ from app.modules.payments.router import admin_router as admin_refunds_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payouts.router import admin_router as admin_payouts_router
 from app.modules.payouts.router import courier_router as courier_payouts_router
+from app.modules.payouts.router import merchant_router as merchant_payouts_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
+from app.modules.realtime.router import ticket_router as realtime_ticket_router
 from app.modules.reviews.router import router as reviews_router
 from app.modules.system.router import router as system_router
 from app.modules.uploads.router import router as uploads_router
@@ -86,3 +88,5 @@ api_router.include_router(courier_earnings_router)
 api_router.include_router(admin_ledger_router)
 api_router.include_router(admin_payouts_router)
 api_router.include_router(courier_payouts_router)
+api_router.include_router(merchant_payouts_router)
+api_router.include_router(realtime_ticket_router)

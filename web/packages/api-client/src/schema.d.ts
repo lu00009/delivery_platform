@@ -1,0 +1,16548 @@
+// GENERATED FILE. DO NOT EDIT.
+// Source: web/packages/api-client/openapi.json (from backend: python -m app.openapi_export)
+// Regenerate: pnpm gen:api (in web/)
+
+export interface paths {
+    "/api/v1/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description Liveness: the process is up and serving. Checks no dependencies.
+         */
+        get: operations["health_api_v1_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready
+         * @description Readiness: the database answers SELECT 1 and Redis answers PING.
+         */
+        get: operations["ready_api_v1_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Otp
+         * @description Send a 6-digit login code by SMS.
+         *
+         *     The SMS is in the account's preferred language; for a phone without an
+         *     account, in the ``Accept-Language`` (``am``, ``om``, ``en``), else English.
+         *
+         *     Answers 200 whether or not the phone has an account. Limits: one request
+         *     per phone per 60 s, 5 per phone per hour, 20 per IP per hour (429
+         *     ``RATE_LIMITED`` with ``details.retry_after``).
+         */
+        post: operations["request_otp_api_v1_auth_otp_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Otp
+         * @description Exchange a login code for tokens; creates the user (with ``role_hint``) if new.
+         *
+         *     A code is single use, lives 5 minutes, and is invalidated after 5 wrong attempts.
+         */
+        post: operations["verify_otp_api_v1_auth_otp_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Login
+         * @description Exchange a Google ID token for tokens; creates the user (with ``role_hint``) if new.
+         *
+         *     The token is verified on the server (signature, expiry, issuer, audience).
+         *     A new user has ``phone_verified: false`` and gets 403 ``PHONE_REQUIRED``
+         *     on checkout and courier/merchant submission until they verify a phone
+         *     with ``/me/phone/otp/*``.
+         */
+        post: operations["google_login_api_v1_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description Rotate a refresh token. Reusing a rotated token ends the whole session family.
+         *
+         *     Exception: within ``REFRESH_REUSE_GRACE_SECONDS`` (default 20) of its
+         *     rotation, a token whose replacement is still unused returns that same
+         *     replacement pair, so two refreshes sent at once both succeed.
+         */
+        post: operations["refresh_api_v1_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Revoke the given refresh token of the signed-in user.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/admin/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Login
+         * @description Admin email + password login. Locked for 15 minutes after 10 failed attempts.
+         */
+        post: operations["admin_login_api_v1_auth_admin_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Phone Otp
+         * @description Send a code to the phone to add to this account (same limits as ``/auth/otp/request``).
+         *
+         *     The SMS is in the user's preferred language.
+         *
+         *     409 ``PHONE_ALREADY_VERIFIED`` if the account already has a phone.
+         */
+        post: operations["request_phone_otp_api_v1_me_phone_otp_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Phone Otp
+         * @description Attach the phone after checking its code.
+         *
+         *     409 ``PHONE_IN_USE`` if another account has this phone: accounts are never
+         *     merged automatically.
+         */
+        post: operations["verify_phone_otp_api_v1_me_phone_otp_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/identities/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Google
+         * @description Link a Google account so it can be used to sign in.
+         *
+         *     409 ``GOOGLE_ACCOUNT_IN_USE`` if it is linked to another account,
+         *     409 ``GOOGLE_ALREADY_LINKED`` if this account has a different one.
+         */
+        post: operations["link_google_api_v1_me_identities_google_post"];
+        /**
+         * Unlink Google
+         * @description Unlink Google. 409 ``LAST_LOGIN_METHOD`` if the account has no verified phone.
+         */
+        delete: operations["unlink_google_api_v1_me_identities_google_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Profile
+         * @description The signed-in user's profile.
+         */
+        get: operations["get_profile_api_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Profile
+         * @description Change ``full_name``, ``email`` and ``preferred_language``; only the fields sent change.
+         *
+         *     The phone cannot be changed here (a ``phone`` field is a 422). 409
+         *     ``EMAIL_IN_USE`` if another account has the email (compared ignoring case);
+         *     403 ``ADMIN_EMAIL_CHANGE_NOT_ALLOWED`` for an admin's email.
+         */
+        patch: operations["update_profile_api_v1_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Addresses
+         * @description The signed-in customer's saved addresses.
+         */
+        get: operations["list_addresses_api_v1_me_addresses_get"];
+        put?: never;
+        /**
+         * Create Address
+         * @description Save an address. At most 10 per customer (409 ``ADDRESS_LIMIT_REACHED``).
+         *
+         *     The point must be in Ethiopia: latitude 3..15, longitude 33..48, else 422
+         *     ``OUT_OF_RANGE`` with ``details.field``.
+         */
+        post: operations["create_address_api_v1_me_addresses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{address_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Address
+         * @description One of the customer's addresses; 404 ``ADDRESS_NOT_FOUND`` for anyone else's.
+         */
+        get: operations["get_address_api_v1_me_addresses__address_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Address
+         * @description Delete an address. Deleting the default leaves no default.
+         */
+        delete: operations["delete_address_api_v1_me_addresses__address_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Address
+         * @description Change an address; only the fields sent change. ``is_default: true`` moves the default.
+         */
+        patch: operations["update_address_api_v1_me_addresses__address_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Device
+         * @description Register this install's FCM push token; call after sign-in and whenever it changes.
+         *
+         *     Upserts by token, so repeating the call is safe, and a token last used by
+         *     another account moves to this one. ``app`` must be the caller's app
+         *     (customer, courier or merchant), else 403 ``APP_ROLE_MISMATCH``.
+         */
+        post: operations["register_device_api_v1_devices_post"];
+        /**
+         * Unregister Device
+         * @description Stop pushes to this install; call on logout, before ``/auth/logout``.
+         *
+         *     Always 204: a token that is unknown or belongs to another account is left alone.
+         */
+        delete: operations["unregister_device_api_v1_devices_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description The caller's notifications, newest first: what was pushed, in the language it was sent.
+         *
+         *     A notification is listed even if the push did not reach a device
+         *     (``pushed`` false). Opening one should load the order with
+         *     ``GET /orders/{order_id}`` (or the courier's offer), never trust ``data``
+         *     alone.
+         */
+        get: operations["list_notifications_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presign Upload
+         * @description Get a presigned PUT URL (valid 5 minutes) for one file.
+         *
+         *     Who may upload what: ``merchant_doc`` and ``merchant_logo`` merchant owners,
+         *     ``product_image`` merchant owners and staff, ``courier_doc`` couriers;
+         *     anyone else gets 403. Types: image/jpeg, image/png, image/webp (max 5 MB),
+         *     and application/pdf (max 10 MB) for documents only. 422
+         *     ``UNSUPPORTED_FILE_TYPE`` / ``FILE_TOO_LARGE`` otherwise.
+         */
+        post: operations["presign_upload_api_v1_uploads_presign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Upload
+         * @description Confirm an upload after the PUT, so it can be attached.
+         *
+         *     409 ``UPLOAD_NOT_RECEIVED`` if the file is not in storage yet; 422
+         *     ``UPLOAD_MISMATCH`` (and the file is deleted) if its size or type differs
+         *     from what was declared; 404 ``UPLOAD_NOT_FOUND`` for another user's key.
+         */
+        post: operations["confirm_upload_api_v1_uploads_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Merchant
+         * @description The merchant the caller works for.
+         *
+         *     The owner (``view: owner``) gets everything: status, rejection reason,
+         *     documents and hours. Staff (``view: staff``) get the store information
+         *     only. 404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work
+         *     for (or none); 422 ``MERCHANT_ID_REQUIRED`` when they work for several
+         *     and sent no ``merchant_id``.
+         */
+        get: operations["get_my_merchant_api_v1_merchants_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merchants
+         * @description Approved merchants within 15 km of lat/lng. No authentication.
+         *
+         *     ``q`` matches merchant names, typos allowed. ``sort=rating`` puts unrated
+         *     merchants last.
+         */
+        get: operations["list_merchants_api_v1_merchants_get"];
+        put?: never;
+        /**
+         * Create Merchant
+         * @description Create a merchant in ``draft``; the caller becomes its owner.
+         */
+        post: operations["create_merchant_api_v1_merchants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Merchant
+         * @description Change the merchant; only the fields sent change. ``hours`` replaces the whole week.
+         *
+         *     409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``
+         *     for a category change after approval.
+         */
+        patch: operations["update_merchant_api_v1_merchants__merchant_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Document
+         * @description Attach a confirmed ``merchant_doc`` upload. Only while ``draft`` or ``rejected``.
+         */
+        post: operations["add_document_api_v1_merchants__merchant_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Merchant
+         * @description Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).
+         *
+         *     403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422
+         *     ``MERCHANT_INCOMPLETE`` without phone, location or address; 422
+         *     ``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a
+         *     ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
+         */
+        post: operations["submit_merchant_api_v1_merchants__merchant_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Staff
+         * @description Everyone who works for the merchant: the owner first, then staff.
+         */
+        get: operations["list_staff_api_v1_merchants__merchant_id__staff_get"];
+        put?: never;
+        /**
+         * Invite Staff
+         * @description Add a staff member by phone; they then sign in with it (phone code).
+         *
+         *     Staff handle orders, the menu and the open/closed switch, not the
+         *     merchant's settings, staff or earnings. 422 ``INVALID_PHONE``; 409
+         *     ``PHONE_NOT_INVITABLE`` for a phone of a customer, courier, owner or admin
+         *     account; 409 ``STAFF_ALREADY_ADDED``; 409 ``STAFF_LIMIT_REACHED`` at 20 staff.
+         */
+        post: operations["invite_staff_api_v1_merchants__merchant_id__staff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/staff/{staff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Staff
+         * @description Take a staff member off the merchant.
+         *
+         *     409 ``CANNOT_REMOVE_OWNER``; 404 ``STAFF_NOT_FOUND``.
+         */
+        delete: operations["remove_staff_api_v1_merchants__merchant_id__staff__staff_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merchants
+         * @description Merchants, optionally by status (``?status=submitted`` is the review queue).
+         */
+        get: operations["list_merchants_api_v1_admin_merchants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants/{merchant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Merchant
+         * @description One merchant, with presigned document URLs valid for 5 minutes.
+         */
+        get: operations["get_merchant_api_v1_admin_merchants__merchant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants/{merchant_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Merchant
+         * @description ``submitted`` -> ``approved``; pending documents become ``verified``. Audited.
+         */
+        post: operations["approve_merchant_api_v1_admin_merchants__merchant_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants/{merchant_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Merchant
+         * @description ``submitted`` -> ``rejected`` with a reason the owner sees. Audited.
+         */
+        post: operations["reject_merchant_api_v1_admin_merchants__merchant_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants/{merchant_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend Merchant
+         * @description ``approved`` -> ``suspended``. Audited.
+         */
+        post: operations["suspend_merchant_api_v1_admin_merchants__merchant_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchants/{merchant_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Merchant
+         * @description ``suspended`` -> ``approved``. Audited.
+         */
+        post: operations["reactivate_merchant_api_v1_admin_merchants__merchant_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/store/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Store
+         * @description Take new orders again. 409 ``INVALID_MERCHANT_STATUS`` unless approved.
+         *
+         *     Customers can order only within the opening hours as well. 404
+         *     ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work for; 422
+         *     ``MERCHANT_ID_REQUIRED`` when they work for several and sent none.
+         */
+        post: operations["open_store_api_v1_merchant_store_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/store/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Store
+         * @description Pause new orders: checkout refuses the merchant. Orders already placed carry on.
+         */
+        post: operations["close_store_api_v1_merchant_store_close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/couriers/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Courier
+         * @description The caller's courier profile. 404 ``COURIER_NOT_FOUND`` before ``POST /couriers/me``.
+         */
+        get: operations["get_my_courier_api_v1_couriers_me_get"];
+        put?: never;
+        /**
+         * Create My Courier
+         * @description Create the caller's courier profile in ``draft``.
+         *
+         *     409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422
+         *     ``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle or on foot.
+         */
+        post: operations["create_my_courier_api_v1_couriers_me_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update My Courier
+         * @description Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.
+         *
+         *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot
+         *     clears the plate number.
+         */
+        patch: operations["update_my_courier_api_v1_couriers_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/couriers/me/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add My Document
+         * @description Attach a confirmed ``courier_doc`` upload. Only while ``draft`` or ``rejected``.
+         */
+        post: operations["add_my_document_api_v1_couriers_me_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/couriers/me/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit My Courier
+         * @description Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).
+         *
+         *     403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422
+         *     ``COURIER_INCOMPLETE`` without a national ID number, or a plate number for
+         *     a motorbike or car; 422 ``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``)
+         *     without ``id_card`` and ``photo``, plus ``driving_license`` for a motorbike
+         *     or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+         */
+        post: operations["submit_my_courier_api_v1_couriers_me_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Couriers
+         * @description Couriers, optionally by status (``?status=submitted`` is the review queue).
+         */
+        get: operations["list_couriers_api_v1_admin_couriers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers/{courier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Courier
+         * @description One courier, with presigned document URLs valid for 5 minutes.
+         */
+        get: operations["get_courier_api_v1_admin_couriers__courier_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers/{courier_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Courier
+         * @description ``submitted`` -> ``approved``; pending documents become ``verified``. Audited.
+         */
+        post: operations["approve_courier_api_v1_admin_couriers__courier_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers/{courier_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Courier
+         * @description ``submitted`` -> ``rejected`` with a reason the courier sees. Audited.
+         */
+        post: operations["reject_courier_api_v1_admin_couriers__courier_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers/{courier_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend Courier
+         * @description ``approved`` -> ``suspended``; the courier is forced offline and leaves the
+         *     online-couriers GEO set at once. Audited.
+         */
+        post: operations["suspend_courier_api_v1_admin_couriers__courier_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/couriers/{courier_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Courier
+         * @description ``suspended`` -> ``approved``. The courier stays offline until they go online. Audited.
+         */
+        post: operations["reactivate_courier_api_v1_admin_couriers__courier_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sections */
+        get: operations["list_sections_api_v1_merchants__merchant_id__sections_get"];
+        put?: never;
+        /** Create Section */
+        post: operations["create_section_api_v1_merchants__merchant_id__sections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Section
+         * @description 409 ``SECTION_NOT_EMPTY`` while products are in it.
+         */
+        delete: operations["delete_section_api_v1_merchants__merchant_id__sections__section_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Section */
+        patch: operations["update_section_api_v1_merchants__merchant_id__sections__section_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Products
+         * @description Every product, inactive and unavailable ones included, by section then sort_order.
+         */
+        get: operations["list_products_api_v1_merchants__merchant_id__catalog_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Product
+         * @description 422 ``INVALID_PLATFORM_CATEGORY``; 404 ``SECTION_NOT_FOUND``; image keys must be
+         *     the caller's confirmed ``product_image`` uploads.
+         */
+        post: operations["create_product_api_v1_merchants__merchant_id__products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Set Availability
+         * @description Turn many products on or off at once. All or nothing: 404 ``PRODUCT_NOT_FOUND``
+         *     with ``details.missing`` if any id is not this merchant's.
+         */
+        post: operations["bulk_set_availability_api_v1_merchants__merchant_id__products_availability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Products
+         * @description Create up to 500 products at once (a CSV file the client parsed). All or nothing.
+         *
+         *     Sections are named per row and created when missing. 422
+         *     ``PRODUCT_IMPORT_INVALID`` lists every bad row in ``details.rows`` (``row``
+         *     is the 0-based index in ``rows``; ``code`` is ``invalid_platform_category``,
+         *     ``duplicate_in_file`` or ``product_exists``) and imports nothing.
+         *     ``Idempotency-Key`` is required: a retry with the same key and body
+         *     returns the first response.
+         */
+        post: operations["import_products_api_v1_merchants__merchant_id__products_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Product */
+        get: operations["get_product_api_v1_merchants__merchant_id__products__product_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Product
+         * @description Deletes the product with its option groups. To hide it, set ``is_active`` false.
+         */
+        delete: operations["delete_product_api_v1_merchants__merchant_id__products__product_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Product
+         * @description Only the fields sent change; ``image_keys`` replaces the list.
+         */
+        patch: operations["update_product_api_v1_merchants__merchant_id__products__product_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/{product_id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Availability
+         * @description Set ``is_available`` and/or ``stock_qty`` (null stops stock tracking).
+         */
+        patch: operations["set_availability_api_v1_merchants__merchant_id__products__product_id__availability_patch"];
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/products/{product_id}/option-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Option Group
+         * @description 422 ``INVALID_SELECTION_RANGE`` unless ``min_select <= max_select`` and
+         *     ``required`` is true exactly when ``min_select >= 1``.
+         */
+        post: operations["create_option_group_api_v1_merchants__merchant_id__products__product_id__option_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/option-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Option Group */
+        delete: operations["delete_option_group_api_v1_merchants__merchant_id__option_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Option Group */
+        patch: operations["update_option_group_api_v1_merchants__merchant_id__option_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/option-groups/{group_id}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Option */
+        post: operations["create_option_api_v1_merchants__merchant_id__option_groups__group_id__options_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/options/{option_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Option */
+        delete: operations["delete_option_api_v1_merchants__merchant_id__options__option_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Option */
+        patch: operations["update_option_api_v1_merchants__merchant_id__options__option_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Categories
+         * @description Every category, inactive ones included, flat, by sort_order.
+         */
+        get: operations["admin_list_categories_api_v1_admin_categories_get"];
+        put?: never;
+        /**
+         * Admin Create Category
+         * @description 409 ``CATEGORY_SLUG_TAKEN``; 422 ``INVALID_PARENT_CATEGORY``. Audited.
+         */
+        post: operations["admin_create_category_api_v1_admin_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Get Category */
+        get: operations["admin_get_category_api_v1_admin_categories__category_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Category
+         * @description 409 ``CATEGORY_IN_USE`` with subcategories or products (deactivate it instead). Audited.
+         */
+        delete: operations["admin_delete_category_api_v1_admin_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Category
+         * @description Only the fields sent change. 422 ``INVALID_PARENT_CATEGORY`` for a cycle. Audited.
+         */
+        patch: operations["admin_update_category_api_v1_admin_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Categories
+         * @description Active platform categories as a tree. No authentication.
+         */
+        get: operations["list_categories_api_v1_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{id_or_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Merchant
+         * @description An approved merchant by id or slug, with its sections and available products.
+         *
+         *     No authentication. ``distance_m`` is filled in when both lat and lng are sent.
+         */
+        get: operations["get_merchant_api_v1_merchants__id_or_slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{id_or_slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merchant Products
+         * @description An approved merchant's available products, a page at a time, in menu order.
+         *
+         *     No authentication. Order: sort_order, name, id (stable). 422
+         *     ``INVALID_CURSOR`` for a cursor not returned here; an unknown or other
+         *     merchant's ``section_id`` gives an empty page.
+         */
+        get: operations["list_merchant_products_api_v1_merchants__id_or_slug__products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Merchant and product names matching ``q`` within 15 km, typos allowed.
+         *
+         *     No authentication. At most 20 merchants and 20 products, best match first.
+         */
+        get: operations["search_api_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The settings in force (the latest version).
+         */
+        get: operations["get_settings_api_v1_admin_settings_get"];
+        /**
+         * Update Settings
+         * @description Replace every setting. Each change creates a new version; audited with before/after.
+         *
+         *     Sending the values already in force returns the current version unchanged.
+         */
+        put: operations["update_settings_api_v1_admin_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Zones
+         * @description Every zone, inactive ones included, by name.
+         */
+        get: operations["list_zones_api_v1_admin_zones_get"];
+        put?: never;
+        /**
+         * Create Zone
+         * @description ``polygon`` is a GeoJSON Polygon, positions ``[longitude, latitude]``.
+         *
+         *     422 ``ZONE_OUTSIDE_ETHIOPIA``, ``INVALID_POLYGON``; 409 ``ZONE_NAME_TAKEN``. Audited.
+         */
+        post: operations["create_zone_api_v1_admin_zones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Zone */
+        get: operations["get_zone_api_v1_admin_zones__zone_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Zone
+         * @description Audited. To stop deliveries without losing the polygon, set ``is_active`` false.
+         */
+        delete: operations["delete_zone_api_v1_admin_zones__zone_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Zone
+         * @description Only the fields sent change; same polygon checks as create. Audited.
+         */
+        patch: operations["update_zone_api_v1_admin_zones__zone_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/zones/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Zone
+         * @description Whether the platform delivers to this point. No authentication.
+         */
+        get: operations["check_zone_api_v1_zones_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Cart
+         * @description The cart grouped by merchant, priced now, with each line's problems.
+         *
+         *     Problems: ``PRODUCT_UNAVAILABLE``, ``PRICE_CHANGED`` (old and new unit
+         *     price), ``MERCHANT_CLOSED``, ``OUT_OF_STOCK`` (with ``available_qty``) and
+         *     ``OPTION_INVALID``. An empty cart is returned when there is none.
+         */
+        get: operations["get_cart_api_v1_cart_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear Cart
+         * @description Remove every line from the cart.
+         */
+        delete: operations["clear_cart_api_v1_cart_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Item
+         * @description Add a product; returns the whole cart.
+         *
+         *     Clients must send an ``Idempotency-Key`` (a new one per tap, the same one
+         *     when retrying it): a retried request with the same key and body returns
+         *     the first response without adding again; the same key with a different
+         *     body is 409 ``IDEMPOTENCY_KEY_REUSED``. Without the header (older
+         *     clients) every request adds.
+         *
+         *     The same product with the same options and note adds to that line's
+         *     quantity (at most 50, else 422 ``QUANTITY_LIMIT_EXCEEDED``). Errors: 404
+         *     ``PRODUCT_NOT_FOUND``; 409 ``PRODUCT_UNAVAILABLE``, ``OUT_OF_STOCK``,
+         *     ``CART_MERCHANT_LIMIT_REACHED`` (items from 3 merchants already); 422
+         *     ``OPTION_INVALID`` (unknown or unavailable option, ``details.option_ids``)
+         *     and ``OPTION_SELECTION_INVALID`` (a group's min/max, ``details.groups``).
+         */
+        post: operations["add_item_api_v1_cart_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Item
+         * @description Remove a line; 404 ``CART_ITEM_NOT_FOUND`` for anyone else's.
+         */
+        delete: operations["delete_item_api_v1_cart_items__item_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Item
+         * @description Change a line's quantity, options or note; returns the whole cart.
+         *
+         *     The line is validated again as when added and saved at the current price,
+         *     which clears ``PRICE_CHANGED``. A line whose product can no longer be
+         *     ordered gets 409 ``PRODUCT_UNAVAILABLE``: delete it instead.
+         */
+        patch: operations["update_item_api_v1_cart_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/checkout/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description Price the cart for a saved address; the quote is valid for 10 minutes.
+         *
+         *     One group per merchant: subtotal, delivery fee (road distance = straight
+         *     line x 1.3), service fee, promo discount (split by subtotal) and total.
+         *     Errors: 404 ``ADDRESS_NOT_FOUND``; 409 ``CART_EMPTY``, ``MERCHANT_CLOSED``
+         *     (``details.merchant_ids``), ``CART_HAS_PROBLEMS`` (``details.items``, with
+         *     the codes ``GET /cart`` reports), ``PROMO_USAGE_LIMIT_REACHED``,
+         *     ``PROMO_PER_USER_LIMIT_REACHED``; 422 ``ADDRESS_NOT_SERVED``,
+         *     ``DELIVERY_TOO_FAR``, ``BELOW_MIN_ORDER``, ``PROMO_CODE_INVALID``
+         *     (``details.reason``), ``PROMO_MIN_SUBTOTAL_NOT_MET``.
+         */
+        post: operations["quote_api_v1_checkout_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place
+         * @description Place the quoted cart: one order per merchant, all ``pending_payment``.
+         *
+         *     ``Idempotency-Key`` is required. Retrying with the same key and body
+         *     within 24 h returns the first response; the same key with another body is
+         *     409 ``IDEMPOTENCY_KEY_REUSED``. Stock and availability are checked again
+         *     with the products locked, and every amount must equal the quote: 409
+         *     ``QUOTE_EXPIRED`` (quote again), ``QUOTE_CHANGED`` (quote again),
+         *     ``CART_HAS_PROBLEMS``, ``MERCHANT_CLOSED``, ``CART_EMPTY`` and the promo
+         *     limit errors. The cart is emptied.
+         */
+        post: operations["place_api_v1_checkout_place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description The customer's own orders, newest first.
+         */
+        get: operations["list_orders_api_v1_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order
+         * @description One of the customer's orders with its status timeline (oldest change first).
+         *
+         *     While the order is ``picked_up`` or ``on_the_way``, ``delivery_otp`` is
+         *     the code the customer gives the courier at the door. 404
+         *     ``ORDER_NOT_FOUND`` for a missing order or another customer's.
+         */
+        get: operations["get_order_api_v1_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order
+         * @description Cancel the order while it is ``pending_payment`` or ``payment_confirmed``.
+         *
+         *     Once the merchant has accepted (or the order is final) the answer is 409
+         *     ``INVALID_TRANSITION``; ``details.allowed_next_statuses`` lists what the
+         *     customer may still do (nothing). A merchant accepting at the same moment
+         *     and this call are serialised on the order row: exactly one wins.
+         *
+         *     Tracked stock is restored. Unpaid: the checkout's open payment is
+         *     cancelled once no order of it still waits for payment. Paid: this order's
+         *     total is refunded.
+         */
+        post: operations["cancel_order_api_v1_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merchant Orders
+         * @description The merchant's paid orders, newest first; unpaid checkouts never show.
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not work for; 422
+         *     ``MERCHANT_ID_REQUIRED`` when they work for several and sent none.
+         */
+        get: operations["list_merchant_orders_api_v1_merchant_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Merchant Order
+         * @description One order. The customer's phone is masked; ``delivery_address`` is null until accepted.
+         *
+         *     404 ``ORDER_NOT_FOUND`` for another merchant's order, like a missing one.
+         */
+        get: operations["get_merchant_order_api_v1_merchant_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders/{order_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Order
+         * @description ``payment_confirmed`` -> ``accepted`` with the preparation time (5 to 120 minutes).
+         *
+         *     409 ``INVALID_TRANSITION`` if the customer cancelled or the accept timeout
+         *     rejected the order first: changes to one order run one after the other.
+         */
+        post: operations["accept_order_api_v1_merchant_orders__order_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders/{order_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Order
+         * @description ``payment_confirmed`` -> ``rejected``: the order's total is refunded and its stock restored.
+         *
+         *     ``note`` is required with ``OTHER``. A repeated call is 409
+         *     ``INVALID_TRANSITION`` and refunds nothing more.
+         */
+        post: operations["reject_order_api_v1_merchant_orders__order_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders/{order_id}/preparing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Preparing
+         * @description ``accepted`` -> ``preparing``.
+         */
+        post: operations["mark_preparing_api_v1_merchant_orders__order_id__preparing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/orders/{order_id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Ready
+         * @description ``preparing`` -> ``ready_for_pickup``.
+         */
+        post: operations["mark_ready_api_v1_merchant_orders__order_id__ready_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Initiate
+         * @description Start paying for a checkout: returns the provider's checkout URL.
+         *
+         *     Only the customer who placed the checkout (else 404
+         *     ``CHECKOUT_GROUP_NOT_FOUND``), only while every order is
+         *     ``pending_payment`` (409 ``ORDERS_NOT_PAYABLE``). An open payment for the
+         *     checkout is returned again rather than a second one created; a closed one
+         *     is 409 ``PAYMENT_ALREADY_CLOSED``. ``Idempotency-Key`` is required. 502
+         *     ``PAYMENT_PROVIDER_ERROR`` when the provider cannot be reached (nothing is
+         *     saved; retry).
+         */
+        post: operations["initiate_api_v1_payments_initiate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment Status
+         * @description Poll after the checkout page redirects back; the redirect itself proves nothing.
+         *
+         *     The payment becomes ``succeeded`` only after the server verified it with
+         *     the provider. Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.
+         */
+        get: operations["payment_status_api_v1_payments__payment_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/chapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chapa Webhook
+         * @description Chapa's webhook. Signed with HMAC-SHA256 of the body (``x-chapa-signature``).
+         *
+         *     Every call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;
+         *     otherwise 200 at once, and a worker verifies the transaction with Chapa
+         *     before acting on it.
+         */
+        post: operations["chapa_webhook_api_v1_payments_webhooks_chapa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/callbacks/chapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chapa Callback
+         * @description Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.
+         */
+        get: operations["chapa_callback_api_v1_payments_callbacks_chapa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Refunds
+         * @description Refunds, newest first. ``status=manual_required`` lists those to do by hand.
+         */
+        get: operations["list_refunds_api_v1_admin_refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Codes
+         * @description Every promo code, newest first, with ``used_count``.
+         */
+        get: operations["list_codes_api_v1_admin_promo_codes_get"];
+        put?: never;
+        /**
+         * Create Code
+         * @description ``code`` is stored upper case; 409 ``PROMO_CODE_TAKEN``. Audited.
+         */
+        post: operations["create_code_api_v1_admin_promo_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/promo-codes/{promo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Code */
+        get: operations["get_code_api_v1_admin_promo_codes__promo_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Code
+         * @description Only a code no checkout used (409 ``PROMO_CODE_IN_USE``); else set ``is_active`` false.
+         */
+        delete: operations["delete_code_api_v1_admin_promo_codes__promo_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Code
+         * @description Only the fields sent change; the result is validated as a whole. Audited.
+         */
+        patch: operations["update_code_api_v1_admin_promo_codes__promo_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/courier/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Online
+         * @description Start receiving offers. Approved couriers only (409 ``INVALID_COURIER_STATUS``).
+         *
+         *     Offers come only while a location newer than 2 minutes is on record
+         *     (``dispatchable``): send ``POST /courier/location`` regularly.
+         */
+        post: operations["go_online_api_v1_courier_online_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Offline
+         * @description Stop receiving offers; an open offer is declined.
+         *
+         *     409 ``ACTIVE_DELIVERY_IN_PROGRESS`` while the courier has an unfinished
+         *     delivery (one an admin marked failed is finished).
+         */
+        post: operations["go_offline_api_v1_courier_offline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Location
+         * @description Report the courier's position: at most one call every 3 s (429 ``RATE_LIMITED``).
+         *
+         *     Points not newer than the stored one (``STALE``) or with ``accuracy_m``
+         *     over 100 (``INACCURATE``) are ignored: 200 with ``accepted: false``.
+         */
+        post: operations["update_location_api_v1_courier_location_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/offers/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Offer
+         * @description The offer waiting for this courier's answer, if any.
+         */
+        get: operations["current_offer_api_v1_courier_offers_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Offer
+         * @description Take the order. Atomic: of two couriers accepting one order, exactly one wins.
+         *
+         *     409 ``OFFER_EXPIRED`` (timed out, declined, withdrawn) or
+         *     ``ALREADY_ASSIGNED`` (another courier won); ``COURIER_BUSY`` /
+         *     ``COURIER_NOT_AVAILABLE`` if the caller cannot take it. 404
+         *     ``OFFER_NOT_FOUND`` for another courier's offer.
+         */
+        post: operations["accept_offer_api_v1_courier_offers__offer_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Offer
+         * @description Decline the offer; the order is offered to the next courier at once.
+         */
+        post: operations["decline_offer_api_v1_courier_offers__offer_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/orders/{order_id}/arrived-at-merchant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrived At Merchant
+         * @description The assigned courier is at the merchant. Only the first call records the time.
+         *
+         *     404 ``ORDER_NOT_FOUND`` unless the caller is the order's courier; 409
+         *     ``INVALID_DELIVERY_STEP`` once the order has left the merchant.
+         */
+        post: operations["arrived_at_merchant_api_v1_courier_orders__order_id__arrived_at_merchant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/orders/{order_id}/picked-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Picked Up
+         * @description The courier has the order: ``picked_up``, then ``on_the_way``.
+         *
+         *     The customer's 4-digit delivery code is issued now and shown only in the
+         *     customer's order detail. 409 ``ORDER_NOT_READY`` until the merchant marks
+         *     the order ready.
+         */
+        post: operations["picked_up_api_v1_courier_orders__order_id__picked_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/orders/{order_id}/arrived-at-customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrived At Customer
+         * @description The courier is at the drop-off (``on_the_way`` only). The first call records the time.
+         */
+        post: operations["arrived_at_customer_api_v1_courier_orders__order_id__arrived_at_customer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/orders/{order_id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deliver
+         * @description ``on_the_way`` -> ``delivered``, only with the customer's code.
+         *
+         *     422 ``INVALID_DELIVERY_OTP`` (``details.attempts_left``) for a wrong code;
+         *     the fifth wrong code, and every try after it, is 409
+         *     ``DELIVERY_OTP_LOCKED``: the courier must contact support.
+         */
+        post: operations["deliver_api_v1_courier_orders__order_id__deliver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/orders/{order_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Issue
+         * @description Report a problem with the delivery; the order is flagged ``needs_attention`` for an admin.
+         *
+         *     ``note`` is required with ``OTHER``. ``photo_key`` must be the caller's
+         *     confirmed ``delivery_issue_photo`` upload. 409 ``INVALID_DELIVERY_STEP``
+         *     once the order is finished.
+         */
+        post: operations["report_issue_api_v1_courier_orders__order_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery History
+         * @description The calling courier's delivered orders, newest delivery first, with what each earned.
+         *
+         *     ``courier_earning_santim`` is the order's courier share; refunds or
+         *     adjustments are in ``GET /courier/earnings``. 404 ``COURIER_NOT_FOUND``
+         *     without a courier profile.
+         */
+        get: operations["delivery_history_api_v1_courier_deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/deliveries/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Delivery
+         * @description The courier's active order (assigned, not yet delivered) and its ``current_step``.
+         *
+         *     204 when there is none. Lets the app resume a delivery after a restart.
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile.
+         */
+        get: operations["current_delivery_api_v1_courier_deliveries_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders As Admin
+         * @description Orders for admins, newest first; with ``needs_attention=true`` the attention queue.
+         *
+         *     Each order's ``attention`` says why it is there: ``no_courier``,
+         *     ``delivery_issue`` (``needs_attention_reason`` is the issue type),
+         *     ``otp_locked`` or ``payment_mismatch``.
+         */
+        get: operations["list_orders_as_admin_api_v1_admin_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/unlock-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock Delivery Otp
+         * @description Let the courier try the delivery code again after too many wrong codes. Audited.
+         *
+         *     The code is unchanged and the ``DELIVERY_OTP_LOCKED`` flag cleared. 409
+         *     ``DELIVERY_OTP_NOT_LOCKED`` unless the order is on its way with a locked code.
+         */
+        post: operations["unlock_delivery_otp_api_v1_admin_orders__order_id__unlock_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fail Order
+         * @description Mark the order ``failed`` with a reason (no refund). Releases its courier. Audited.
+         *
+         *     409 ``INVALID_TRANSITION`` for a finished order.
+         */
+        post: operations["fail_order_api_v1_admin_orders__order_id__fail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order As Admin
+         * @description Cancel the order before pickup, refunding ``full``, ``partial`` or ``none``.
+         *
+         *     A partial refund is ``amount_santim``. Tracked stock is restored and the
+         *     courier released. Audited. 409 ``INVALID_TRANSITION`` once picked up; 422
+         *     ``REFUND_AMOUNT_INVALID`` for a partial refund not below the order total.
+         */
+        post: operations["cancel_order_as_admin_api_v1_admin_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassign
+         * @description Give the order to ``courier_id``, or (null) take it from its courier and search again.
+         *
+         *     Only before pickup (409 ``REASSIGN_NOT_ALLOWED``). The courier must be
+         *     approved and online (409 ``COURIER_NOT_AVAILABLE``) and free (409
+         *     ``COURIER_BUSY``). Clears ``needs_attention``. Audited.
+         */
+        post: operations["reassign_api_v1_admin_orders__order_id__reassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Review
+         * @description Rate the order's merchant or courier (1 to 5, optional comment up to 500 characters).
+         *
+         *     Once per order and target, only once the order is delivered and within 7
+         *     days of delivery. 404 ``ORDER_NOT_FOUND`` (also another customer's order);
+         *     409 ``ORDER_NOT_DELIVERED``, ``REVIEW_WINDOW_CLOSED``,
+         *     ``REVIEW_ALREADY_EXISTS``, ``NO_COURIER_TO_REVIEW``. The target's
+         *     ``rating_avg`` and ``rating_count`` are updated in the same transaction.
+         */
+        post: operations["create_review_api_v1_orders__order_id__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Complaints
+         * @description The caller's complaints, newest first.
+         */
+        get: operations["list_my_complaints_api_v1_complaints_get"];
+        put?: never;
+        /**
+         * Create Complaint
+         * @description File a complaint, optionally about an order the caller is party to.
+         *
+         *     404 ``ORDER_NOT_FOUND`` for a missing order or one the caller has no part in.
+         */
+        post: operations["create_complaint_api_v1_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Complaint
+         * @description One of the caller's complaints with its history. 404 ``COMPLAINT_NOT_FOUND``.
+         */
+        get: operations["get_my_complaint_api_v1_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Complaints
+         * @description All complaints, newest first.
+         */
+        get: operations["list_complaints_api_v1_admin_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Complaint */
+        get: operations["get_complaint_api_v1_admin_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{complaint_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Complaint
+         * @description Assign to ``admin_id`` (default: the caller). Audited.
+         *
+         *     422 ``ASSIGNEE_NOT_ADMIN``; 409 ``COMPLAINT_CLOSED``.
+         */
+        post: operations["assign_complaint_api_v1_admin_complaints__complaint_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/complaints/{complaint_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Complaint Status
+         * @description ``open`` -> ``in_progress`` | ``resolved`` | ``rejected``; ``in_progress`` -> the last two.
+         *
+         *     Closing needs ``resolution_note`` (422 ``RESOLUTION_NOTE_REQUIRED``). 409
+         *     ``INVALID_COMPLAINT_TRANSITION`` with ``details.allowed_next_statuses``.
+         *     An unassigned complaint is assigned to the caller. Audited.
+         */
+        post: operations["change_complaint_status_api_v1_admin_complaints__complaint_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchant Earnings
+         * @description Daily earnings of the owner's merchant from the ledger, ``from`` to ``to`` inclusive.
+         *
+         *     Days are Africa/Addis_Ababa days; every day of the range is listed.
+         *     Orders count on the day they were delivered. ``net`` is subtotal minus
+         *     commission, plus refund reversals; ``pending_payout_santim`` is the
+         *     current balance not yet paid out. 422 ``INVALID_DATE_RANGE`` when
+         *     ``from`` is after ``to`` or the range is longer than 366 days; 404
+         *     ``MERCHANT_NOT_FOUND``.
+         */
+        get: operations["merchant_earnings_api_v1_merchant_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courier Earnings
+         * @description Daily delivery earnings of the calling courier, like ``GET /merchant/earnings``.
+         *
+         *     ``gross`` is the courier's share of delivery fees; ``commission`` is
+         *     always zero. 404 ``COURIER_NOT_FOUND`` without a courier profile.
+         */
+        get: operations["courier_earnings_api_v1_courier_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ledger/customer-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer Balances
+         * @description Customer accounts with a non-zero ledger balance, largest first (admins only).
+         *
+         *     A positive balance is money a customer paid that was neither delivered
+         *     nor refunded nor settled; after every final order it should be zero, so
+         *     any row here needs a look.
+         */
+        get: operations["customer_balances_api_v1_admin_ledger_customer_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payouts
+         * @description Payouts, newest first.
+         */
+        get: operations["list_payouts_api_v1_admin_payouts_get"];
+        put?: never;
+        /**
+         * Create Payout
+         * @description Reserve a payout for a merchant or courier (``requested``). Audited.
+         *
+         *     ``Idempotency-Key`` is required. 404 ``MERCHANT_NOT_FOUND`` /
+         *     ``COURIER_NOT_FOUND``; 409 ``PAYOUT_EXCEEDS_BALANCE`` when the amount is
+         *     more than the party's ledger balance minus its payouts already requested
+         *     (``details.available_santim``).
+         */
+        post: operations["create_payout_api_v1_admin_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payout */
+        get: operations["get_payout_api_v1_admin_payouts__payout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Paid
+         * @description Record that the money was sent (bank or Telebirr, with its reference). Audited.
+         *
+         *     Writes the payout's ledger entries. ``Idempotency-Key`` is required: a
+         *     retry with the same key and body returns the first response. 409
+         *     ``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` (a payout is
+         *     never paid twice); 409 ``PAYOUT_EXCEEDS_BALANCE`` if the balance has
+         *     dropped below the amount.
+         */
+        post: operations["mark_paid_api_v1_admin_payouts__payout_id__mark_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Payout
+         * @description Cancel a ``requested`` payout, releasing its amount. Audited.
+         *
+         *     409 ``INVALID_PAYOUT_STATUS`` unless it is ``requested``.
+         */
+        post: operations["cancel_payout_api_v1_admin_payouts__payout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courier Payouts
+         * @description The calling courier's payouts (requested, paid, cancelled), newest first.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile.
+         */
+        get: operations["courier_payouts_api_v1_courier_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchant Payouts
+         * @description The owner's merchant's payouts (requested, paid, cancelled), newest first.
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422
+         *     ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
+         */
+        get: operations["merchant_payouts_api_v1_merchant_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtime/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Ticket
+         * @description A one-time ticket for ``/ws?ticket=...``, valid for 30 seconds.
+         *
+         *     For web apps, whose access token sits in an httpOnly cookie that browser
+         *     JavaScript cannot read. Mobile apps connect with ``?token=`` directly.
+         */
+        post: operations["create_ticket_api_v1_realtime_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /**
+         * ActorRole
+         * @description Who changed an order's status. Merchant owners and staff are both ``merchant``.
+         * @enum {string}
+         */
+        ActorRole: "customer" | "merchant" | "courier" | "admin" | "system";
+        /** AddressCreateIn */
+        AddressCreateIn: {
+            label: components["schemas"]["AddressLabel"];
+            /**
+             * Latitude
+             * @example 8.5414
+             */
+            latitude: number;
+            /**
+             * Longitude
+             * @example 39.2689
+             */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark?: string | null;
+            /**
+             * Instructions
+             * @description Notes for the courier.
+             */
+            instructions?: string | null;
+            /**
+             * Is Default
+             * @description True makes this the default and unsets the previous one.
+             * @default false
+             */
+            is_default: boolean;
+        };
+        /**
+         * AddressLabel
+         * @enum {string}
+         */
+        AddressLabel: "home" | "work" | "other";
+        /** AddressListOut */
+        AddressListOut: {
+            /**
+             * Items
+             * @description The default address first, then oldest first.
+             */
+            items: components["schemas"]["AddressOut"][];
+        };
+        /** AddressOut */
+        AddressOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            label: components["schemas"]["AddressLabel"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AddressUpdateIn
+         * @description Only the fields sent change. ``latitude`` and ``longitude`` are sent together.
+         */
+        AddressUpdateIn: {
+            label?: components["schemas"]["AddressLabel"] | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Address Text */
+            address_text?: string | null;
+            /**
+             * Landmark
+             * @description Send null to remove it.
+             */
+            landmark?: string | null;
+            /**
+             * Instructions
+             * @description Send null to remove it.
+             */
+            instructions?: string | null;
+            /** Is Default */
+            is_default?: boolean | null;
+        };
+        /** AdminCancelIn */
+        AdminCancelIn: {
+            /** Reason */
+            reason: string;
+            refund: components["schemas"]["RefundChoice"];
+            /**
+             * Amount Santim
+             * @description Required with partial (less than the order total); not allowed otherwise.
+             */
+            amount_santim?: number | null;
+            /** @description Required with partial or none when the customer has paid for the order (422 SETTLEMENT_REQUIRED otherwise). */
+            settlement?: components["schemas"]["SettlementIn"] | null;
+        };
+        /** AdminFailIn */
+        AdminFailIn: {
+            /** Reason */
+            reason: string;
+            /** @description Required when the customer has paid money for the order that is not refunded (422 SETTLEMENT_REQUIRED otherwise). */
+            settlement?: components["schemas"]["SettlementIn"] | null;
+        };
+        /** AdminLoginIn */
+        AdminLoginIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Device Id */
+            device_id?: string | null;
+        };
+        /** AdminOrderOut */
+        AdminOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /** Courier Id */
+            courier_id: string | null;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Needs Attention Reason */
+            needs_attention_reason: string | null;
+            /** Needs Attention At */
+            needs_attention_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Refund Santim
+             * @description What this action refunded, if anything.
+             */
+            refund_santim?: number | null;
+            /** @description How money not refunded on cancel or fail was settled. */
+            settlement?: components["schemas"]["SettlementChoice"] | null;
+            /** Settlement Reason */
+            settlement_reason?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AdminOrderSummaryOut
+         * @description An order in the admin list.
+         */
+        AdminOrderSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /** Courier Id */
+            courier_id: string | null;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Needs Attention Reason */
+            needs_attention_reason: string | null;
+            /** Needs Attention At */
+            needs_attention_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Refund Santim
+             * @description What this action refunded, if anything.
+             */
+            refund_santim?: number | null;
+            /** @description How money not refunded on cancel or fail was settled. */
+            settlement?: components["schemas"]["SettlementChoice"] | null;
+            /** Settlement Reason */
+            settlement_reason?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** @description Why it needs attention (null when it does not); needs_attention_reason has the detail, e.g. the delivery issue type. */
+            attention: components["schemas"]["AttentionCategory"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminUnlockOtpIn */
+        AdminUnlockOtpIn: {
+            /**
+             * Reason
+             * @description Why the code is unlocked; kept in the audit log.
+             */
+            reason: string;
+        };
+        /**
+         * AttentionCategory
+         * @description Why an order is in the admin's attention queue, grouped from ``needs_attention_reason``.
+         * @enum {string}
+         */
+        AttentionCategory: "no_courier" | "delivery_issue" | "otp_locked" | "payment_mismatch" | "other";
+        /** AuthUserOut */
+        AuthUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Phone
+             * @description Null until a Google sign-up verifies a phone.
+             */
+            phone: string | null;
+            /**
+             * Phone Verified
+             * @description False blocks checkout and courier/merchant submission (PHONE_REQUIRED).
+             */
+            phone_verified: boolean;
+            role: components["schemas"]["UserRole"];
+            status: components["schemas"]["UserStatus"];
+            /** Full Name */
+            full_name: string | null;
+        };
+        /** AvailabilityIn */
+        AvailabilityIn: {
+            /** Is Available */
+            is_available?: boolean | null;
+            /**
+             * Stock Qty
+             * @description Null stops stock tracking.
+             */
+            stock_qty?: number | null;
+        };
+        /** BulkAvailabilityIn */
+        BulkAvailabilityIn: {
+            /** Product Ids */
+            product_ids: string[];
+            /** Is Available */
+            is_available: boolean;
+        };
+        /** BulkAvailabilityOut */
+        BulkAvailabilityOut: {
+            /** Product Ids */
+            product_ids: string[];
+            /** Is Available */
+            is_available: boolean;
+        };
+        /** CancelIn */
+        CancelIn: {
+            /**
+             * Reason
+             * @description Why the customer cancels; shown to the merchant.
+             */
+            reason: string;
+        };
+        /**
+         * CartItemAddIn
+         * @description No price is accepted: the server prices every line from the catalog.
+         */
+        CartItemAddIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /**
+             * Option Ids
+             * @description Chosen option ids; order does not matter.
+             */
+            option_ids?: string[];
+            /**
+             * Note
+             * @description For the merchant, e.g. 'no onions'.
+             */
+            note?: string | null;
+        };
+        /** CartItemOut */
+        CartItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Image Url */
+            image_url: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Note */
+            note: string | null;
+            /**
+             * Options
+             * @description The chosen options that still exist.
+             */
+            options: components["schemas"]["CartOptionOut"][];
+            /**
+             * Unit Price Santim
+             * @description Current unit price: product plus options.
+             */
+            unit_price_santim: number;
+            /**
+             * Unit Price Snapshot Santim
+             * @description Unit price when last saved.
+             */
+            unit_price_snapshot_santim: number;
+            /**
+             * Line Total Santim
+             * @description unit_price_santim times quantity.
+             */
+            line_total_santim: number;
+            /** Problems */
+            problems: components["schemas"]["CartItemProblemOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CartItemProblemOut
+         * @description Why a line cannot be ordered as it is. Fields other than ``code`` depend on the code.
+         */
+        CartItemProblemOut: {
+            code: components["schemas"]["CartProblemCode"];
+            /**
+             * Old Unit Price Santim
+             * @description PRICE_CHANGED: the unit price when the line was last saved.
+             */
+            old_unit_price_santim?: number | null;
+            /**
+             * New Unit Price Santim
+             * @description PRICE_CHANGED: the unit price now.
+             */
+            new_unit_price_santim?: number | null;
+            /**
+             * Available Qty
+             * @description OUT_OF_STOCK: units in stock.
+             */
+            available_qty?: number | null;
+            /**
+             * Option Ids
+             * @description OPTION_INVALID: chosen options that are gone or unavailable.
+             */
+            option_ids?: string[] | null;
+            /**
+             * Group Ids
+             * @description OPTION_INVALID: option groups whose min/max selection is not met.
+             */
+            group_ids?: string[] | null;
+        };
+        /**
+         * CartItemUpdateIn
+         * @description Only the fields sent change. ``option_ids`` replaces the whole selection.
+         */
+        CartItemUpdateIn: {
+            /** Quantity */
+            quantity?: number | null;
+            /** Option Ids */
+            option_ids?: string[] | null;
+            /**
+             * Note
+             * @description Send null to remove it.
+             */
+            note?: string | null;
+        };
+        /** CartMerchantOut */
+        CartMerchantOut: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Is Open Now */
+            is_open_now: boolean;
+            /**
+             * Subtotal Santim
+             * @description Sum of line totals at current prices, leaving out lines with PRODUCT_UNAVAILABLE, OUT_OF_STOCK or OPTION_INVALID.
+             */
+            subtotal_santim: number;
+            /** Items */
+            items: components["schemas"]["CartItemOut"][];
+        };
+        /** CartOptionOut */
+        CartOptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Name */
+            name: string;
+            /** Price Delta Santim */
+            price_delta_santim: number;
+        };
+        /** CartOut */
+        CartOut: {
+            /**
+             * Merchants
+             * @description In the order they were first added.
+             */
+            merchants: components["schemas"]["CartMerchantOut"][];
+            /** Max Merchants */
+            max_merchants: number;
+            /**
+             * Item Count
+             * @description Sum of quantities.
+             */
+            item_count: number;
+            /**
+             * Subtotal Santim
+             * @description Sum of the merchant subtotals.
+             */
+            subtotal_santim: number;
+            /** Has Problems */
+            has_problems: boolean;
+        };
+        /**
+         * CartProblemCode
+         * @enum {string}
+         */
+        CartProblemCode: "PRODUCT_UNAVAILABLE" | "PRICE_CHANGED" | "MERCHANT_CLOSED" | "OUT_OF_STOCK" | "OPTION_INVALID";
+        /** CategoryAdminOut */
+        CategoryAdminOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am: string;
+            /** Name Om */
+            name_om: string;
+            /** Slug */
+            slug: string;
+            merchant_category: components["schemas"]["MerchantCategory"];
+            /** Is Active */
+            is_active: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CategoryCreateIn */
+        CategoryCreateIn: {
+            /**
+             * Parent Id
+             * @description Null for a root; the parent must have the same merchant_category.
+             */
+            parent_id?: string | null;
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am: string;
+            /** Name Om */
+            name_om: string;
+            /**
+             * Slug
+             * @example burgers
+             */
+            slug: string;
+            /** @description Fixed after creation. */
+            merchant_category: components["schemas"]["MerchantCategory"];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** CategoryTreeListOut */
+        CategoryTreeListOut: {
+            /**
+             * Items
+             * @description Active root categories by sort_order, each with its active subcategories.
+             */
+            items: components["schemas"]["CategoryTreeOut"][];
+        };
+        /** CategoryTreeOut */
+        CategoryTreeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am: string;
+            /** Name Om */
+            name_om: string;
+            merchant_category: components["schemas"]["MerchantCategory"];
+            /** Sort Order */
+            sort_order: number;
+            /** Children */
+            children: components["schemas"]["CategoryTreeOut"][];
+        };
+        /** CategoryUpdateIn */
+        CategoryUpdateIn: {
+            /**
+             * Parent Id
+             * @description Send null to make it a root.
+             */
+            parent_id?: string | null;
+            /** Name En */
+            name_en?: string | null;
+            /** Name Am */
+            name_am?: string | null;
+            /** Name Om */
+            name_om?: string | null;
+            /** Slug */
+            slug?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /**
+         * CheckoutGroupStatus
+         * @enum {string}
+         */
+        CheckoutGroupStatus: "pending_payment" | "paid" | "cancelled";
+        /** ComplaintAssignIn */
+        ComplaintAssignIn: {
+            /**
+             * Admin Id
+             * @description The admin to assign; omitted, the caller takes it.
+             */
+            admin_id?: string | null;
+        };
+        /**
+         * ComplaintCategory
+         * @enum {string}
+         */
+        ComplaintCategory: "late_delivery" | "missing_or_wrong_items" | "quality" | "payment" | "payout" | "behaviour" | "app_problem" | "other";
+        /** ComplaintCreateIn */
+        ComplaintCreateIn: {
+            /**
+             * Order Id
+             * @description An order the caller is party to (customer, merchant, courier).
+             */
+            order_id?: string | null;
+            category: components["schemas"]["ComplaintCategory"];
+            /** Description */
+            description: string;
+        };
+        /** ComplaintDetailOut */
+        ComplaintDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created By User Id
+             * Format: uuid
+             */
+            created_by_user_id: string;
+            created_by_role: components["schemas"]["ComplaintPartyRole"];
+            /** Order Id */
+            order_id: string | null;
+            category: components["schemas"]["ComplaintCategory"];
+            /** Description */
+            description: string;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Assigned Admin Id */
+            assigned_admin_id: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Events
+             * @description Oldest first.
+             */
+            events: components["schemas"]["ComplaintEventOut"][];
+        };
+        /** ComplaintEventOut */
+        ComplaintEventOut: {
+            event_type: components["schemas"]["ComplaintEventType"];
+            actor_role: components["schemas"]["ComplaintPartyRole"];
+            from_status: components["schemas"]["ComplaintStatus"] | null;
+            to_status: components["schemas"]["ComplaintStatus"] | null;
+            /** Assigned Admin Id */
+            assigned_admin_id: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ComplaintEventType
+         * @enum {string}
+         */
+        ComplaintEventType: "created" | "assigned" | "status_changed";
+        /** ComplaintOut */
+        ComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created By User Id
+             * Format: uuid
+             */
+            created_by_user_id: string;
+            created_by_role: components["schemas"]["ComplaintPartyRole"];
+            /** Order Id */
+            order_id: string | null;
+            category: components["schemas"]["ComplaintCategory"];
+            /** Description */
+            description: string;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Assigned Admin Id */
+            assigned_admin_id: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ComplaintPartyRole
+         * @description Who filed a complaint, or acted on it. Merchant owners and staff are both ``merchant``.
+         * @enum {string}
+         */
+        ComplaintPartyRole: "customer" | "merchant" | "courier" | "admin";
+        /**
+         * ComplaintStatus
+         * @enum {string}
+         */
+        ComplaintStatus: "open" | "in_progress" | "resolved" | "rejected";
+        /** ComplaintStatusIn */
+        ComplaintStatusIn: {
+            status: components["schemas"]["ComplaintStatus"];
+            /**
+             * Resolution Note
+             * @description Required for resolved and rejected; shown to the filer.
+             */
+            resolution_note?: string | null;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /** Object Key */
+            object_key: string;
+        };
+        /** CourierAdminOut */
+        CourierAdminOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** National Id Number */
+            national_id_number: string | null;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Plate Number */
+            plate_number: string | null;
+            status: components["schemas"]["CourierStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Is Online */
+            is_online: boolean;
+            /**
+             * Rating Avg
+             * @description Null until the first rating.
+             */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /**
+             * Required Documents
+             * @description Document types needed to submit with the current vehicle type.
+             */
+            required_documents: components["schemas"]["CourierDocumentType"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Current Order Count */
+            current_order_count: number;
+            /** Last Location At */
+            last_location_at: string | null;
+            /** Documents */
+            documents: components["schemas"]["app__modules__couriers__schemas__AdminDocumentOut"][];
+        };
+        /** CourierCreateIn */
+        CourierCreateIn: {
+            /**
+             * National Id Number
+             * @description Required to submit. Send null to remove it.
+             */
+            national_id_number?: string | null;
+            /**
+             * Plate Number
+             * @description Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
+             */
+            plate_number?: string | null;
+            /** Full Name */
+            full_name: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+        };
+        /**
+         * CourierDocumentStatus
+         * @enum {string}
+         */
+        CourierDocumentStatus: "pending" | "verified";
+        /**
+         * CourierDocumentType
+         * @enum {string}
+         */
+        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo";
+        /** CourierEarningsOut */
+        CourierEarningsOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Days
+             * @description Every day of the range, oldest first.
+             */
+            days: components["schemas"]["EarningsDayOut"][];
+            totals: components["schemas"]["EarningsTotalsOut"];
+            /**
+             * Pending Payout Santim
+             * @description Earned and not yet paid out (the ledger balance), at the time of the request.
+             */
+            pending_payout_santim: number;
+            /**
+             * Requested Payout Santim
+             * @description Part of pending_payout_santim already in payouts an admin has requested.
+             */
+            requested_payout_santim: number;
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+        };
+        /** CourierListOut */
+        CourierListOut: {
+            /**
+             * Items
+             * @description Least recently updated first, so the longest-waiting submissions lead.
+             */
+            items: components["schemas"]["CourierSummaryOut"][];
+        };
+        /** CourierOut */
+        CourierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** National Id Number */
+            national_id_number: string | null;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Plate Number */
+            plate_number: string | null;
+            status: components["schemas"]["CourierStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Is Online */
+            is_online: boolean;
+            /**
+             * Rating Avg
+             * @description Null until the first rating.
+             */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /**
+             * Required Documents
+             * @description Document types needed to submit with the current vehicle type.
+             */
+            required_documents: components["schemas"]["CourierDocumentType"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Documents */
+            documents: components["schemas"]["app__modules__couriers__schemas__DocumentOut"][];
+        };
+        /**
+         * CourierPayoutOut
+         * @description A payout as the courier it is for sees it.
+         */
+        CourierPayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            status: components["schemas"]["PayoutStatus"];
+            method: components["schemas"]["PayoutMethod"] | null;
+            /**
+             * Reference
+             * @description The transfer's reference, once paid.
+             */
+            reference: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CourierShiftOut */
+        CourierShiftOut: {
+            status: components["schemas"]["CourierStatus"];
+            /** Is Online */
+            is_online: boolean;
+            /** Last Location At */
+            last_location_at: string | null;
+            /**
+             * Dispatchable
+             * @description Online with a location from the last 2 minutes: new offers can reach them.
+             */
+            dispatchable: boolean;
+            /**
+             * Active Order Id
+             * @description The delivery the courier is on, if any.
+             */
+            active_order_id: string | null;
+        };
+        /**
+         * CourierStatus
+         * @enum {string}
+         */
+        CourierStatus: "draft" | "submitted" | "approved" | "rejected" | "suspended";
+        /** CourierSummaryOut */
+        CourierSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["CourierStatus"];
+            /** Is Online */
+            is_online: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CourierUpdateIn
+         * @description Only the fields sent change.
+         */
+        CourierUpdateIn: {
+            /**
+             * National Id Number
+             * @description Required to submit. Send null to remove it.
+             */
+            national_id_number?: string | null;
+            /**
+             * Plate Number
+             * @description Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
+             */
+            plate_number?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            vehicle_type?: components["schemas"]["VehicleType"] | null;
+        };
+        /**
+         * CurrentDeliveryOut
+         * @description The courier's active order and the step it is at.
+         */
+        CurrentDeliveryOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            merchant: components["schemas"]["DeliveryMerchantOut"];
+            drop_off: components["schemas"]["DropOffOut"];
+            /**
+             * Customer Phone
+             * @description The customer's contact phone, once the order is picked up.
+             */
+            customer_phone: string | null;
+            /** Items */
+            items: components["schemas"]["DeliveryItemOut"][];
+            /** Delivery Distance M */
+            delivery_distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /** Arrived At Merchant At */
+            arrived_at_merchant_at: string | null;
+            /** Arrived At Customer At */
+            arrived_at_customer_at: string | null;
+            /**
+             * Otp Attempts Left
+             * @description Wrong delivery codes allowed before the lock.
+             */
+            otp_attempts_left: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            current_step: components["schemas"]["DeliveryStep"];
+        };
+        /** CurrentOfferOut */
+        CurrentOfferOut: {
+            /** @description Null when no offer is waiting for this courier. */
+            offer: components["schemas"]["OfferOut"] | null;
+        };
+        /** CustomerBalanceOut */
+        CustomerBalanceOut: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Balance Santim
+             * @description Paid and neither delivered nor refunded (positive: owed to the customer).
+             */
+            balance_santim: number;
+        };
+        /** DeclineIn */
+        DeclineIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** DeliverIn */
+        DeliverIn: {
+            /**
+             * Otp
+             * @description The 4-digit code the customer reads out.
+             */
+            otp: string;
+        };
+        /** DeliveryAddressOut */
+        DeliveryAddressOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Contact Phone */
+            contact_phone: string;
+        };
+        /**
+         * DeliveryHistoryOut
+         * @description A delivery the courier completed, for their earnings screen.
+         */
+        DeliveryHistoryOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /** Drop Off Address Text */
+            drop_off_address_text: string;
+            /** Delivery Distance M */
+            delivery_distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /**
+             * Delivered At
+             * Format: date-time
+             */
+            delivered_at: string;
+        };
+        /**
+         * DeliveryIssueType
+         * @enum {string}
+         */
+        DeliveryIssueType: "CUSTOMER_UNREACHABLE" | "WRONG_LOCATION" | "MERCHANT_NOT_READY" | "ORDER_UNAVAILABLE" | "OTHER";
+        /** DeliveryItemOut */
+        DeliveryItemOut: {
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Options
+             * @description Chosen option names.
+             */
+            options: string[];
+            /** Note */
+            note: string | null;
+        };
+        /** DeliveryMerchantOut */
+        DeliveryMerchantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Address Text */
+            address_text: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /**
+         * DeliveryOut
+         * @description An order as its assigned courier sees it.
+         */
+        DeliveryOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            merchant: components["schemas"]["DeliveryMerchantOut"];
+            drop_off: components["schemas"]["DropOffOut"];
+            /**
+             * Customer Phone
+             * @description The customer's contact phone, once the order is picked up.
+             */
+            customer_phone: string | null;
+            /** Items */
+            items: components["schemas"]["DeliveryItemOut"][];
+            /** Delivery Distance M */
+            delivery_distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /** Arrived At Merchant At */
+            arrived_at_merchant_at: string | null;
+            /** Arrived At Customer At */
+            arrived_at_customer_at: string | null;
+            /**
+             * Otp Attempts Left
+             * @description Wrong delivery codes allowed before the lock.
+             */
+            otp_attempts_left: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DeliveryStep
+         * @description What the courier does next on the current delivery.
+         * @enum {string}
+         */
+        DeliveryStep: "go_to_merchant" | "wait_for_order" | "pick_up" | "go_to_customer" | "hand_over" | "contact_support";
+        /**
+         * DeviceApp
+         * @enum {string}
+         */
+        DeviceApp: "customer" | "courier" | "merchant";
+        /**
+         * DeviceOut
+         * @description The token itself is not echoed back.
+         */
+        DeviceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            platform: components["schemas"]["DevicePlatform"];
+            app: components["schemas"]["DeviceApp"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DevicePlatform
+         * @enum {string}
+         */
+        DevicePlatform: "android" | "ios" | "web";
+        /** DeviceRegisterIn */
+        DeviceRegisterIn: {
+            /** Fcm Token */
+            fcm_token: string;
+            platform: components["schemas"]["DevicePlatform"];
+            app: components["schemas"]["DeviceApp"];
+        };
+        /** DeviceUnregisterIn */
+        DeviceUnregisterIn: {
+            /** Fcm Token */
+            fcm_token: string;
+        };
+        /**
+         * DiscountType
+         * @enum {string}
+         */
+        DiscountType: "percent" | "fixed";
+        /**
+         * DispatchStatus
+         * @description The courier search, which runs alongside the merchant's preparation.
+         *
+         *     A courier may be assigned (``assigned``, with ``orders.courier_id`` set)
+         *     while the order is still ``accepted`` or ``preparing``; ``order.status``
+         *     becomes ``courier_assigned`` only when the courier is assigned after the
+         *     order is ``ready_for_pickup``. The dispatch module owns these values.
+         * @enum {string}
+         */
+        DispatchStatus: "not_started" | "searching" | "assigned";
+        /** DropOffOut */
+        DropOffOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+        };
+        /** EarningsDayOut */
+        EarningsDayOut: {
+            /**
+             * Order Count
+             * @description Orders credited (delivered) in the period.
+             */
+            order_count: number;
+            /**
+             * Gross Santim
+             * @description Merchant: order subtotals. Courier: delivery earnings. Negative entries (none today) would reduce it.
+             */
+            gross_santim: number;
+            /**
+             * Commission Santim
+             * @description Platform commission charged (merchants only).
+             */
+            commission_santim: number;
+            /**
+             * Refunds Santim
+             * @description Earnings taken back by refunds (zero or negative).
+             */
+            refunds_santim: number;
+            /** Adjustments Santim */
+            adjustments_santim: number;
+            /**
+             * Net Santim
+             * @description gross - commission + refunds + adjustments: what was earned.
+             */
+            net_santim: number;
+            /**
+             * Payouts Santim
+             * @description Paid out in the period.
+             */
+            payouts_santim: number;
+            /**
+             * Date
+             * Format: date
+             * @description Local day (Africa/Addis_Ababa).
+             */
+            date: string;
+        };
+        /** EarningsTotalsOut */
+        EarningsTotalsOut: {
+            /**
+             * Order Count
+             * @description Orders credited (delivered) in the period.
+             */
+            order_count: number;
+            /**
+             * Gross Santim
+             * @description Merchant: order subtotals. Courier: delivery earnings. Negative entries (none today) would reduce it.
+             */
+            gross_santim: number;
+            /**
+             * Commission Santim
+             * @description Platform commission charged (merchants only).
+             */
+            commission_santim: number;
+            /**
+             * Refunds Santim
+             * @description Earnings taken back by refunds (zero or negative).
+             */
+            refunds_santim: number;
+            /** Adjustments Santim */
+            adjustments_santim: number;
+            /**
+             * Net Santim
+             * @description gross - commission + refunds + adjustments: what was earned.
+             */
+            net_santim: number;
+            /**
+             * Payouts Santim
+             * @description Paid out in the period.
+             */
+            payouts_santim: number;
+        };
+        /** ErrorBody */
+        ErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            };
+            /** Request Id */
+            request_id: string | null;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * GeoJsonPolygon
+         * @description A GeoJSON Polygon geometry (RFC 7946): the outer ring first, then any holes.
+         *
+         *     Each ring is closed (first position = last). Positions are ``[longitude, latitude]``.
+         */
+        GeoJsonPolygon: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "Polygon";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ][][];
+        };
+        /** GeoJsonPolygonOut */
+        GeoJsonPolygonOut: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "Polygon";
+            /** Coordinates */
+            coordinates: number[][][];
+        };
+        /** GoogleLoginIn */
+        GoogleLoginIn: {
+            /**
+             * Id Token
+             * @description ID token from Google Sign-In.
+             */
+            id_token: string;
+            /**
+             * Role Hint
+             * @description Role given to the user if this Google account is new.
+             * @enum {string}
+             */
+            role_hint: "customer" | "courier" | "merchant_owner";
+            /** Device Id */
+            device_id?: string | null;
+        };
+        /** GoogleLoginOut */
+        GoogleLoginOut: {
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /** Access Token */
+            access_token: string;
+            /**
+             * Access Token Expires In
+             * @description Seconds.
+             */
+            access_token_expires_in: number;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Refresh Token Expires In
+             * @description Seconds.
+             */
+            refresh_token_expires_in: number;
+            user: components["schemas"]["AuthUserOut"];
+            /** Is New User */
+            is_new_user: boolean;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HealthResponse */
+        HealthResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+        };
+        /**
+         * HoursIn
+         * @description One weekday: ``{"weekday": 6, "closed": true}`` or opening and closing times.
+         */
+        HoursIn: {
+            /**
+             * Weekday
+             * @description 0 = Monday ... 6 = Sunday.
+             */
+            weekday: number;
+            /**
+             * Closed
+             * @default false
+             */
+            closed: boolean;
+            /**
+             * Opens At
+             * @example 08:00
+             */
+            opens_at?: string | null;
+            /**
+             * Closes At
+             * @description Local time (Africa/Addis_Ababa). Before opens_at: closes after midnight.
+             * @example 22:00
+             */
+            closes_at?: string | null;
+        };
+        /** HoursOut */
+        HoursOut: {
+            /** Weekday */
+            weekday: number;
+            /** Closed */
+            closed: boolean;
+            /** Opens At */
+            opens_at: string | null;
+            /** Closes At */
+            closes_at: string | null;
+        };
+        /** IdentityOut */
+        IdentityOut: {
+            provider: components["schemas"]["IdentityProvider"];
+            /** Email */
+            email: string | null;
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * IdentityProvider
+         * @enum {string}
+         */
+        IdentityProvider: "phone" | "google";
+        /** IssueIn */
+        IssueIn: {
+            type: components["schemas"]["DeliveryIssueType"];
+            /**
+             * Note
+             * @description Required with OTHER.
+             */
+            note?: string | null;
+            /**
+             * Photo Key
+             * @description A confirmed delivery_issue_photo upload of the caller.
+             */
+            photo_key?: string | null;
+        };
+        /** IssueOut */
+        IssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            type: components["schemas"]["DeliveryIssueType"];
+            /** Note */
+            note: string | null;
+            /** Photo Key */
+            photo_key: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * Language
+         * @enum {string}
+         */
+        Language: "en" | "am" | "om";
+        /** LinkGoogleIn */
+        LinkGoogleIn: {
+            /**
+             * Id Token
+             * @description ID token from Google Sign-In.
+             */
+            id_token: string;
+        };
+        /**
+         * LocationIgnoredReason
+         * @enum {string}
+         */
+        LocationIgnoredReason: "STALE" | "INACCURATE";
+        /** LocationIn */
+        LocationIn: {
+            /**
+             * Lat
+             * @example 8.5414
+             */
+            lat: number;
+            /**
+             * Lng
+             * @example 39.2689
+             */
+            lng: number;
+            /**
+             * Accuracy M
+             * @description GPS accuracy radius, metres.
+             */
+            accuracy_m: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description When the phone took the fix. A time in the future counts as now.
+             */
+            recorded_at: string;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Accepted */
+            accepted: boolean;
+            ignored_reason: components["schemas"]["LocationIgnoredReason"] | null;
+            /**
+             * Last Location At
+             * @description The stored point's time.
+             */
+            last_location_at: string | null;
+        };
+        /** LogoutIn */
+        LogoutIn: {
+            /** Refresh Token */
+            refresh_token: string;
+        };
+        /** MerchantAcceptIn */
+        MerchantAcceptIn: {
+            /**
+             * Prep Minutes
+             * @description How long the order will take to prepare; replaces the default estimate.
+             */
+            prep_minutes: number;
+        };
+        /** MerchantAdminOut */
+        MerchantAdminOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description Public URL name, fixed at creation.
+             */
+            slug: string | null;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Logo Key */
+            logo_key: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Key */
+            cover_key: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            status: components["schemas"]["MerchantStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Is Open */
+            is_open: boolean;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+            /**
+             * Hours
+             * @description Ordered by weekday.
+             */
+            hours: components["schemas"]["HoursOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Owner User Id
+             * Format: uuid
+             */
+            owner_user_id: string;
+            /**
+             * Commission Rate Bps
+             * @description Null: the platform default applies.
+             */
+            commission_rate_bps: number | null;
+            /** Documents */
+            documents: components["schemas"]["app__modules__merchants__schemas__AdminDocumentOut"][];
+        };
+        /**
+         * MerchantCardOut
+         * @description A merchant in a list or in search results.
+         */
+        MerchantCardOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Distance M
+             * @description Straight-line distance from lat/lng, metres.
+             */
+            distance_m: number;
+            /**
+             * Is Open Now
+             * @description Open by today's hours in Africa/Addis_Ababa and switched open by the merchant.
+             */
+            is_open_now: boolean;
+            /**
+             * Rating Avg
+             * @description 1 to 5; null before the first rating.
+             */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+        };
+        /**
+         * MerchantCategory
+         * @enum {string}
+         */
+        MerchantCategory: "food" | "grocery_shop" | "pharmacy";
+        /** MerchantCreateIn */
+        MerchantCreateIn: {
+            /**
+             * Description
+             * @description Send null to remove it.
+             */
+            description?: string | null;
+            /**
+             * Phone
+             * @description Ethiopian mobile number. Send null to remove it.
+             */
+            phone?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Address Text
+             * @description Send null to remove it.
+             */
+            address_text?: string | null;
+            /**
+             * Logo Key
+             * @description object_key of a confirmed merchant_logo upload, or null.
+             */
+            logo_key?: string | null;
+            /**
+             * Cover Key
+             * @description object_key of a confirmed merchant_logo upload, or null.
+             */
+            cover_key?: string | null;
+            /** Prep Time Default Min */
+            prep_time_default_min?: number | null;
+            /**
+             * Hours
+             * @description Replaces the whole week. Weekdays left out have no hours (closed).
+             */
+            hours?: components["schemas"]["HoursIn"][] | null;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+        };
+        /** MerchantDeliveryAddressOut */
+        MerchantDeliveryAddressOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+        };
+        /** MerchantDetailOut */
+        MerchantDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Distance M
+             * @description Null unless lat and lng are sent.
+             */
+            distance_m: number | null;
+            /** Is Open Now */
+            is_open_now: boolean;
+            /** Rating Avg */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+            /**
+             * Hours
+             * @description Local times (Africa/Addis_Ababa), by weekday.
+             */
+            hours: components["schemas"]["HoursOut"][];
+            /**
+             * Sections
+             * @description Sections with at least one available product, by sort_order.
+             */
+            sections: components["schemas"]["PublicSectionOut"][];
+        };
+        /**
+         * MerchantDocumentStatus
+         * @enum {string}
+         */
+        MerchantDocumentStatus: "pending" | "verified";
+        /**
+         * MerchantDocumentType
+         * @enum {string}
+         */
+        MerchantDocumentType: "business_license" | "tin_certificate" | "pharmacy_license" | "id_card";
+        /** MerchantEarningsOut */
+        MerchantEarningsOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Days
+             * @description Every day of the range, oldest first.
+             */
+            days: components["schemas"]["EarningsDayOut"][];
+            totals: components["schemas"]["EarningsTotalsOut"];
+            /**
+             * Pending Payout Santim
+             * @description Earned and not yet paid out (the ledger balance), at the time of the request.
+             */
+            pending_payout_santim: number;
+            /**
+             * Requested Payout Santim
+             * @description Part of pending_payout_santim already in payouts an admin has requested.
+             */
+            requested_payout_santim: number;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+        };
+        /** MerchantListOut */
+        MerchantListOut: {
+            /**
+             * Items
+             * @description Least recently updated first, so the longest-waiting submissions lead.
+             */
+            items: components["schemas"]["MerchantSummaryOut"][];
+        };
+        /** MerchantOrderDetailOut */
+        MerchantOrderDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /**
+             * Cancel Reason
+             * @description Set when the order is cancelled, rejected or failed; a reason code for rejections (OUT_OF_STOCK, CLOSING, TOO_BUSY, OTHER, MERCHANT_TIMEOUT).
+             */
+            cancel_reason: string | null;
+            /**
+             * Customer Phone Masked
+             * @example +2519******12
+             */
+            customer_phone_masked: string;
+            /** @description Null until the merchant has accepted the order. */
+            delivery_address: components["schemas"]["MerchantDeliveryAddressOut"] | null;
+            /** Distance M */
+            distance_m: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Accept Deadline At
+             * @description While payment_confirmed: when the order is rejected automatically (MERCHANT_TIMEOUT) unless accepted or rejected first. Null in every other status.
+             */
+            accept_deadline_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * History
+             * @description Every status change, oldest first.
+             */
+            history: components["schemas"]["StatusChangeOut"][];
+        };
+        /** MerchantOrderSummaryOut */
+        MerchantOrderSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OrderStatus"];
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /**
+             * Item Count
+             * @description Sum of the line quantities.
+             */
+            item_count: number;
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Accept Deadline At
+             * @description While payment_confirmed: when the order is rejected automatically (MERCHANT_TIMEOUT) unless accepted or rejected first. Null in every other status.
+             */
+            accept_deadline_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** MerchantOut */
+        MerchantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description Public URL name, fixed at creation.
+             */
+            slug: string | null;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Logo Key */
+            logo_key: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Key */
+            cover_key: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            status: components["schemas"]["MerchantStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Is Open */
+            is_open: boolean;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+            /**
+             * Hours
+             * @description Ordered by weekday.
+             */
+            hours: components["schemas"]["HoursOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Documents */
+            documents: components["schemas"]["app__modules__merchants__schemas__DocumentOut"][];
+        };
+        /**
+         * MerchantOwnerMeOut
+         * @description ``GET /merchants/me`` for the owner: everything, documents included.
+         */
+        MerchantOwnerMeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description Public URL name, fixed at creation.
+             */
+            slug: string | null;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Logo Key */
+            logo_key: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Key */
+            cover_key: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            status: components["schemas"]["MerchantStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Is Open */
+            is_open: boolean;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+            /**
+             * Hours
+             * @description Ordered by weekday.
+             */
+            hours: components["schemas"]["HoursOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Documents */
+            documents: components["schemas"]["app__modules__merchants__schemas__DocumentOut"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "owner";
+        };
+        /**
+         * MerchantPayoutOut
+         * @description A payout as the owner of the merchant it is for sees it.
+         */
+        MerchantPayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            status: components["schemas"]["PayoutStatus"];
+            method: components["schemas"]["PayoutMethod"] | null;
+            /**
+             * Reference
+             * @description The transfer's reference, once paid.
+             */
+            reference: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MerchantRefOut */
+        MerchantRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            /** Distance M */
+            distance_m: number;
+            /** Is Open Now */
+            is_open_now: boolean;
+        };
+        /** MerchantRejectIn */
+        MerchantRejectIn: {
+            reason_code: components["schemas"]["RejectReasonCode"];
+            /**
+             * Note
+             * @description Free text for the record; required with OTHER.
+             */
+            note?: string | null;
+        };
+        /**
+         * MerchantSort
+         * @enum {string}
+         */
+        MerchantSort: "distance" | "rating";
+        /**
+         * MerchantStaffMeOut
+         * @description ``GET /merchants/me`` for staff: the store's information only.
+         */
+        MerchantStaffMeOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "staff";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            category: components["schemas"]["MerchantCategory"];
+            /** Description */
+            description: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Address Text */
+            address_text: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /** Is Open */
+            is_open: boolean;
+            /** Prep Time Default Min */
+            prep_time_default_min: number;
+            /**
+             * Hours
+             * @description Ordered by weekday.
+             */
+            hours: components["schemas"]["HoursOut"][];
+        };
+        /**
+         * MerchantStaffRole
+         * @enum {string}
+         */
+        MerchantStaffRole: "owner" | "staff";
+        /**
+         * MerchantStatus
+         * @enum {string}
+         */
+        MerchantStatus: "draft" | "submitted" | "approved" | "rejected" | "suspended";
+        /** MerchantSummaryOut */
+        MerchantSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Owner User Id
+             * Format: uuid
+             */
+            owner_user_id: string;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+            status: components["schemas"]["MerchantStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MerchantUpdateIn
+         * @description Only the fields sent change.
+         */
+        MerchantUpdateIn: {
+            /**
+             * Description
+             * @description Send null to remove it.
+             */
+            description?: string | null;
+            /**
+             * Phone
+             * @description Ethiopian mobile number. Send null to remove it.
+             */
+            phone?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Address Text
+             * @description Send null to remove it.
+             */
+            address_text?: string | null;
+            /**
+             * Logo Key
+             * @description object_key of a confirmed merchant_logo upload, or null.
+             */
+            logo_key?: string | null;
+            /**
+             * Cover Key
+             * @description object_key of a confirmed merchant_logo upload, or null.
+             */
+            cover_key?: string | null;
+            /** Prep Time Default Min */
+            prep_time_default_min?: number | null;
+            /**
+             * Hours
+             * @description Replaces the whole week. Weekdays left out have no hours (closed).
+             */
+            hours?: components["schemas"]["HoursIn"][] | null;
+            /** Name */
+            name?: string | null;
+            /** @description Only while draft or rejected (409 CATEGORY_LOCKED). */
+            category?: components["schemas"]["MerchantCategory"] | null;
+            /** Is Open */
+            is_open?: boolean | null;
+        };
+        /**
+         * NotificationKind
+         * @description What a notification is about; also its template key and the push ``data.type``.
+         * @enum {string}
+         */
+        NotificationKind: "payment_confirmed" | "order_accepted" | "order_rejected" | "courier_assigned" | "order_picked_up" | "order_delivered" | "refund" | "new_order" | "new_offer";
+        /** NotificationOut */
+        NotificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            language: components["schemas"]["Language"];
+            /** Order Id */
+            order_id: string | null;
+            /**
+             * Data
+             * @description What the push carried: type, event_id, order_id, short_code, and for new_offer offer_id and expires_at.
+             */
+            data: {
+                [key: string]: string;
+            };
+            /**
+             * Pushed
+             * @description True once at least one of the user's devices took the push.
+             */
+            pushed: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * OfferDropOffOut
+         * @description Where the order goes: the point only. The address and the customer's
+         *     instructions are shown once the courier has the order.
+         */
+        OfferDropOffOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /** OfferMerchantOut */
+        OfferMerchantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Address Text */
+            address_text: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /** OfferOut */
+        OfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            status: components["schemas"]["OfferStatus"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Seconds Left
+             * @description Seconds until the offer expires, by the server's clock.
+             */
+            seconds_left: number;
+            merchant: components["schemas"]["OfferMerchantOut"];
+            drop_off: components["schemas"]["OfferDropOffOut"];
+            /**
+             * Distance To Merchant M
+             * @description From the courier when the offer was made.
+             */
+            distance_to_merchant_m: number;
+            /**
+             * Delivery Distance M
+             * @description Road distance merchant to drop-off.
+             */
+            delivery_distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Item Count */
+            item_count: number;
+        };
+        /**
+         * OfferStatus
+         * @enum {string}
+         */
+        OfferStatus: "offered" | "accepted" | "declined" | "expired";
+        /** OptionCreateIn */
+        OptionCreateIn: {
+            /**
+             * Name
+             * @example Large
+             */
+            name: string;
+            /**
+             * Price Delta Santim
+             * @description Added to the product price, santim.
+             * @default 0
+             */
+            price_delta_santim: number;
+            /**
+             * Is Available
+             * @default true
+             */
+            is_available: boolean;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /**
+         * OptionGroupCreateIn
+         * @description ``min_select <= max_select``; ``required`` exactly when ``min_select >= 1``.
+         */
+        OptionGroupCreateIn: {
+            /**
+             * Name
+             * @example Size
+             */
+            name: string;
+            /**
+             * Min Select
+             * @default 0
+             */
+            min_select: number;
+            /**
+             * Max Select
+             * @default 1
+             */
+            max_select: number;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+            /** Options */
+            options?: components["schemas"]["OptionCreateIn"][];
+        };
+        /** OptionGroupOut */
+        OptionGroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Min Select */
+            min_select: number;
+            /** Max Select */
+            max_select: number;
+            /** Required */
+            required: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+        };
+        /** OptionGroupUpdateIn */
+        OptionGroupUpdateIn: {
+            /** Name */
+            name?: string | null;
+            /** Min Select */
+            min_select?: number | null;
+            /** Max Select */
+            max_select?: number | null;
+            /** Required */
+            required?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /** OptionOut */
+        OptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Delta Santim */
+            price_delta_santim: number;
+            /** Is Available */
+            is_available: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** OptionUpdateIn */
+        OptionUpdateIn: {
+            /** Name */
+            name?: string | null;
+            /** Price Delta Santim */
+            price_delta_santim?: number | null;
+            /** Is Available */
+            is_available?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /**
+         * OrderCourierOut
+         * @description The courier delivering the order, as the customer sees them.
+         */
+        OrderCourierOut: {
+            /** Full Name */
+            full_name: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Rating Avg
+             * @description Null until the courier's first rating.
+             */
+            rating_avg: string | null;
+            /** Rating Count */
+            rating_count: number;
+            /**
+             * Phone
+             * @description The courier's phone, to call them; only while the order is courier_assigned, picked_up or on_the_way.
+             * @example +251911234567
+             */
+            phone: string | null;
+            /**
+             * Latitude
+             * @description The courier's last known position; only while picked_up or on_the_way.
+             */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /**
+             * Location At
+             * @description When that position was recorded.
+             */
+            location_at: string | null;
+        };
+        /** OrderDetailOut */
+        OrderDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            status: components["schemas"]["OrderStatus"];
+            delivery_address: components["schemas"]["DeliveryAddressOut"];
+            /** Distance M */
+            distance_m: number;
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /** Discount Santim */
+            discount_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description The courier search, which runs while the merchant prepares the order. */
+            dispatch_status: components["schemas"]["DispatchStatus"];
+            /**
+             * Delivery Otp
+             * @description The 4-digit code to give the courier at the door; only while the order is picked_up or on_the_way.
+             * @example 4821
+             */
+            delivery_otp?: string | null;
+            /**
+             * Cancel Reason
+             * @description Set when the order is cancelled, rejected or failed.
+             */
+            cancel_reason: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * History
+             * @description Every status change, oldest first.
+             */
+            history: components["schemas"]["StatusChangeOut"][];
+            /**
+             * Can Cancel
+             * @description Whether POST /orders/{id}/cancel is allowed now (before the merchant accepts).
+             * @default false
+             */
+            can_cancel: boolean;
+            /**
+             * Prep Ready At
+             * @description When the merchant expects the order to be ready: acceptance time plus the preparation estimate. Null until accepted.
+             */
+            prep_ready_at?: string | null;
+            /** @description Null until dispatch assigns a courier. */
+            courier?: components["schemas"]["OrderCourierOut"] | null;
+            payment?: components["schemas"]["OrderPaymentOut"] | null;
+            /**
+             * Reviewed Targets
+             * @description What the customer has already rated for this order.
+             */
+            reviewed_targets?: components["schemas"]["ReviewTarget"][];
+        };
+        /** OrderItemOptionOut */
+        OrderItemOptionOut: {
+            /**
+             * Option Id
+             * Format: uuid
+             */
+            option_id: string;
+            /** Group Name */
+            group_name: string;
+            /** Name */
+            name: string;
+            /** Price Delta Santim */
+            price_delta_santim: number;
+        };
+        /** OrderItemOut */
+        OrderItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Name */
+            product_name: string;
+            /** Options */
+            options: components["schemas"]["OrderItemOptionOut"][];
+            /** Unit Price Santim */
+            unit_price_santim: number;
+            /** Quantity */
+            quantity: number;
+            /** Line Total Santim */
+            line_total_santim: number;
+            /** Note */
+            note: string | null;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            status: components["schemas"]["OrderStatus"];
+            delivery_address: components["schemas"]["DeliveryAddressOut"];
+            /** Distance M */
+            distance_m: number;
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /** Discount Santim */
+            discount_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * OrderPaymentOut
+         * @description The payment of the order's checkout (shared by every order of a multi-merchant checkout).
+         */
+        OrderPaymentOut: {
+            method: components["schemas"]["PaymentMethod"];
+            /** @description Null before any payment attempt. */
+            provider: components["schemas"]["PaymentProviderName"] | null;
+            /** @description Null before any payment attempt. */
+            status: components["schemas"]["PaymentStatus"] | null;
+            /**
+             * Reference
+             * @description The provider's transaction reference, else our tx_ref; for receipts and support.
+             * @example DP-0193f1c2a7b84c4e
+             */
+            reference: string | null;
+            /**
+             * Amount Santim
+             * @description What the checkout's payment was for.
+             */
+            amount_santim: number | null;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /**
+         * OrderStatus
+         * @description The merchant- and customer-facing lifecycle (SRS 4.2).
+         *
+         *     Only ``app.modules.orders.state_machine`` changes it; see the transition
+         *     table there. ``delivered``, ``cancelled``, ``rejected`` and ``failed`` are
+         *     final.
+         * @enum {string}
+         */
+        OrderStatus: "pending_payment" | "payment_confirmed" | "accepted" | "preparing" | "ready_for_pickup" | "courier_assigned" | "picked_up" | "on_the_way" | "delivered" | "cancelled" | "rejected" | "failed";
+        /** OrderSummaryOut */
+        OrderSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AD-7K3Q9
+             */
+            short_code: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            status: components["schemas"]["OrderStatus"];
+            /**
+             * Item Count
+             * @description Sum of the line quantities.
+             */
+            item_count: number;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OtpRequestIn */
+        OtpRequestIn: {
+            /**
+             * Phone
+             * @example 0911234567
+             */
+            phone: string;
+            /**
+             * Purpose
+             * @constant
+             */
+            purpose: "login";
+        };
+        /** OtpRequestOut */
+        OtpRequestOut: {
+            /**
+             * Expires In
+             * @description Seconds until the code expires.
+             */
+            expires_in: number;
+            /**
+             * Resend After
+             * @description Seconds before another code can be requested.
+             */
+            resend_after: number;
+        };
+        /** OtpVerifyIn */
+        OtpVerifyIn: {
+            /**
+             * Phone
+             * @example 0911234567
+             */
+            phone: string;
+            /** Code */
+            code: string;
+            /**
+             * Role Hint
+             * @description Role given to the user if this phone is new.
+             * @enum {string}
+             */
+            role_hint: "customer" | "courier" | "merchant_owner";
+            /** Device Id */
+            device_id?: string | null;
+        };
+        /** OtpVerifyOut */
+        OtpVerifyOut: {
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /** Access Token */
+            access_token: string;
+            /**
+             * Access Token Expires In
+             * @description Seconds.
+             */
+            access_token_expires_in: number;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Refresh Token Expires In
+             * @description Seconds.
+             */
+            refresh_token_expires_in: number;
+            user: components["schemas"]["AuthUserOut"];
+            /** Is New User */
+            is_new_user: boolean;
+        };
+        /** Page[AdminOrderSummaryOut] */
+        Page_AdminOrderSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["AdminOrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CategoryAdminOut] */
+        Page_CategoryAdminOut_: {
+            /** Items */
+            items: components["schemas"]["CategoryAdminOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[ComplaintOut] */
+        Page_ComplaintOut_: {
+            /** Items */
+            items: components["schemas"]["ComplaintOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CourierPayoutOut] */
+        Page_CourierPayoutOut_: {
+            /** Items */
+            items: components["schemas"]["CourierPayoutOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CustomerBalanceOut] */
+        Page_CustomerBalanceOut_: {
+            /** Items */
+            items: components["schemas"]["CustomerBalanceOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[DeliveryHistoryOut] */
+        Page_DeliveryHistoryOut_: {
+            /** Items */
+            items: components["schemas"]["DeliveryHistoryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[MerchantCardOut] */
+        Page_MerchantCardOut_: {
+            /** Items */
+            items: components["schemas"]["MerchantCardOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[MerchantOrderSummaryOut] */
+        Page_MerchantOrderSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["MerchantOrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[MerchantPayoutOut] */
+        Page_MerchantPayoutOut_: {
+            /** Items */
+            items: components["schemas"]["MerchantPayoutOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[NotificationOut] */
+        Page_NotificationOut_: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[OrderSummaryOut] */
+        Page_OrderSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["OrderSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[PayoutOut] */
+        Page_PayoutOut_: {
+            /** Items */
+            items: components["schemas"]["PayoutOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[ProductOut] */
+        Page_ProductOut_: {
+            /** Items */
+            items: components["schemas"]["ProductOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[PromoCodeOut] */
+        Page_PromoCodeOut_: {
+            /** Items */
+            items: components["schemas"]["PromoCodeOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[RefundOut] */
+        Page_RefundOut_: {
+            /** Items */
+            items: components["schemas"]["RefundOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[ZoneOut] */
+        Page_ZoneOut_: {
+            /** Items */
+            items: components["schemas"]["ZoneOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** PaymentInitiateIn */
+        PaymentInitiateIn: {
+            /**
+             * Checkout Group Id
+             * Format: uuid
+             * @description From POST /checkout/place.
+             */
+            checkout_group_id: string;
+        };
+        /** PaymentInitiateOut */
+        PaymentInitiateOut: {
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /**
+             * Checkout Group Id
+             * Format: uuid
+             */
+            checkout_group_id: string;
+            provider: components["schemas"]["PaymentProviderName"];
+            /** Tx Ref */
+            tx_ref: string;
+            status: components["schemas"]["PaymentStatus"];
+            /** Amount Santim */
+            amount_santim: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Checkout Url
+             * @description Open in a browser. Afterwards poll GET /payments/{id}/status: returning from the checkout page proves nothing.
+             */
+            checkout_url: string;
+        };
+        /**
+         * PaymentMethod
+         * @description Digital payment methods only: there is no cash on delivery.
+         * @enum {string}
+         */
+        PaymentMethod: "telebirr" | "cbe_birr" | "chapa";
+        /**
+         * PaymentProviderName
+         * @enum {string}
+         */
+        PaymentProviderName: "chapa" | "telebirr" | "fake";
+        /**
+         * PaymentStatus
+         * @description ``initiated``: checkout URL handed out. ``pending``: the provider has it but no
+         *     final answer yet (also: a success with the wrong amount, held for review with
+         *     ``amount_mismatch``). ``succeeded`` and the refund states are settled.
+         * @enum {string}
+         */
+        PaymentStatus: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "refunded" | "partially_refunded";
+        /** PaymentStatusOut */
+        PaymentStatusOut: {
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /**
+             * Checkout Group Id
+             * Format: uuid
+             */
+            checkout_group_id: string;
+            provider: components["schemas"]["PaymentProviderName"];
+            status: components["schemas"]["PaymentStatus"];
+            /**
+             * Is Final
+             * @description True once the status will not change by itself.
+             */
+            is_final: boolean;
+            /** Amount Santim */
+            amount_santim: number;
+            /** Currency */
+            currency: string;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PayoutCreateIn */
+        PayoutCreateIn: {
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Party Id
+             * Format: uuid
+             * @description merchants.id or couriers.id, as party_type says.
+             */
+            party_id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** PayoutMarkPaidIn */
+        PayoutMarkPaidIn: {
+            method: components["schemas"]["PayoutMethod"];
+            /**
+             * Reference
+             * @description The bank or Telebirr transaction reference.
+             */
+            reference: string;
+        };
+        /**
+         * PayoutMethod
+         * @description How the money was sent: always by hand, outside the platform.
+         * @enum {string}
+         */
+        PayoutMethod: "bank_transfer" | "telebirr";
+        /** PayoutOut */
+        PayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            status: components["schemas"]["PayoutStatus"];
+            method: components["schemas"]["PayoutMethod"] | null;
+            /** Reference */
+            reference: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created By Admin Id
+             * Format: uuid
+             */
+            created_by_admin_id: string;
+            /** Paid By Admin Id */
+            paid_by_admin_id: string | null;
+            /** Paid At */
+            paid_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PayoutPartyType
+         * @enum {string}
+         */
+        PayoutPartyType: "merchant" | "courier";
+        /**
+         * PayoutStatus
+         * @enum {string}
+         */
+        PayoutStatus: "requested" | "paid" | "cancelled";
+        /** PhoneOtpRequestIn */
+        PhoneOtpRequestIn: {
+            /**
+             * Phone
+             * @example 0911234567
+             */
+            phone: string;
+        };
+        /** PhoneOtpVerifyIn */
+        PhoneOtpVerifyIn: {
+            /**
+             * Phone
+             * @example 0911234567
+             */
+            phone: string;
+            /** Code */
+            code: string;
+        };
+        /**
+         * PlaceIn
+         * @description No amounts are accepted: the server places exactly what it quoted.
+         */
+        PlaceIn: {
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            payment_method: components["schemas"]["PaymentMethod"];
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /**
+             * Checkout Group Id
+             * Format: uuid
+             */
+            checkout_group_id: string;
+            status: components["schemas"]["CheckoutGroupStatus"];
+            payment_method: components["schemas"]["PaymentMethod"];
+            /** Promo Code */
+            promo_code: string | null;
+            /** Discount Santim */
+            discount_santim: number;
+            /**
+             * Total Santim
+             * @description Sum of the orders' totals: what the customer pays.
+             */
+            total_santim: number;
+            /** Orders */
+            orders: components["schemas"]["OrderOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PlatformSettingsOut */
+        PlatformSettingsOut: {
+            /**
+             * Commission Rate Bps
+             * @description Platform commission on the order subtotal, in basis points (1000 = 10 %).
+             */
+            commission_rate_bps: number;
+            /**
+             * Delivery Base Fee Santim
+             * @description Delivery fee for distances up to delivery_base_km.
+             */
+            delivery_base_fee_santim: number;
+            /** Delivery Base Km */
+            delivery_base_km: number;
+            /**
+             * Delivery Per Km Santim
+             * @description Charged pro rata for every metre beyond delivery_base_km.
+             */
+            delivery_per_km_santim: number;
+            /**
+             * Delivery Max Fee Santim
+             * @description Cap on the delivery fee; at least delivery_base_fee_santim.
+             */
+            delivery_max_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /**
+             * Courier Share Bps
+             * @description Courier's share of the delivery fee, in basis points (8000 = 80 %).
+             */
+            courier_share_bps: number;
+            /** Merchant Accept Timeout Sec */
+            merchant_accept_timeout_sec: number;
+            /** Courier Offer Timeout Sec */
+            courier_offer_timeout_sec: number;
+            /** Max Delivery Distance Km */
+            max_delivery_distance_km: number;
+            /** Min Order Santim */
+            min_order_santim: number;
+            /** Allow Prescription Products */
+            allow_prescription_products: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Version
+             * @description Orders store the version they were priced with.
+             */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When this version took effect.
+             */
+            created_at: string;
+            /**
+             * Created By User Id
+             * @description The admin who saved this version; null for the initial defaults.
+             */
+            created_by_user_id: string | null;
+        };
+        /**
+         * PlatformSettingsValues
+         * @description Every admin-configurable setting.
+         *
+         *     Also the ``PUT /admin/settings`` body, where every field is required.
+         */
+        PlatformSettingsValues: {
+            /**
+             * Commission Rate Bps
+             * @description Platform commission on the order subtotal, in basis points (1000 = 10 %).
+             */
+            commission_rate_bps: number;
+            /**
+             * Delivery Base Fee Santim
+             * @description Delivery fee for distances up to delivery_base_km.
+             */
+            delivery_base_fee_santim: number;
+            /** Delivery Base Km */
+            delivery_base_km: number | string;
+            /**
+             * Delivery Per Km Santim
+             * @description Charged pro rata for every metre beyond delivery_base_km.
+             */
+            delivery_per_km_santim: number;
+            /**
+             * Delivery Max Fee Santim
+             * @description Cap on the delivery fee; at least delivery_base_fee_santim.
+             */
+            delivery_max_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /**
+             * Courier Share Bps
+             * @description Courier's share of the delivery fee, in basis points (8000 = 80 %).
+             */
+            courier_share_bps: number;
+            /** Merchant Accept Timeout Sec */
+            merchant_accept_timeout_sec: number;
+            /** Courier Offer Timeout Sec */
+            courier_offer_timeout_sec: number;
+            /** Max Delivery Distance Km */
+            max_delivery_distance_km: number | string;
+            /** Min Order Santim */
+            min_order_santim: number;
+            /** Allow Prescription Products */
+            allow_prescription_products: boolean;
+        };
+        /** PresignIn */
+        PresignIn: {
+            purpose: components["schemas"]["UploadPurpose"];
+            /**
+             * Content Type
+             * @description image/jpeg, image/png, image/webp; application/pdf for documents only.
+             * @example image/jpeg
+             */
+            content_type: string;
+            /**
+             * Size
+             * @description Exact size in bytes. Images up to 5 MB, PDFs up to 10 MB.
+             */
+            size: number;
+        };
+        /** PresignOut */
+        PresignOut: {
+            /**
+             * Upload Url
+             * @description PUT the file here before it expires.
+             */
+            upload_url: string;
+            /**
+             * Object Key
+             * @description Send this to /uploads/confirm, then attach it.
+             */
+            object_key: string;
+            /**
+             * Method
+             * @default PUT
+             */
+            method: string;
+            /**
+             * Headers
+             * @description Headers the PUT must send.
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Expires In
+             * @description Seconds until upload_url expires.
+             */
+            expires_in: number;
+        };
+        /** ProductCreateIn */
+        ProductCreateIn: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Platform Category Id */
+            platform_category_id?: string | null;
+            /**
+             * Name
+             * @example Classic Beef Burger
+             */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             * @example 25000
+             */
+            price_santim: number;
+            /**
+             * Image Keys
+             * @description object_keys of confirmed product_image uploads, in display order.
+             */
+            image_keys?: string[];
+            /**
+             * Is Available
+             * @default true
+             */
+            is_available: boolean;
+            /** Stock Qty */
+            stock_qty?: number | null;
+            /**
+             * Requires Prescription
+             * @default false
+             */
+            requires_prescription: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** ProductHitOut */
+        ProductHitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Price Santim */
+            price_santim: number;
+            /** Image Urls */
+            image_urls: string[];
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            merchant: components["schemas"]["MerchantRefOut"];
+        };
+        /** ProductImportIn */
+        ProductImportIn: {
+            /** Rows */
+            rows: components["schemas"]["ProductImportRowIn"][];
+        };
+        /** ProductImportOut */
+        ProductImportOut: {
+            /** Created Count */
+            created_count: number;
+            /**
+             * Product Ids
+             * @description In the order of the rows.
+             */
+            product_ids: string[];
+            /** Sections Created */
+            sections_created: components["schemas"]["SectionOut"][];
+        };
+        /**
+         * ProductImportRowIn
+         * @description One product. ``section`` is a section name: an existing one (any case) or a new one.
+         */
+        ProductImportRowIn: {
+            /**
+             * Section
+             * @example Burgers
+             */
+            section: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             */
+            price_santim: number;
+            /** Stock Qty */
+            stock_qty?: number | null;
+            /**
+             * Is Available
+             * @default true
+             */
+            is_available: boolean;
+            /**
+             * Requires Prescription
+             * @default false
+             */
+            requires_prescription: boolean;
+            /**
+             * Platform Category
+             * @description Slug of an active category for this kind of merchant.
+             */
+            platform_category?: string | null;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Platform Category Id */
+            platform_category_id: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Price Santim */
+            price_santim: number;
+            /** Image Keys */
+            image_keys: string[];
+            /** Image Urls */
+            image_urls: string[];
+            /** Is Available */
+            is_available: boolean;
+            /** Stock Qty */
+            stock_qty: number | null;
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Option Groups
+             * @description By sort_order, with every option.
+             */
+            option_groups: components["schemas"]["OptionGroupOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProductPageOut */
+        ProductPageOut: {
+            /** Items */
+            items: components["schemas"]["PublicProductOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page; null at the end.
+             */
+            next_cursor: string | null;
+        };
+        /** ProductUpdateIn */
+        ProductUpdateIn: {
+            /** Section Id */
+            section_id?: string | null;
+            /**
+             * Platform Category Id
+             * @description Null removes it.
+             */
+            platform_category_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Description
+             * @description Null removes it.
+             */
+            description?: string | null;
+            /** Price Santim */
+            price_santim?: number | null;
+            /**
+             * Image Keys
+             * @description Replaces the whole list.
+             */
+            image_keys?: string[] | null;
+            /** Is Available */
+            is_available?: boolean | null;
+            /**
+             * Stock Qty
+             * @description Null stops stock tracking.
+             */
+            stock_qty?: number | null;
+            /** Requires Prescription */
+            requires_prescription?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Phone
+             * @description Null until a Google sign-up verifies a phone.
+             */
+            phone: string | null;
+            /** Phone Verified */
+            phone_verified: boolean;
+            role: components["schemas"]["UserRole"];
+            status: components["schemas"]["UserStatus"];
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+            preferred_language: components["schemas"]["Language"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProfileUpdateIn
+         * @description Only the fields sent are changed. The phone cannot be changed here.
+         */
+        ProfileUpdateIn: {
+            /** Full Name */
+            full_name?: string | null;
+            /**
+             * Email
+             * @description Send null to remove the email.
+             */
+            email?: string | null;
+            preferred_language?: components["schemas"]["Language"] | null;
+        };
+        /** PromoCodeCreateIn */
+        PromoCodeCreateIn: {
+            discount_type: components["schemas"]["DiscountType"];
+            /**
+             * Discount Value
+             * @description percent: basis points of the subtotal (1000 = 10 %, at most 10000); fixed: santim.
+             */
+            discount_value: number;
+            /**
+             * Max Discount Santim
+             * @description Cap on one checkout's discount. Null: no cap.
+             */
+            max_discount_santim?: number | null;
+            /**
+             * Min Subtotal Santim
+             * @description Minimum item subtotal.
+             * @default 0
+             */
+            min_subtotal_santim: number;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /**
+             * Valid To
+             * @description Null: no end.
+             */
+            valid_to?: string | null;
+            /**
+             * Usage Limit
+             * @description Redemptions across all customers. Null: unlimited.
+             */
+            usage_limit?: number | null;
+            /**
+             * Per User Limit
+             * @description Redemptions per customer. Null: unlimited.
+             */
+            per_user_limit?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Code
+             * @description Letters, digits, '-' and '_'; stored upper case.
+             */
+            code: string;
+        };
+        /** PromoCodeOut */
+        PromoCodeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            discount_type: components["schemas"]["DiscountType"];
+            /** Discount Value */
+            discount_value: number;
+            /** Max Discount Santim */
+            max_discount_santim: number | null;
+            /** Min Subtotal Santim */
+            min_subtotal_santim: number;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /** Valid To */
+            valid_to: string | null;
+            /** Usage Limit */
+            usage_limit: number | null;
+            /** Per User Limit */
+            per_user_limit: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Used Count
+             * @description Checkouts that used the code and are not cancelled.
+             */
+            used_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PromoCodeUpdateIn
+         * @description Only the fields sent change; the code itself cannot. Send null to clear a nullable field.
+         */
+        PromoCodeUpdateIn: {
+            discount_type?: components["schemas"]["DiscountType"] | null;
+            /** Discount Value */
+            discount_value?: number | null;
+            /** Max Discount Santim */
+            max_discount_santim?: number | null;
+            /** Min Subtotal Santim */
+            min_subtotal_santim?: number | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Usage Limit */
+            usage_limit?: number | null;
+            /** Per User Limit */
+            per_user_limit?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** PublicProductOut */
+        PublicProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Platform Category Id */
+            platform_category_id: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             */
+            price_santim: number;
+            /** Image Urls */
+            image_urls: string[];
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /**
+             * Option Groups
+             * @description Only available options are listed.
+             */
+            option_groups: components["schemas"]["OptionGroupOut"][];
+        };
+        /** PublicSectionOut */
+        PublicSectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Product Count
+             * @description Products customers can see in this section.
+             */
+            product_count: number;
+            /**
+             * Products
+             * @description The first page, for the first section only; empty for the others. Load more with GET /merchants/{id_or_slug}/products?section_id=...
+             */
+            products: components["schemas"]["PublicProductOut"][];
+            /**
+             * Next Cursor
+             * @description Cursor of the next page of this section's products, if any were loaded.
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * QuoteGroupOut
+         * @description One merchant's part of the checkout: it becomes one order.
+         */
+        QuoteGroupOut: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /**
+             * Distance M
+             * @description Road distance (straight line x 1.3) the fee is based on.
+             */
+            distance_m: number;
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /**
+             * Discount Santim
+             * @description This order's share of the promo discount.
+             */
+            discount_santim: number;
+            /**
+             * Total Santim
+             * @description subtotal + delivery_fee + service_fee - discount.
+             */
+            total_santim: number;
+        };
+        /** QuoteIn */
+        QuoteIn: {
+            /**
+             * Address Id
+             * Format: uuid
+             * @description One of the customer's saved addresses.
+             */
+            address_id: string;
+            /**
+             * Promo Code
+             * @description Matched case-insensitively.
+             */
+            promo_code?: string | null;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Place the order before this, or quote again.
+             */
+            expires_at: string;
+            /**
+             * Address Id
+             * Format: uuid
+             */
+            address_id: string;
+            /** Promo Code */
+            promo_code: string | null;
+            /** Settings Version */
+            settings_version: number;
+            /**
+             * Groups
+             * @description In the order the merchants entered the cart.
+             */
+            groups: components["schemas"]["QuoteGroupOut"][];
+            /** Subtotal Santim */
+            subtotal_santim: number;
+            /** Delivery Fee Santim */
+            delivery_fee_santim: number;
+            /** Service Fee Santim */
+            service_fee_santim: number;
+            /** Discount Santim */
+            discount_santim: number;
+            /**
+             * Total Santim
+             * @description What the customer pays.
+             */
+            total_santim: number;
+        };
+        /** ReadinessChecks */
+        ReadinessChecks: {
+            /**
+             * Database
+             * @enum {string}
+             */
+            database: "ok" | "error";
+            /**
+             * Redis
+             * @enum {string}
+             */
+            redis: "ok" | "error";
+        };
+        /** ReadinessResponse */
+        ReadinessResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ready";
+            checks: components["schemas"]["ReadinessChecks"];
+        };
+        /** ReassignIn */
+        ReassignIn: {
+            /**
+             * Courier Id
+             * @description Assign this approved, online, free courier; null to search automatically.
+             */
+            courier_id: string | null;
+        };
+        /** RefreshIn */
+        RefreshIn: {
+            /** Refresh Token */
+            refresh_token: string;
+        };
+        /**
+         * RefundChoice
+         * @enum {string}
+         */
+        RefundChoice: "full" | "partial" | "none";
+        /** RefundOut */
+        RefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Amount Santim */
+            amount_santim: number;
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["RefundStatus"];
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /** Processed At */
+            processed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * RefundStatus
+         * @enum {string}
+         */
+        RefundStatus: "requested" | "processed" | "failed" | "manual_required";
+        /**
+         * RejectReasonCode
+         * @description Why a merchant rejects an order; stored as the order's ``cancel_reason``.
+         * @enum {string}
+         */
+        RejectReasonCode: "OUT_OF_STOCK" | "CLOSING" | "TOO_BUSY" | "OTHER";
+        /** ReviewCreateIn */
+        ReviewCreateIn: {
+            /** @description Rate the order's merchant or its courier. */
+            target: components["schemas"]["ReviewTarget"];
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment?: string | null;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            target: components["schemas"]["ReviewTarget"];
+            /** Merchant Id */
+            merchant_id: string | null;
+            /** Courier Id */
+            courier_id: string | null;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Target Rating Avg
+             * @description The merchant's or courier's average rating including this review.
+             */
+            target_rating_avg: string;
+            /** Target Rating Count */
+            target_rating_count: number;
+        };
+        /**
+         * ReviewTarget
+         * @enum {string}
+         */
+        ReviewTarget: "merchant" | "courier";
+        /** SearchOut */
+        SearchOut: {
+            /**
+             * Merchants
+             * @description Best match first, at most 20.
+             */
+            merchants: components["schemas"]["MerchantCardOut"][];
+            /**
+             * Products
+             * @description Best match first, at most 20.
+             */
+            products: components["schemas"]["ProductHitOut"][];
+        };
+        /** SectionCreateIn */
+        SectionCreateIn: {
+            /**
+             * Name
+             * @example Breakfast
+             */
+            name: string;
+            /**
+             * Sort Order
+             * @description Lower comes first.
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** SectionListOut */
+        SectionListOut: {
+            /**
+             * Items
+             * @description By sort_order, then creation.
+             */
+            items: components["schemas"]["SectionOut"][];
+        };
+        /** SectionOut */
+        SectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SectionUpdateIn */
+        SectionUpdateIn: {
+            /** Name */
+            name?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /**
+         * SettlementChoice
+         * @description Where the money of an order cancelled or failed with less than a full refund goes.
+         *
+         *     ``retain_platform``: the platform keeps what was not refunded.
+         *     ``compensate_merchant``: the merchant earns subtotal minus commission, the
+         *     courier its fee if the order was picked up, the platform the rest (it
+         *     funds any shortfall).
+         * @enum {string}
+         */
+        SettlementChoice: "retain_platform" | "compensate_merchant";
+        /** SettlementIn */
+        SettlementIn: {
+            /** @description retain_platform: the platform keeps what was not refunded. compensate_merchant: the merchant earns subtotal minus commission, the courier its fee if the order was picked up. */
+            choice: components["schemas"]["SettlementChoice"];
+            /**
+             * Reason
+             * @description Why; stored on the order and in the audit log.
+             */
+            reason: string;
+        };
+        /** StaffInviteIn */
+        StaffInviteIn: {
+            /**
+             * Phone
+             * @description Ethiopian mobile number. They sign in with it in the merchant app or portal.
+             * @example 0911223344
+             */
+            phone: string;
+        };
+        /** StaffListOut */
+        StaffListOut: {
+            /**
+             * Items
+             * @description The owner first, then staff by when they joined.
+             */
+            items: components["schemas"]["StaffOut"][];
+        };
+        /** StaffOut */
+        StaffOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            role: components["schemas"]["MerchantStaffRole"];
+            /** Phone */
+            phone: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Has Signed In
+             * @description False until they first sign in.
+             */
+            has_signed_in: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StatusChangeOut */
+        StatusChangeOut: {
+            /** @description Null for the order's creation. */
+            from_status: components["schemas"]["OrderStatus"] | null;
+            to_status: components["schemas"]["OrderStatus"];
+            actor_role: components["schemas"]["ActorRole"];
+            /** Reason */
+            reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StoreStatusOut */
+        StoreStatusOut: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /**
+             * Is Open
+             * @description The manual switch. Customers can order only while it is on, the merchant is approved and its opening hours say open.
+             */
+            is_open: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TicketOut
+         * @description A one-time ticket for ``/ws?ticket=...``.
+         *
+         *     For browsers, which cannot read their access token (an httpOnly cookie).
+         */
+        TicketOut: {
+            /** Ticket */
+            ticket: string;
+            /**
+             * Expires In
+             * @description Seconds until the ticket expires; it works once.
+             */
+            expires_in: number;
+        };
+        /** TokenPairOut */
+        TokenPairOut: {
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /** Access Token */
+            access_token: string;
+            /**
+             * Access Token Expires In
+             * @description Seconds.
+             */
+            access_token_expires_in: number;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Refresh Token Expires In
+             * @description Seconds.
+             */
+            refresh_token_expires_in: number;
+            user: components["schemas"]["AuthUserOut"];
+        };
+        /** UploadOut */
+        UploadOut: {
+            /** Object Key */
+            object_key: string;
+            purpose: components["schemas"]["UploadPurpose"];
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+            status: components["schemas"]["UploadStatus"];
+            /**
+             * Public Url
+             * @description Permanent URL for product images and logos; null for private documents.
+             */
+            public_url: string | null;
+        };
+        /**
+         * UploadPurpose
+         * @enum {string}
+         */
+        UploadPurpose: "merchant_doc" | "courier_doc" | "product_image" | "merchant_logo" | "delivery_issue_photo";
+        /**
+         * UploadStatus
+         * @enum {string}
+         */
+        UploadStatus: "pending" | "confirmed";
+        /**
+         * UserRole
+         * @enum {string}
+         */
+        UserRole: "customer" | "merchant_owner" | "merchant_staff" | "courier" | "admin";
+        /**
+         * UserStatus
+         * @enum {string}
+         */
+        UserStatus: "active" | "suspended" | "deleted";
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /**
+         * VehicleType
+         * @enum {string}
+         */
+        VehicleType: "bicycle" | "motorbike" | "car" | "on_foot";
+        /** WebhookAckOut */
+        WebhookAckOut: {
+            /**
+             * Received
+             * @default true
+             */
+            received: boolean;
+        };
+        /** ZoneCheckOut */
+        ZoneCheckOut: {
+            /**
+             * Inside
+             * @description True when the point is inside an active delivery zone.
+             */
+            inside: boolean;
+        };
+        /** ZoneCreateIn */
+        ZoneCreateIn: {
+            /** Name */
+            name: string;
+            polygon: components["schemas"]["GeoJsonPolygon"];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** ZoneOut */
+        ZoneOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            polygon: components["schemas"]["GeoJsonPolygonOut"];
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ZoneUpdateIn
+         * @description Only the fields sent change.
+         */
+        ZoneUpdateIn: {
+            /** Name */
+            name?: string | null;
+            polygon?: components["schemas"]["GeoJsonPolygon"] | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** AdminDocumentOut */
+        app__modules__couriers__schemas__AdminDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["CourierDocumentType"];
+            status: components["schemas"]["CourierDocumentStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Url
+             * @description Presigned download URL, valid for url_expires_in seconds.
+             */
+            url: string;
+            /** Url Expires In */
+            url_expires_in: number;
+        };
+        /** DocumentIn */
+        app__modules__couriers__schemas__DocumentIn: {
+            type: components["schemas"]["CourierDocumentType"];
+            /**
+             * Object Key
+             * @description object_key of a confirmed courier_doc upload.
+             */
+            object_key: string;
+        };
+        /** DocumentOut */
+        app__modules__couriers__schemas__DocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["CourierDocumentType"];
+            status: components["schemas"]["CourierDocumentStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RejectIn */
+        app__modules__couriers__schemas__RejectIn: {
+            /**
+             * Reason
+             * @description Shown to the courier.
+             */
+            reason: string;
+        };
+        /** AdminDocumentOut */
+        app__modules__merchants__schemas__AdminDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["MerchantDocumentType"];
+            status: components["schemas"]["MerchantDocumentStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Url
+             * @description Presigned download URL, valid for url_expires_in seconds.
+             */
+            url: string;
+            /** Url Expires In */
+            url_expires_in: number;
+        };
+        /** DocumentIn */
+        app__modules__merchants__schemas__DocumentIn: {
+            type: components["schemas"]["MerchantDocumentType"];
+            /**
+             * Object Key
+             * @description object_key of a confirmed merchant_doc upload.
+             */
+            object_key: string;
+        };
+        /** DocumentOut */
+        app__modules__merchants__schemas__DocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["MerchantDocumentType"];
+            status: components["schemas"]["MerchantDocumentStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RejectIn */
+        app__modules__merchants__schemas__RejectIn: {
+            /**
+             * Reason
+             * @description Shown to the merchant owner.
+             */
+            reason: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    health_api_v1_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    ready_api_v1_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_otp_api_v1_auth_otp_request_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_otp_api_v1_auth_otp_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpVerifyOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    google_login_api_v1_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleLoginOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPairOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_login_api_v1_auth_admin_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPairOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_phone_otp_api_v1_me_phone_otp_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneOtpRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_phone_otp_api_v1_me_phone_otp_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneOtpVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthUserOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link_google_api_v1_me_identities_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkGoogleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlink_google_api_v1_me_identities_google_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_api_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_profile_api_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_addresses_api_v1_me_addresses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_address_api_v1_me_addresses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_address_api_v1_me_addresses__address_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_address_api_v1_me_addresses__address_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_address_api_v1_me_addresses__address_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    register_device_api_v1_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unregister_device_api_v1_devices_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceUnregisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_notifications_api_v1_notifications_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_NotificationOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    presign_upload_api_v1_uploads_presign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_upload_api_v1_uploads_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_merchant_api_v1_merchants_me_get: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOwnerMeOut"] | components["schemas"]["MerchantStaffMeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_merchants_api_v1_merchants_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                category?: components["schemas"]["MerchantCategory"] | null;
+                q?: string | null;
+                open_now?: boolean;
+                sort?: components["schemas"]["MerchantSort"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MerchantCardOut_"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_merchant_api_v1_merchants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_merchant_api_v1_merchants__merchant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_document_api_v1_merchants__merchant_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__merchants__schemas__DocumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__merchants__schemas__DocumentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_merchant_api_v1_merchants__merchant_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_staff_api_v1_merchants__merchant_id__staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_staff_api_v1_merchants__merchant_id__staff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_staff_api_v1_merchants__merchant_id__staff__staff_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_merchants_api_v1_admin_merchants_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["MerchantStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_merchant_api_v1_admin_merchants__merchant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_merchant_api_v1_admin_merchants__merchant_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_merchant_api_v1_admin_merchants__merchant_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__merchants__schemas__RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suspend_merchant_api_v1_admin_merchants__merchant_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reactivate_merchant_api_v1_admin_merchants__merchant_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_store_api_v1_merchant_store_open_post: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    close_store_api_v1_merchant_store_close_post: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_courier_api_v1_couriers_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_my_courier_api_v1_couriers_me_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_my_courier_api_v1_couriers_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_my_document_api_v1_couriers_me_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__couriers__schemas__DocumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__couriers__schemas__DocumentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_my_courier_api_v1_couriers_me_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_couriers_api_v1_admin_couriers_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CourierStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_courier_api_v1_admin_couriers__courier_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_courier_api_v1_admin_couriers__courier_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_courier_api_v1_admin_couriers__courier_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__couriers__schemas__RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suspend_courier_api_v1_admin_couriers__courier_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reactivate_courier_api_v1_admin_couriers__courier_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sections_api_v1_merchants__merchant_id__sections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_section_api_v1_merchants__merchant_id__sections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_section_api_v1_merchants__merchant_id__sections__section_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_section_api_v1_merchants__merchant_id__sections__section_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_merchants__merchant_id__catalog_products_get: {
+        parameters: {
+            query?: {
+                section_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_product_api_v1_merchants__merchant_id__products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_set_availability_api_v1_merchants__merchant_id__products_availability_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAvailabilityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_products_api_v1_merchants__merchant_id__products_import_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_product_api_v1_merchants__merchant_id__products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_product_api_v1_merchants__merchant_id__products__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_product_api_v1_merchants__merchant_id__products__product_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_availability_api_v1_merchants__merchant_id__products__product_id__availability_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_option_group_api_v1_merchants__merchant_id__products__product_id__option_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionGroupOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_option_group_api_v1_merchants__merchant_id__option_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_option_group_api_v1_merchants__merchant_id__option_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionGroupUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionGroupOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_option_api_v1_merchants__merchant_id__option_groups__group_id__options_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_option_api_v1_merchants__merchant_id__options__option_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                option_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_option_api_v1_merchants__merchant_id__options__option_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+                option_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_list_categories_api_v1_admin_categories_get: {
+        parameters: {
+            query?: {
+                merchant_category?: components["schemas"]["MerchantCategory"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CategoryAdminOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_create_category_api_v1_admin_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_get_category_api_v1_admin_categories__category_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_delete_category_api_v1_admin_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_update_category_api_v1_admin_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_categories_api_v1_categories_get: {
+        parameters: {
+            query?: {
+                merchant_category?: components["schemas"]["MerchantCategory"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryTreeListOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_merchant_api_v1_merchants__id_or_slug__get: {
+        parameters: {
+            query?: {
+                lat?: number | null;
+                lng?: number | null;
+            };
+            header?: never;
+            path: {
+                id_or_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantDetailOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_merchant_products_api_v1_merchants__id_or_slug__products_get: {
+        parameters: {
+            query?: {
+                /** @description Only this section; omit for the whole menu. */
+                section_id?: string | null;
+                /** @description next_cursor of the previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id_or_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPageOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_api_v1_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_settings_api_v1_admin_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettingsValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_zones_api_v1_admin_zones_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ZoneOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_zone_api_v1_admin_zones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_zone_api_v1_admin_zones__zone_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_zone_api_v1_admin_zones__zone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_zone_api_v1_admin_zones__zone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_zone_api_v1_zones_check_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneCheckOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_cart_api_v1_cart_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_cart_api_v1_cart_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_item_api_v1_cart_items_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clients must send it: unique per logical request; reuse it only to retry the same request. Optional only for older clients. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartItemAddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_item_api_v1_cart_items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_cart_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartItemUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    quote_api_v1_checkout_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    place_api_v1_checkout_place_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_orders_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OrderSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_order_api_v1_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_merchant_orders_api_v1_merchant_orders_get: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+                status?: components["schemas"]["OrderStatus"] | null;
+                /** @description Orders placed on this day in Africa/Addis_Ababa. */
+                date?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MerchantOrderSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_merchant_order_api_v1_merchant_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_order_api_v1_merchant_orders__order_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_order_api_v1_merchant_orders__order_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_preparing_api_v1_merchant_orders__order_id__preparing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_ready_api_v1_merchant_orders__order_id__ready_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    initiate_api_v1_payments_initiate_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInitiateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentInitiateOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payment_status_api_v1_payments__payment_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chapa_webhook_api_v1_payments_webhooks_chapa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chapa_callback_api_v1_payments_callbacks_chapa_get: {
+        parameters: {
+            query?: {
+                trx_ref?: string | null;
+                tx_ref?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_refunds_api_v1_admin_refunds_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RefundStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RefundOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_codes_api_v1_admin_promo_codes_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PromoCodeOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_code_api_v1_admin_promo_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoCodeCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoCodeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_code_api_v1_admin_promo_codes__promo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoCodeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_code_api_v1_admin_promo_codes__promo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_code_api_v1_admin_promo_codes__promo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoCodeUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoCodeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    go_online_api_v1_courier_online_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierShiftOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    go_offline_api_v1_courier_offline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierShiftOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_location_api_v1_courier_location_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    current_offer_api_v1_courier_offers_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentOfferOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_offer_api_v1_courier_offers__offer_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_offer_api_v1_courier_offers__offer_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    arrived_at_merchant_api_v1_courier_orders__order_id__arrived_at_merchant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    picked_up_api_v1_courier_orders__order_id__picked_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    arrived_at_customer_api_v1_courier_orders__order_id__arrived_at_customer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deliver_api_v1_courier_orders__order_id__deliver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_issue_api_v1_courier_orders__order_id__issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delivery_history_api_v1_courier_deliveries_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DeliveryHistoryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    current_delivery_api_v1_courier_deliveries_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentDeliveryOut"];
+                };
+            };
+            /** @description The courier has no active delivery. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_orders_as_admin_api_v1_admin_orders_get: {
+        parameters: {
+            query?: {
+                /** @description true: the attention queue, oldest flag first; false: the rest. */
+                needs_attention?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminOrderSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlock_delivery_otp_api_v1_admin_orders__order_id__unlock_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUnlockOtpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fail_order_api_v1_admin_orders__order_id__fail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_order_as_admin_api_v1_admin_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reassign_api_v1_admin_orders__order_id__reassign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_review_api_v1_orders__order_id__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_my_complaints_api_v1_complaints_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ComplaintOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_complaint_api_v1_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_my_complaint_api_v1_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_complaints_api_v1_admin_complaints_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                assigned_admin_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ComplaintOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_complaint_api_v1_admin_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_complaint_api_v1_admin_complaints__complaint_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_complaint_status_api_v1_admin_complaints__complaint_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merchant_earnings_api_v1_merchant_earnings_get: {
+        parameters: {
+            query: {
+                /** @description First local day, YYYY-MM-DD. */
+                from: string;
+                /** @description Last local day (inclusive). */
+                to: string;
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantEarningsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    courier_earnings_api_v1_courier_earnings_get: {
+        parameters: {
+            query: {
+                /** @description First local day, YYYY-MM-DD. */
+                from: string;
+                /** @description Last local day (inclusive). */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierEarningsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_balances_api_v1_admin_ledger_customer_balances_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerBalanceOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payouts_api_v1_admin_payouts_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PayoutStatus"] | null;
+                party_type?: components["schemas"]["PayoutPartyType"] | null;
+                party_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_payout_api_v1_admin_payouts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_payout_api_v1_admin_payouts__payout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_paid_api_v1_admin_payouts__payout_id__mark_paid_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutMarkPaidIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_payout_api_v1_admin_payouts__payout_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    courier_payouts_api_v1_courier_payouts_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CourierPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merchant_payouts_api_v1_merchant_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MerchantPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_ticket_api_v1_realtime_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+}

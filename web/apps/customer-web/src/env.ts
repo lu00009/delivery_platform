@@ -3,4 +3,4 @@ import "server-only";
 import { appEnvSchema, loadEnv } from "@adamago/config/next/env";
 
 /** Validated server environment (see .env.example). */
-export const env = loadEnv(appEnvSchema({ google: true }));
+export const env = loadEnv(appEnvSchema({ google: true, siteUrl: true }));

@@ -25,11 +25,14 @@ export function PhoneLoginForm({
   next,
   homePath,
   googleClientId,
+  onSignedIn,
 }: {
   /** `?next=` from the URL; checked to stay on this site. */
   next: string | null;
   homePath: string;
   googleClientId: string;
+  /** Instead of navigating to `next`/`homePath` (e.g. a sign-in dialog that stays on the page). */
+  onSignedIn?: () => void;
 }) {
   const t = useTranslations("auth");
   const locale = useLocale();
@@ -57,6 +60,10 @@ export function PhoneLoginForm({
   }, [resendIn]);
 
   function signedIn() {
+    if (onSignedIn) {
+      onSignedIn();
+      return;
+    }
     router.replace(safeNextPath(next, homePath));
     router.refresh();
   }

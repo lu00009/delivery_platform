@@ -97,6 +97,21 @@ class MerchantRefOut(BaseModel):
     is_open_now: bool
 
 
+class ProductMerchantOut(BaseModel):
+    id: uuid.UUID
+    slug: str | None
+    name: str
+    category: MerchantCategory
+    logo_url: str | None
+    is_open_now: bool
+
+
+class ProductDetailOut(PublicProductOut):
+    """One product for its own page (shared links), with the merchant selling it."""
+
+    merchant: ProductMerchantOut
+
+
 class ProductHitOut(BaseModel):
     id: uuid.UUID
     name: str

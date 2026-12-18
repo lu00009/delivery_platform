@@ -1,6 +1,9 @@
 packages:
   - apps/*
   - packages/*
+  # End-to-end tests against a running stack (own package: @playwright/test is an
+  # optional peer of next, and in an app it would give that app a second Next.js).
+  - e2e
 
 # Install scripts run only for the packages listed here (pnpm 10 skips the rest).
 onlyBuiltDependencies:

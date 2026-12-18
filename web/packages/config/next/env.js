@@ -24,8 +24,8 @@ const originList = z
   )
   .pipe(z.array(origin).min(1, "needs at least one origin"));
 
-/** @param {{ google: boolean; uploads?: boolean }} options */
-export function appEnvSchema({ google, uploads = false }) {
+/** @param {{ google: boolean; siteUrl?: boolean; uploads?: boolean }} options */
+export function appEnvSchema({ google, siteUrl = false, uploads = false }) {
   const base = z.object({
     /** The API as the Next.js server reaches it (route handlers, server components). */
     API_BASE_URL: origin,
@@ -36,12 +36,18 @@ export function appEnvSchema({ google, uploads = false }) {
     /** Map tile hosts (CSP img-src and connect-src). */
     MAP_TILE_HOSTS: originList,
   });
-  const withUploads = uploads
+  const site = siteUrl
     ? base.extend({
+        /** Where people open this site, e.g. https://adamago.et: absolute links in OpenGraph tags. */
+        SITE_URL: origin,
+      })
+    : base;
+  const withUploads = uploads
+    ? site.extend({
         /** Hosts browsers PUT presigned uploads to (CSP connect-src), e.g. the S3 endpoint. */
         UPLOAD_HOSTS: originList,
       })
-    : base;
+    : site;
   return google
     ? withUploads.extend({
         /** OAuth web client ID for "Continue with Google"; must be in the API's GOOGLE_CLIENT_IDS. */

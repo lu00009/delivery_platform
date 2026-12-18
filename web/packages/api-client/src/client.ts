@@ -10,9 +10,12 @@ export function createApiClient(options: ClientOptions): ApiClient {
   return createClient<paths>(options);
 }
 
+// openapi-fetch types a success's `data` as optional: matching it with `data?: D`
+// infers D as the response body itself, not `body | undefined`. (A 204 has no
+// body: D is `never` there, and the call resolves to undefined.)
 type FetchResult<D> =
-  | { data: D; error?: never; response: Response }
-  | { data?: never; error: unknown; response: Response };
+  | { data?: D; error?: never; response: Response }
+  | { data?: never; error?: unknown; response: Response };
 
 /**
  * The data of an openapi-fetch call, or throw `ApiError` (error envelope,

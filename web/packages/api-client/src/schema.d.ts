@@ -1390,6 +1390,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Product
+         * @description One product customers can see, with its merchant. No authentication.
+         *
+         *     404 ``PRODUCT_NOT_FOUND`` for anything the merchant page would not list.
+         */
+        get: operations["get_product_api_v1_products__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -8425,6 +8447,43 @@ export interface components {
              */
             sort_order: number;
         };
+        /**
+         * ProductDetailOut
+         * @description One product for its own page (shared links), with the merchant selling it.
+         */
+        ProductDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Platform Category Id */
+            platform_category_id: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             */
+            price_santim: number;
+            /** Image Urls */
+            image_urls: string[];
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /**
+             * Option Groups
+             * @description Only available options are listed.
+             */
+            option_groups: components["schemas"]["OptionGroupOut"][];
+            merchant: components["schemas"]["ProductMerchantOut"];
+        };
         /** ProductHitOut */
         ProductHitOut: {
             /**
@@ -8503,6 +8562,23 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+        };
+        /** ProductMerchantOut */
+        ProductMerchantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+            /** Logo Url */
+            logo_url: string | null;
+            /** Is Open Now */
+            is_open_now: boolean;
         };
         /** ProductOut */
         ProductOut: {
@@ -14448,6 +14524,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductPageOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_product_api_v1_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailOut"];
                 };
             };
             /** @description Not Found */

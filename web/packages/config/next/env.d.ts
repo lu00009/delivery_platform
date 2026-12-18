@@ -8,13 +8,16 @@ declare const baseShape: {
 };
 type BaseSchema = z.ZodObject<typeof baseShape>;
 type GoogleShape = { GOOGLE_CLIENT_ID: z.ZodType<string> };
+type SiteShape = { SITE_URL: z.ZodType<string> };
 type UploadsShape = { UPLOAD_HOSTS: z.ZodType<string[]> };
 type GoogleSchema = z.ZodObject<typeof baseShape & GoogleShape>;
+type SiteGoogleSchema = z.ZodObject<typeof baseShape & SiteShape & GoogleShape>;
 type GoogleUploadsSchema = z.ZodObject<typeof baseShape & GoogleShape & UploadsShape>;
 
-export function appEnvSchema(options: { google: true; uploads: true }): GoogleUploadsSchema;
-export function appEnvSchema(options: { google: true; uploads?: false }): GoogleSchema;
-export function appEnvSchema(options: { google: false; uploads?: false }): BaseSchema;
+export function appEnvSchema(options: { google: true; siteUrl: true; uploads?: false }): SiteGoogleSchema;
+export function appEnvSchema(options: { google: true; siteUrl?: false; uploads: true }): GoogleUploadsSchema;
+export function appEnvSchema(options: { google: true; siteUrl?: false; uploads?: false }): GoogleSchema;
+export function appEnvSchema(options: { google: false; siteUrl?: false; uploads?: false }): BaseSchema;
 export function loadEnv<S extends z.ZodType>(
   schema: S,
   source?: Record<string, string | undefined>,

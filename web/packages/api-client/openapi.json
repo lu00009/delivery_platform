@@ -6895,6 +6895,60 @@
         }
       }
     },
+    "/api/v1/products/{product_id}": {
+      "get": {
+        "tags": [
+          "browse"
+        ],
+        "summary": "Get Product",
+        "description": "One product customers can see, with its merchant. No authentication.\n\n404 ``PRODUCT_NOT_FOUND`` for anything the merchant page would not list.",
+        "operationId": "get_product_api_v1_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/search": {
       "get": {
         "tags": [
@@ -27988,6 +28042,89 @@
         ],
         "title": "ProductCreateIn"
       },
+      "ProductDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Section Id"
+          },
+          "platform_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Category Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "price_santim": {
+            "type": "integer",
+            "title": "Price Santim",
+            "description": "Integer santim (1 ETB = 100 santim)."
+          },
+          "image_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Image Urls"
+          },
+          "requires_prescription": {
+            "type": "boolean",
+            "title": "Requires Prescription"
+          },
+          "option_groups": {
+            "items": {
+              "$ref": "#/components/schemas/OptionGroupOut"
+            },
+            "type": "array",
+            "title": "Option Groups",
+            "description": "Only available options are listed."
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/ProductMerchantOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "platform_category_id",
+          "name",
+          "description",
+          "price_santim",
+          "image_urls",
+          "requires_prescription",
+          "option_groups",
+          "merchant"
+        ],
+        "title": "ProductDetailOut",
+        "description": "One product for its own page (shared links), with the merchant selling it."
+      },
       "ProductHitOut": {
         "properties": {
           "id": {
@@ -28185,6 +28322,58 @@
         ],
         "title": "ProductImportRowIn",
         "description": "One product. ``section`` is a section name: an existing one (any case) or a new one."
+      },
+      "ProductMerchantOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MerchantCategory"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "is_open_now": {
+            "type": "boolean",
+            "title": "Is Open Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "category",
+          "logo_url",
+          "is_open_now"
+        ],
+        "title": "ProductMerchantOut"
       },
       "ProductOut": {
         "properties": {

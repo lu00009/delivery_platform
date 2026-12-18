@@ -3167,6 +3167,95 @@
         }
       }
     },
+    "/api/v1/admin/merchants/{merchant_id}/commission": {
+      "put": {
+        "tags": [
+          "admin: merchants"
+        ],
+        "summary": "Set Merchant Commission",
+        "description": "This merchant's own commission rate, or null for the platform default. Audited.\n\nNeeds ``settings.edit``, like the platform rate. Orders already placed keep\nthe rate they were placed with.",
+        "operationId": "set_merchant_commission_api_v1_admin_merchants__merchant_id__commission_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantAdminOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/merchant/store/open": {
       "post": {
         "tags": [
@@ -16267,6 +16356,303 @@
           }
         }
       }
+    },
+    "/api/v1/admin/couriers/{courier_id}/bonuses": {
+      "post": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Grant Courier Bonus",
+        "description": "Give a courier a bonus. All of it is theirs: no commission or share is taken.\n\nCredited to the courier's balance at once and paid out with their next\npayout. ``Idempotency-Key`` is required. Audited. 404 ``COURIER_NOT_FOUND``.",
+        "operationId": "grant_courier_bonus_api_v1_admin_couriers__courier_id__bonuses_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "courier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Courier Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierBonusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourierBonusOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "List Courier Bonuses",
+        "description": "One courier's bonuses, newest first. 404 ``COURIER_NOT_FOUND``.",
+        "operationId": "list_courier_bonuses_api_v1_admin_couriers__courier_id__bonuses_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "courier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Courier Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AdminCourierBonusOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/bonuses": {
+      "get": {
+        "tags": [
+          "courier earnings"
+        ],
+        "summary": "List My Bonuses",
+        "description": "The calling courier's bonuses, newest first. They are in the earnings'\n``adjustments_santim`` too. 404 ``COURIER_NOT_FOUND`` before registering.",
+        "operationId": "list_my_bonuses_api_v1_courier_bonuses_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CourierBonusOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16593,6 +16979,61 @@
           "refund"
         ],
         "title": "AdminCancelIn"
+      },
+      "AdminCourierBonusOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "courier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Courier Id"
+          },
+          "granted_by_admin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Granted By Admin Id"
+          },
+          "granted_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted By Name",
+            "description": "The admin's name, or email when unnamed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_santim",
+          "reason",
+          "created_at",
+          "courier_id",
+          "granted_by_admin_id",
+          "granted_by_name"
+        ],
+        "title": "AdminCourierBonusOut"
       },
       "AdminCourierPartyOut": {
         "properties": {
@@ -19380,6 +19821,31 @@
         ],
         "title": "CheckoutGroupStatus"
       },
+      "CommissionIn": {
+        "properties": {
+          "commission_rate_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Rate Bps",
+            "description": "Basis points (1000 = 10 %); null to use the platform default again. Applies to orders placed from now on."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "commission_rate_bps"
+        ],
+        "title": "CommissionIn",
+        "description": "This merchant's own commission, instead of the platform's."
+      },
       "CommissionReportOut": {
         "properties": {
           "from_date": {
@@ -20093,6 +20559,65 @@
           "documents"
         ],
         "title": "CourierAdminOut"
+      },
+      "CourierBonusIn": {
+        "properties": {
+          "amount_santim": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Santim",
+            "description": "At most ETB 10,000."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Shown to the courier.",
+            "examples": [
+              "Top courier of the week"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_santim",
+          "reason"
+        ],
+        "title": "CourierBonusIn"
+      },
+      "CourierBonusOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_santim",
+          "reason",
+          "created_at"
+        ],
+        "title": "CourierBonusOut",
+        "description": "A bonus as the courier sees it."
       },
       "CourierCreateIn": {
         "properties": {
@@ -26240,6 +26765,39 @@
         "title": "OverviewOut",
         "description": "Platform totals now, and today's activity (``day``, Africa/Addis_Ababa)."
       },
+      "Page_AdminCourierBonusOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCourierBonusOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[AdminCourierBonusOut]"
+      },
       "Page_AdminOrderSummaryOut_": {
         "properties": {
           "items": {
@@ -26437,6 +26995,39 @@
           "has_next"
         ],
         "title": "Page[ComplaintOut]"
+      },
+      "Page_CourierBonusOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourierBonusOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[CourierBonusOut]"
       },
       "Page_CourierPayoutOut_": {
         "properties": {

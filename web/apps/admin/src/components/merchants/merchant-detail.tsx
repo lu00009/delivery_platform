@@ -15,9 +15,11 @@ import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { formatBps, formatDateTime } from "@/lib/format";
 import { Can } from "@/lib/permissions";
 import { useAdminAction } from "@/lib/use-admin-action";
+
+import { CommissionDialog } from "./commission-dialog";
 
 type Merchant = Schemas["MerchantAdminOut"];
 type Action = "approve" | "reject" | "suspend" | "reactivate";
@@ -163,10 +165,16 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
                 { label: t("prepTime"), value: t("minutes", { count: merchant.prep_time_default_min }) },
                 {
                   label: t("commission"),
-                  value:
-                    merchant.commission_rate_bps === null
-                      ? t("commissionDefault")
-                      : `${(merchant.commission_rate_bps / 100).toFixed(2)} %`,
+                  value: (
+                    <span className="flex flex-wrap items-center gap-2">
+                      {merchant.commission_rate_bps === null
+                        ? t("commissionDefault")
+                        : t("commissionOwn", { rate: formatBps(merchant.commission_rate_bps) })}
+                      <Can permission="settings.edit">
+                        <CommissionDialog merchant={merchant} />
+                      </Can>
+                    </span>
+                  ),
                 },
                 { label: t("storeOpen"), value: merchant.is_open ? t("yes") : t("no") },
                 { label: t("created"), value: formatDateTime(merchant.created_at) },

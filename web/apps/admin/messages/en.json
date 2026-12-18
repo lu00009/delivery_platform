@@ -139,7 +139,18 @@
     "documents": "Documents",
     "hours": "Opening hours",
     "hoursNotSet": "Not set",
-    "closed": "Closed"
+    "closed": "Closed",
+    "commissionOwn": "{rate} (this store only)",
+    "commissionChange": "Change",
+    "commissionTitle": "Commission for {name}",
+    "commissionBody": "The platform's cut of each order's item total. Applies to orders placed from now on; existing orders keep their rate.",
+    "commissionUseDefault": "Use the platform default (Settings → Fees and commission)",
+    "commissionUseOwn": "Use a different rate for this store",
+    "commissionPercent": "Commission (%)",
+    "commissionHint": "0 to {max}, up to 2 decimals, e.g. 12.5",
+    "commissionInvalid": "Enter a percentage from 0 to {max}, with at most 2 decimals.",
+    "commissionSave": "Save",
+    "commissionSaved": "Commission saved."
   },
   "merchantStatus": {
     "draft": "Draft",
@@ -1003,5 +1014,25 @@
     "exportsError": "Could not load exports.",
     "retry": "Try again",
     "noExports": "No exports yet."
+  },
+  "bonuses": {
+    "title": "Bonuses",
+    "explainer": "All of a bonus is the courier's: no commission or share is taken. It is added to their balance and paid with their next payout.",
+    "loading": "Loading bonuses",
+    "empty": "No bonuses yet.",
+    "date": "Date",
+    "amount": "Amount",
+    "reason": "Reason",
+    "grantedBy": "Given by",
+    "unknownAdmin": "Unknown admin",
+    "latestOnly": "Showing the latest {count}.",
+    "give": "Give bonus",
+    "giveTitle": "Give {name} a bonus",
+    "giveBody": "The courier sees the amount and the reason. A bonus cannot be undone, so check the amount.",
+    "amountEtb": "Amount (ETB)",
+    "amountInvalid": "Enter an amount above 0 and at most {max}, with at most 2 decimals.",
+    "reasonHint": "Shown to the courier, e.g. \"Top courier of the week\".",
+    "reasonRequired": "Enter a reason.",
+    "granted": "{amount} bonus given to {name}."
   }
 }

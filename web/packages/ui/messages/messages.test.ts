@@ -23,8 +23,35 @@ function flatten(tree: Tree, prefix = ""): Map<string, string> {
   return out;
 }
 
+/**
+ * ICU argument names, sorted. `{count, plural, one {# item} other {# items}}`
+ * gives ["count"]: the braces after an argument's name are branch bodies
+ * (text again, which may hold arguments of their own), not arguments.
+ */
 function args(message: string): string[] {
-  return [...message.matchAll(/\{(\w+)/g)].map((m) => m[1] ?? "").sort();
+  const names: string[] = [];
+  let i = 0;
+  function text(untilClose: boolean): void {
+    while (i < message.length) {
+      const c = message[i++];
+      if (c === "{") argument();
+      else if (c === "}" && untilClose) return;
+    }
+  }
+  function argument(): void {
+    const name = /^\s*(\w+)/.exec(message.slice(i));
+    if (name?.[1]) {
+      names.push(name[1]);
+      i += name[0].length;
+    }
+    while (i < message.length) {
+      const c = message[i++];
+      if (c === "{") text(true);
+      else if (c === "}") return;
+    }
+  }
+  text(false);
+  return names.sort();
 }
 
 const appsDir = join(import.meta.dirname, "../../../apps");

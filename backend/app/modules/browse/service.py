@@ -29,13 +29,16 @@ from app.modules.browse.schemas import (
     MerchantDetailOut,
     MerchantRefOut,
     MerchantSort,
+    ProductDetailOut,
     ProductHitOut,
+    ProductMerchantOut,
     ProductPageOut,
     PublicProductOut,
     PublicSectionOut,
     SearchOut,
 )
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.errors import ProductNotFound
 from app.modules.catalog.models import Product
 from app.modules.catalog.schemas import OptionGroupOut
 from app.modules.merchants import repository as merchants_repository
@@ -291,6 +294,45 @@ async def list_products(
     merchant, _, _ = await _listed_merchant(session, id_or_slug, now)
     return await _product_page(
         session, storage, settings, merchant.id, section_id=section_id, after=after, limit=limit
+    )
+
+
+async def get_product(
+    session: AsyncSession,
+    storage: Storage,
+    settings: Settings,
+    product_id: uuid.UUID,
+    *,
+    now: datetime,
+) -> ProductDetailOut:
+    """A product customers can see, with its available options and its merchant.
+
+    404 ``PRODUCT_NOT_FOUND`` for a product that is hidden, unavailable, out of
+    stock, prescription-only (unless public), or of a merchant that is not listed.
+    """
+    row = await repository.get_listed_product(
+        session,
+        product_id,
+        now=local_now(now),
+        include_prescription=settings.public_prescription_products_enabled,
+    )
+    if row is None:
+        raise ProductNotFound()
+    product, merchant, is_open = row
+    groups = await catalog_service.load_option_groups(
+        session, [product.id], available_options_only=True
+    )
+    base = _public_product_out(storage, product, groups.get(product.id, []))
+    return ProductDetailOut(
+        **base.model_dump(),
+        merchant=ProductMerchantOut(
+            id=merchant.id,
+            slug=merchant.slug,
+            name=merchant.name,
+            category=merchant.category,
+            logo_url=_url(storage, merchant.logo_key),
+            is_open_now=is_open,
+        ),
     )
 
 

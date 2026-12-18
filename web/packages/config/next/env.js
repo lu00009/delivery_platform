@@ -24,8 +24,8 @@ const originList = z
   )
   .pipe(z.array(origin).min(1, "needs at least one origin"));
 
-/** @param {{ google: boolean }} options */
-export function appEnvSchema({ google }) {
+/** @param {{ google: boolean; siteUrl?: boolean }} options */
+export function appEnvSchema({ google, siteUrl = false }) {
   const base = z.object({
     /** The API as the Next.js server reaches it (route handlers, server components). */
     API_BASE_URL: origin,
@@ -36,14 +36,20 @@ export function appEnvSchema({ google }) {
     /** Map tile hosts (CSP img-src and connect-src). */
     MAP_TILE_HOSTS: originList,
   });
-  return google
+  const site = siteUrl
     ? base.extend({
+        /** Where people open this site, e.g. https://adamago.et: absolute links in OpenGraph tags. */
+        SITE_URL: origin,
+      })
+    : base;
+  return google
+    ? site.extend({
         /** OAuth web client ID for "Continue with Google"; must be in the API's GOOGLE_CLIENT_IDS. */
         GOOGLE_CLIENT_ID: z.string().regex(/^[\w.-]+\.apps\.googleusercontent\.com$/, {
           message: "must be a Google OAuth client ID (…apps.googleusercontent.com)",
         }),
       })
-    : base;
+    : site;
 }
 
 /**

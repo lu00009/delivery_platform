@@ -10,10 +10,12 @@ most once per ``LOCATION_INTERVAL_SECONDS`` per order, through Redis so the
 customer gets it whichever API instance they are connected to.
 """
 
+import hashlib
 import json
+import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Final
 
 from redis.asyncio import Redis
@@ -31,14 +33,22 @@ from app.modules.realtime.schemas import (
     DIRECT_CHANNEL,
     MessageType,
     ServerMessage,
+    WsTicketOut,
     courier_topic,
     merchant_topic,
     user_topic,
 )
+from app.modules.users import repository as users_repository
 from app.modules.users.models import User, UserRole
 
 LOCATION_INTERVAL_SECONDS: Final = 5
 _LOCATION_THROTTLE_KEY = "rt:courier_location:{order_id}"
+
+# Web apps keep the access token in an httpOnly cookie, out of reach of the
+# browser's WebSocket. They fetch a ticket through their own server instead:
+# random, single use, short-lived, and stored only as a hash.
+TICKET_TTL_SECONDS: Final = 30
+_TICKET_KEY = "rt:ticket:{digest}"
 
 
 @dataclass(frozen=True)
@@ -69,6 +79,31 @@ async def subscriber_for_token(
     if not token:
         raise Unauthorized()
     user = await auth_service.authenticate(session, settings, token)
+    return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
+
+
+def _ticket_key(ticket: str) -> str:
+    return _TICKET_KEY.format(digest=hashlib.sha256(ticket.encode()).hexdigest())
+
+
+async def issue_ticket(redis: Redis, user: User, now: datetime) -> WsTicketOut:
+    """A ticket that opens one WebSocket as ``user`` within ``TICKET_TTL_SECONDS``."""
+    ticket = secrets.token_urlsafe(32)
+    await redis.set(_ticket_key(ticket), str(user.id), ex=TICKET_TTL_SECONDS)
+    return WsTicketOut(ticket=ticket, expires_at=now + timedelta(seconds=TICKET_TTL_SECONDS))
+
+
+async def subscriber_for_ticket(session: AsyncSession, redis: Redis, ticket: str) -> Subscriber:
+    """Redeems a ticket (once). Raises ``Unauthorized`` (401) or ``AccountSuspended`` (403)."""
+    raw = await redis.getdel(_ticket_key(ticket))
+    if raw is None:
+        raise Unauthorized()
+    user_id = raw.decode() if isinstance(raw, bytes) else raw
+    user = await users_repository.get_by_id(session, uuid.UUID(user_id))
+    if user is None:
+        raise Unauthorized()
+    # Suspended since the ticket was issued: refused like a token would be.
+    auth_service.ensure_can_sign_in(user)
     return Subscriber(user_id=user.id, role=user.role, topics=await topics_for(session, user))
 
 

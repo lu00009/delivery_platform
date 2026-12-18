@@ -20,7 +20,7 @@ from datetime import datetime
 from enum import IntEnum, StrEnum
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # The outbox relay publishes order_events payloads on
 # app.modules.orders.outbox.ORDER_EVENTS_CHANNEL. Messages already addressed
@@ -56,6 +56,13 @@ class ServerMessage(BaseModel):
     # None only for ping.
     event_id: uuid.UUID | None
     ts: datetime
+
+
+class WsTicketOut(BaseModel):
+    """A one-time ticket for ``/ws?ticket=...``: for browsers, which never hold the access token."""
+
+    ticket: str = Field(description="Pass as ``/ws?ticket=``. Works once, before ``expires_at``.")
+    expires_at: datetime
 
 
 class ClientMessage(BaseModel):

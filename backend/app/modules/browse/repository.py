@@ -250,6 +250,23 @@ async def get_listed_merchant(
     return result.first()
 
 
+async def get_listed_product(
+    session: AsyncSession, product_id: uuid.UUID, *, now: LocalNow, include_prescription: bool
+) -> Row[Product, Merchant, bool] | None:
+    """A product customers can see, of a listed merchant, with the merchant's open state."""
+    statement = (
+        select(Product, Merchant, is_open_now(now).label("is_open_now"))
+        .join(Merchant, Merchant.id == Product.merchant_id)
+        .where(
+            Product.id == product_id,
+            _merchant_listed(),
+            product_listed(include_prescription=include_prescription),
+        )
+    )
+    result = await session.execute(statement)
+    return result.first()
+
+
 async def list_sections(session: AsyncSession, merchant_id: uuid.UUID) -> list[MenuSection]:
     result = await session.scalars(
         select(MenuSection)

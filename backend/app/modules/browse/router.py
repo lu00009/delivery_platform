@@ -15,6 +15,7 @@ from app.modules.browse.schemas import (
     MerchantCardOut,
     MerchantDetailOut,
     MerchantSort,
+    ProductDetailOut,
     ProductPageOut,
     SearchOut,
 )
@@ -131,6 +132,21 @@ async def list_merchant_products(
         cursor=cursor,
         limit=limit,
     )
+
+
+@router.get("/products/{product_id}", response_model=ProductDetailOut, responses=_errors(404, 422))
+async def get_product(
+    product_id: uuid.UUID,
+    session: SessionDep,
+    storage: StorageDep,
+    settings: SettingsDep,
+    now: NowDep,
+) -> ProductDetailOut:
+    """One product customers can see, with its merchant. No authentication.
+
+    404 ``PRODUCT_NOT_FOUND`` for anything the merchant page would not list.
+    """
+    return await service.get_product(session, storage, settings, product_id, now=now)
 
 
 @router.get("/search", response_model=SearchOut, responses=_errors(422))

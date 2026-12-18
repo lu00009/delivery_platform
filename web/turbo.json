@@ -23,7 +23,8 @@
         "API_PUBLIC_URL",
         "IMAGE_HOSTS",
         "MAP_TILE_HOSTS",
-        "GOOGLE_CLIENT_ID"
+        "GOOGLE_CLIENT_ID",
+        "SITE_URL"
       ]
     },
     "lint": {

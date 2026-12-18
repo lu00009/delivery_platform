@@ -1264,6 +1264,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Product
+         * @description One product customers can see, with its merchant. No authentication.
+         *
+         *     404 ``PRODUCT_NOT_FOUND`` for anything the merchant page would not list.
+         */
+        get: operations["get_product_api_v1_products__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -2649,6 +2671,29 @@ export interface paths {
         get: operations["courier_payouts_api_v1_courier_payouts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtime/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Ticket
+         * @description A one-time ticket for ``/ws?ticket=``, valid for 30 s. Any signed-in user.
+         *
+         *     For web apps, whose browsers never see the access token: their server asks
+         *     for the ticket with the token and hands only the ticket to the page.
+         */
+        post: operations["create_ticket_api_v1_realtime_tickets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6265,6 +6310,43 @@ export interface components {
              */
             sort_order: number;
         };
+        /**
+         * ProductDetailOut
+         * @description One product for its own page (shared links), with the merchant selling it.
+         */
+        ProductDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Platform Category Id */
+            platform_category_id: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Price Santim
+             * @description Integer santim (1 ETB = 100 santim).
+             */
+            price_santim: number;
+            /** Image Urls */
+            image_urls: string[];
+            /** Requires Prescription */
+            requires_prescription: boolean;
+            /**
+             * Option Groups
+             * @description Only available options are listed.
+             */
+            option_groups: components["schemas"]["OptionGroupOut"][];
+            merchant: components["schemas"]["ProductMerchantOut"];
+        };
         /** ProductHitOut */
         ProductHitOut: {
             /**
@@ -6283,6 +6365,23 @@ export interface components {
             /** Requires Prescription */
             requires_prescription: boolean;
             merchant: components["schemas"]["MerchantRefOut"];
+        };
+        /** ProductMerchantOut */
+        ProductMerchantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            category: components["schemas"]["MerchantCategory"];
+            /** Logo Url */
+            logo_url: string | null;
+            /** Is Open Now */
+            is_open_now: boolean;
         };
         /** ProductOut */
         ProductOut: {
@@ -7029,6 +7128,22 @@ export interface components {
              * @default true
              */
             received: boolean;
+        };
+        /**
+         * WsTicketOut
+         * @description A one-time ticket for ``/ws?ticket=...``: for browsers, which never hold the access token.
+         */
+        WsTicketOut: {
+            /**
+             * Ticket
+             * @description Pass as ``/ws?ticket=``. Works once, before ``expires_at``.
+             */
+            ticket: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** ZoneCheckOut */
         ZoneCheckOut: {
@@ -11653,6 +11768,46 @@ export interface operations {
             };
         };
     };
+    get_product_api_v1_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     search_api_v1_search_get: {
         parameters: {
             query: {
@@ -15863,6 +16018,44 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_ticket_api_v1_realtime_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsTicketOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

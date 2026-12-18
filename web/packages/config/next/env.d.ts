@@ -8,9 +8,13 @@ declare const baseShape: {
 };
 type BaseSchema = z.ZodObject<typeof baseShape>;
 type GoogleSchema = z.ZodObject<typeof baseShape & { GOOGLE_CLIENT_ID: z.ZodType<string> }>;
+type SiteGoogleSchema = z.ZodObject<
+  typeof baseShape & { SITE_URL: z.ZodType<string>; GOOGLE_CLIENT_ID: z.ZodType<string> }
+>;
 
-export function appEnvSchema(options: { google: true }): GoogleSchema;
-export function appEnvSchema(options: { google: false }): BaseSchema;
+export function appEnvSchema(options: { google: true; siteUrl: true }): SiteGoogleSchema;
+export function appEnvSchema(options: { google: true; siteUrl?: false }): GoogleSchema;
+export function appEnvSchema(options: { google: false; siteUrl?: false }): BaseSchema;
 export function loadEnv<S extends z.ZodType>(
   schema: S,
   source?: Record<string, string | undefined>,

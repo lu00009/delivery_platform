@@ -6288,6 +6288,60 @@
         }
       }
     },
+    "/api/v1/products/{product_id}": {
+      "get": {
+        "tags": [
+          "browse"
+        ],
+        "summary": "Get Product",
+        "description": "One product customers can see, with its merchant. No authentication.\n\n404 ``PRODUCT_NOT_FOUND`` for anything the merchant page would not list.",
+        "operationId": "get_product_api_v1_products__product_id__get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/search": {
       "get": {
         "tags": [
@@ -12380,6 +12434,53 @@
             "description": "Unprocessable Entity"
           }
         }
+      }
+    },
+    "/api/v1/realtime/tickets": {
+      "post": {
+        "tags": [
+          "realtime"
+        ],
+        "summary": "Create Ticket",
+        "description": "A one-time ticket for ``/ws?ticket=``, valid for 30 s. Any signed-in user.\n\nFor web apps, whose browsers never see the access token: their server asks\nfor the ticket with the token and hands only the ticket to the page.",
+        "operationId": "create_ticket_api_v1_realtime_tickets_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsTicketOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
@@ -21030,6 +21131,89 @@
         ],
         "title": "ProductCreateIn"
       },
+      "ProductDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Section Id"
+          },
+          "platform_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Category Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "price_santim": {
+            "type": "integer",
+            "title": "Price Santim",
+            "description": "Integer santim (1 ETB = 100 santim)."
+          },
+          "image_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Image Urls"
+          },
+          "requires_prescription": {
+            "type": "boolean",
+            "title": "Requires Prescription"
+          },
+          "option_groups": {
+            "items": {
+              "$ref": "#/components/schemas/OptionGroupOut"
+            },
+            "type": "array",
+            "title": "Option Groups",
+            "description": "Only available options are listed."
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/ProductMerchantOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "platform_category_id",
+          "name",
+          "description",
+          "price_santim",
+          "image_urls",
+          "requires_prescription",
+          "option_groups",
+          "merchant"
+        ],
+        "title": "ProductDetailOut",
+        "description": "One product for its own page (shared links), with the merchant selling it."
+      },
       "ProductHitOut": {
         "properties": {
           "id": {
@@ -21082,6 +21266,58 @@
           "merchant"
         ],
         "title": "ProductHitOut"
+      },
+      "ProductMerchantOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MerchantCategory"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "is_open_now": {
+            "type": "boolean",
+            "title": "Is Open Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "category",
+          "logo_url",
+          "is_open_now"
+        ],
+        "title": "ProductMerchantOut"
       },
       "ProductOut": {
         "properties": {
@@ -22896,6 +23132,27 @@
         },
         "type": "object",
         "title": "WebhookAckOut"
+      },
+      "WsTicketOut": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket",
+            "description": "Pass as ``/ws?ticket=``. Works once, before ``expires_at``."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "expires_at"
+        ],
+        "title": "WsTicketOut",
+        "description": "A one-time ticket for ``/ws?ticket=...``: for browsers, which never hold the access token."
       },
       "ZoneCheckOut": {
         "properties": {

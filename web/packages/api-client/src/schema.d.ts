@@ -760,6 +760,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/merchants/{merchant_id}/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Merchant Commission
+         * @description This merchant's own commission rate, or null for the platform default. Audited.
+         *
+         *     Needs ``settings.edit``, like the platform rate. Orders already placed keep
+         *     the rate they were placed with.
+         */
+        put: operations["set_merchant_commission_api_v1_admin_merchants__merchant_id__commission_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/store/open": {
         parameters: {
             query?: never;
@@ -3474,6 +3497,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/couriers/{courier_id}/bonuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Courier Bonuses
+         * @description One courier's bonuses, newest first. 404 ``COURIER_NOT_FOUND``.
+         */
+        get: operations["list_courier_bonuses_api_v1_admin_couriers__courier_id__bonuses_get"];
+        put?: never;
+        /**
+         * Grant Courier Bonus
+         * @description Give a courier a bonus. All of it is theirs: no commission or share is taken.
+         *
+         *     Credited to the courier's balance at once and paid out with their next
+         *     payout. ``Idempotency-Key`` is required. Audited. 404 ``COURIER_NOT_FOUND``.
+         */
+        post: operations["grant_courier_bonus_api_v1_admin_couriers__courier_id__bonuses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/bonuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Bonuses
+         * @description The calling courier's bonuses, newest first. They are in the earnings'
+         *     ``adjustments_santim`` too. 404 ``COURIER_NOT_FOUND`` before registering.
+         */
+        get: operations["list_my_bonuses_api_v1_courier_bonuses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3594,6 +3665,38 @@ export interface components {
             amount_santim?: number | null;
             /** @description Required with partial or none when the customer has paid for the order (422 SETTLEMENT_REQUIRED otherwise). */
             settlement?: components["schemas"]["SettlementIn"] | null;
+        };
+        /** AdminCourierBonusOut */
+        AdminCourierBonusOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+            /**
+             * Granted By Admin Id
+             * Format: uuid
+             */
+            granted_by_admin_id: string;
+            /**
+             * Granted By Name
+             * @description The admin's name, or email when unnamed.
+             */
+            granted_by_name: string | null;
         };
         /** AdminCourierPartyOut */
         AdminCourierPartyOut: {
@@ -4712,6 +4815,17 @@ export interface components {
          * @enum {string}
          */
         CheckoutGroupStatus: "pending_payment" | "paid" | "cancelled";
+        /**
+         * CommissionIn
+         * @description This merchant's own commission, instead of the platform's.
+         */
+        CommissionIn: {
+            /**
+             * Commission Rate Bps
+             * @description Basis points (1000 = 10 %); null to use the platform default again. Applies to orders placed from now on.
+             */
+            commission_rate_bps: number | null;
+        };
         /** CommissionReportOut */
         CommissionReportOut: {
             /**
@@ -4989,6 +5103,40 @@ export interface components {
             last_location_at: string | null;
             /** Documents */
             documents: components["schemas"]["app__modules__couriers__schemas__AdminDocumentOut"][];
+        };
+        /** CourierBonusIn */
+        CourierBonusIn: {
+            /**
+             * Amount Santim
+             * @description At most ETB 10,000.
+             */
+            amount_santim: number;
+            /**
+             * Reason
+             * @description Shown to the courier.
+             * @example Top courier of the week
+             */
+            reason: string;
+        };
+        /**
+         * CourierBonusOut
+         * @description A bonus as the courier sees it.
+         */
+        CourierBonusOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CourierCreateIn */
         CourierCreateIn: {
@@ -7554,6 +7702,23 @@ export interface components {
              */
             orders_needing_attention: number;
         };
+        /** Page[AdminCourierBonusOut] */
+        Page_AdminCourierBonusOut_: {
+            /** Items */
+            items: components["schemas"]["AdminCourierBonusOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[AdminOrderSummaryOut] */
         Page_AdminOrderSummaryOut_: {
             /** Items */
@@ -7643,6 +7808,23 @@ export interface components {
         Page_ComplaintOut_: {
             /** Items */
             items: components["schemas"]["ComplaintOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CourierBonusOut] */
+        Page_CourierBonusOut_: {
+            /** Items */
+            items: components["schemas"]["CourierBonusOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -11995,6 +12177,68 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_merchant_commission_api_v1_admin_merchants__merchant_id__commission_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantAdminOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20641,6 +20885,191 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_MerchantPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_courier_bonuses_api_v1_admin_couriers__courier_id__bonuses_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminCourierBonusOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grant_courier_bonus_api_v1_admin_couriers__courier_id__bonuses_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                courier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierBonusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourierBonusOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_my_bonuses_api_v1_courier_bonuses_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CourierBonusOut_"];
                 };
             };
             /** @description Unauthorized */

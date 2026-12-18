@@ -81,3 +81,32 @@ class Payout(IdTimestampMixin, Base):
     )
     paid_at: Mapped[datetime | None]
     cancelled_at: Mapped[datetime | None]
+
+
+BONUS_REASON_MAX_LENGTH = 200
+
+
+class CourierBonus(IdTimestampMixin, Base):
+    """Extra money an admin gives a courier, all of it theirs.
+
+    No commission or share is taken. The same transaction writes the ledger
+    event ``courier_bonus:<id>`` (platform -amount, courier +amount, both
+    ``adjustment``), so the bonus is in the courier's balance and is paid out
+    with their next payout. Never edited or deleted: a mistake is corrected
+    by a new entry, like everything in the ledger.
+    """
+
+    __tablename__ = "courier_bonuses"
+    __table_args__ = (
+        CheckConstraint("amount_santim > 0", name="amount_santim_positive"),
+        Index("ix_courier_bonuses_courier_id_created_at", "courier_id", "created_at"),
+    )
+
+    courier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("couriers.id", ondelete="RESTRICT"))
+    # Integer santim (1 ETB = 100 santim).
+    amount_santim: Mapped[int] = mapped_column(BigInteger)
+    # Shown to the courier, e.g. "Rainy day" or "Top courier of the week".
+    reason: Mapped[str] = mapped_column(String(BONUS_REASON_MAX_LENGTH))
+    granted_by_admin_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )

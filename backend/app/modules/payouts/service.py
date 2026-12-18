@@ -33,8 +33,11 @@ from app.modules.payouts.errors import (
     PayoutExceedsBalance,
     PayoutNotFound,
 )
-from app.modules.payouts.models import Payout, PayoutPartyType, PayoutStatus
+from app.modules.payouts.models import CourierBonus, Payout, PayoutPartyType, PayoutStatus
 from app.modules.payouts.schemas import (
+    AdminCourierBonusOut,
+    CourierBonusIn,
+    CourierBonusOut,
     CourierPayoutOut,
     MerchantPayoutOut,
     PartyBalanceOut,
@@ -47,6 +50,8 @@ from app.modules.users.models import User
 IDEMPOTENCY_SCOPE = "payouts.create"
 MARK_PAID_IDEMPOTENCY_SCOPE = "payouts.mark_paid"
 AUDIT_ENTITY_TYPE = "payout"
+BONUS_IDEMPOTENCY_SCOPE = "payouts.courier_bonus"
+BONUS_AUDIT_ENTITY_TYPE = "courier_bonus"
 
 
 def party_account(party_type: PayoutPartyType, party_id: uuid.UUID) -> str:
@@ -364,4 +369,108 @@ async def list_merchant_payouts(
     )
     return page.build(
         [MerchantPayoutOut.model_validate(courier_payout_out(p).model_dump()) for p in rows]
+    )
+
+
+# ---------------------------------------------------------------------------
+# Courier bonuses
+
+
+def _admin_name(admin: User) -> str | None:
+    return admin.full_name or admin.email
+
+
+def admin_bonus_out(bonus: CourierBonus, admin: User) -> AdminCourierBonusOut:
+    return AdminCourierBonusOut(
+        id=bonus.id,
+        courier_id=bonus.courier_id,
+        amount_santim=bonus.amount_santim,
+        reason=bonus.reason,
+        granted_by_admin_id=bonus.granted_by_admin_id,
+        granted_by_name=_admin_name(admin),
+        created_at=bonus.created_at,
+    )
+
+
+async def grant_courier_bonus(
+    session: AsyncSession,
+    actor: AdminActor,
+    now: datetime,
+    idempotency_key: str,
+    courier_id: uuid.UUID,
+    data: CourierBonusIn,
+) -> AdminCourierBonusOut:
+    """Give a courier a bonus: credited to them in full, paid with their next payout. Audited."""
+    claim = await idempotency.begin(
+        session,
+        user_id=actor.user.id,
+        scope=BONUS_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload={"courier_id": str(courier_id), **data.model_dump(mode="json")},
+        now=now,
+    )
+    if claim.replay is not None:
+        return AdminCourierBonusOut.model_validate(claim.replay)
+
+    if await couriers_repository.get(session, courier_id) is None:
+        raise CourierNotFound(details={"courier_id": str(courier_id)})
+    # Same lock as payouts, so a payout's balance check never races a bonus.
+    await ledger.lock_account(session, ledger.courier_account(courier_id))
+    bonus = await repository.add_bonus(
+        session,
+        CourierBonus(
+            courier_id=courier_id,
+            amount_santim=data.amount_santim,
+            reason=data.reason,
+            granted_by_admin_id=actor.user.id,
+        ),
+    )
+    await ledger.record_courier_bonus(session, bonus.id, courier_id, bonus.amount_santim)
+    await record_admin_action(
+        session,
+        actor,
+        action="courier_bonus.grant",
+        entity_type=BONUS_AUDIT_ENTITY_TYPE,
+        entity_id=bonus.id,
+        before=None,
+        after={
+            "courier_id": str(courier_id),
+            "amount_santim": bonus.amount_santim,
+            "reason": bonus.reason,
+        },
+    )
+    out = admin_bonus_out(bonus, actor.user)
+    await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
+    return out
+
+
+async def list_courier_bonuses(
+    session: AsyncSession, courier_id: uuid.UUID, page: PageParams
+) -> Page[AdminCourierBonusOut]:
+    """One courier's bonuses, newest first (admin)."""
+    if await couriers_repository.get(session, courier_id) is None:
+        raise CourierNotFound(details={"courier_id": str(courier_id)})
+    rows = await repository.list_bonuses(
+        session, courier_id, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build([admin_bonus_out(bonus, admin) for bonus, admin in rows])
+
+
+async def list_my_bonuses(
+    session: AsyncSession, user: User, page: PageParams
+) -> Page[CourierBonusOut]:
+    """The calling courier's bonuses, newest first."""
+    courier = await couriers_repository.get_by_user(session, user.id)
+    if courier is None:
+        raise CourierNotFound()
+    rows = await repository.list_bonuses(
+        session, courier.id, limit=page.fetch_limit, offset=page.offset
+    )
+    return page.build(
+        [
+            CourierBonusOut(
+                id=b.id, amount_santim=b.amount_santim, reason=b.reason, created_at=b.created_at
+            )
+            for b, _ in rows
+        ]
     )

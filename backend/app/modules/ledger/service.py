@@ -47,6 +47,11 @@ account, so every final order leaves the customer a zero balance for it:
   (platform -courier_earning), platform ``adjustment`` +(held - subtotal):
   the platform keeps the rest or funds the shortfall.
 
+**Courier bonus** (``courier_bonus:<bonus id>``, from ``payouts.service``
+when an admin gives a courier a bonus): platform ``adjustment`` -amount,
+courier ``adjustment`` +amount. All of it is the courier's; it is paid out
+with their next payout.
+
 **Payout** (``payout:<payout id>``, from ``payouts.service`` when an admin
 marks a payout paid): the party -amount, ``payment_gateway`` +amount.
 """
@@ -117,6 +122,10 @@ def refund_key(refund_id: uuid.UUID) -> str:
 
 def settlement_key(order_id: uuid.UUID) -> str:
     return f"settlement:{order_id}"
+
+
+def courier_bonus_key(bonus_id: uuid.UUID) -> str:
+    return f"courier_bonus:{bonus_id}"
 
 
 def payout_key(payout_id: uuid.UUID) -> str:
@@ -322,6 +331,20 @@ async def record_payout(
             Posting(GATEWAY_ACCOUNT, T.PAYOUT, amount_santim),
         ],
         payout_id=payout_id,
+    )
+
+
+async def record_courier_bonus(
+    session: AsyncSession, bonus_id: uuid.UUID, courier_id: uuid.UUID, amount_santim: int
+) -> bool:
+    """The platform pays a courier a bonus: all of it is the courier's."""
+    return await post(
+        session,
+        courier_bonus_key(bonus_id),
+        [
+            Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, -amount_santim),
+            Posting(courier_account(courier_id), T.ADJUSTMENT, amount_santim),
+        ],
     )
 
 

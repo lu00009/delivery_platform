@@ -7,13 +7,14 @@ from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.core.storage import StorageDep
 from app.db.session import SessionDep
-from app.modules.admins.dependencies import MerchantsApprove, MerchantsView
+from app.modules.admins.dependencies import MerchantsApprove, MerchantsView, SettingsEdit
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.errors import PhoneRequired
 from app.modules.merchants import service
 from app.modules.merchants.models import MerchantCategory, MerchantStatus
 from app.modules.merchants.repository import MerchantSort
 from app.modules.merchants.schemas import (
+    CommissionIn,
     DocumentIn,
     DocumentOut,
     MerchantAdminOut,
@@ -271,6 +272,26 @@ async def reactivate_merchant(
 ) -> MerchantAdminOut:
     """``suspended`` -> ``approved``. Audited."""
     return await service.change_status(session, storage, actor, merchant_id, "reactivate")
+
+
+@admin_router.put(
+    "/{merchant_id}/commission",
+    response_model=MerchantAdminOut,
+    responses=_errors(401, 403, 404, 422),
+)
+async def set_merchant_commission(
+    merchant_id: uuid.UUID,
+    body: CommissionIn,
+    actor: SettingsEdit,
+    session: SessionDep,
+    storage: StorageDep,
+) -> MerchantAdminOut:
+    """This merchant's own commission rate, or null for the platform default. Audited.
+
+    Needs ``settings.edit``, like the platform rate. Orders already placed keep
+    the rate they were placed with.
+    """
+    return await service.set_commission(session, storage, actor, merchant_id, body)
 
 
 # ---------------------------------------------------------------------------

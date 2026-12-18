@@ -18,6 +18,8 @@ import { formatDateTime } from "@/lib/format";
 import { Can } from "@/lib/permissions";
 import { useAdminAction } from "@/lib/use-admin-action";
 
+import { CourierBonuses } from "./courier-bonuses";
+
 type Courier = Schemas["CourierAdminOut"];
 type Action = "approve" | "reject" | "suspend" | "reactivate";
 
@@ -195,6 +197,9 @@ export function CourierDetail({ id }: { id: string }) {
           />
         </CardContent>
       </Card>
+      <Can permission="finance.view">
+        <CourierBonuses courierId={courier.id} courierName={courier.full_name} />
+      </Can>
     </>
   );
 }

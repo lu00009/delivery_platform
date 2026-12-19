@@ -159,6 +159,8 @@ class CloudinaryStorage:
         if bucket == "public":
             return self.public_url(key)
         public_id = self._public_id(key)
+        # SHA-1 is what Cloudinary's signature scheme requires; not a choice made here.
+        # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
         digest = hashlib.sha1((public_id + self._c.api_secret).encode()).digest()  # noqa: S324 - Cloudinary's URL signature
         signature = base64.urlsafe_b64encode(digest).decode()[:8]
         return (
@@ -224,6 +226,8 @@ class CloudinaryStorage:
     def _signed(self, params: dict[str, str]) -> dict[str, str]:
         params = {**params, "timestamp": str(int(time.time()))}
         to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params))
+        # SHA-1 is what Cloudinary's signature scheme requires; not a choice made here.
+        # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
         signature = hashlib.sha1((to_sign + self._c.api_secret).encode()).hexdigest()  # noqa: S324 - Cloudinary's API signature
         return {**params, "api_key": self._c.api_key, "signature": signature}
 

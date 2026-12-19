@@ -81,6 +81,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
           phoneE164: e164,
           flow: widget.flow,
           resendAfter: result.resendAfter,
+          testCode: result.testCode,
         ),
       );
     } on AppFailure catch (f) {

@@ -1,5 +1,7 @@
 """Object storage adapter: S3 (MinIO in dev), and an in-memory fake for tests.
 
+``STORAGE_PROVIDER=cloudinary`` uses ``app.core.cloudinary`` instead.
+
 Two buckets:
 
 - ``public``: product images and merchant logos/covers. Objects are world
@@ -285,7 +287,25 @@ def _s3_storage(
     )
 
 
+@lru_cache
+def _cloudinary_storage(cloudinary_url: str, relay_base_url: str) -> Storage:
+    # Imported here: app.core.cloudinary imports this module.
+    from app.core.cloudinary import CloudinaryStorage, parse_cloudinary_url
+
+    return CloudinaryStorage(parse_cloudinary_url(cloudinary_url), relay_base_url=relay_base_url)
+
+
 def get_storage(settings: Annotated[Settings, Depends(get_settings)]) -> Storage:
+    if settings.storage_provider == "cloudinary":
+        # Settings checked CLOUDINARY_URL is set.
+        assert settings.cloudinary_url is not None  # noqa: S101
+        return _cloudinary_storage(
+            settings.cloudinary_url.get_secret_value(), settings.public_api_base_url
+        )
+    # Settings checked every S3 value is set.
+    assert settings.s3_region and settings.s3_access_key_id  # noqa: S101
+    assert settings.s3_secret_access_key and settings.s3_public_bucket  # noqa: S101
+    assert settings.s3_private_bucket  # noqa: S101
     return _s3_storage(
         settings.s3_region,
         settings.s3_access_key_id,

@@ -47,6 +47,8 @@
   "authResendIn": "Sekondii {seconds} keessatti koodii irra deebi'ii ergi",
   "authResend": "Koodii irra deebi'ii ergi",
   "authCodeResent": "Koodiin haaraan ergamaa jira.",
+  "authTestCode": "Koodii yaalii: {code}",
+  "authUseTestCode": "Koodii fayyadami",
   "authChangeNumber": "Lakkoofsa jijjiiri",
   "authAddPhoneTitle": "Lakkoofsa bilbila keetii dabali",
   "authAddPhoneBody": "Geejjibaa fi kaffaltiif lakkoofsa bilbila keetii nu barbaachisa. Mirkaneessuuf koodii ni ergina.",

@@ -114,6 +114,46 @@ def test_non_prod_allows_console_sms(env: str) -> None:
     assert make_settings(env=env, sms_provider="console").sms_provider == "console"
 
 
+def test_prod_refuses_otp_show_code() -> None:
+    with pytest.raises(ValidationError, match="OTP_SHOW_CODE must be false"):
+        make_settings(env="prod", otp_show_code=True)
+
+
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_non_prod_allows_otp_show_code(env: str) -> None:
+    assert make_settings(env=env, otp_show_code=True).otp_show_code is True
+
+
+def test_otp_show_code_is_off_by_default() -> None:
+    assert make_settings().otp_show_code is False
+
+
+def test_cloudinary_storage_needs_only_cloudinary_url() -> None:
+    settings = make_settings(
+        storage_provider="cloudinary",
+        cloudinary_url="cloudinary://key:secret@cloud",
+        s3_region="",
+        s3_access_key_id="",
+        s3_secret_access_key="",
+        s3_public_bucket="",
+        s3_private_bucket="",
+    )
+
+    assert settings.storage_provider == "cloudinary"
+
+
+@pytest.mark.parametrize("url", ["", "https://key:secret@cloud"])
+def test_cloudinary_storage_requires_a_valid_cloudinary_url(url: str) -> None:
+    with pytest.raises(ValidationError, match="CLOUDINARY_URL"):
+        make_settings(storage_provider="cloudinary", cloudinary_url=url)
+
+
+@pytest.mark.parametrize("name", ["s3_private_bucket", "s3_secret_access_key", "s3_region"])
+def test_s3_storage_requires_its_settings(name: str) -> None:
+    with pytest.raises(ValidationError, match=name.upper()):
+        make_settings(**{name: " "})
+
+
 def test_rejects_unknown_env() -> None:
     with pytest.raises(ValidationError):
         make_settings(env="production")
@@ -194,14 +234,15 @@ def test_chapa_provider_requires_its_settings(missing: str) -> None:
         make_settings(**{missing: ""})
 
 
-@pytest.mark.parametrize("env", ["staging", "prod"])
-def test_fake_payment_provider_refused_outside_dev(env: str) -> None:
+def test_fake_payment_provider_refused_in_prod() -> None:
     with pytest.raises(ValidationError, match="PAYMENT_PROVIDER must not be 'fake'"):
-        make_settings(env=env, payment_provider="fake")
+        make_settings(env="prod", payment_provider="fake")
 
 
-def test_fake_payment_provider_allowed_in_dev_without_chapa_settings() -> None:
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_fake_payment_provider_allowed_outside_prod_without_chapa_settings(env: str) -> None:
     settings = make_settings(
+        env=env,
         payment_provider="fake",
         chapa_secret_key="",
         chapa_webhook_secret="",
@@ -236,14 +277,14 @@ def test_fcm_service_account_needs_its_keys(missing: str) -> None:
     assert "secret-key-material" not in str(excinfo.value)
 
 
-@pytest.mark.parametrize("env", ["staging", "prod"])
-def test_fake_push_provider_refused_outside_dev(env: str) -> None:
+def test_fake_push_provider_refused_in_prod() -> None:
     with pytest.raises(ValidationError, match="PUSH_PROVIDER must not be 'fake'"):
-        make_settings(env=env, push_provider="fake")
+        make_settings(env="prod", push_provider="fake")
 
 
-def test_fake_push_provider_allowed_in_dev_without_a_service_account() -> None:
-    settings = make_settings(push_provider="fake", fcm_service_account_json="")
+@pytest.mark.parametrize("env", ["dev", "staging"])
+def test_fake_push_provider_allowed_outside_prod_without_a_service_account(env: str) -> None:
+    settings = make_settings(env=env, push_provider="fake", fcm_service_account_json="")
 
     assert settings.push_provider == "fake"
     assert settings.fcm_service_account_json is None

@@ -47,6 +47,8 @@
   "authResendIn": "ኮዱን በ{seconds} ሰከንድ ውስጥ እንደገና ላክ",
   "authResend": "ኮዱን እንደገና ላክ",
   "authCodeResent": "አዲስ ኮድ እየተላከ ነው።",
+  "authTestCode": "የሙከራ ኮድ፦ {code}",
+  "authUseTestCode": "ኮዱን ተጠቀም",
   "authChangeNumber": "ቁጥር ቀይር",
   "authAddPhoneTitle": "ስልክ ቁጥርዎን ያክሉ",
   "authAddPhoneBody": "ለማድረስና ለክፍያ ስልክ ቁጥርዎ ያስፈልገናል። ለማረጋገጥ ኮድ እንልካለን።",

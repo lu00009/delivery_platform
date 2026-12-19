@@ -1,4 +1,4 @@
-from app.core.errors import Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 
 
 class UnsupportedFileType(ValidationFailed):
@@ -35,3 +35,15 @@ class UploadNotConfirmed(Conflict):
 class UploadPurposeMismatch(ValidationFailed):
     default_code = "UPLOAD_PURPOSE_MISMATCH"
     default_message = "This upload was made for a different purpose."
+
+
+class UploadUrlInvalid(Forbidden):
+    # A relay URL that was changed, has expired, or was never issued.
+    default_code = "UPLOAD_URL_INVALID"
+    default_message = "This upload link is invalid or has expired. Start the upload again."
+
+
+class UploadRelayNotFound(NotFound):
+    # The relay exists only with STORAGE_PROVIDER=cloudinary.
+    default_code = "NOT_FOUND"
+    default_message = "Not found."

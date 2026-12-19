@@ -28,6 +28,13 @@ class OtpRequestIn(BaseModel):
 class OtpRequestOut(BaseModel):
     expires_in: int = Field(description="Seconds until the code expires.")
     resend_after: int = Field(description="Seconds before another code can be requested.")
+    test_code: OtpCode | None = Field(
+        default=None,
+        description=(
+            "The code itself, for testing: set only when the server runs with "
+            "OTP_SHOW_CODE=true (never in production). Apps show it on screen."
+        ),
+    )
 
 
 class OtpVerifyIn(BaseModel):

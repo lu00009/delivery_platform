@@ -1,6 +1,6 @@
 # CI/CD
 
-How code gets from a branch to `main`, what CI checks, and how to run the same checks on your machine. Deployment is not set up yet. The Environments below are created now so later prompts can use them.
+How code gets from a branch to `main`, what CI checks, and how to run the same checks on your machine. The test server on Render, and test builds of the mobile apps, are described in [DEPLOY_RENDER.md](DEPLOY_RENDER.md). The Environments below are created now so later prompts can use them.
 
 ## Branches, commits and pull requests
 
@@ -99,6 +99,10 @@ docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.189.0 \
 ```
 
 To silence a false positive, add `# nosemgrep: <rule-id>` on the line with a short reason.
+
+### `.github/workflows/mobile-distribute.yml`: test builds for testers
+
+Started by hand only (**Run workflow**). Builds signed release APKs of the chosen apps with `config/staging.json` plus the test server's URLs and Firebase settings from repository variables and secrets, and sends them to Firebase App Distribution. Secrets are passed only to the steps that use them. Setup: [DEPLOY_RENDER.md](DEPLOY_RENDER.md#6-mobile-apps-for-testers-firebase-app-distribution).
 
 ### `.github/dependabot.yml`
 

@@ -22,13 +22,20 @@ class _NoGoogle implements GoogleAuth {
 
 void main() {
   late FakeAdapter adapter;
+  // `test_code` in the OTP request response (a testing server), or null.
+  String? testCode;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    testCode = null;
     adapter = FakeAdapter((o) async {
       switch (o.path) {
         case 'auth/otp/request':
-          return jsonBody(200, {'expires_in': 300, 'resend_after': 60});
+          return jsonBody(200, {
+            'expires_in': 300,
+            'resend_after': 60,
+            'test_code': testCode,
+          });
         case 'auth/otp/verify':
           final body = o.data as Map<String, Object?>;
           return body['code'] == '123456'
@@ -114,6 +121,8 @@ void main() {
     expect(request.data, {'phone': '+251911223344', 'purpose': 'login'});
     expect(find.text(l.authCodeSentTo('09 11 22 33 44')), findsOneWidget);
     expect(find.text(l.authResendIn(60)), findsOneWidget);
+    // A real server sends no test code, so none is shown.
+    expect(find.text(l.authUseTestCode), findsNothing);
 
     // Countdown.
     await tester.pump(const Duration(seconds: 3));
@@ -140,6 +149,28 @@ void main() {
     expect((jsonDecode(stored!) as Map)['phone'], '+251911223344');
 
     // Let the countdown timer of the popped screen end.
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('a testing server\'s code is shown and can be used', (
+    tester,
+  ) async {
+    testCode = '123456';
+    final container = await pumpApp(tester);
+    final l = await CoreLocalizations.delegate.load(const Locale('en'));
+
+    await tester.enterText(find.byType(TextField), '0911223344');
+    await tester.tap(find.text(l.authSendCode));
+    await tester.pumpAndSettle();
+    expect(find.text(l.authTestCode('123456')), findsOneWidget);
+
+    await tester.tap(find.text(l.authUseTestCode));
+    await tester.pumpAndSettle();
+    final verify =
+        adapter.to('auth/otp/verify').single.data as Map<String, Object?>;
+    expect(verify['code'], '123456');
+    expect(container.read(sessionProvider), isA<SignedIn>());
+
     await tester.pump(const Duration(seconds: 60));
   });
 }

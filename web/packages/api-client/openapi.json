@@ -1696,6 +1696,79 @@
         ]
       }
     },
+    "/api/v1/uploads/relay/{token}": {
+      "put": {
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Relay Upload",
+        "description": "The upload URL from ``/presign`` when files are stored in Cloudinary.\n\nPUT the file body with the ``Content-Type`` from ``/presign``; no sign-in,\nthe URL itself is the permission (signed, valid 5 minutes). 403\n``UPLOAD_URL_INVALID`` for a changed or expired URL; 422 ``UPLOAD_MISMATCH``\nif the size or type differs from what was declared; 404 when files are not\nstored in Cloudinary (the URL from ``/presign`` then points at S3).",
+        "operationId": "relay_upload_api_v1_uploads_relay__token__put",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/merchants/me": {
       "get": {
         "tags": [
@@ -26573,6 +26646,19 @@
             "type": "integer",
             "title": "Resend After",
             "description": "Seconds before another code can be requested."
+          },
+          "test_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Code",
+            "description": "The code itself, for testing: set only when the server runs with OTP_SHOW_CODE=true (never in production). Apps show it on screen."
           }
         },
         "type": "object",
@@ -30262,6 +30348,20 @@
         ],
         "title": "RejectReasonCode",
         "description": "Why a merchant rejects an order; stored as the order's ``cancel_reason``."
+      },
+      "RelayOut": {
+        "properties": {
+          "object_key": {
+            "type": "string",
+            "title": "Object Key",
+            "description": "The key the file was stored under; confirm it next."
+          }
+        },
+        "type": "object",
+        "required": [
+          "object_key"
+        ],
+        "title": "RelayOut"
       },
       "ReportKind": {
         "type": "string",

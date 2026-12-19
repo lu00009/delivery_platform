@@ -16,6 +16,9 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 Environment = Literal["dev", "staging", "prod"]
 # console: log messages (dev only). gateway: the Ethiopian SMS provider (placeholder).
 SmsProvider = Literal["console", "gateway"]
+# s3: S3 or an S3-compatible service (MinIO in dev). cloudinary: Cloudinary, with
+# uploads relayed through this API (app/core/cloudinary.py).
+StorageProvider = Literal["s3", "cloudinary"]
 # google: verify ID tokens against Google's keys. fake: accept dev tokens (dev only).
 GoogleAuthProvider = Literal["google", "fake"]
 # chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
@@ -55,6 +58,10 @@ class Settings(BaseSettings):
     refresh_reuse_grace_seconds: int = Field(default=20, ge=0, le=300)
 
     sms_provider: SmsProvider = "console"
+    # Testing aid: the OTP request response carries the code (``test_code``) so
+    # the apps can show it on screen. Anyone can then sign in as any phone, so
+    # the API refuses to start with it when ENV=prod.
+    otp_show_code: bool = False
 
     google_auth_provider: GoogleAuthProvider = "fake"
     # OAuth client IDs (Android, iOS, web) a Google ID token may be issued to.
@@ -80,15 +87,21 @@ class Settings(BaseSettings):
     # its project_id names the Firebase project.
     fcm_service_account_json: SecretStr | None = None
 
+    storage_provider: StorageProvider = "s3"
+    # Required when STORAGE_PROVIDER=cloudinary:
+    # cloudinary://<api_key>:<api_secret>@<cloud_name>[/<folder>].
+    cloudinary_url: SecretStr | None = None
+
+    # Required when STORAGE_PROVIDER=s3 (the default).
     s3_endpoint_url: str | None = None
     # Endpoint used in URLs handed to clients (presigned and public). Defaults to
     # S3_ENDPOINT_URL; set it when that host is not reachable from outside Docker.
     s3_public_endpoint_url: str | None = None
-    s3_region: str
-    s3_access_key_id: str = Field(repr=False)
-    s3_secret_access_key: SecretStr
-    s3_public_bucket: str
-    s3_private_bucket: str
+    s3_region: str | None = None
+    s3_access_key_id: str | None = Field(default=None, repr=False)
+    s3_secret_access_key: SecretStr | None = None
+    s3_public_bucket: str | None = None
+    s3_private_bucket: str | None = None
 
     sentry_dsn: SecretStr | None = None
 
@@ -114,6 +127,7 @@ class Settings(BaseSettings):
         "chapa_secret_key",
         "chapa_webhook_secret",
         "fcm_service_account_json",
+        "cloudinary_url",
         mode="before",
     )
     @classmethod
@@ -176,9 +190,9 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError(f"PAYMENT_PROVIDER=chapa requires {', '.join(missing)}")
-        # The fake provider lets anyone mark a payment as paid.
-        if self.payment_provider == "fake" and self.env != "dev":
-            raise ValueError("PAYMENT_PROVIDER must not be 'fake' unless ENV=dev")
+        # The fake provider lets anyone mark a payment as paid: never in production.
+        if self.payment_provider == "fake" and self.env == "prod":
+            raise ValueError("PAYMENT_PROVIDER must not be 'fake' when ENV=prod")
         return self
 
     @model_validator(mode="after")
@@ -190,9 +204,34 @@ class Settings(BaseSettings):
             from app.core.push import parse_service_account
 
             parse_service_account(self.fcm_service_account_json.get_secret_value())
-        # The fake adapter never reaches a phone.
-        if self.push_provider == "fake" and self.env != "dev":
-            raise ValueError("PUSH_PROVIDER must not be 'fake' unless ENV=dev")
+        # The fake adapter never reaches a phone: fine for testing, never in production.
+        if self.push_provider == "fake" and self.env == "prod":
+            raise ValueError("PUSH_PROVIDER must not be 'fake' when ENV=prod")
+        return self
+
+    @model_validator(mode="after")
+    def _check_storage(self) -> "Settings":
+        if self.storage_provider == "cloudinary":
+            if self.cloudinary_url is None:
+                raise ValueError("CLOUDINARY_URL is required when STORAGE_PROVIDER=cloudinary")
+            # Imported here: app.core.cloudinary -> app.core.storage -> this module.
+            from app.core.cloudinary import parse_cloudinary_url
+
+            parse_cloudinary_url(self.cloudinary_url.get_secret_value())
+            return self
+        missing = [
+            name.upper()
+            for name in (
+                "s3_region",
+                "s3_access_key_id",
+                "s3_secret_access_key",
+                "s3_public_bucket",
+                "s3_private_bucket",
+            )
+            if not _filled(getattr(self, name))
+        ]
+        if missing:
+            raise ValueError(f"STORAGE_PROVIDER=s3 requires {', '.join(missing)}")
         return self
 
     @model_validator(mode="after")
@@ -211,7 +250,15 @@ class Settings(BaseSettings):
         # The console adapter logs the message text, which holds the OTP code.
         if self.sms_provider == "console":
             raise ValueError("SMS_PROVIDER must not be 'console' when ENV=prod")
+        if self.otp_show_code:
+            raise ValueError("OTP_SHOW_CODE must be false when ENV=prod")
         return self
+
+
+def _filled(value: object) -> bool:
+    if isinstance(value, SecretStr):
+        return bool(value.get_secret_value().strip())
+    return bool(value.strip()) if isinstance(value, str) else value is not None
 
 
 @lru_cache

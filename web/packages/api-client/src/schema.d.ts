@@ -467,6 +467,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/relay/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Relay Upload
+         * @description The upload URL from ``/presign`` when files are stored in Cloudinary.
+         *
+         *     PUT the file body with the ``Content-Type`` from ``/presign``; no sign-in,
+         *     the URL itself is the permission (signed, valid 5 minutes). 403
+         *     ``UPLOAD_URL_INVALID`` for a changed or expired URL; 422 ``UPLOAD_MISMATCH``
+         *     if the size or type differs from what was declared; 404 when files are not
+         *     stored in Cloudinary (the URL from ``/presign`` then points at S3).
+         */
+        put: operations["relay_upload_api_v1_uploads_relay__token__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchants/me": {
         parameters: {
             query?: never;
@@ -7590,6 +7616,11 @@ export interface components {
              * @description Seconds before another code can be requested.
              */
             resend_after: number;
+            /**
+             * Test Code
+             * @description The code itself, for testing: set only when the server runs with OTP_SHOW_CODE=true (never in production). Apps show it on screen.
+             */
+            test_code?: string | null;
         };
         /** OtpVerifyIn */
         OtpVerifyIn: {
@@ -9276,6 +9307,14 @@ export interface components {
          * @enum {string}
          */
         RejectReasonCode: "OUT_OF_STOCK" | "CLOSING" | "TOO_BUSY" | "OTHER";
+        /** RelayOut */
+        RelayOut: {
+            /**
+             * Object Key
+             * @description The key the file was stored under; confirm it next.
+             */
+            object_key: string;
+        };
         /**
          * ReportKind
          * @enum {string}
@@ -11222,6 +11261,64 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    relay_upload_api_v1_uploads_relay__token__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

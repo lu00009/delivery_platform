@@ -5,6 +5,9 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.payouts.models import (
+    ACCOUNT_HOLDER_MAX_LENGTH,
+    ACCOUNT_NUMBER_MAX_LENGTH,
+    BANK_NAME_MAX_LENGTH,
     BONUS_REASON_MAX_LENGTH,
     NOTE_MAX_LENGTH,
     REFERENCE_MAX_LENGTH,
@@ -24,6 +27,72 @@ ReferenceText = Annotated[
 NoteText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NOTE_MAX_LENGTH)
 ]
+
+
+HolderName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=ACCOUNT_HOLDER_MAX_LENGTH),
+]
+BankName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=BANK_NAME_MAX_LENGTH)
+]
+AccountNumber = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, pattern=rf"^[0-9]{{6,{ACCOUNT_NUMBER_MAX_LENGTH}}}$"),
+]
+PhoneText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+
+
+class PayoutAccountIn(BaseModel):
+    """Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: PayoutMethod
+    account_holder_name: HolderName = Field(
+        description="The name the bank account or Telebirr wallet is registered to."
+    )
+    bank_name: BankName | None = Field(
+        default=None,
+        description="bank_transfer only, required for it.",
+        examples=["Commercial Bank of Ethiopia"],
+    )
+    account_number: AccountNumber | None = Field(
+        default=None,
+        description="bank_transfer only, required for it: 6 to 30 digits, no spaces.",
+    )
+    telebirr_phone: PhoneText | None = Field(
+        default=None,
+        description=(
+            "telebirr only, required for it: an Ethiopian mobile number, stored as "
+            "+2519xxxxxxxx (422 INVALID_PHONE otherwise)."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _fields_match_method(self) -> Self:
+        bank = {"bank_name": self.bank_name, "account_number": self.account_number}
+        if self.method is PayoutMethod.BANK_TRANSFER:
+            missing = [name for name, value in bank.items() if value is None]
+            if missing:
+                raise ValueError(f"bank_transfer needs {' and '.join(missing)}")
+            if self.telebirr_phone is not None:
+                raise ValueError("telebirr_phone is only for telebirr")
+        else:
+            if self.telebirr_phone is None:
+                raise ValueError("telebirr needs telebirr_phone")
+            if any(value is not None for value in bank.values()):
+                raise ValueError("bank_name and account_number are only for bank_transfer")
+        return self
+
+
+class PayoutAccountOut(BaseModel):
+    method: PayoutMethod
+    account_holder_name: str
+    bank_name: str | None
+    account_number: str | None
+    telebirr_phone: str | None
+    updated_at: datetime = Field(description="When it was last entered or changed.")
 
 
 class PayoutCreateIn(BaseModel):
@@ -56,6 +125,11 @@ class PayoutOut(BaseModel):
     party_id: uuid.UUID
     party_name: str | None = Field(
         default=None, description="The merchant's or courier's name; set in lists."
+    )
+    payout_account: PayoutAccountOut | None = Field(
+        default=None,
+        description="Where to send the money, as the party entered it; set in lists and "
+        "on the detail. Null if they have not entered one.",
     )
     amount_santim: int
     period_start: date
@@ -94,6 +168,9 @@ class PartyBalanceOut(BaseModel):
     balance_santim: int = Field(description="What the platform owes the party (ledger balance).")
     requested_santim: int = Field(description="Reserved by payouts still requested.")
     available_santim: int = Field(description="balance - requested: what a new payout may take.")
+    payout_account: PayoutAccountOut | None = Field(
+        description="Where to send the money; null if the party has not entered one."
+    )
 
 
 class MerchantPayoutOut(BaseModel):

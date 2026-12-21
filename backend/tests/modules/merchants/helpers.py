@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,11 +14,18 @@ from app.modules.merchants.models import (
     MerchantDocumentType,
     MerchantStatus,
 )
+from app.modules.payouts.models import PayoutAccount, PayoutMethod, PayoutPartyType
 from app.modules.uploads.models import Upload, UploadPurpose, UploadStatus
 from app.modules.users.models import User
 
 MERCHANTS_URL = "/api/v1/merchants"
 ADMIN_MERCHANTS_URL = "/api/v1/admin/merchants"
+# A payout account, needed to submit.
+PAYOUT_ACCOUNT = {
+    "method": "telebirr",
+    "account_holder_name": "Test Account Holder",
+    "telebirr_phone": "0911000111",
+}
 
 
 def merchant_url(merchant_id: object, action: str = "") -> str:
@@ -47,6 +55,16 @@ def merchant_body(**overrides: Any) -> dict[str, Any]:
     return body
 
 
+def payout_account_row(party_type: PayoutPartyType, party_id: uuid.UUID) -> PayoutAccount:
+    return PayoutAccount(
+        party_type=party_type,
+        party_id=party_id,
+        method=PayoutMethod.TELEBIRR,
+        account_holder_name="Test Account Holder",
+        telebirr_phone="+251911000111",
+    )
+
+
 async def confirmed_upload(
     session: AsyncSession,
     owner: User,
@@ -73,11 +91,20 @@ async def confirmed_upload(
 
 
 async def create_merchant(
-    client: AsyncClient, headers: dict[str, str], **overrides: Any
+    client: AsyncClient,
+    headers: dict[str, str],
+    *,
+    with_payout_account: bool = True,
+    **overrides: Any,
 ) -> dict[str, Any]:
     response = await client.post(MERCHANTS_URL, json=merchant_body(**overrides), headers=headers)
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
+    if with_payout_account:
+        account = await client.put(
+            merchant_url(body["id"], "payout-account"), json=PAYOUT_ACCOUNT, headers=headers
+        )
+        assert account.status_code == 200, account.text
     return body
 
 
@@ -107,6 +134,7 @@ async def insert_merchant(
     status: MerchantStatus,
     category: MerchantCategory = MerchantCategory.FOOD,
     with_document: bool = True,
+    with_payout_account: bool = False,
 ) -> Merchant:
     """A complete merchant straight in the database, in any status."""
     merchant = Merchant(
@@ -120,6 +148,9 @@ async def insert_merchant(
     )
     session.add(merchant)
     await session.flush()
+    if with_payout_account:
+        session.add(payout_account_row(PayoutPartyType.MERCHANT, merchant.id))
+        await session.flush()
     if with_document:
         session.add(
             MerchantDocument(

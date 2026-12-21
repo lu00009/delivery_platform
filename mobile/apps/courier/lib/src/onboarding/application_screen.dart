@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../delivery/delivery_models.dart';
+import '../delivery/part2_common.dart';
+import '../payout_account/payout_account_screen.dart';
 import '../providers.dart';
 import '../widgets/labels.dart';
 import 'document_upload.dart';
 import 'image_pipeline.dart';
 
-/// The application while draft or rejected: details, one tile per required
-/// document, and "Submit for approval". The gate shows it for a draft; it is
+/// The application while draft or rejected: details, the payout account,
+/// one tile per required document, and "Submit for approval". The gate shows it for a draft; it is
 /// pushed at `/application` from the rejected screen.
 class ApplicationScreen extends ConsumerStatefulWidget {
   const ApplicationScreen({super.key});
@@ -87,7 +90,8 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
     final busy = required.any(
       (t) => ref.watch(documentUploadProvider(t).select((s) => s.busy)),
     );
-    final complete = required.every(uploaded.contains);
+    final account = ref.watch(payoutAccountProvider);
+    final complete = required.every(uploaded.contains) && account.value != null;
     final failure = _failure;
     return Scaffold(
       appBar: AppBar(
@@ -108,6 +112,8 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
             padding: const EdgeInsets.all(AdamaGoSpace.s16),
             children: [
               _DetailsCard(profile: profile),
+              const SizedBox(height: AdamaGoSpace.s12),
+              _PayoutAccountCard(account: account),
               const SizedBox(height: AdamaGoSpace.s24),
               Text(l.courierDocuments, style: AdamaGoText.heading2),
               const SizedBox(height: AdamaGoSpace.s4),
@@ -305,6 +311,51 @@ class _Progress extends StatelessWidget {
         const SizedBox(height: AdamaGoSpace.s8),
         Text(label, style: AdamaGoText.bodySmall),
       ],
+    );
+  }
+}
+
+/// The payout account: its summary and Change, or Add while missing.
+class _PayoutAccountCard extends ConsumerWidget {
+  const _PayoutAccountCard({required this.account});
+
+  final AsyncValue<PayoutAccount?> account;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final c = AdamaGoColors.of(context);
+    final a = account.value;
+    return AgCard(
+      child: Row(
+        children: [
+          Icon(AgIcons.wallet, color: a == null ? c.error : c.brand),
+          const SizedBox(width: AdamaGoSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.payoutAccountTitle, style: AdamaGoText.title),
+                if (account.isLoading && a == null)
+                  const LinearProgressIndicator()
+                else
+                  Text(
+                    a == null
+                        ? s.payoutAccountMissing
+                        : payoutAccountSummary(s, a),
+                    style: TextStyle(
+                      color: a == null ? c.error : c.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => unawaited(context.push<void>(payoutAccountPath)),
+            child: Text(a == null ? s.payoutAccountAdd : s.payoutAccountChange),
+          ),
+        ],
+      ),
     );
   }
 }

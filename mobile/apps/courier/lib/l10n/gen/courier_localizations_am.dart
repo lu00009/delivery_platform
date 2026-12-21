@@ -350,4 +350,57 @@ class CourierLocalizationsAm extends CourierLocalizations {
 
   @override
   String get homeSeeEarnings => 'ገቢን ይመልከቱ';
+
+  @override
+  String get payoutAccountTitle => 'የክፍያ መቀበያ ሂሳብ';
+
+  @override
+  String get payoutAccountIntro =>
+      'ገቢዎን ወደዚህ እንልካለን። ስሙ ከባንክ ሂሳቡ ወይም ከቴሌብር ቦርሳው ጋር መመሳሰል አለበት።';
+
+  @override
+  String get payoutMethodBank => 'የባንክ ሂሳብ';
+
+  @override
+  String get payoutMethodTelebirr => 'ቴሌብር';
+
+  @override
+  String get payoutHolderName => 'የሂሳቡ ባለቤት ስም';
+
+  @override
+  String get payoutHolderNameInvalid => 'በሂሳቡ ላይ ያለውን ስም ያስገቡ።';
+
+  @override
+  String get payoutBankName => 'ባንክ';
+
+  @override
+  String get payoutBankNameHint => 'ለምሳሌ የኢትዮጵያ ንግድ ባንክ';
+
+  @override
+  String get payoutBankNameInvalid => 'የባንኩን ስም ያስገቡ።';
+
+  @override
+  String get payoutAccountNumber => 'የሂሳብ ቁጥር';
+
+  @override
+  String get payoutAccountNumberInvalid => 'ከ6 እስከ 30 አሃዞች ይጠቀሙ።';
+
+  @override
+  String get payoutTelebirrPhone => 'የቴሌብር ስልክ ቁጥር';
+
+  @override
+  String get payoutTelebirrPhoneInvalid =>
+      'የኢትዮጵያ ሞባይል ቁጥር ያስገቡ፤ ለምሳሌ 0911234567።';
+
+  @override
+  String get payoutAccountSaved => 'የክፍያ መቀበያ ሂሳቡ ተቀምጧል።';
+
+  @override
+  String get payoutAccountMissing => 'ገና አልተጨመረም። ለማስገባት ያስፈልጋል።';
+
+  @override
+  String get payoutAccountAdd => 'ጨምር';
+
+  @override
+  String get payoutAccountChange => 'ቀይር';
 }

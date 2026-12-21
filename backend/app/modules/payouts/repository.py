@@ -1,12 +1,20 @@
 import uuid
+from collections.abc import Iterable
 
-from sqlalchemy import String, cast, func, literal, or_, select
+from sqlalchemy import String, cast, func, literal, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.couriers.models import Courier
 from app.modules.ledger.models import LedgerEntry
 from app.modules.merchants.models import Merchant
-from app.modules.payouts.models import CourierBonus, Payout, PayoutPartyType, PayoutStatus
+from app.modules.payouts.models import (
+    CourierBonus,
+    Payout,
+    PayoutAccount,
+    PayoutPartyType,
+    PayoutStatus,
+)
 from app.modules.users.models import User
 
 
@@ -152,3 +160,60 @@ async def list_bonuses(
         .offset(offset)
     )
     return [(bonus, admin) for bonus, admin in result.all()]
+
+
+# ---------------------------------------------------------------------------
+# Payout accounts
+
+Party = tuple[PayoutPartyType, uuid.UUID]
+
+
+async def get_account(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
+) -> PayoutAccount | None:
+    account: PayoutAccount | None = await session.scalar(
+        select(PayoutAccount).where(
+            PayoutAccount.party_type == party_type, PayoutAccount.party_id == party_id
+        )
+    )
+    return account
+
+
+async def accounts_for(
+    session: AsyncSession, parties: Iterable[Party]
+) -> dict[Party, PayoutAccount]:
+    """The payout account of each party that has one."""
+    keys = set(parties)
+    if not keys:
+        return {}
+    result = await session.scalars(
+        select(PayoutAccount).where(
+            tuple_(PayoutAccount.party_type, PayoutAccount.party_id).in_(keys)
+        )
+    )
+    return {(a.party_type, a.party_id): a for a in result}
+
+
+async def put_account(
+    session: AsyncSession,
+    party_type: PayoutPartyType,
+    party_id: uuid.UUID,
+    values: dict[str, object],
+) -> PayoutAccount:
+    """Insert the party's account or replace its fields, in one statement.
+
+    ``ON CONFLICT DO UPDATE``: two concurrent saves cannot both insert; the
+    later one wins.
+    """
+    statement = (
+        insert(PayoutAccount)
+        .values(party_type=party_type, party_id=party_id, **values)
+        .on_conflict_do_update(
+            index_elements=[PayoutAccount.party_type, PayoutAccount.party_id],
+            set_={**values, "updated_at": func.now()},
+        )
+        .returning(PayoutAccount)
+        .execution_options(populate_existing=True)
+    )
+    account: PayoutAccount = (await session.scalars(statement)).one()
+    return account

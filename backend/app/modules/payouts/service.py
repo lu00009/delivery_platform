@@ -14,10 +14,12 @@ account, so two admins cannot pay out the same money at once.
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pagination import Page, PageParams
+from app.core.phone import normalize_phone
 from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.couriers import repository as couriers_repository
@@ -30,10 +32,18 @@ from app.modules.merchants.errors import MerchantNotFound
 from app.modules.payouts import repository
 from app.modules.payouts.errors import (
     InvalidPayoutStatus,
+    PayoutAccountNotFound,
     PayoutExceedsBalance,
     PayoutNotFound,
 )
-from app.modules.payouts.models import CourierBonus, Payout, PayoutPartyType, PayoutStatus
+from app.modules.payouts.models import (
+    CourierBonus,
+    Payout,
+    PayoutAccount,
+    PayoutMethod,
+    PayoutPartyType,
+    PayoutStatus,
+)
 from app.modules.payouts.schemas import (
     AdminCourierBonusOut,
     CourierBonusIn,
@@ -41,6 +51,8 @@ from app.modules.payouts.schemas import (
     CourierPayoutOut,
     MerchantPayoutOut,
     PartyBalanceOut,
+    PayoutAccountIn,
+    PayoutAccountOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -262,7 +274,10 @@ async def get_payout(session: AsyncSession, payout_id: uuid.UUID) -> PayoutOut:
     payout = await repository.get(session, payout_id)
     if payout is None:
         raise PayoutNotFound(details={"payout_id": str(payout_id)})
-    return payout_out(payout)
+    account = await repository.get_account(session, payout.party_type, payout.party_id)
+    return payout_out(payout).model_copy(
+        update={"payout_account": payout_account_out(account) if account else None}
+    )
 
 
 async def list_payouts(
@@ -282,9 +297,15 @@ async def list_payouts(
         offset=page.offset,
     )
     names = await repository.party_names(session, rows)
+    accounts = await repository.accounts_for(session, ((p.party_type, p.party_id) for p in rows))
     return page.build(
         [
-            payout_out(p).model_copy(update={"party_name": names.get((p.party_type, p.party_id))})
+            payout_out(p).model_copy(
+                update={
+                    "party_name": names.get((p.party_type, p.party_id)),
+                    "payout_account": _account_or_none(accounts, p.party_type, p.party_id),
+                }
+            )
             for p in rows
         ]
     )
@@ -306,6 +327,7 @@ async def party_balances(
         limit=page.fetch_limit,
         offset=page.offset,
     )
+    accounts = await repository.accounts_for(session, ((party_type, row[0]) for row in rows))
     return page.build(
         [
             PartyBalanceOut(
@@ -315,6 +337,7 @@ async def party_balances(
                 balance_santim=balance,
                 requested_santim=requested,
                 available_santim=balance - requested,
+                payout_account=_account_or_none(accounts, party_type, party_id),
             )
             for party_id, name, balance, requested in rows
         ]
@@ -370,6 +393,106 @@ async def list_merchant_payouts(
     return page.build(
         [MerchantPayoutOut.model_validate(courier_payout_out(p).model_dump()) for p in rows]
     )
+
+
+# ---------------------------------------------------------------------------
+# Payout accounts: entered by the courier or the merchant's owner, read by finance
+
+
+def payout_account_out(account: PayoutAccount) -> PayoutAccountOut:
+    return PayoutAccountOut(
+        method=account.method,
+        account_holder_name=account.account_holder_name,
+        bank_name=account.bank_name,
+        account_number=account.account_number,
+        telebirr_phone=account.telebirr_phone,
+        updated_at=account.updated_at,
+    )
+
+
+def _account_or_none(
+    accounts: dict[repository.Party, PayoutAccount],
+    party_type: PayoutPartyType,
+    party_id: uuid.UUID,
+) -> PayoutAccountOut | None:
+    account = accounts.get((party_type, party_id))
+    return payout_account_out(account) if account else None
+
+
+async def has_payout_account(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
+) -> bool:
+    """For the submit checks of couriers and merchants."""
+    return await repository.get_account(session, party_type, party_id) is not None
+
+
+async def _get_account(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
+) -> PayoutAccountOut:
+    account = await repository.get_account(session, party_type, party_id)
+    if account is None:
+        raise PayoutAccountNotFound()
+    return payout_account_out(account)
+
+
+async def _put_account(
+    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID, data: PayoutAccountIn
+) -> PayoutAccountOut:
+    # Every column is written, so switching method clears the other one's fields.
+    values: dict[str, Any] = {
+        "method": data.method,
+        "account_holder_name": data.account_holder_name,
+        "bank_name": data.bank_name,
+        "account_number": data.account_number,
+        "telebirr_phone": (
+            normalize_phone(data.telebirr_phone)
+            if data.method is PayoutMethod.TELEBIRR and data.telebirr_phone is not None
+            else None
+        ),
+    }
+    account = await repository.put_account(session, party_type, party_id, values)
+    return payout_account_out(account)
+
+
+async def _my_courier_id(session: AsyncSession, user: User) -> uuid.UUID:
+    courier = await couriers_repository.get_by_user(session, user.id)
+    if courier is None:
+        raise CourierNotFound()
+    return courier.id
+
+
+async def _owned_merchant_id(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID
+) -> uuid.UUID:
+    merchant = await merchants_repository.get_for_owner(session, user.id, merchant_id)
+    if merchant is None:
+        raise MerchantNotFound()
+    return merchant.id
+
+
+async def get_courier_account(session: AsyncSession, user: User) -> PayoutAccountOut:
+    return await _get_account(session, PayoutPartyType.COURIER, await _my_courier_id(session, user))
+
+
+async def put_courier_account(
+    session: AsyncSession, user: User, data: PayoutAccountIn
+) -> PayoutAccountOut:
+    courier_id = await _my_courier_id(session, user)
+    return await _put_account(session, PayoutPartyType.COURIER, courier_id, data)
+
+
+async def get_merchant_account(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID
+) -> PayoutAccountOut:
+    owned = await _owned_merchant_id(session, user, merchant_id)
+    return await _get_account(session, PayoutPartyType.MERCHANT, owned)
+
+
+async def put_merchant_account(
+    session: AsyncSession, user: User, merchant_id: uuid.UUID, data: PayoutAccountIn
+) -> PayoutAccountOut:
+    owned = await _owned_merchant_id(session, user, merchant_id)
+    return await _put_account(session, PayoutPartyType.MERCHANT, owned, data)
 
 
 # ---------------------------------------------------------------------------

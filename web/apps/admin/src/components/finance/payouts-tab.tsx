@@ -22,6 +22,7 @@ import { compact } from "@/lib/query";
 import { oneOf, useUrlState } from "@/lib/url-state";
 
 import { CreatePayoutDialog, PARTY_TYPES } from "./create-payout-dialog";
+import { PayoutAccountInfo } from "./payout-account-info";
 
 type Payout = Schemas["PayoutOut"];
 type Status = Schemas["PayoutStatus"];
@@ -61,6 +62,7 @@ export function PayoutsTab() {
         </span>
       ),
     },
+    { key: "payTo", header: t("payTo"), cell: (p) => <PayoutAccountInfo account={p.payout_account} /> },
     { key: "amount", header: t("amount"), className: "text-right", cell: (p) => formatSantim(p.amount_santim) },
     {
       key: "period",
@@ -143,7 +145,9 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
   const t = useTranslations("finance");
   const tMethod = useTranslations("payoutMethod");
   const client = useQueryClient();
-  const [method, setMethod] = useState<Method>("bank_transfer");
+  // The method the party asked to be paid by, unless finance pays otherwise.
+  const accountMethod: Method = payout.payout_account?.method ?? "bank_transfer";
+  const [method, setMethod] = useState<Method>(accountMethod);
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState("");
@@ -167,7 +171,7 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
       confirmLabel={t("markPaid")}
       pending={mutation.isPending}
       onOpen={() => {
-        setMethod("bank_transfer");
+        setMethod(accountMethod);
         setReference("");
         setError(null);
         setKey(crypto.randomUUID());
@@ -185,6 +189,10 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
         </Button>
       )}
     >
+      <div className="flex flex-col gap-1 rounded-card border border-border p-3">
+        <span className="text-caption text-text-secondary">{t("payTo")}</span>
+        <PayoutAccountInfo account={payout.payout_account} />
+      </div>
       <Field label={t("method")}>
         {(props) => (
           <select

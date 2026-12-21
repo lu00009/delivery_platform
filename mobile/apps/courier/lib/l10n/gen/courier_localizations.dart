@@ -672,6 +672,108 @@ abstract class CourierLocalizations {
   /// In en, this message translates to:
   /// **'See earnings'**
   String get homeSeeEarnings;
+
+  /// No description provided for @payoutAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout account'**
+  String get payoutAccountTitle;
+
+  /// No description provided for @payoutAccountIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We send your earnings here. The name must match the bank account or Telebirr wallet.'**
+  String get payoutAccountIntro;
+
+  /// No description provided for @payoutMethodBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get payoutMethodBank;
+
+  /// No description provided for @payoutMethodTelebirr.
+  ///
+  /// In en, this message translates to:
+  /// **'Telebirr'**
+  String get payoutMethodTelebirr;
+
+  /// No description provided for @payoutHolderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder\'s name'**
+  String get payoutHolderName;
+
+  /// No description provided for @payoutHolderNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name on the account.'**
+  String get payoutHolderNameInvalid;
+
+  /// No description provided for @payoutBankName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get payoutBankName;
+
+  /// No description provided for @payoutBankNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Commercial Bank of Ethiopia'**
+  String get payoutBankNameHint;
+
+  /// No description provided for @payoutBankNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the bank\'s name.'**
+  String get payoutBankNameInvalid;
+
+  /// No description provided for @payoutAccountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get payoutAccountNumber;
+
+  /// No description provided for @payoutAccountNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 6 to 30 digits.'**
+  String get payoutAccountNumberInvalid;
+
+  /// No description provided for @payoutTelebirrPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Telebirr phone number'**
+  String get payoutTelebirrPhone;
+
+  /// No description provided for @payoutTelebirrPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an Ethiopian mobile number, e.g. 0911234567.'**
+  String get payoutTelebirrPhoneInvalid;
+
+  /// No description provided for @payoutAccountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout account saved.'**
+  String get payoutAccountSaved;
+
+  /// No description provided for @payoutAccountMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added yet. You need it to submit.'**
+  String get payoutAccountMissing;
+
+  /// No description provided for @payoutAccountAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get payoutAccountAdd;
+
+  /// No description provided for @payoutAccountChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get payoutAccountChange;
 }
 
 class _CourierLocalizationsDelegate

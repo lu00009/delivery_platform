@@ -103,6 +103,7 @@
       "category": "Category",
       "location": "Location",
       "hours": "Opening hours",
+      "payout": "Payout account",
       "documents": "Documents",
       "review": "Review and submit"
     },
@@ -153,6 +154,27 @@
     "upload": "Upload",
     "uploadAnother": "Upload another",
     "licenceNeeded": "Upload the required licence to continue."
+  },
+  "payoutAccount": {
+    "title": "Payout account",
+    "hint": "AdamaGo finance sends your earnings here. The name must match the bank account or Telebirr wallet.",
+    "method": "Paid by",
+    "bank": "Bank account",
+    "telebirr": "Telebirr",
+    "holder": "Account holder's name",
+    "holderHint": "As the bank or Telebirr has it.",
+    "holderInvalid": "Enter the name on the account.",
+    "bankName": "Bank",
+    "bankNameHint": "e.g. Commercial Bank of Ethiopia",
+    "bankInvalid": "Enter the bank's name.",
+    "number": "Account number",
+    "numberInvalid": "Use 6 to 30 digits.",
+    "phone": "Telebirr phone number",
+    "phoneInvalid": "Enter an Ethiopian mobile number, e.g. 0911234567.",
+    "save": "Save payout account",
+    "saved": "Payout account saved.",
+    "loadError": "The payout account could not be loaded.",
+    "retry": "Try again"
   },
   "status": {
     "title": "Registration status",

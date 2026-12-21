@@ -90,6 +90,8 @@ from app.modules.merchants.schemas import (
     StaffOut,
     StoreStatusOut,
 )
+from app.modules.payouts import repository as payouts_repository
+from app.modules.payouts.models import PayoutPartyType
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
@@ -395,7 +397,8 @@ def _missing_license_types(
 async def submit_merchant(
     session: AsyncSession, storage: Storage, user: User, merchant_id: uuid.UUID
 ) -> MerchantOut:
-    """draft | rejected -> submitted. Needs a phone, a location, an address and a licence.
+    """draft | rejected -> submitted. Needs a phone, a location, an address, a payout
+    account (``PUT /merchants/{id}/payout-account``) and a licence.
 
     A pharmacy needs a ``pharmacy_license``; any other merchant a
     ``business_license`` or ``pharmacy_license``.
@@ -412,6 +415,8 @@ async def submit_merchant(
         )
         if value is None
     ]
+    if await payouts_repository.get_account(session, PayoutPartyType.MERCHANT, merchant.id) is None:
+        missing.append("payout_account")
     if missing:
         raise MerchantIncomplete(details={"missing": missing})
     documents = await repository.list_documents(session, merchant.id)

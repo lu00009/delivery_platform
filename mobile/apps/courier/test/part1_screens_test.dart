@@ -92,6 +92,68 @@ void main() {
       expect(find.text('Application under review'), findsOneWidget);
     });
 
+    testWidgets('a draft without a payout account adds one, then submits', (
+      tester,
+    ) async {
+      final api = FakeCourierApi(
+        courierProfile(
+          status: CourierStatus.draft,
+          uploaded: [
+            CourierDocumentType.idCard,
+            CourierDocumentType.photo,
+            CourierDocumentType.drivingLicense,
+          ],
+        ),
+      );
+      final deliveries = FakeDeliveryApi()..account = null;
+      await pumpCourier(
+        tester,
+        const CourierGate(),
+        await courierOverrides(api: api, deliveries: deliveries),
+      );
+      expect(
+        find.text('Not added yet. You need it to submit.'),
+        findsOneWidget,
+      );
+      final submit = find.widgetWithText(FilledButton, 'Submit for approval');
+      await tester.scrollUntilVisible(submit, 200);
+      expect(tester.widget<FilledButton>(submit).enabled, isFalse);
+
+      await tester.scrollUntilVisible(find.text('Add'), -200);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Payout account'), findsWidgets);
+      // The courier's name is filled in; Telebirr is the default.
+      expect(find.text('Abebe Kebede'), findsOneWidget);
+      await tester.enterText(field('Telebirr phone number'), '0912');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter an Ethiopian mobile number, e.g. 0911234567.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Bank account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Bank'), 'Awash Bank');
+      await tester.enterText(field('Account number'), '0132 4567 8901');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        deliveries.calls,
+        contains(
+          'put payout-account:bankTransfer:Abebe Kebede'
+          ':Awash Bank:013245678901:null',
+        ),
+      );
+
+      // Back on the application, which can now be submitted.
+      expect(find.text('Awash Bank · 013245678901'), findsOneWidget);
+      await tester.scrollUntilVisible(submit, 200);
+      expect(tester.widget<FilledButton>(submit).enabled, isTrue);
+    });
+
     testWidgets('rejected shows the reason', (tester) async {
       final api = FakeCourierApi(
         courierProfile(

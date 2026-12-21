@@ -8,7 +8,11 @@ from app.core.redis import get_redis
 from app.db.session import SessionDep
 from app.modules.admins.dependencies import SettingsEdit
 from app.modules.platform_settings import service
-from app.modules.platform_settings.schemas import PlatformSettingsOut, PlatformSettingsValues
+from app.modules.platform_settings.schemas import (
+    ParcelSettingsValues,
+    PlatformSettingsOut,
+    PlatformSettingsValues,
+)
 
 admin_router = APIRouter(prefix="/admin/settings", tags=["admin: settings"])
 
@@ -33,8 +37,25 @@ async def update_settings(
     redis: RedisDep,
     background_tasks: BackgroundTasks,
 ) -> PlatformSettingsOut:
-    """Replace every setting. Each change creates a new version; audited with before/after.
+    """Replace every setting but ``parcels``. Each change creates a new version; audited
+    with before/after. The parcel settings are kept as they are.
 
     Sending the values already in force returns the current version unchanged.
     """
     return await service.update_settings(session, redis, background_tasks, actor, body)
+
+
+@admin_router.put("/parcels", response_model=PlatformSettingsOut, responses=_errors(401, 403, 422))
+async def update_parcel_settings(
+    body: ParcelSettingsValues,
+    actor: SettingsEdit,
+    session: SessionDep,
+    redis: RedisDep,
+    background_tasks: BackgroundTasks,
+) -> PlatformSettingsOut:
+    """Replace every parcel (AdamaGo Send) setting. Creates a new version like ``PUT
+    /admin/settings``, audited with before/after; the other settings are kept as they are.
+
+    Sending the values already in force returns the current version unchanged.
+    """
+    return await service.update_parcel_settings(session, redis, background_tasks, actor, body)

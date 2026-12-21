@@ -7,11 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_valida
 
 from app.modules.platform_settings.models import (
     COURIER_OFFER_TIMEOUT_RANGE_SEC,
+    MAX_BPS,
     MAX_COMMISSION_RATE_BPS,
     MAX_COURIER_SHARE_BPS,
+    MAX_DECLARED_VALUE_SANTIM,
     MAX_DELIVERY_BASE_KM,
     MAX_DELIVERY_DISTANCE_KM,
     MAX_FEE_SANTIM,
+    MAX_FREE_WAIT_MIN,
     MAX_MIN_ORDER_SANTIM,
     MERCHANT_ACCEPT_TIMEOUT_RANGE_SEC,
 )
@@ -72,10 +75,61 @@ class PlatformSettingsValues(BaseModel):
         return self
 
 
+class ParcelSizePricing(BaseModel):
+    """The fee for one parcel size: like the delivery fee, base + pro rata per km, capped."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    base_fee_santim: FeeSantim = Field(description="Fee for road distances up to base_km.")
+    base_km: Kilometres = Field(ge=0, le=MAX_DELIVERY_BASE_KM)
+    per_km_santim: FeeSantim = Field(description="Charged pro rata for every metre beyond base_km.")
+    max_fee_santim: FeeSantim = Field(description="Cap on the fee; at least base_fee_santim.")
+
+    @model_validator(mode="after")
+    def _max_fee_covers_base_fee(self) -> Self:
+        if self.max_fee_santim < self.base_fee_santim:
+            raise ValueError("max_fee_santim must be at least base_fee_santim")
+        return self
+
+
+class ParcelSizesPricing(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    envelope: ParcelSizePricing
+    small: ParcelSizePricing
+    medium: ParcelSizePricing
+    large: ParcelSizePricing
+
+
+class ParcelSettingsValues(BaseModel):
+    """AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    enabled: bool = Field(description="Off: customers cannot quote or send parcels (403).")
+    sizes: ParcelSizesPricing
+    on_foot_max_km: Kilometres = Field(
+        ge=0,
+        le=MAX_DELIVERY_DISTANCE_KM,
+        description="Couriers on foot are eligible only up to this road distance.",
+    )
+    free_wait_min: int = Field(ge=0, le=MAX_FREE_WAIT_MIN)
+    wait_fee_per_min_santim: FeeSantim = Field(description="Charged after free_wait_min.")
+    cancellation_fee_santim: FeeSantim
+    return_fee_bps: int = Field(
+        ge=0, le=MAX_BPS, description="Fee to return an undeliverable parcel, bps of its fee."
+    )
+    max_declared_value_santim: int = Field(ge=0, le=MAX_DECLARED_VALUE_SANTIM)
+    courier_share_bps: int = Field(
+        ge=0, le=MAX_BPS, description="Courier's share of the parcel fee (8000 = 80 %)."
+    )
+
+
 class PlatformSettingsSnapshot(PlatformSettingsValues):
     """The settings of one version: what is cached and what pricing code reads."""
 
     id: uuid.UUID
+    parcels: ParcelSettingsValues
     version: int = Field(ge=1, description="Orders store the version they were priced with.")
 
 

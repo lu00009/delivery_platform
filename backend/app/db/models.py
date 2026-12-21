@@ -21,6 +21,7 @@ from app.modules.ledger import models as ledger_models
 from app.modules.merchants import models as merchants_models
 from app.modules.notifications import models as notifications_models
 from app.modules.orders import models as orders_models
+from app.modules.parcels import models as parcels_models
 from app.modules.payments import models as payments_models
 from app.modules.payouts import models as payouts_models
 from app.modules.platform_settings import models as platform_settings_models
@@ -49,6 +50,7 @@ __all__ = [
     "merchants_models",
     "notifications_models",
     "orders_models",
+    "parcels_models",
     "payments_models",
     "payouts_models",
     "platform_settings_models",

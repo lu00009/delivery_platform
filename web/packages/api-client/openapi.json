@@ -7235,13 +7235,80 @@
           "admin: settings"
         ],
         "summary": "Update Settings",
-        "description": "Replace every setting. Each change creates a new version; audited with before/after.\n\nSending the values already in force returns the current version unchanged.",
+        "description": "Replace every setting but ``parcels``. Each change creates a new version; audited\nwith before/after. The parcel settings are kept as they are.\n\nSending the values already in force returns the current version unchanged.",
         "operationId": "update_settings_api_v1_admin_settings_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PlatformSettingsValues"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSettingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/parcels": {
+      "put": {
+        "tags": [
+          "admin: settings"
+        ],
+        "summary": "Update Parcel Settings",
+        "description": "Replace every parcel (AdamaGo Send) setting. Creates a new version like ``PUT\n/admin/settings``, audited with before/after; the other settings are kept as they are.\n\nSending the values already in force returns the current version unchanged.",
+        "operationId": "update_parcel_settings_api_v1_admin_settings_parcels_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelSettingsValues-Input"
               }
             }
           },
@@ -16726,6 +16793,547 @@
           }
         }
       }
+    },
+    "/api/v1/parcels/quote": {
+      "post": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "Quote",
+        "description": "Price a parcel of ``size`` from ``pickup`` to ``dropoff``; valid for 10 minutes.\n\nThe road distance is the straight line x 1.3, as for orders. Errors: 403\n``PARCELS_DISABLED``; 422 ``PICKUP_NOT_SERVED``, ``DROPOFF_NOT_SERVED``\n(outside every active zone), ``PARCEL_TOO_FAR`` (``details.distance_m``,\n``details.max_distance_m``). ``eligible_vehicle_types`` lists the courier\nvehicles that may carry it.",
+        "operationId": "quote_api_v1_parcels_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelQuoteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/parcels": {
+      "post": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "Create Parcel",
+        "description": "Create the quoted parcel in ``pending_payment``, priced exactly as quoted.\n\n``Idempotency-Key`` is required: the same key and body within 24 h return\nthe first response; the same key with another body is 409\n``IDEMPOTENCY_KEY_REUSED``. A quote is used once. Errors: 403\n``PHONE_REQUIRED``, ``PARCELS_DISABLED``; 409 ``QUOTE_EXPIRED`` (missing,\nexpired, used, or the settings changed: quote again); 422\n``INVALID_PHONE`` (``details.field``), ``RECIPIENT_IS_SENDER``,\n``DECLARED_VALUE_TOO_HIGH``, ``PROHIBITED_ITEMS_NOT_CONFIRMED``; for\n``photo_keys``, the upload errors (404 ``UPLOAD_NOT_FOUND``, 422\n``UPLOAD_PURPOSE_MISMATCH``, ``UPLOAD_NOT_CONFIRMED``).",
+        "operationId": "create_parcel_api_v1_parcels_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "List Parcels",
+        "description": "The caller's own parcels, newest first.",
+        "operationId": "list_parcels_api_v1_parcels_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ParcelSummaryOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/parcels/{parcel_id}": {
+      "get": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "Get Parcel",
+        "description": "One of the caller's parcels with its status history (oldest change first).\n\n404 ``PARCEL_NOT_FOUND`` for a missing parcel or another sender's.",
+        "operationId": "get_parcel_api_v1_parcels__parcel_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels": {
+      "get": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "List Parcels As Admin",
+        "description": "Parcels for admins (``orders.view``), newest first.\n\n422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.",
+        "operationId": "list_parcels_as_admin_api_v1_admin_parcels_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ParcelStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ParcelSize"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Size"
+            }
+          },
+          {
+            "name": "sender_user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this sender's parcels.",
+              "title": "Sender User Id"
+            },
+            "description": "Only this sender's parcels."
+          },
+          {
+            "name": "short_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact, case-insensitive.",
+              "title": "Short Code"
+            },
+            "description": "Exact, case-insensitive."
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Created on or after this day (Africa/Addis_Ababa).",
+              "title": "From Date"
+            },
+            "description": "Created on or after this day (Africa/Addis_Ababa)."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Created on or before this day (Africa/Addis_Ababa).",
+              "title": "To Date"
+            },
+            "description": "Created on or before this day (Africa/Addis_Ababa)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AdminParcelSummaryOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18188,6 +18796,106 @@
         ],
         "title": "AdminOrderSummaryOut",
         "description": "An order in the admin list."
+      },
+      "AdminParcelSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AS-4F7KQ"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "pickup_address_text": {
+            "type": "string",
+            "title": "Pickup Address Text"
+          },
+          "dropoff_address_text": {
+            "type": "string",
+            "title": "Dropoff Address Text"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sender_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sender User Id"
+          },
+          "recipient_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient User Id"
+          },
+          "recipient_phone": {
+            "type": "string",
+            "title": "Recipient Phone"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "settings_version": {
+            "type": "integer",
+            "title": "Settings Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "size",
+          "pickup_address_text",
+          "dropoff_address_text",
+          "recipient_name",
+          "total_santim",
+          "created_at",
+          "sender_user_id",
+          "recipient_user_id",
+          "recipient_phone",
+          "distance_m",
+          "courier_earning_santim",
+          "commission_santim",
+          "settings_version"
+        ],
+        "title": "AdminParcelSummaryOut"
       },
       "AdminPartyOut": {
         "properties": {
@@ -22228,6 +22936,94 @@
           "instructions"
         ],
         "title": "DropOffOut"
+      },
+      "DropoffDetailsIn": {
+        "properties": {
+          "address_text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Address Text"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "recipient_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Recipient Name"
+          },
+          "recipient_phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Recipient Phone",
+            "description": "An Ethiopian mobile number, not the sender's own.",
+            "examples": [
+              "0911234567"
+            ]
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name",
+            "description": "Who meets the courier, if not the recipient."
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone",
+            "description": "Required with contact_name; defaults to the recipient's."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address_text",
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "DropoffDetailsIn"
       },
       "EarningsDayOut": {
         "properties": {
@@ -26917,6 +27713,39 @@
         ],
         "title": "Page[AdminOrderSummaryOut]"
       },
+      "Page_AdminParcelSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminParcelSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[AdminParcelSummaryOut]"
+      },
       "Page_AdminPaymentOut_": {
         "properties": {
           "items": {
@@ -27511,6 +28340,39 @@
         ],
         "title": "Page[OrderSummaryOut]"
       },
+      "Page_ParcelSummaryOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[ParcelSummaryOut]"
+      },
       "Page_PartyBalanceOut_": {
         "properties": {
           "items": {
@@ -27708,6 +28570,835 @@
           "has_next"
         ],
         "title": "Page[ZoneOut]"
+      },
+      "ParcelCreateIn": {
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Quote Id"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PickupDetailsIn"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/DropoffDetailsIn"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Description",
+            "description": "What is inside, e.g. 'Two books'."
+          },
+          "declared_value_santim": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Declared Value Santim",
+            "description": "At most the max_declared_value_santim setting in force."
+          },
+          "photo_keys": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Photo Keys",
+            "description": "Object keys of the sender's confirmed parcel_photo uploads."
+          },
+          "prohibited_items_confirmed": {
+            "type": "boolean",
+            "title": "Prohibited Items Confirmed",
+            "description": "Must be true: the sender confirms the parcel holds no prohibited items."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote_id",
+          "pickup",
+          "dropoff",
+          "description",
+          "declared_value_santim",
+          "prohibited_items_confirmed"
+        ],
+        "title": "ParcelCreateIn",
+        "description": "No amounts are accepted: the parcel is priced exactly as quoted."
+      },
+      "ParcelDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AS-4F7KQ"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/ParcelLocationOut"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/ParcelDropoffOut"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "declared_value_santim": {
+            "type": "integer",
+            "title": "Declared Value Santim"
+          },
+          "photo_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Keys"
+          },
+          "prohibited_items_confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Prohibited Items Confirmed At"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "base_fee_santim": {
+            "type": "integer",
+            "title": "Base Fee Santim"
+          },
+          "distance_fee_santim": {
+            "type": "integer",
+            "title": "Distance Fee Santim"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "settings_version": {
+            "type": "integer",
+            "title": "Settings Version"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelStatusChangeOut"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Status changes, oldest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "size",
+          "pickup",
+          "dropoff",
+          "description",
+          "declared_value_santim",
+          "photo_keys",
+          "prohibited_items_confirmed_at",
+          "distance_m",
+          "base_fee_santim",
+          "distance_fee_santim",
+          "total_santim",
+          "settings_version",
+          "cancel_reason",
+          "created_at",
+          "updated_at",
+          "history"
+        ],
+        "title": "ParcelDetailOut"
+      },
+      "ParcelDropoffOut": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "address_text": {
+            "type": "string",
+            "title": "Address Text"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "contact_phone": {
+            "type": "string",
+            "title": "Contact Phone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "recipient_phone": {
+            "type": "string",
+            "title": "Recipient Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "address_text",
+          "landmark",
+          "instructions",
+          "contact_name",
+          "contact_phone",
+          "recipient_name",
+          "recipient_phone"
+        ],
+        "title": "ParcelDropoffOut"
+      },
+      "ParcelLocationOut": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "address_text": {
+            "type": "string",
+            "title": "Address Text"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "contact_phone": {
+            "type": "string",
+            "title": "Contact Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "address_text",
+          "landmark",
+          "instructions",
+          "contact_name",
+          "contact_phone"
+        ],
+        "title": "ParcelLocationOut"
+      },
+      "ParcelPointIn": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 15.0,
+            "minimum": 3.0,
+            "title": "Latitude",
+            "examples": [
+              8.5414
+            ]
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 48.0,
+            "minimum": 33.0,
+            "title": "Longitude",
+            "examples": [
+              39.2689
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "ParcelPointIn"
+      },
+      "ParcelQuoteIn": {
+        "properties": {
+          "pickup": {
+            "$ref": "#/components/schemas/ParcelPointIn"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/ParcelPointIn"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pickup",
+          "dropoff",
+          "size"
+        ],
+        "title": "ParcelQuoteIn"
+      },
+      "ParcelQuoteOut": {
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Quote Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "Create the parcel before this, or quote again."
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M",
+            "description": "Road distance (straight line x 1.3) the fee is based on."
+          },
+          "base_fee_santim": {
+            "type": "integer",
+            "title": "Base Fee Santim"
+          },
+          "distance_fee_santim": {
+            "type": "integer",
+            "title": "Distance Fee Santim",
+            "description": "Beyond the size's base distance, capped."
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim",
+            "description": "base_fee + distance_fee: what the sender pays."
+          },
+          "settings_version": {
+            "type": "integer",
+            "title": "Settings Version"
+          },
+          "eligible_vehicle_types": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleType"
+            },
+            "type": "array",
+            "title": "Eligible Vehicle Types",
+            "description": "Courier vehicles that may carry this parcel this far."
+          }
+        },
+        "type": "object",
+        "required": [
+          "quote_id",
+          "expires_at",
+          "size",
+          "distance_m",
+          "base_fee_santim",
+          "distance_fee_santim",
+          "total_santim",
+          "settings_version",
+          "eligible_vehicle_types"
+        ],
+        "title": "ParcelQuoteOut"
+      },
+      "ParcelSettingsValues-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Off: customers cannot quote or send parcels (403)."
+          },
+          "sizes": {
+            "$ref": "#/components/schemas/ParcelSizesPricing-Input"
+          },
+          "on_foot_max_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "On Foot Max Km",
+            "description": "Couriers on foot are eligible only up to this road distance."
+          },
+          "free_wait_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Free Wait Min"
+          },
+          "wait_fee_per_min_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Wait Fee Per Min Santim",
+            "description": "Charged after free_wait_min."
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Cancellation Fee Santim"
+          },
+          "return_fee_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Return Fee Bps",
+            "description": "Fee to return an undeliverable parcel, bps of its fee."
+          },
+          "max_declared_value_santim": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Max Declared Value Santim"
+          },
+          "courier_share_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Courier Share Bps",
+            "description": "Courier's share of the parcel fee (8000 = 80 %)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "sizes",
+          "on_foot_max_km",
+          "free_wait_min",
+          "wait_fee_per_min_santim",
+          "cancellation_fee_santim",
+          "return_fee_bps",
+          "max_declared_value_santim",
+          "courier_share_bps"
+        ],
+        "title": "ParcelSettingsValues",
+        "description": "AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body."
+      },
+      "ParcelSettingsValues-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Off: customers cannot quote or send parcels (403)."
+          },
+          "sizes": {
+            "$ref": "#/components/schemas/ParcelSizesPricing-Output"
+          },
+          "on_foot_max_km": {
+            "type": "number",
+            "title": "On Foot Max Km",
+            "description": "Couriers on foot are eligible only up to this road distance."
+          },
+          "free_wait_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Free Wait Min"
+          },
+          "wait_fee_per_min_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Wait Fee Per Min Santim",
+            "description": "Charged after free_wait_min."
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Cancellation Fee Santim"
+          },
+          "return_fee_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Return Fee Bps",
+            "description": "Fee to return an undeliverable parcel, bps of its fee."
+          },
+          "max_declared_value_santim": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Max Declared Value Santim"
+          },
+          "courier_share_bps": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Courier Share Bps",
+            "description": "Courier's share of the parcel fee (8000 = 80 %)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "sizes",
+          "on_foot_max_km",
+          "free_wait_min",
+          "wait_fee_per_min_santim",
+          "cancellation_fee_santim",
+          "return_fee_bps",
+          "max_declared_value_santim",
+          "courier_share_bps"
+        ],
+        "title": "ParcelSettingsValues",
+        "description": "AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body."
+      },
+      "ParcelSize": {
+        "type": "string",
+        "enum": [
+          "envelope",
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "ParcelSize",
+        "description": "What the sender declares; prices and eligible vehicles depend on it. Smallest first."
+      },
+      "ParcelSizePricing-Input": {
+        "properties": {
+          "base_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Base Fee Santim",
+            "description": "Fee for road distances up to base_km."
+          },
+          "base_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Base Km"
+          },
+          "per_km_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Per Km Santim",
+            "description": "Charged pro rata for every metre beyond base_km."
+          },
+          "max_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Fee Santim",
+            "description": "Cap on the fee; at least base_fee_santim."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_fee_santim",
+          "base_km",
+          "per_km_santim",
+          "max_fee_santim"
+        ],
+        "title": "ParcelSizePricing",
+        "description": "The fee for one parcel size: like the delivery fee, base + pro rata per km, capped."
+      },
+      "ParcelSizePricing-Output": {
+        "properties": {
+          "base_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Base Fee Santim",
+            "description": "Fee for road distances up to base_km."
+          },
+          "base_km": {
+            "type": "number",
+            "title": "Base Km"
+          },
+          "per_km_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Per Km Santim",
+            "description": "Charged pro rata for every metre beyond base_km."
+          },
+          "max_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Fee Santim",
+            "description": "Cap on the fee; at least base_fee_santim."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_fee_santim",
+          "base_km",
+          "per_km_santim",
+          "max_fee_santim"
+        ],
+        "title": "ParcelSizePricing",
+        "description": "The fee for one parcel size: like the delivery fee, base + pro rata per km, capped."
+      },
+      "ParcelSizesPricing-Input": {
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Input"
+          },
+          "small": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Input"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Input"
+          },
+          "large": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "envelope",
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "ParcelSizesPricing"
+      },
+      "ParcelSizesPricing-Output": {
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Output"
+          },
+          "small": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Output"
+          },
+          "medium": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Output"
+          },
+          "large": {
+            "$ref": "#/components/schemas/ParcelSizePricing-Output"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "envelope",
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "ParcelSizesPricing"
+      },
+      "ParcelStatus": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "searching_courier",
+          "courier_assigned",
+          "picked_up",
+          "delivered",
+          "returning",
+          "returned",
+          "cancelled",
+          "failed"
+        ],
+        "title": "ParcelStatus",
+        "description": "The parcel lifecycle. Only ``pending_payment`` is reached so far; payment,\ndispatch and delivery are later tasks. ``delivered``, ``returned``,\n``cancelled`` and ``failed`` are final."
+      },
+      "ParcelStatusChangeOut": {
+        "properties": {
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "actor_role": {
+            "$ref": "#/components/schemas/ActorRole"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_status",
+          "to_status",
+          "actor_role",
+          "reason",
+          "created_at"
+        ],
+        "title": "ParcelStatusChangeOut"
+      },
+      "ParcelSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AS-4F7KQ"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "pickup_address_text": {
+            "type": "string",
+            "title": "Pickup Address Text"
+          },
+          "dropoff_address_text": {
+            "type": "string",
+            "title": "Dropoff Address Text"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "size",
+          "pickup_address_text",
+          "dropoff_address_text",
+          "recipient_name",
+          "total_santim",
+          "created_at"
+        ],
+        "title": "ParcelSummaryOut"
       },
       "PartyBalanceOut": {
         "properties": {
@@ -28223,6 +29914,66 @@
         ],
         "title": "PhoneOtpVerifyIn"
       },
+      "PickupDetailsIn": {
+        "properties": {
+          "address_text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Address Text"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "contact_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Contact Name",
+            "description": "Who hands the parcel to the courier."
+          },
+          "contact_phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Contact Phone",
+            "examples": [
+              "0911234567"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address_text",
+          "contact_name",
+          "contact_phone"
+        ],
+        "title": "PickupDetailsIn"
+      },
       "PlaceIn": {
         "properties": {
           "quote_id": {
@@ -28380,6 +30131,9 @@
             "format": "uuid",
             "title": "Id"
           },
+          "parcels": {
+            "$ref": "#/components/schemas/ParcelSettingsValues-Output"
+          },
           "version": {
             "type": "integer",
             "minimum": 1.0,
@@ -28422,6 +30176,7 @@
           "min_order_santim",
           "allow_prescription_products",
           "id",
+          "parcels",
           "version",
           "created_at",
           "created_by_user_id"
@@ -31147,7 +32902,8 @@
           "courier_doc",
           "product_image",
           "merchant_logo",
-          "delivery_issue_photo"
+          "delivery_issue_photo",
+          "parcel_photo"
         ],
         "title": "UploadPurpose"
       },

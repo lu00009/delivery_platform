@@ -88,6 +88,10 @@ PURPOSE_RULES: dict[UploadPurpose, PurposeRule] = {
     UploadPurpose.DELIVERY_ISSUE_PHOTO: PurposeRule(
         "private", "delivery-issues", IMAGE_TYPES, frozenset({UserRole.COURIER})
     ),
+    # A sender's photo of a parcel they send (AdamaGo Send).
+    UploadPurpose.PARCEL_PHOTO: PurposeRule(
+        "private", "parcel-photos", IMAGE_TYPES, frozenset({UserRole.CUSTOMER})
+    ),
 }
 
 

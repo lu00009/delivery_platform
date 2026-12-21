@@ -12,13 +12,6 @@ final RegExp nationalIdPattern = RegExp(r'^[A-Za-z0-9/ -]{4,50}$');
 final RegExp platePattern = RegExp(r'^[A-Za-z0-9 -]{2,20}$');
 final RegExp insurancePolicyPattern = RegExp(r'^[A-Za-z0-9/ .-]{2,50}$');
 
-/// Today's calendar day in Adama (UTC+3, no daylight saving), as the API
-/// compares the insurance expiry date.
-DateTime addisToday([DateTime? now]) {
-  final t = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 3));
-  return DateTime(t.year, t.month, t.day);
-}
-
 /// The courier's details: creates the profile (`POST /couriers/me`) or
 /// changes it (`PATCH /couriers/me`, while draft or rejected).
 ///
@@ -87,10 +80,16 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         : null;
   }
 
+  /// Today in Adama as a local calendar date, like the picker's dates.
+  DateTime get _today {
+    final t = addisToday(ref.read(clockProvider)());
+    return DateTime(t.year, t.month, t.day);
+  }
+
   /// Saving an expired date is allowed (submitting is not): warn early.
   String? get _expiryError {
     final d = _insuranceExpiresOn;
-    return _vehicle?.isMotor == true && d != null && d.isBefore(addisToday())
+    return _vehicle?.isMotor == true && d != null && d.isBefore(_today)
         ? context.l10n.courierInsuranceExpired
         : null;
   }
@@ -104,7 +103,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       _vehicle != null;
 
   Future<void> _pickExpiry() async {
-    final today = addisToday();
+    final today = _today;
     final current = _insuranceExpiresOn;
     final picked = await showDatePicker(
       context: context,

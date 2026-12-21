@@ -3,8 +3,7 @@ import 'package:courier/src/courier_gate.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permission_screen.dart';
 import 'package:courier/src/location/permissions.dart';
-import 'package:courier/src/onboarding/registration_screen.dart'
-    show addisToday;
+import 'package:courier/src/providers.dart' show addisToday;
 import 'package:courier/src/shift/shift_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,7 +142,7 @@ void main() {
       await pumpCourier(
         tester,
         const CourierGate(),
-        await courierOverrides(api: api),
+        await courierOverrides(api: api, now: now),
       );
       // The form's list, not the text fields' own scrollables.
       final list = find.byType(Scrollable).first;
@@ -191,7 +190,7 @@ void main() {
       await tester.scrollUntilVisible(go, 200, scrollable: list);
       await tester.tap(go);
       await tester.pumpAndSettle();
-      final today = CourierApi.dateValue(addisToday());
+      final today = CourierApi.dateValue(addisToday(now));
       expect(
         api.calls,
         contains('create:Chaltu Abdi:motorbike:AA 3 12345:NIC/2027/1:$today'),

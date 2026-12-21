@@ -27,7 +27,9 @@ from app.modules.dispatch.router import router as dispatch_router
 from app.modules.ledger.router import admin_router as admin_ledger_router
 from app.modules.ledger.router import courier_router as courier_earnings_router
 from app.modules.ledger.router import merchant_router as merchant_earnings_router
+from app.modules.merchants.router import admin_category_router as admin_merchant_categories_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
+from app.modules.merchants.router import public_category_router as merchant_categories_router
 from app.modules.merchants.router import router as merchants_router
 from app.modules.merchants.router import store_router as merchant_store_router
 from app.modules.notifications.router import router as notifications_router
@@ -70,6 +72,8 @@ api_router.include_router(realtime_ticket_router)
 api_router.include_router(uploads_router)
 api_router.include_router(merchants_router)
 api_router.include_router(admin_merchants_router)
+api_router.include_router(admin_merchant_categories_router)
+api_router.include_router(merchant_categories_router)
 api_router.include_router(merchant_store_router)
 api_router.include_router(couriers_router)
 api_router.include_router(admin_couriers_router)

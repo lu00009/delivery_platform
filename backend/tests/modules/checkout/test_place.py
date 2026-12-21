@@ -21,7 +21,7 @@ from app.modules.cart.models import Cart, CartStatus
 from app.modules.catalog.models import Product, ProductOption
 from app.modules.checkout.quote_store import KEY_PREFIX
 from app.modules.idempotency.models import IdempotencyKey
-from app.modules.merchants.models import Merchant
+from app.modules.merchants.models import Merchant, MerchantCategory, MerchantCategorySetting
 from app.modules.orders.models import CheckoutGroup, Order, OrderItem
 from app.modules.platform_settings.models import PlatformSettings
 from app.modules.users.models import User, UserRole
@@ -529,3 +529,23 @@ async def test_merchant_closed_since_the_quote(
 
     assert response.status_code == 409
     assert error_code(response) == "MERCHANT_CLOSED"
+
+
+async def test_category_switched_off_since_the_quote(
+    client: AsyncClient,
+    headers: dict[str, str],
+    db_session: AsyncSession,
+    address: Address,
+    shop: tuple[Merchant, Product],
+) -> None:
+    _, burger = shop
+    await add_to_cart(client, headers, burger)
+    quote = await quote_id(client, headers, address)
+    db_session.add(MerchantCategorySetting(category=MerchantCategory.FOOD, is_active=False))
+    await db_session.flush()
+
+    response = await place(client, headers, quote)
+
+    assert response.status_code == 409
+    assert error_code(response) == "MERCHANT_CLOSED"
+    assert await count(db_session, CheckoutGroup) == 0

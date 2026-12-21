@@ -57,6 +57,13 @@ export function SearchView() {
   const categoryParam = params.get("category");
   const category = isCategory(categoryParam) ? categoryParam : null;
   const openNow = params.get("open") === "1";
+  // Chips for the merchant types that are on (all of them until the list loads). A switched-off
+  // type in the URL keeps its chip so the filter can still be cleared.
+  const active = useQuery({
+    queryKey: ["merchant-categories"],
+    queryFn: () => unwrap(browserApi.GET("/api/v1/merchant-categories")),
+  });
+  const categories = CATEGORIES.filter((c) => !active.data || active.data.categories.includes(c) || c === category);
   const q = useDebounced(text.trim(), SEARCH_DEBOUNCE_MS);
   const searching = q.length >= 2;
 
@@ -142,7 +149,7 @@ export function SearchView() {
           <button type="button" className={chip(category === null)} aria-pressed={category === null} onClick={() => { setFilter("category", null); }}>
             {t("all")}
           </button>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button key={c} type="button" className={chip(category === c)} aria-pressed={category === c} onClick={() => { setFilter("category", category === c ? null : c); }}>
               {tShop(`category.${c}`)}
             </button>

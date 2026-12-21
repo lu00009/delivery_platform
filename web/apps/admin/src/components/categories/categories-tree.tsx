@@ -15,6 +15,7 @@ import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
 
 import { CategoryDialog } from "./category-dialog";
+import { MerchantTypeSwitch } from "./merchant-type-switch";
 
 type Category = Schemas["CategoryAdminOut"];
 type MerchantCategory = Schemas["MerchantCategory"];
@@ -203,6 +204,7 @@ export function CategoriesTree() {
         }
       />
       <UrlTabs tabs={MERCHANT_CATEGORIES} label={t("tabs")} tabLabel={(value) => tMerchant(value)} />
+      <MerchantTypeSwitch merchantCategory={merchantCategory} />
       {query.isPending ? (
         <div role="status" className="flex flex-col gap-2">
           <span className="sr-only">{t("loading")}</span>

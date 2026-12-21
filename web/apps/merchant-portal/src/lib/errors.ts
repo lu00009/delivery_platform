@@ -10,6 +10,7 @@ import { useCallback } from "react";
 const BY_CODE = {
   INVALID_MERCHANT_STATUS: "invalidMerchantStatus",
   CATEGORY_LOCKED: "categoryLocked",
+  MERCHANT_CATEGORY_DISABLED: "categoryDisabled",
   MERCHANT_INCOMPLETE: "merchantIncomplete",
   LICENSE_DOCUMENT_REQUIRED: "licenseRequired",
   DOCUMENT_ALREADY_ATTACHED: "documentAttached",

@@ -538,6 +538,8 @@ export interface paths {
         /**
          * Create Merchant
          * @description Create a merchant in ``draft``; the caller becomes its owner.
+         *
+         *     422 ``MERCHANT_CATEGORY_DISABLED`` for a category an admin switched off.
          */
         post: operations["create_merchant_api_v1_merchants_post"];
         delete?: never;
@@ -564,7 +566,8 @@ export interface paths {
          * @description Change the merchant; only the fields sent change. ``hours`` replaces the whole week.
          *
          *     409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``
-         *     for a category change after approval.
+         *     for a category change after approval; 422 ``MERCHANT_CATEGORY_DISABLED``
+         *     for a change to a category an admin switched off.
          */
         patch: operations["update_merchant_api_v1_merchants__merchant_id__patch"];
         trace?: never;
@@ -603,9 +606,11 @@ export interface paths {
          * @description Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).
          *
          *     403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422
-         *     ``MERCHANT_INCOMPLETE`` without phone, location or address; 422
-         *     ``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a
-         *     ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
+         *     ``MERCHANT_INCOMPLETE`` without phone, location, address or payout account
+         *     (``details.missing``); 422 ``LICENSE_DOCUMENT_REQUIRED`` without a licence
+         *     (a pharmacy needs a ``pharmacy_license``); 422 ``MERCHANT_CATEGORY_DISABLED``
+         *     while its category is switched off; 409 ``INVALID_MERCHANT_STATUS`` if
+         *     already submitted.
          */
         post: operations["submit_merchant_api_v1_merchants__merchant_id__submit_post"];
         delete?: never;
@@ -802,6 +807,73 @@ export interface paths {
          *     the rate they were placed with.
          */
         put: operations["set_merchant_commission_api_v1_admin_merchants__merchant_id__commission_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchant-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Merchant Categories
+         * @description Every merchant category, on or off, with its number of merchants.
+         */
+        get: operations["admin_list_merchant_categories_api_v1_admin_merchant_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchant-categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Set Merchant Category
+         * @description Switch a category on or off. Audited.
+         *
+         *     Off hides its merchants from customers (browse, search, cart and checkout
+         *     refuse them) and refuses new stores in it (422
+         *     ``MERCHANT_CATEGORY_DISABLED`` on create, category change and submit).
+         *     Nothing is deleted: switching it back on restores everything.
+         */
+        patch: operations["admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchant-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Merchant Categories
+         * @description The merchant categories AdamaGo offers now. No authentication.
+         *
+         *     Customer apps show only these; store registration offers only these.
+         */
+        get: operations["list_active_merchant_categories_api_v1_merchant_categories_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -6525,11 +6597,43 @@ export interface components {
             /** Prep Time Default Min */
             prep_time_default_min: number;
         };
+        /** MerchantCategoriesOut */
+        MerchantCategoriesOut: {
+            /**
+             * Categories
+             * @description The categories on, in display order (food, grocery_shop, pharmacy).
+             */
+            categories: components["schemas"]["MerchantCategory"][];
+        };
         /**
          * MerchantCategory
          * @enum {string}
          */
         MerchantCategory: "food" | "grocery_shop" | "pharmacy";
+        /** MerchantCategoryStateIn */
+        MerchantCategoryStateIn: {
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** MerchantCategoryStateOut */
+        MerchantCategoryStateOut: {
+            category: components["schemas"]["MerchantCategory"];
+            /**
+             * Is Active
+             * @description Off: hidden from customers, and no new store can register in it.
+             */
+            is_active: boolean;
+            /**
+             * Merchant Count
+             * @description Merchants of this category, in any status.
+             */
+            merchant_count: number;
+            /**
+             * Updated At
+             * @description Last switched; null if never.
+             */
+            updated_at: string | null;
+        };
         /** MerchantCreateIn */
         MerchantCreateIn: {
             /**
@@ -12508,6 +12612,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_list_merchant_categories_api_v1_admin_merchant_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoryStateOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: components["schemas"]["MerchantCategory"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantCategoryStateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoryStateOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_active_merchant_categories_api_v1_merchant_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoriesOut"];
                 };
             };
         };

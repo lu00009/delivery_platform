@@ -560,6 +560,7 @@
   "merchantErrors": {
     "invalidMerchantStatus": "This can't be done while your store is in its current status.",
     "categoryLocked": "The category can't change after approval.",
+    "categoryDisabled": "This business type is not open for new stores right now. Choose another type or contact support.",
     "merchantIncomplete": "Fill in the phone, location and address before submitting.",
     "licenseRequired": "Upload the required licence before submitting.",
     "documentAttached": "This file is already attached.",

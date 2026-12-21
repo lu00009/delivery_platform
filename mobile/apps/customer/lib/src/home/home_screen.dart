@@ -339,31 +339,46 @@ class _SearchEntry extends StatelessWidget {
   }
 }
 
-/// Food, Groceries, Pharmacy. Tapping the selected chip shows all again.
-class _CategoryChips extends StatelessWidget {
+/// The merchant types an admin has not switched off. Until it loads, or if
+/// it fails, every type is offered: the feed itself leaves out switched-off
+/// merchants.
+final activeMerchantCategoriesProvider =
+    FutureProvider.autoDispose<List<MerchantCategory>>(
+      (ref) => ref.watch(browseApiProvider).activeCategories(),
+    );
+
+/// Food, Groceries, Pharmacy (those switched on). Tapping the selected chip
+/// shows all again.
+class _CategoryChips extends ConsumerWidget {
   const _CategoryChips({required this.selected, required this.onChanged});
 
   final MerchantCategory? selected;
   final ValueChanged<MerchantCategory?> onChanged;
 
-  static const _categories = [
+  static const _all = [
     MerchantCategory.food,
     MerchantCategory.groceryShop,
     MerchantCategory.pharmacy,
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final active = ref.watch(activeMerchantCategoriesProvider).value;
+    // The selected chip stays so it can still be cleared.
+    final categories = [
+      for (final c in _all)
+        if (active == null || active.contains(c) || c == selected) c,
+    ];
     return SizedBox(
       height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AdamaGoSpace.s16),
-        itemCount: _categories.length,
+        itemCount: categories.length,
         separatorBuilder: (_, _) => const SizedBox(width: AdamaGoSpace.s8),
         itemBuilder: (context, i) {
-          final category = _categories[i];
+          final category = categories[i];
           return Center(
             child: AgChip(
               label: categoryLabel(l, category),

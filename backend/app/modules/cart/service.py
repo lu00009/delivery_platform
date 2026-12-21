@@ -59,7 +59,8 @@ from app.modules.catalog import repository as catalog_repository
 from app.modules.catalog.errors import ProductNotFound
 from app.modules.catalog.models import Product, ProductOption, ProductOptionGroup
 from app.modules.idempotency import service as idempotency
-from app.modules.merchants.models import Merchant, MerchantStatus
+from app.modules.merchants import repository as merchants_repository
+from app.modules.merchants.models import Merchant, MerchantCategory, MerchantStatus
 from app.modules.users.models import User
 
 # Each merchant in a cart becomes a separate pickup; more would make dispatch unmanageable.
@@ -122,10 +123,20 @@ def unit_price(product: Product, selected: Sequence[ProductOption]) -> int:
     return product.price_santim + sum(o.price_delta_santim for o in selected)
 
 
-def is_public(product: Product, merchant: Merchant, settings: Settings) -> bool:
-    """The same rule as public browsing, apart from availability and stock."""
+def is_public(
+    product: Product,
+    merchant: Merchant,
+    settings: Settings,
+    disabled: frozenset[MerchantCategory],
+) -> bool:
+    """The same rule as public browsing, apart from availability and stock.
+
+    ``disabled``: the merchant categories an admin switched off
+    (``merchants_repository.disabled_categories``).
+    """
     return (
         merchant.status == MerchantStatus.APPROVED
+        and merchant.category not in disabled
         and product.is_active
         and (settings.public_prescription_products_enabled or not product.requires_prescription)
     )
@@ -149,6 +160,17 @@ def _empty_cart() -> CartOut:
     )
 
 
+def _open(
+    merchant: Merchant, open_now: dict[uuid.UUID, bool], disabled: frozenset[MerchantCategory]
+) -> bool:
+    """Taking orders now: approved, its category on, and open by its hours."""
+    return (
+        merchant.status == MerchantStatus.APPROVED
+        and merchant.category not in disabled
+        and open_now[merchant.id]
+    )
+
+
 def _problems(
     item: CartItem,
     product: Product,
@@ -157,11 +179,12 @@ def _problems(
     current_price: int,
     settings: Settings,
     merchant: Merchant,
+    disabled: frozenset[MerchantCategory],
 ) -> list[CartItemProblemOut]:
     problems: list[CartItemProblemOut] = []
     if not merchant_open:
         problems.append(CartItemProblemOut(code=CartProblemCode.MERCHANT_CLOSED))
-    if not (is_public(product, merchant, settings) and product.is_available):
+    if not (is_public(product, merchant, settings, disabled) and product.is_available):
         problems.append(CartItemProblemOut(code=CartProblemCode.PRODUCT_UNAVAILABLE))
     elif not in_stock(product, item.quantity):
         problems.append(
@@ -193,6 +216,7 @@ async def _cart_out(
     rows = await repository.list_items(session, cart.id)
     if not rows:
         return _empty_cart()
+    disabled = await merchants_repository.disabled_categories(session)
 
     product_ids = list({product.id for _, product, _ in rows})
     groups = await catalog_repository.list_option_groups(session, product_ids)
@@ -216,8 +240,10 @@ async def _cart_out(
         product_options = [o for g in product_groups for o in options_by_group[g.id]]
         check = check_options(product_groups, product_options, item.option_ids)
         price = unit_price(product, check.selected)
-        merchant_open = merchant.status == MerchantStatus.APPROVED and open_now[merchant.id]
-        problems = _problems(item, product, merchant_open, check, price, settings, merchant)
+        merchant_open = _open(merchant, open_now, disabled)
+        problems = _problems(
+            item, product, merchant_open, check, price, settings, merchant, disabled
+        )
         line_total = price * item.quantity
         if not any(p.code in BLOCKING_PROBLEMS for p in problems):
             subtotals[merchant.id] += line_total
@@ -253,7 +279,7 @@ async def _cart_out(
             name=m.name,
             slug=m.slug,
             logo_url=storage.public_url(m.logo_key) if m.logo_key else None,
-            is_open_now=m.status == MerchantStatus.APPROVED and open_now[m.id],
+            is_open_now=_open(m, open_now, disabled),
             subtotal_santim=subtotals[m.id],
             items=items_by_merchant[m.id],
         )
@@ -352,8 +378,9 @@ async def _add_item(
     cart = await repository.lock_or_create_active_cart(session, user.id)
 
     row = await repository.get_product_with_merchant(session, data.product_id)
+    disabled = await merchants_repository.disabled_categories(session)
     # A product customers cannot see is a 404, as in browsing.
-    if row is None or not is_public(row[0], row[1], settings):
+    if row is None or not is_public(row[0], row[1], settings, disabled):
         raise ProductNotFound()
     product, merchant = row
     if not product.is_available:
@@ -418,7 +445,8 @@ async def update_item(
 ) -> CartOut:
     cart, item = await _lock_cart_and_item(session, user, item_id)
     row = await repository.get_product_with_merchant(session, item.product_id)
-    if row is None or not (is_public(row[0], row[1], settings) and row[0].is_available):
+    disabled = await merchants_repository.disabled_categories(session)
+    if row is None or not (is_public(row[0], row[1], settings, disabled) and row[0].is_available):
         raise ProductUnavailable()
     product = row[0]
 

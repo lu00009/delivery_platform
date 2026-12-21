@@ -560,6 +560,7 @@
   "merchantErrors": {
     "invalidMerchantStatus": "Haala suuqiin kee amma keessa jiruun kun hin danda'amu.",
     "categoryLocked": "Erga mirkanaa'ee booda gosni hin jijjiiramu.",
+    "categoryDisabled": "Gosti daldalaa kun amma suuqota haaraaf banaa miti. Gosa biraa filadhu ykn deeggarsa qunnami.",
     "merchantIncomplete": "Osoo hin ergin dura bilbila, bakka fi teessoo guuti.",
     "licenseRequired": "Osoo hin ergin dura hayyama barbaachisu olkaa'i.",
     "documentAttached": "Faayiliin kun duraanuu walitti qabsiifameera.",

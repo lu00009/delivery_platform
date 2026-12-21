@@ -85,6 +85,7 @@ from app.modules.checkout.schemas import (
     QuoteOut,
 )
 from app.modules.idempotency import service as idempotency
+from app.modules.merchants import repository as merchants_repository
 from app.modules.merchants.models import Merchant, MerchantStatus
 from app.modules.orders import repository as orders_repository
 from app.modules.orders import state_machine
@@ -236,10 +237,15 @@ async def _price_lines(
 
     merchants = list({merchant.id: merchant for _, _, merchant in rows}.values())
     open_now = await cart_repository.open_now(session, [m.id for m in merchants], local_now(now))
+    # A merchant whose category an admin switched off takes no orders.
+    disabled = await merchants_repository.disabled_categories(session)
     closed = [
         m.id
         for m in merchants
-        if m.status != MerchantStatus.APPROVED or m.location is None or not open_now[m.id]
+        if m.status != MerchantStatus.APPROVED
+        or m.category in disabled
+        or m.location is None
+        or not open_now[m.id]
     ]
     if closed:
         raise MerchantClosed(details={"merchant_ids": [str(i) for i in closed]})
@@ -269,7 +275,7 @@ async def _price_lines(
         price = unit_price(product, check.selected)
         codes: list[CartProblemCode] = []
         problem: dict[str, object] = {"item_id": str(item.id), "product_id": str(product.id)}
-        if not (is_public(product, merchant, env) and product.is_available):
+        if not (is_public(product, merchant, env, disabled) and product.is_available):
             codes.append(CartProblemCode.PRODUCT_UNAVAILABLE)
         elif not in_stock(product, quantity_by_product[product.id]):
             codes.append(CartProblemCode.OUT_OF_STOCK)

@@ -1878,7 +1878,7 @@
           "merchants"
         ],
         "summary": "Create Merchant",
-        "description": "Create a merchant in ``draft``; the caller becomes its owner.",
+        "description": "Create a merchant in ``draft``; the caller becomes its owner.\n\n422 ``MERCHANT_CATEGORY_DISABLED`` for a category an admin switched off.",
         "operationId": "create_merchant_api_v1_merchants_post",
         "security": [
           {
@@ -2102,7 +2102,7 @@
           "merchants"
         ],
         "summary": "Update Merchant",
-        "description": "Change the merchant; only the fields sent change. ``hours`` replaces the whole week.\n\n409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``\nfor a category change after approval.",
+        "description": "Change the merchant; only the fields sent change. ``hours`` replaces the whole week.\n\n409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``\nfor a category change after approval; 422 ``MERCHANT_CATEGORY_DISABLED``\nfor a change to a category an admin switched off.",
         "operationId": "update_merchant_api_v1_merchants__merchant_id__patch",
         "security": [
           {
@@ -2300,7 +2300,7 @@
           "merchants"
         ],
         "summary": "Submit Merchant",
-        "description": "Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422\n``MERCHANT_INCOMPLETE`` without phone, location or address; 422\n``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a\n``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.",
+        "description": "Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422\n``MERCHANT_INCOMPLETE`` without phone, location, address or payout account\n(``details.missing``); 422 ``LICENSE_DOCUMENT_REQUIRED`` without a licence\n(a pharmacy needs a ``pharmacy_license``); 422 ``MERCHANT_CATEGORY_DISABLED``\nwhile its category is switched off; 409 ``INVALID_MERCHANT_STATUS`` if\nalready submitted.",
         "operationId": "submit_merchant_api_v1_merchants__merchant_id__submit_post",
         "security": [
           {
@@ -3325,6 +3325,156 @@
               }
             },
             "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/merchant-categories": {
+      "get": {
+        "tags": [
+          "admin: categories"
+        ],
+        "summary": "Admin List Merchant Categories",
+        "description": "Every merchant category, on or off, with its number of merchants.",
+        "operationId": "admin_list_merchant_categories_api_v1_admin_merchant_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MerchantCategoryStateOut"
+                  },
+                  "type": "array",
+                  "title": "Response Admin List Merchant Categories Api V1 Admin Merchant Categories Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/merchant-categories/{category}": {
+      "patch": {
+        "tags": [
+          "admin: categories"
+        ],
+        "summary": "Admin Set Merchant Category",
+        "description": "Switch a category on or off. Audited.\n\nOff hides its merchants from customers (browse, search, cart and checkout\nrefuse them) and refuses new stores in it (422\n``MERCHANT_CATEGORY_DISABLED`` on create, category change and submit).\nNothing is deleted: switching it back on restores everything.",
+        "operationId": "admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MerchantCategory"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantCategoryStateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantCategoryStateOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/merchant-categories": {
+      "get": {
+        "tags": [
+          "browse"
+        ],
+        "summary": "List Active Merchant Categories",
+        "description": "The merchant categories AdamaGo offers now. No authentication.\n\nCustomer apps show only these; store registration offers only these.",
+        "operationId": "list_active_merchant_categories_api_v1_merchant_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantCategoriesOut"
+                }
+              }
+            }
           }
         }
       }
@@ -24087,6 +24237,23 @@
         "title": "MerchantCardOut",
         "description": "A merchant in a list or in search results."
       },
+      "MerchantCategoriesOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantCategory"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "The categories on, in display order (food, grocery_shop, pharmacy)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "title": "MerchantCategoriesOut"
+      },
       "MerchantCategory": {
         "type": "string",
         "enum": [
@@ -24095,6 +24262,58 @@
           "pharmacy"
         ],
         "title": "MerchantCategory"
+      },
+      "MerchantCategoryStateIn": {
+        "properties": {
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_active"
+        ],
+        "title": "MerchantCategoryStateIn"
+      },
+      "MerchantCategoryStateOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MerchantCategory"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Off: hidden from customers, and no new store can register in it."
+          },
+          "merchant_count": {
+            "type": "integer",
+            "title": "Merchant Count",
+            "description": "Merchants of this category, in any status."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Last switched; null if never."
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "is_active",
+          "merchant_count",
+          "updated_at"
+        ],
+        "title": "MerchantCategoryStateOut"
       },
       "MerchantCreateIn": {
         "properties": {

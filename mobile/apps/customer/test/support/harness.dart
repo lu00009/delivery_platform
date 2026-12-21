@@ -13,11 +13,22 @@ class FakeBrowseApi implements BrowseApi {
     this.merchantDetail, {
     this.cards = const [],
     this.searchResult = const SearchResult(merchants: [], products: []),
+    this.categories = const [
+      MerchantCategory.food,
+      MerchantCategory.groceryShop,
+      MerchantCategory.pharmacy,
+    ],
   });
 
   MerchantDetail merchantDetail;
   List<MerchantCard> cards;
   SearchResult searchResult;
+
+  /// What [activeCategories] serves: the types that are switched on.
+  List<MerchantCategory> categories;
+
+  @override
+  Future<List<MerchantCategory>> activeCategories() async => categories;
 
   @override
   Future<MerchantDetail> merchant(

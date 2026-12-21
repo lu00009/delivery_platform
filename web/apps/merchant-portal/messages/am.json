@@ -560,6 +560,7 @@
   "merchantErrors": {
     "invalidMerchantStatus": "ሱቅዎ አሁን ባለበት ሁኔታ ይህ ሊደረግ አይችልም።",
     "categoryLocked": "ከጸደቀ በኋላ ዓይነቱ መቀየር አይችልም።",
+    "categoryDisabled": "ይህ የንግድ ዓይነት አሁን ለአዲስ መደብሮች ክፍት አይደለም። ሌላ ዓይነት ይምረጡ ወይም ድጋፍን ያግኙ።",
     "merchantIncomplete": "ከመላክዎ በፊት ስልክ፣ ቦታና አድራሻ ይሙሉ።",
     "licenseRequired": "ከመላክዎ በፊት የሚያስፈልገውን ፈቃድ ይስቀሉ።",
     "documentAttached": "ይህ ፋይል አስቀድሞ ተያይዟል።",

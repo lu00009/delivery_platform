@@ -16430,6 +16430,314 @@
         }
       }
     },
+    "/api/v1/couriers/me/payout-account": {
+      "get": {
+        "tags": [
+          "couriers"
+        ],
+        "summary": "Get Courier Payout Account",
+        "description": "Where the calling courier's payouts are sent.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile; 404\n``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.",
+        "operationId": "get_courier_payout_account_api_v1_couriers_me_payout_account_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "couriers"
+        ],
+        "summary": "Put Courier Payout Account",
+        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "operationId": "put_courier_payout_account_api_v1_couriers_me_payout_account_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/payout-account": {
+      "get": {
+        "tags": [
+          "merchants"
+        ],
+        "summary": "Get Merchant Payout Account",
+        "description": "Where the merchant's payouts are sent. Owner only (staff get 403 ``FORBIDDEN``).\n\n404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 404\n``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.",
+        "operationId": "get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "merchants"
+        ],
+        "summary": "Put Merchant Payout Account",
+        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "operationId": "put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/couriers/{courier_id}/bonuses": {
       "post": {
         "tags": [
@@ -27858,6 +28166,17 @@
             "type": "integer",
             "title": "Available Santim",
             "description": "balance - requested: what a new payout may take."
+          },
+          "payout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to send the money; null if the party has not entered one."
           }
         },
         "type": "object",
@@ -27867,7 +28186,8 @@
           "name",
           "balance_santim",
           "requested_santim",
-          "available_santim"
+          "available_santim",
+          "payout_account"
         ],
         "title": "PartyBalanceOut"
       },
@@ -28032,6 +28352,132 @@
         ],
         "title": "PaymentStatusOut"
       },
+      "PayoutAccountIn": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PayoutMethod"
+          },
+          "account_holder_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Account Holder Name",
+            "description": "The name the bank account or Telebirr wallet is registered to."
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name",
+            "description": "bank_transfer only, required for it.",
+            "examples": [
+              "Commercial Bank of Ethiopia"
+            ]
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{6,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number",
+            "description": "bank_transfer only, required for it: 6 to 30 digits, no spaces."
+          },
+          "telebirr_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telebirr Phone",
+            "description": "telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "account_holder_name"
+        ],
+        "title": "PayoutAccountIn",
+        "description": "Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one."
+      },
+      "PayoutAccountOut": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PayoutMethod"
+          },
+          "account_holder_name": {
+            "type": "string",
+            "title": "Account Holder Name"
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "telebirr_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telebirr Phone"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When it was last entered or changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "account_holder_name",
+          "bank_name",
+          "account_number",
+          "telebirr_phone",
+          "updated_at"
+        ],
+        "title": "PayoutAccountOut"
+      },
       "PayoutCreateIn": {
         "properties": {
           "party_type": {
@@ -28140,6 +28586,17 @@
             ],
             "title": "Party Name",
             "description": "The merchant's or courier's name; set in lists."
+          },
+          "payout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one."
           },
           "amount_santim": {
             "type": "integer",

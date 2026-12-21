@@ -355,4 +355,57 @@ class CourierLocalizationsEn extends CourierLocalizations {
 
   @override
   String get homeSeeEarnings => 'See earnings';
+
+  @override
+  String get payoutAccountTitle => 'Payout account';
+
+  @override
+  String get payoutAccountIntro =>
+      'We send your earnings here. The name must match the bank account or Telebirr wallet.';
+
+  @override
+  String get payoutMethodBank => 'Bank account';
+
+  @override
+  String get payoutMethodTelebirr => 'Telebirr';
+
+  @override
+  String get payoutHolderName => 'Account holder\'s name';
+
+  @override
+  String get payoutHolderNameInvalid => 'Enter the name on the account.';
+
+  @override
+  String get payoutBankName => 'Bank';
+
+  @override
+  String get payoutBankNameHint => 'e.g. Commercial Bank of Ethiopia';
+
+  @override
+  String get payoutBankNameInvalid => 'Enter the bank\'s name.';
+
+  @override
+  String get payoutAccountNumber => 'Account number';
+
+  @override
+  String get payoutAccountNumberInvalid => 'Use 6 to 30 digits.';
+
+  @override
+  String get payoutTelebirrPhone => 'Telebirr phone number';
+
+  @override
+  String get payoutTelebirrPhoneInvalid =>
+      'Enter an Ethiopian mobile number, e.g. 0911234567.';
+
+  @override
+  String get payoutAccountSaved => 'Payout account saved.';
+
+  @override
+  String get payoutAccountMissing => 'Not added yet. You need it to submit.';
+
+  @override
+  String get payoutAccountAdd => 'Add';
+
+  @override
+  String get payoutAccountChange => 'Change';
 }

@@ -334,6 +334,24 @@ abstract class Payout with _$Payout {
   factory Payout.fromJson(Map<String, Object?> json) => _$PayoutFromJson(json);
 }
 
+/// `PayoutAccountOut`: where finance sends the courier's payouts
+/// (`GET/PUT /couriers/me/payout-account`).
+@freezed
+abstract class PayoutAccount with _$PayoutAccount {
+  const factory PayoutAccount({
+    @JsonKey(unknownEnumValue: PayoutMethod.unknown)
+    required PayoutMethod method,
+    required String accountHolderName,
+    required String? bankName,
+    required String? accountNumber,
+    required String? telebirrPhone,
+    required DateTime updatedAt,
+  }) = _PayoutAccount;
+
+  factory PayoutAccount.fromJson(Map<String, Object?> json) =>
+      _$PayoutAccountFromJson(json);
+}
+
 /// One page of a `Page[...]` list (`items`, `page`, `has_next`).
 class ListPage<T> {
   const ListPage({

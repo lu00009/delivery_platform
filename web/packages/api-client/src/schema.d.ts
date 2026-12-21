@@ -3527,6 +3527,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/couriers/me/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Courier Payout Account
+         * @description Where the calling courier's payouts are sent.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile; 404
+         *     ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+         */
+        get: operations["get_courier_payout_account_api_v1_couriers_me_payout_account_get"];
+        /**
+         * Put Courier Payout Account
+         * @description Enter or replace the account the courier is paid to. Required to submit for review.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile.
+         *
+         *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+         *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+         *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+         *     payouts to the new account.
+         */
+        put: operations["put_courier_payout_account_api_v1_couriers_me_payout_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Merchant Payout Account
+         * @description Where the merchant's payouts are sent. Owner only (staff get 403 ``FORBIDDEN``).
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 404
+         *     ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+         */
+        get: operations["get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get"];
+        /**
+         * Put Merchant Payout Account
+         * @description Enter or replace the account the merchant is paid to. Required to submit for review.
+         *
+         *     Owner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a
+         *     merchant the caller does not own.
+         *
+         *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+         *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+         *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+         *     payouts to the new account.
+         */
+        put: operations["put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/couriers/{courier_id}/bonuses": {
         parameters: {
             query?: never;
@@ -8237,6 +8308,8 @@ export interface components {
              * @description balance - requested: what a new payout may take.
              */
             available_santim: number;
+            /** @description Where to send the money; null if the party has not entered one. */
+            payout_account: components["schemas"]["PayoutAccountOut"] | null;
         };
         /** PaymentInitiateIn */
         PaymentInitiateIn: {
@@ -8323,6 +8396,52 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * PayoutAccountIn
+         * @description Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one.
+         */
+        PayoutAccountIn: {
+            method: components["schemas"]["PayoutMethod"];
+            /**
+             * Account Holder Name
+             * @description The name the bank account or Telebirr wallet is registered to.
+             */
+            account_holder_name: string;
+            /**
+             * Bank Name
+             * @description bank_transfer only, required for it.
+             * @example Commercial Bank of Ethiopia
+             */
+            bank_name?: string | null;
+            /**
+             * Account Number
+             * @description bank_transfer only, required for it: 6 to 30 digits, no spaces.
+             */
+            account_number?: string | null;
+            /**
+             * Telebirr Phone
+             * @description telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise).
+             */
+            telebirr_phone?: string | null;
+        };
+        /** PayoutAccountOut */
+        PayoutAccountOut: {
+            method: components["schemas"]["PayoutMethod"];
+            /** Account Holder Name */
+            account_holder_name: string;
+            /** Bank Name */
+            bank_name: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Telebirr Phone */
+            telebirr_phone: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description When it was last entered or changed.
+             */
+            updated_at: string;
+        };
         /** PayoutCreateIn */
         PayoutCreateIn: {
             party_type: components["schemas"]["PayoutPartyType"];
@@ -8380,6 +8499,8 @@ export interface components {
              * @description The merchant's or courier's name; set in lists.
              */
             party_name?: string | null;
+            /** @description Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one. */
+            payout_account?: components["schemas"]["PayoutAccountOut"] | null;
             /** Amount Santim */
             amount_santim: number;
             /**
@@ -21019,6 +21140,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_MerchantPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_courier_payout_account_api_v1_couriers_me_payout_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_courier_payout_account_api_v1_couriers_me_payout_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
                 };
             };
             /** @description Unauthorized */

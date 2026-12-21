@@ -103,6 +103,7 @@
       "category": "Gosa",
       "location": "Bakka",
       "hours": "Sa'aatii hojii",
+      "payout": "Herrega kaffaltii",
       "documents": "Sanadoota",
       "review": "Ilaaliitii ergi"
     },
@@ -153,6 +154,27 @@
     "upload": "Olkaa'i",
     "uploadAnother": "Kan biraa olkaa'i",
     "licenceNeeded": "Itti fufuuf hayyama barbaachisu olkaa'i."
+  },
+  "payoutAccount": {
+    "title": "Herrega kaffaltii",
+    "hint": "Faayinaansiin AdamaGo galii keessan asitti erga. Maqaan herrega baankii ykn waalleetii Telebirr waliin wal simuu qaba.",
+    "method": "Kan itti kaffalamu",
+    "bank": "Herrega baankii",
+    "telebirr": "Telebirr",
+    "holder": "Maqaa abbaa herregaa",
+    "holderHint": "Akkuma baankiin ykn Telebirr galmeesse.",
+    "holderInvalid": "Maqaa herrega irra jiru galchi.",
+    "bankName": "Baankii",
+    "bankNameHint": "Fkn. Baankii Daldalaa Itoophiyaa",
+    "bankInvalid": "Maqaa baankii galchi.",
+    "number": "Lakkoofsa herregaa",
+    "numberInvalid": "Lakkoofsa 6 hanga 30 fayyadami.",
+    "phone": "Lakkoofsa bilbilaa Telebirr",
+    "phoneInvalid": "Lakkoofsa moobaayilii Itoophiyaa galchi, fkn. 0911234567.",
+    "save": "Herrega kaffaltii olkaa'i",
+    "saved": "Herregni kaffaltii olkaa'ameera.",
+    "loadError": "Herregni kaffaltii fe'amuu hin dandeenye.",
+    "retry": "Irra deebi'ii yaali"
   },
   "status": {
     "title": "Haala galmee",

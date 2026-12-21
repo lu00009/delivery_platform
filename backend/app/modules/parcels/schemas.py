@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.modules.addresses.service import LATITUDE_RANGE, LONGITUDE_RANGE
 from app.modules.couriers.models import VehicleType
 from app.modules.orders.models import ActorRole
+from app.modules.orders.schemas import RefundChoice
 from app.modules.parcels.models import (
     ADDRESS_TEXT_MAX_LENGTH,
     CANCEL_REASON_MAX_LENGTH,
@@ -17,12 +18,15 @@ from app.modules.parcels.models import (
     LANDMARK_MAX_LENGTH,
     MAX_PHOTOS,
     NAME_MAX_LENGTH,
+    ParcelAttention,
     ParcelIssueType,
+    ParcelSettlementChoice,
     ParcelSize,
     ParcelStatus,
     RefusalReason,
     WaitStop,
 )
+from app.modules.payments.models import RefundStatus
 from app.modules.platform_settings.models import MAX_DECLARED_VALUE_SANTIM
 from app.modules.uploads.models import OBJECT_KEY_MAX_LENGTH
 
@@ -226,6 +230,17 @@ class AdminParcelSummaryOut(ParcelSummaryOut):
     courier_earning_santim: int
     commission_santim: int
     settings_version: int
+    courier_id: uuid.UUID | None
+    needs_attention: bool = Field(
+        description="Flagged, or still without a courier after NO_COURIER_ATTENTION_MIN minutes."
+    )
+    attention: ParcelAttention | None = Field(description="What kind of attention; null if none.")
+    needs_attention_reason: str | None = Field(
+        description="The flag's reason (ParcelAttentionReason or an issue type)."
+    )
+    needs_attention_at: datetime | None = Field(
+        description="Since when: the flag's time, or when the search for a courier started."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -320,6 +335,10 @@ class CourierParcelOut(BaseModel):
     pickup_code_attempts_left: int
     delivery_code_attempts_left: int
     updated_at: datetime
+    wait_started_at: datetime | None = Field(
+        description="When the courier arrived at the current stop (its wait), null while driving."
+    )
+    free_wait_min: int = Field(description="Minutes of waiting that are free.")
 
 
 class ParcelWaitOut(BaseModel):
@@ -346,23 +365,116 @@ class AdminParcelReassignIn(BaseModel):
     reason: CancelReason = Field(description="Why; kept in the audit log.")
 
 
+class ParcelSettlementIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    choice: ParcelSettlementChoice = Field(
+        description="retain_platform: the platform keeps what was not refunded. "
+        "compensate_courier: the courier earns courier_earning_santim out of it (the parcel "
+        "must have a courier), the platform the rest."
+    )
+    reason: CancelReason = Field(description="Why; stored on the parcel and in the audit log.")
+
+
+class AdminParcelFailIn(BaseModel):
+    """Fail a parcel. Like FX6 for orders: a paid parcel failed without a full refund needs a
+    ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund is sent)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: CancelReason = Field(description="Why; kept in the history and the audit log.")
+    refund: RefundChoice = Field(
+        default=RefundChoice.FULL,
+        description="full (default): refund what was paid and not yet refunded, and pay a "
+        "courier who had picked it up; partial: refund amount_santim; none: refund nothing.",
+    )
+    amount_santim: int | None = Field(
+        default=None, gt=0, description="With refund=partial: up to what is still refundable."
+    )
+    settlement: ParcelSettlementIn | None = Field(
+        default=None, description="Required when a paid parcel is not refunded in full."
+    )
+
+    @model_validator(mode="after")
+    def _amount_with_partial(self) -> Self:
+        if (self.refund == RefundChoice.PARTIAL) != (self.amount_santim is not None):
+            raise ValueError("amount_santim is required with refund=partial, and only then")
+        return self
+
+
+class AdminParcelRefundIn(BaseModel):
+    """A goodwill refund to the sender, funded by the platform: the courier keeps its earning."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    amount_santim: int | None = Field(
+        default=None, gt=0, description="Null: everything still refundable."
+    )
+    reason: CancelReason = Field(description="Why; kept on the refund and in the audit log.")
+
+
+class ParcelAdminAction(StrEnum):
+    REASSIGN = "reassign"
+    RETURN = "return"
+    FAIL = "fail"
+    REFUND = "refund"
+    UNLOCK_CODE = "unlock_code"
+    RESOLVE = "resolve"
+
+
+class AdminParcelCourierOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    phone: str | None
+    vehicle_type: VehicleType
+
+
+class AdminParcelIssueOut(ParcelIssueOut):
+    photo_url: str | None = Field(description="Presigned, valid for PHOTO_URL_EXPIRES_SECONDS.")
+
+
+class AdminParcelRefundOut(BaseModel):
+    id: uuid.UUID
+    amount_santim: int
+    status: RefundStatus
+    reason: str
+    provider_reference: str | None
+    failure_reason: str | None
+    created_at: datetime
+
+
 class AdminParcelDetailOut(ParcelDetailOut):
     sender_user_id: uuid.UUID
     recipient_user_id: uuid.UUID | None
     courier_id: uuid.UUID | None
+    courier: AdminParcelCourierOut | None
     courier_earning_santim: int
     commission_santim: int
     needs_attention: bool
+    attention: ParcelAttention | None
     needs_attention_reason: str | None
     needs_attention_at: datetime | None
     pickup_code_attempts: int
     delivery_code_attempts: int
     pickup_photo_key: str | None
     refusal_photo_key: str | None
+    photo_urls: list[str] = Field(description="The sender's photos, presigned.")
+    pickup_photo_url: str | None = Field(description="The courier's photo at pickup, presigned.")
+    refusal_photo_url: str | None = Field(description="The courier's photo of a refusal.")
+    photo_url_expires_in: int = Field(description="Seconds the photo URLs stay valid.")
     return_fee_santim: int | None = Field(description="Recorded, not charged in the MVP.")
     waits: list[ParcelWaitOut]
     wait_fee_total_santim: int = Field(description="Sum of the waits' fees; not charged.")
-    issues: list[ParcelIssueOut]
+    issues: list[AdminParcelIssueOut]
+    settlement: ParcelSettlementChoice | None
+    settlement_reason: str | None
+    paid_santim: int = Field(description="What the sender's successful payment brought in.")
+    refunded_santim: int = Field(description="Refunds that did not fail.")
+    refundable_santim: int = Field(description="paid - refunded: the most a refund can be.")
+    refunds: list[AdminParcelRefundOut]
+    allowed_actions: list[ParcelAdminAction] = Field(
+        description="What an admin with orders.manage may do now."
+    )
 
 
 class ParcelTrackingOut(BaseModel):

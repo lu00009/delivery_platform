@@ -94,6 +94,36 @@ class ParcelAttentionReason(StrEnum):
     PICKUP_CODE_LOCKED = "PICKUP_CODE_LOCKED"
     DELIVERY_CODE_LOCKED = "DELIVERY_CODE_LOCKED"
     PAYMENT_MISMATCH = "PAYMENT_MISMATCH"
+    # The courier refused it at pickup: an admin checks the refusal and the refund.
+    REFUSED_AT_PICKUP = "REFUSED_AT_PICKUP"
+
+
+class ParcelAttention(StrEnum):
+    """The admins' needs-attention tab groups flagged parcels by kind.
+
+    ``no_courier``: still searching after ``NO_COURIER_ATTENTION_MIN`` minutes, or
+    dispatch gave up; ``refused``: refused at pickup; ``code_locked``: too many
+    wrong pickup or delivery codes; ``recipient_unreachable``: the courier says
+    so; ``other``: any other flag (another issue, a payment mismatch).
+    """
+
+    NO_COURIER = "no_courier"
+    REFUSED = "refused"
+    CODE_LOCKED = "code_locked"
+    RECIPIENT_UNREACHABLE = "recipient_unreachable"
+    OTHER = "other"
+
+
+class ParcelSettlementChoice(StrEnum):
+    """Where the money of a parcel failed with less than a full refund goes (FX6 for parcels).
+
+    ``retain_platform``: the platform keeps what was not refunded.
+    ``compensate_courier``: the courier earns ``courier_earning_santim`` out of it,
+    the platform the rest (it funds any shortfall).
+    """
+
+    RETAIN_PLATFORM = "retain_platform"
+    COMPENSATE_COURIER = "compensate_courier"
 
 
 class ParcelIssueType(StrEnum):
@@ -253,6 +283,9 @@ class ParcelOrder(IdTimestampMixin, Base):
     )
     # The reason given for the move to cancelled or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
+    # An admin's settlement of money not refunded on fail (ParcelSettlementChoice).
+    settlement: Mapped[str | None] = mapped_column(String(32))
+    settlement_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     # Read-only coordinates computed by PostGIS. Reload them with session.refresh().

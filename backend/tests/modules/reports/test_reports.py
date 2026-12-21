@@ -245,7 +245,7 @@ async def test_settlement_report_carries_the_balance_forward(
 
 
 @pytest.mark.parametrize(
-    "report", ["sales", "merchants", "couriers", "cancellations", "commission"]
+    "report", ["sales", "merchants", "couriers", "cancellations", "commission", "parcels"]
 )
 async def test_reports_refuse_bad_ranges(
     client: AsyncClient, admin_headers: dict[str, str], report: str

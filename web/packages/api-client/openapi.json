@@ -15725,6 +15725,98 @@
         }
       }
     },
+    "/api/v1/admin/reports/parcels": {
+      "get": {
+        "tags": [
+          "admin: reports"
+        ],
+        "summary": "Parcels",
+        "description": "AdamaGo Send by the day (week, month) parcels were created: paid, delivered, returned,\ncancelled, refused and failed counts, revenue and its split, cancellation fees.",
+        "operationId": "parcels_api_v1_admin_reports_parcels_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First local day (Africa/Addis_Ababa), inclusive.",
+              "title": "From Date"
+            },
+            "description": "First local day (Africa/Addis_Ababa), inclusive."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last local day, inclusive; at most 366 days after from_date.",
+              "title": "To Date"
+            },
+            "description": "Last local day, inclusive; at most 366 days after from_date."
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Granularity",
+              "default": "day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelsReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/reports/merchants": {
       "get": {
         "tags": [
@@ -17249,7 +17341,7 @@
           "admin: parcels"
         ],
         "summary": "List Parcels As Admin",
-        "description": "Parcels for admins (``orders.view``), newest first.\n\n422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.",
+        "description": "Parcels for admins (``orders.view``), newest first (the attention queue oldest first).\n\n422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.",
         "operationId": "list_parcels_as_admin_api_v1_admin_parcels_get",
         "security": [
           {
@@ -17366,6 +17458,55 @@
             "description": "Created on or before this day (Africa/Addis_Ababa)."
           },
           {
+            "name": "courier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this courier's.",
+              "title": "Courier Id"
+            },
+            "description": "Only this courier's."
+          },
+          {
+            "name": "needs_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only the attention queue: flagged parcels and those still without a courier after 15 minutes, oldest first.",
+              "default": false,
+              "title": "Needs Attention"
+            },
+            "description": "Only the attention queue: flagged parcels and those still without a courier after 15 minutes, oldest first."
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ParcelAttention"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this kind of attention (implies the queue).",
+              "title": "Attention"
+            },
+            "description": "Only this kind of attention (implies the queue)."
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -17440,7 +17581,7 @@
           "admin: parcels"
         ],
         "summary": "Get Parcel As Admin",
-        "description": "Everything about one parcel: history, flags, waits (minutes over the free wait and\nwhat they would cost; not charged), issues, fees and codes.",
+        "description": "Everything about one parcel: history, attention, waits (minutes over the free wait and\nwhat they would cost; not charged), issues and photos, payment and refunds, fees, codes\nand their attempts, and the ``allowed_actions``.",
         "operationId": "get_parcel_as_admin_api_v1_admin_parcels__parcel_id__get",
         "security": [
           {
@@ -17618,8 +17759,220 @@
           "admin: parcels"
         ],
         "summary": "Fail Parcel",
-        "description": "``failed``: the sender is refunded in full; a courier who had picked it up is paid.",
+        "description": "``failed``. By default the sender is refunded in full and a courier who had picked it up\nis paid by the platform. With ``refund`` partial or none, a paid parcel needs a\n``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund):\n``retain_platform`` or ``compensate_courier`` (422 ``SETTLEMENT_NEEDS_COURIER`` without a\ncourier). 409 ``REFUND_EXCEEDS_PAYMENT``, ``INVALID_PARCEL_TRANSITION``.",
         "operationId": "fail_parcel_api_v1_admin_parcels__parcel_id__fail_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminParcelFailIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/refund": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Refund Parcel",
+        "description": "A goodwill refund to the sender, in any status, funded by the platform (the courier\nkeeps its earning). ``amount_santim`` null refunds everything still refundable. 409\n``PARCEL_NOT_REFUNDABLE``, ``REFUND_EXCEEDS_PAYMENT``, ``IDEMPOTENCY_KEY_REUSED``.",
+        "operationId": "refund_parcel_api_v1_admin_parcels__parcel_id__refund_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminParcelRefundIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/resolve": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Resolve Parcel",
+        "description": "Clear the attention flag (e.g. a refusal was checked); nothing else changes.\n409 ``PARCEL_NOT_FLAGGED``.",
+        "operationId": "resolve_parcel_api_v1_admin_parcels__parcel_id__resolve_post",
         "security": [
           {
             "HTTPBearer": []
@@ -18773,6 +19126,99 @@
               }
             },
             "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcel-earnings": {
+      "get": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Parcel Earnings",
+        "description": "The courier's parcel credits, newest first: each parcel earning and each cancellation\nfee is its own line.",
+        "operationId": "parcel_earnings_api_v1_courier_parcel_earnings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CourierParcelEarningOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -20302,6 +20748,41 @@
         "title": "AdminOrderSummaryOut",
         "description": "An order in the admin list."
       },
+      "AdminParcelCourierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "vehicle_type"
+        ],
+        "title": "AdminParcelCourierOut"
+      },
       "AdminParcelDetailOut": {
         "properties": {
           "id": {
@@ -20472,6 +20953,16 @@
             ],
             "title": "Courier Id"
           },
+          "courier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminParcelCourierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "courier_earning_santim": {
             "type": "integer",
             "title": "Courier Earning Santim"
@@ -20483,6 +20974,16 @@
           "needs_attention": {
             "type": "boolean",
             "title": "Needs Attention"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelAttention"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "needs_attention_reason": {
             "anyOf": [
@@ -20537,6 +21038,43 @@
             ],
             "title": "Refusal Photo Key"
           },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Urls",
+            "description": "The sender's photos, presigned."
+          },
+          "pickup_photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Photo Url",
+            "description": "The courier's photo at pickup, presigned."
+          },
+          "refusal_photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Photo Url",
+            "description": "The courier's photo of a refusal."
+          },
+          "photo_url_expires_in": {
+            "type": "integer",
+            "title": "Photo Url Expires In",
+            "description": "Seconds the photo URLs stay valid."
+          },
           "return_fee_santim": {
             "anyOf": [
               {
@@ -20563,10 +21101,61 @@
           },
           "issues": {
             "items": {
-              "$ref": "#/components/schemas/ParcelIssueOut"
+              "$ref": "#/components/schemas/AdminParcelIssueOut"
             },
             "type": "array",
             "title": "Issues"
+          },
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelSettlementChoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settlement_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Reason"
+          },
+          "paid_santim": {
+            "type": "integer",
+            "title": "Paid Santim",
+            "description": "What the sender's successful payment brought in."
+          },
+          "refunded_santim": {
+            "type": "integer",
+            "title": "Refunded Santim",
+            "description": "Refunds that did not fail."
+          },
+          "refundable_santim": {
+            "type": "integer",
+            "title": "Refundable Santim",
+            "description": "paid - refunded: the most a refund can be."
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/AdminParcelRefundOut"
+            },
+            "type": "array",
+            "title": "Refunds"
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelAdminAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions",
+            "description": "What an admin with orders.manage may do now."
           }
         },
         "type": "object",
@@ -20593,21 +21182,148 @@
           "sender_user_id",
           "recipient_user_id",
           "courier_id",
+          "courier",
           "courier_earning_santim",
           "commission_santim",
           "needs_attention",
+          "attention",
           "needs_attention_reason",
           "needs_attention_at",
           "pickup_code_attempts",
           "delivery_code_attempts",
           "pickup_photo_key",
           "refusal_photo_key",
+          "photo_urls",
+          "pickup_photo_url",
+          "refusal_photo_url",
+          "photo_url_expires_in",
           "return_fee_santim",
           "waits",
           "wait_fee_total_santim",
-          "issues"
+          "issues",
+          "settlement",
+          "settlement_reason",
+          "paid_santim",
+          "refunded_santim",
+          "refundable_santim",
+          "refunds",
+          "allowed_actions"
         ],
         "title": "AdminParcelDetailOut"
+      },
+      "AdminParcelFailIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; kept in the history and the audit log."
+          },
+          "refund": {
+            "$ref": "#/components/schemas/RefundChoice",
+            "description": "full (default): refund what was paid and not yet refunded, and pay a courier who had picked it up; partial: refund amount_santim; none: refund nothing.",
+            "default": "full"
+          },
+          "amount_santim": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Santim",
+            "description": "With refund=partial: up to what is still refundable."
+          },
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelSettlementIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required when a paid parcel is not refunded in full."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminParcelFailIn",
+        "description": "Fail a parcel. Like FX6 for orders: a paid parcel failed without a full refund needs a\n``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund is sent)."
+      },
+      "AdminParcelIssueOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parcel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parcel Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ParcelIssueType"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Presigned, valid for PHOTO_URL_EXPIRES_SECONDS."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parcel_id",
+          "type",
+          "note",
+          "photo_key",
+          "created_at",
+          "photo_url"
+        ],
+        "title": "AdminParcelIssueOut"
       },
       "AdminParcelReasonIn": {
         "properties": {
@@ -20656,6 +21372,95 @@
           "reason"
         ],
         "title": "AdminParcelReassignIn"
+      },
+      "AdminParcelRefundIn": {
+        "properties": {
+          "amount_santim": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Santim",
+            "description": "Null: everything still refundable."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; kept on the refund and in the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminParcelRefundIn",
+        "description": "A goodwill refund to the sender, funded by the platform: the courier keeps its earning."
+      },
+      "AdminParcelRefundOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_santim",
+          "status",
+          "reason",
+          "provider_reference",
+          "failure_reason",
+          "created_at"
+        ],
+        "title": "AdminParcelRefundOut"
       },
       "AdminParcelSummaryOut": {
         "properties": {
@@ -20734,6 +21539,59 @@
           "settings_version": {
             "type": "integer",
             "title": "Settings Version"
+          },
+          "courier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Id"
+          },
+          "needs_attention": {
+            "type": "boolean",
+            "title": "Needs Attention",
+            "description": "Flagged, or still without a courier after NO_COURIER_ATTENTION_MIN minutes."
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelAttention"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What kind of attention; null if none."
+          },
+          "needs_attention_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention Reason",
+            "description": "The flag's reason (ParcelAttentionReason or an issue type)."
+          },
+          "needs_attention_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention At",
+            "description": "Since when: the flag's time, or when the search for a courier started."
           }
         },
         "type": "object",
@@ -20753,7 +21611,12 @@
           "distance_m",
           "courier_earning_santim",
           "commission_santim",
-          "settings_version"
+          "settings_version",
+          "courier_id",
+          "needs_attention",
+          "attention",
+          "needs_attention_reason",
+          "needs_attention_at"
         ],
         "title": "AdminParcelSummaryOut"
       },
@@ -23494,6 +24357,57 @@
         ],
         "title": "CourierOut"
       },
+      "CourierParcelEarningOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The ledger entry."
+          },
+          "parcel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parcel Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ParcelEarningKind"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ParcelStatus",
+            "description": "The parcel's status now."
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "amount_santim": {
+            "type": "integer",
+            "title": "Amount Santim"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parcel_id",
+          "short_code",
+          "kind",
+          "outcome",
+          "size",
+          "amount_santim",
+          "earned_at"
+        ],
+        "title": "CourierParcelEarningOut",
+        "description": "One credit of a courier for a parcel: its earning or a cancellation fee."
+      },
       "CourierParcelOut": {
         "properties": {
           "id": {
@@ -23544,6 +24458,24 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "wait_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Started At",
+            "description": "When the courier arrived at the current stop (its wait), null while driving."
+          },
+          "free_wait_min": {
+            "type": "integer",
+            "title": "Free Wait Min",
+            "description": "Minutes of waiting that are free."
           }
         },
         "type": "object",
@@ -23560,7 +24492,9 @@
           "courier_earning_santim",
           "pickup_code_attempts_left",
           "delivery_code_attempts_left",
-          "updated_at"
+          "updated_at",
+          "wait_started_at",
+          "free_wait_min"
         ],
         "title": "CourierParcelOut",
         "description": "The courier's parcel: full addresses, names and phones (shown after accepting)."
@@ -25024,6 +25958,24 @@
             "title": "Payouts Santim",
             "description": "Paid out in the period."
           },
+          "parcel_count": {
+            "type": "integer",
+            "title": "Parcel Count",
+            "description": "Couriers: parcels credited (delivered, returned or paid on fail).",
+            "default": 0
+          },
+          "parcel_santim": {
+            "type": "integer",
+            "title": "Parcel Santim",
+            "description": "Couriers: what those parcels earned (part of net_santim).",
+            "default": 0
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "title": "Cancellation Fee Santim",
+            "description": "Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.",
+            "default": 0
+          },
           "date": {
             "type": "string",
             "format": "date",
@@ -25079,6 +26031,24 @@
             "type": "integer",
             "title": "Payouts Santim",
             "description": "Paid out in the period."
+          },
+          "parcel_count": {
+            "type": "integer",
+            "title": "Parcel Count",
+            "description": "Couriers: parcels credited (delivered, returned or paid on fail).",
+            "default": 0
+          },
+          "parcel_santim": {
+            "type": "integer",
+            "title": "Parcel Santim",
+            "description": "Couriers: what those parcels earned (part of net_santim).",
+            "default": 0
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "title": "Cancellation Fee Santim",
+            "description": "Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.",
+            "default": 0
           }
         },
         "type": "object",
@@ -29916,6 +30886,39 @@
         ],
         "title": "Page[CourierBonusOut]"
       },
+      "Page_CourierParcelEarningOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourierParcelEarningOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[CourierParcelEarningOut]"
+      },
       "Page_CourierPayoutOut_": {
         "properties": {
           "items": {
@@ -30543,6 +31546,30 @@
         ],
         "title": "Page[ZoneOut]"
       },
+      "ParcelAdminAction": {
+        "type": "string",
+        "enum": [
+          "reassign",
+          "return",
+          "fail",
+          "refund",
+          "unlock_code",
+          "resolve"
+        ],
+        "title": "ParcelAdminAction"
+      },
+      "ParcelAttention": {
+        "type": "string",
+        "enum": [
+          "no_courier",
+          "refused",
+          "code_locked",
+          "recipient_unreachable",
+          "other"
+        ],
+        "title": "ParcelAttention",
+        "description": "The admins' needs-attention tab groups flagged parcels by kind.\n\n``no_courier``: still searching after ``NO_COURIER_ATTENTION_MIN`` minutes, or\ndispatch gave up; ``refused``: refused at pickup; ``code_locked``: too many\nwrong pickup or delivery codes; ``recipient_unreachable``: the courier says\nso; ``other``: any other flag (another issue, a payment mismatch)."
+      },
       "ParcelCancelIn": {
         "properties": {
           "reason": {
@@ -30868,6 +31895,14 @@
           "recipient_phone"
         ],
         "title": "ParcelDropoffOut"
+      },
+      "ParcelEarningKind": {
+        "type": "string",
+        "enum": [
+          "parcel",
+          "cancellation_fee"
+        ],
+        "title": "ParcelEarningKind"
       },
       "ParcelIssueIn": {
         "properties": {
@@ -31401,6 +32436,37 @@
         "title": "ParcelSettingsValues",
         "description": "AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body."
       },
+      "ParcelSettlementChoice": {
+        "type": "string",
+        "enum": [
+          "retain_platform",
+          "compensate_courier"
+        ],
+        "title": "ParcelSettlementChoice",
+        "description": "Where the money of a parcel failed with less than a full refund goes (FX6 for parcels).\n\n``retain_platform``: the platform keeps what was not refunded.\n``compensate_courier``: the courier earns ``courier_earning_santim`` out of it,\nthe platform the rest (it funds any shortfall)."
+      },
+      "ParcelSettlementIn": {
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/ParcelSettlementChoice",
+            "description": "retain_platform: the platform keeps what was not refunded. compensate_courier: the courier earns courier_earning_santim out of it (the parcel must have a courier), the platform the rest."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; stored on the parcel and in the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "choice",
+          "reason"
+        ],
+        "title": "ParcelSettlementIn"
+      },
       "ParcelSize": {
         "type": "string",
         "enum": [
@@ -31760,6 +32826,118 @@
           "wait_fee_santim"
         ],
         "title": "ParcelWaitOut"
+      },
+      "ParcelsReportOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "granularity": {
+            "$ref": "#/components/schemas/Granularity"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelsRowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "One per bucket, oldest first, empty ones too."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ParcelsRowOut",
+            "description": "period_start is from_date."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "granularity",
+          "rows",
+          "totals"
+        ],
+        "title": "ParcelsReportOut"
+      },
+      "ParcelsRowOut": {
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start",
+            "description": "First local day of the bucket."
+          },
+          "paid_parcels": {
+            "type": "integer",
+            "title": "Paid Parcels",
+            "description": "Parcels created in the period whose payment succeeded."
+          },
+          "delivered_parcels": {
+            "type": "integer",
+            "title": "Delivered Parcels"
+          },
+          "returned_parcels": {
+            "type": "integer",
+            "title": "Returned Parcels",
+            "description": "Brought back to the sender."
+          },
+          "cancelled_parcels": {
+            "type": "integer",
+            "title": "Cancelled Parcels",
+            "description": "Paid, then cancelled by the sender."
+          },
+          "refused_parcels": {
+            "type": "integer",
+            "title": "Refused Parcels",
+            "description": "Refused by the courier at pickup."
+          },
+          "failed_parcels": {
+            "type": "integer",
+            "title": "Failed Parcels",
+            "description": "Paid, then failed by an admin."
+          },
+          "revenue_santim": {
+            "type": "integer",
+            "title": "Revenue Santim",
+            "description": "What senders paid for delivered and returned ones."
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim",
+            "description": "The platform's share of that revenue."
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim",
+            "description": "The couriers' share of that revenue."
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "title": "Cancellation Fee Santim",
+            "description": "Kept by couriers after late cancels and refusals."
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_start",
+          "paid_parcels",
+          "delivered_parcels",
+          "returned_parcels",
+          "cancelled_parcels",
+          "refused_parcels",
+          "failed_parcels",
+          "revenue_santim",
+          "commission_santim",
+          "courier_earning_santim",
+          "cancellation_fee_santim"
+        ],
+        "title": "ParcelsRowOut"
       },
       "PartyBalanceOut": {
         "properties": {

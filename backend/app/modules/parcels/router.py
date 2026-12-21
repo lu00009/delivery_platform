@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.core.redis import get_redis
+from app.core.storage import StorageDep
 from app.db.session import SessionDep
 from app.modules.admins.dependencies import OrdersManage, OrdersView
 from app.modules.auth.dependencies import require_roles
@@ -16,13 +17,17 @@ from app.modules.browse.router import NowDep
 from app.modules.dispatch import service as dispatch_service
 from app.modules.dispatch.schemas import CurrentParcelOfferOut, DeclineIn, ParcelOfferOut
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
+from app.modules.ledger import service as ledger_service
+from app.modules.ledger.schemas import CourierParcelEarningOut
 from app.modules.orders.schemas import AdminUnlockOtpIn
 from app.modules.parcels import flow, service
-from app.modules.parcels.models import ParcelSize, ParcelStatus
+from app.modules.parcels.models import ParcelAttention, ParcelSize, ParcelStatus
 from app.modules.parcels.schemas import (
     AdminParcelDetailOut,
+    AdminParcelFailIn,
     AdminParcelReasonIn,
     AdminParcelReassignIn,
+    AdminParcelRefundIn,
     AdminParcelSummaryOut,
     CourierParcelOut,
     ParcelCancelIn,
@@ -128,6 +133,7 @@ async def list_parcels_as_admin(
     _actor: OrdersView,
     session: SessionDep,
     page: PageParamsDep,
+    now: NowDep,
     status: ParcelStatus | None = None,
     size: ParcelSize | None = None,
     sender_user_id: Annotated[
@@ -142,8 +148,20 @@ async def list_parcels_as_admin(
     to_date: Annotated[
         date | None, Query(description="Created on or before this day (Africa/Addis_Ababa).")
     ] = None,
+    courier_id: Annotated[uuid.UUID | None, Query(description="Only this courier's.")] = None,
+    needs_attention: Annotated[
+        bool,
+        Query(
+            description="Only the attention queue: flagged parcels and those still without a "
+            "courier after 15 minutes, oldest first."
+        ),
+    ] = False,
+    attention: Annotated[
+        ParcelAttention | None,
+        Query(description="Only this kind of attention (implies the queue)."),
+    ] = None,
 ) -> Page[AdminParcelSummaryOut]:
-    """Parcels for admins (``orders.view``), newest first.
+    """Parcels for admins (``orders.view``), newest first (the attention queue oldest first).
 
     422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.
     """
@@ -156,6 +174,10 @@ async def list_parcels_as_admin(
         short_code=short_code,
         from_date=from_date,
         to_date=to_date,
+        courier_id=courier_id,
+        needs_attention=needs_attention,
+        attention_kind=attention,
+        now=now,
     )
 
 
@@ -309,15 +331,29 @@ async def report_parcel_issue(
     return await flow.report_issue(session, user, parcel_id, body, now)
 
 
+@courier_router.get(
+    "/parcel-earnings",
+    response_model=Page[CourierParcelEarningOut],
+    responses=_errors(401, 403, 404, 422),
+)
+async def parcel_earnings(
+    user: CourierUser, session: SessionDep, page: PageParamsDep
+) -> Page[CourierParcelEarningOut]:
+    """The courier's parcel credits, newest first: each parcel earning and each cancellation
+    fee is its own line."""
+    return await ledger_service.courier_parcel_earnings(session, user, page)
+
+
 @admin_router.get(
     "/{parcel_id}", response_model=AdminParcelDetailOut, responses=_errors(401, 403, 404, 422)
 )
 async def get_parcel_as_admin(
-    parcel_id: uuid.UUID, _: OrdersView, session: SessionDep
+    parcel_id: uuid.UUID, _: OrdersView, session: SessionDep, storage: StorageDep, now: NowDep
 ) -> AdminParcelDetailOut:
-    """Everything about one parcel: history, flags, waits (minutes over the free wait and
-    what they would cost; not charged), issues, fees and codes."""
-    return await flow.admin_detail(session, parcel_id)
+    """Everything about one parcel: history, attention, waits (minutes over the free wait and
+    what they would cost; not charged), issues and photos, payment and refunds, fees, codes
+    and their attempts, and the ``allowed_actions``."""
+    return await flow.admin_detail(session, storage, parcel_id, now)
 
 
 @admin_router.post(
@@ -328,12 +364,13 @@ async def return_parcel(
     body: AdminParcelReasonIn,
     actor: OrdersManage,
     session: SessionDep,
+    storage: StorageDep,
     now: NowDep,
 ) -> AdminParcelDetailOut:
     """Send a carried parcel back with the same courier: the sender gets a new code by push
     and SMS; the return fee (``return_fee_bps`` of the price) is recorded, not charged.
     409 ``PARCEL_RETURN_NOT_ALLOWED``."""
-    return await flow.admin_return(session, actor, parcel_id, body, now)
+    return await flow.admin_return(session, storage, actor, parcel_id, body, now)
 
 
 @admin_router.post(
@@ -341,26 +378,73 @@ async def return_parcel(
 )
 async def fail_parcel(
     parcel_id: uuid.UUID,
-    body: AdminParcelReasonIn,
+    body: AdminParcelFailIn,
     actor: OrdersManage,
     session: SessionDep,
     provider: ProviderDep,
+    storage: StorageDep,
     now: NowDep,
 ) -> AdminParcelDetailOut:
-    """``failed``: the sender is refunded in full; a courier who had picked it up is paid."""
-    return await flow.admin_fail(session, provider, actor, parcel_id, body, now)
+    """``failed``. By default the sender is refunded in full and a courier who had picked it up
+    is paid by the platform. With ``refund`` partial or none, a paid parcel needs a
+    ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund):
+    ``retain_platform`` or ``compensate_courier`` (422 ``SETTLEMENT_NEEDS_COURIER`` without a
+    courier). 409 ``REFUND_EXCEEDS_PAYMENT``, ``INVALID_PARCEL_TRANSITION``."""
+    return await flow.admin_fail(session, provider, storage, actor, parcel_id, body, now)
+
+
+@admin_router.post(
+    "/{parcel_id}/refund", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def refund_parcel(
+    parcel_id: uuid.UUID,
+    body: AdminParcelRefundIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    provider: ProviderDep,
+    storage: StorageDep,
+    idempotency_key: IdempotencyKeyHeader,
+    now: NowDep,
+) -> AdminParcelDetailOut:
+    """A goodwill refund to the sender, in any status, funded by the platform (the courier
+    keeps its earning). ``amount_santim`` null refunds everything still refundable. 409
+    ``PARCEL_NOT_REFUNDABLE``, ``REFUND_EXCEEDS_PAYMENT``, ``IDEMPOTENCY_KEY_REUSED``."""
+    return await flow.admin_refund(
+        session, provider, storage, actor, parcel_id, body, idempotency_key, now
+    )
+
+
+@admin_router.post(
+    "/{parcel_id}/resolve", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def resolve_parcel(
+    parcel_id: uuid.UUID,
+    body: AdminParcelReasonIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    storage: StorageDep,
+    now: NowDep,
+) -> AdminParcelDetailOut:
+    """Clear the attention flag (e.g. a refusal was checked); nothing else changes.
+    409 ``PARCEL_NOT_FLAGGED``."""
+    return await flow.admin_resolve(session, storage, actor, parcel_id, body, now)
 
 
 @admin_router.post(
     "/{parcel_id}/unlock-otp", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
 )
 async def unlock_parcel_code(
-    parcel_id: uuid.UUID, body: AdminUnlockOtpIn, actor: OrdersManage, session: SessionDep
+    parcel_id: uuid.UUID,
+    body: AdminUnlockOtpIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    storage: StorageDep,
+    now: NowDep,
 ) -> AdminParcelDetailOut:
     """Like ``POST /admin/orders/{id}/unlock-otp``: reset the wrong-code count of the locked
     pickup or delivery code (the code is unchanged) and clear the flag. Audited.
     409 ``PARCEL_CODE_NOT_LOCKED``."""
-    return await flow.admin_unlock_code(session, actor, parcel_id, body.reason)
+    return await flow.admin_unlock_code(session, storage, actor, parcel_id, body.reason, now)
 
 
 @admin_router.post(
@@ -371,11 +455,12 @@ async def reassign_parcel(
     body: AdminParcelReassignIn,
     actor: OrdersManage,
     session: SessionDep,
+    storage: StorageDep,
     now: NowDep,
 ) -> AdminParcelDetailOut:
     """Before pickup: give it to a courier whose vehicle fits, or search again. 409
     ``REASSIGN_NOT_ALLOWED``, ``COURIER_NOT_AVAILABLE`` (also a vehicle that does not fit)."""
-    return await flow.admin_reassign(session, actor, parcel_id, body, now)
+    return await flow.admin_reassign(session, storage, actor, parcel_id, body, now)
 
 
 @public_router.get("/track/{token}", response_model=ParcelTrackingOut, responses=_errors(404))

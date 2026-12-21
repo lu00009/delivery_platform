@@ -22,6 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/couriers", label: "couriers", permission: "couriers.view" },
   { href: "/customers", label: "customers", permission: "customers.view" },
   { href: "/orders", label: "orders", permission: "orders.view" },
+  { href: "/parcels", label: "parcels", permission: "orders.view" },
   { href: "/live-map", label: "liveMap", permission: "orders.view" },
   { href: "/complaints", label: "complaints", permission: "complaints.manage" },
   { href: "/finance", label: "finance", permission: "finance.view" },

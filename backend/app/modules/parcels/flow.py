@@ -17,8 +17,12 @@ that code and flag the parcel; only an admin unlocks it.
 
 **Admin**: send a carried parcel back (``returning``, same courier, a new
 code for the sender, the return fee recorded per ``return_fee_bps``), fail
-it (the sender is refunded in full; a courier who had picked it up is still
-paid, by the platform), unlock a code, change its courier before pickup.
+it (FX6 for parcels: a full refund by default, and then a courier who had
+picked it up is still paid by the platform; with a partial or no refund the
+admin settles the rest: ``retain_platform`` or ``compensate_courier``),
+refund the sender as goodwill (the platform pays; the courier keeps its
+earning), unlock a code, change its courier before pickup, or resolve the
+attention flag. Every admin action clears the flag and is audited.
 
 Lock order: parcel, payment (``payments.lock_payment_of_parcel``), courier, offer.
 """
@@ -30,6 +34,7 @@ from typing import Any, Final
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.storage import Storage
 from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.couriers.models import Courier
@@ -39,9 +44,12 @@ from app.modules.dispatch.models import JobKind
 from app.modules.dispatch.parcel_jobs import PARCEL_JOBS
 from app.modules.dispatch.schemas import DeclineIn, ParcelOfferOut
 from app.modules.dispatch.service import DISPATCHER, parcel_offer_out
+from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
+from app.modules.orders.models import ActorRole
+from app.modules.orders.schemas import RefundChoice
 from app.modules.orders.state_machine import Actor
-from app.modules.parcels import codes, event_types, repository, state_machine, waits
+from app.modules.parcels import attention, codes, event_types, repository, state_machine, waits
 from app.modules.parcels.codes import CodeKind
 from app.modules.parcels.errors import (
     InvalidParcelCode,
@@ -49,22 +57,33 @@ from app.modules.parcels.errors import (
     ParcelCodeLocked,
     ParcelCodeNotLocked,
     ParcelNotCancellable,
+    ParcelNotFlagged,
     ParcelNotFound,
+    ParcelNotRefundable,
     ParcelReturnNotAllowed,
+    ParcelSettlementRequired,
+    SettlementNeedsCourier,
 )
 from app.modules.parcels.models import (
     ParcelAttentionReason,
     ParcelIssue,
     ParcelOrder,
+    ParcelSettlementChoice,
     ParcelStatus,
     WaitStop,
 )
 from app.modules.parcels.schemas import (
+    AdminParcelCourierOut,
     AdminParcelDetailOut,
+    AdminParcelFailIn,
+    AdminParcelIssueOut,
     AdminParcelReasonIn,
     AdminParcelReassignIn,
+    AdminParcelRefundIn,
+    AdminParcelRefundOut,
     CourierParcelOut,
     CourierStep,
+    ParcelAdminAction,
     ParcelCancelIn,
     ParcelDeliverIn,
     ParcelDetailOut,
@@ -77,13 +96,15 @@ from app.modules.parcels.schemas import (
     PickedUpIn,
     RefuseIn,
 )
+from app.modules.payments import repository as payments_repository
 from app.modules.payments import service as payments_service
-from app.modules.payments.models import Payment
+from app.modules.payments.errors import RefundExceedsPayment
+from app.modules.payments.models import Payment, PaymentStatus, Refund, RefundStatus
 from app.modules.payments.providers import PaymentProvider
 from app.modules.payments.service import REFUNDABLE_STATUSES
 from app.modules.platform_settings.service import parcel_settings_of_version
 from app.modules.uploads.models import UploadPurpose
-from app.modules.uploads.service import require_confirmed
+from app.modules.uploads.service import bucket_for, require_confirmed
 from app.modules.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -96,10 +117,19 @@ REASON_CANCELLED_BY_SENDER: Final = "CANCELLED_BY_SENDER"
 REASON_LATE_CANCEL: Final = "PARCEL_CANCELLED_AFTER_ASSIGNMENT"
 REASON_REFUSED: Final = "PARCEL_REFUSED_AT_PICKUP"
 REASON_FAILED: Final = "PARCEL_FAILED"
+REASON_GOODWILL: Final = "PARCEL_GOODWILL_REFUND"
+REFUND_IDEMPOTENCY_SCOPE: Final = "admin.parcel_refund"
+PHOTO_URL_EXPIRES_SECONDS: Final = 300
+# The sender's money arrived (some of it may have been refunded since).
+PAID_STATUSES: Final = frozenset(
+    {PaymentStatus.SUCCEEDED, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED}
+)
 # The parcel can still change courier (before pickup).
 REASSIGNABLE_STATUSES: Final = frozenset(
     {S.SEARCHING_COURIER, S.COURIER_ASSIGNED, S.COURIER_AT_PICKUP}
 )
+# The courier carries it towards the recipient: an admin can send it back.
+RETURNABLE_STATUSES: Final = frozenset({S.PICKED_UP, S.ON_THE_WAY, S.AT_DROPOFF})
 
 
 # ---------------------------------------------------------------------------
@@ -167,6 +197,8 @@ async def courier_parcel_out(session: AsyncSession, parcel_id: uuid.UUID) -> Cou
     if parcel is None:
         raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
     await session.refresh(parcel)  # the computed coordinates
+    wait = await repository.current_wait(session, parcel.id)
+    settings = await parcel_settings_of_version(session, parcel.settings_version)
     return CourierParcelOut(
         id=parcel.id,
         short_code=parcel.short_code,
@@ -181,6 +213,8 @@ async def courier_parcel_out(session: AsyncSession, parcel_id: uuid.UUID) -> Cou
         pickup_code_attempts_left=max(codes.MAX_ATTEMPTS - parcel.pickup_code_attempts, 0),
         delivery_code_attempts_left=max(codes.MAX_ATTEMPTS - parcel.delivery_code_attempts, 0),
         updated_at=parcel.updated_at,
+        wait_started_at=wait.arrived_at if wait is not None else None,
+        free_wait_min=settings.free_wait_min,
     )
 
 
@@ -440,6 +474,8 @@ async def refuse(
         p.refusal_reason = data.reason
         p.refusal_photo_key = data.photo_key
         p.cancellation_fee_santim = fee
+        # An admin checks every refusal (the needs-attention tab).
+        state_machine.set_flag(p, ParcelAttentionReason.REFUSED_AT_PICKUP, now)
 
     parcel = await state_machine.transition(
         session,
@@ -534,12 +570,59 @@ def _snapshot(parcel: ParcelOrder) -> dict[str, Any]:
         "status": parcel.status.value,
         "courier_id": str(parcel.courier_id) if parcel.courier_id else None,
         "needs_attention": parcel.needs_attention,
+        "needs_attention_reason": parcel.needs_attention_reason,
         "pickup_code_attempts": parcel.pickup_code_attempts,
         "delivery_code_attempts": parcel.delivery_code_attempts,
     }
 
 
-async def admin_detail(session: AsyncSession, parcel_id: uuid.UUID) -> AdminParcelDetailOut:
+def _money(payment: Payment | None, refunds: list[Refund]) -> tuple[int, int, int]:
+    """(paid, refunded, refundable) of the parcel's current payment."""
+    refunded = sum(r.amount_santim for r in refunds if r.status != RefundStatus.FAILED)
+    if payment is None or payment.status not in PAID_STATUSES:
+        return 0, refunded, 0
+    paid = payment.amount_santim
+    refundable = max(paid - refunded, 0) if payment.status in REFUNDABLE_STATUSES else 0
+    return paid, refunded, refundable
+
+
+async def _payment_and_refunds(
+    session: AsyncSession, parcel_id: uuid.UUID
+) -> tuple[Payment | None, list[Refund]]:
+    payment = await payments_repository.payment_for_parcel(session, parcel_id)
+    if payment is None:
+        return None, []
+    return payment, await payments_repository.refunds_of_payment(session, payment.id)
+
+
+def allowed_actions(parcel: ParcelOrder, refundable_santim: int) -> list[ParcelAdminAction]:
+    """What an admin with ``orders.manage`` may do with the parcel now."""
+    status = parcel.status
+    actions: list[ParcelAdminAction] = []
+    if status in REASSIGNABLE_STATUSES:
+        actions.append(ParcelAdminAction.REASSIGN)
+    if status in RETURNABLE_STATUSES:
+        actions.append(ParcelAdminAction.RETURN)
+    if state_machine.is_allowed(status, S.FAILED, ActorRole.ADMIN):
+        actions.append(ParcelAdminAction.FAIL)
+    if refundable_santim > 0:
+        actions.append(ParcelAdminAction.REFUND)
+    if any(codes.is_locked(parcel, kind) for kind in CodeKind):
+        actions.append(ParcelAdminAction.UNLOCK_CODE)
+    if parcel.needs_attention:
+        actions.append(ParcelAdminAction.RESOLVE)
+    return actions
+
+
+def _presign(storage: Storage, purpose: UploadPurpose, key: str | None) -> str | None:
+    if key is None:
+        return None
+    return storage.presign_get(bucket_for(purpose), key, expires_in=PHOTO_URL_EXPIRES_SECONDS)
+
+
+async def admin_detail(
+    session: AsyncSession, storage: Storage, parcel_id: uuid.UUID, now: datetime
+) -> AdminParcelDetailOut:
     from app.modules.parcels import service
 
     parcel = await repository.get(session, parcel_id)
@@ -548,21 +631,54 @@ async def admin_detail(session: AsyncSession, parcel_id: uuid.UUID) -> AdminParc
     await session.refresh(parcel)
     wait_rows = await repository.list_waits(session, parcel.id)
     detail = service.detail_out(parcel, await repository.list_history(session, parcel.id))
+    payment, refunds = await _payment_and_refunds(session, parcel.id)
+    paid, refunded, refundable = _money(payment, refunds)
+    kind, reason, since = attention.attention_of(
+        parcel, await repository.searching_since_of(session, parcel.id), now
+    )
+    courier = (
+        await repository.courier_contact(session, parcel.courier_id)
+        if parcel.courier_id is not None
+        else None
+    )
     return AdminParcelDetailOut.model_validate(
         {
             **detail.model_dump(),
             "sender_user_id": parcel.sender_user_id,
             "recipient_user_id": parcel.recipient_user_id,
             "courier_id": parcel.courier_id,
+            "courier": (
+                AdminParcelCourierOut(
+                    id=courier.id,
+                    name=courier.full_name,
+                    phone=courier.phone,
+                    vehicle_type=courier.vehicle_type,
+                )
+                if courier is not None
+                else None
+            ),
             "courier_earning_santim": parcel.courier_earning_santim,
             "commission_santim": parcel.commission_santim,
-            "needs_attention": parcel.needs_attention,
-            "needs_attention_reason": parcel.needs_attention_reason,
-            "needs_attention_at": parcel.needs_attention_at,
+            "needs_attention": kind is not None,
+            "attention": kind,
+            "needs_attention_reason": reason,
+            "needs_attention_at": since,
             "pickup_code_attempts": parcel.pickup_code_attempts,
             "delivery_code_attempts": parcel.delivery_code_attempts,
             "pickup_photo_key": parcel.pickup_photo_key,
             "refusal_photo_key": parcel.refusal_photo_key,
+            "photo_urls": [
+                url
+                for key in parcel.photo_keys
+                if (url := _presign(storage, UploadPurpose.PARCEL_PHOTO, key)) is not None
+            ],
+            "pickup_photo_url": _presign(
+                storage, UploadPurpose.PARCEL_COURIER_PHOTO, parcel.pickup_photo_key
+            ),
+            "refusal_photo_url": _presign(
+                storage, UploadPurpose.PARCEL_COURIER_PHOTO, parcel.refusal_photo_key
+            ),
+            "photo_url_expires_in": PHOTO_URL_EXPIRES_SECONDS,
             "return_fee_santim": parcel.return_fee_santim,
             "waits": [
                 ParcelWaitOut(
@@ -576,15 +692,59 @@ async def admin_detail(session: AsyncSession, parcel_id: uuid.UUID) -> AdminParc
                 for w in wait_rows
             ],
             "wait_fee_total_santim": sum(w.wait_fee_santim or 0 for w in wait_rows),
-            "issues": [_issue_out(i) for i in await repository.list_issues(session, parcel.id)],
+            "issues": [
+                AdminParcelIssueOut(
+                    **_issue_out(i).model_dump(),
+                    photo_url=_presign(storage, UploadPurpose.PARCEL_COURIER_PHOTO, i.photo_key),
+                )
+                for i in await repository.list_issues(session, parcel.id)
+            ],
+            "settlement": parcel.settlement,
+            "settlement_reason": parcel.settlement_reason,
+            "paid_santim": paid,
+            "refunded_santim": refunded,
+            "refundable_santim": refundable,
+            "refunds": [
+                AdminParcelRefundOut(
+                    id=r.id,
+                    amount_santim=r.amount_santim,
+                    status=r.status,
+                    reason=r.reason,
+                    provider_reference=r.provider_reference,
+                    failure_reason=r.failure_reason,
+                    created_at=r.created_at,
+                )
+                for r in refunds
+            ],
+            "allowed_actions": allowed_actions(parcel, refundable),
             # An admin sees the codes too, to help a courier on the phone.
             **sender_codes(parcel),
         }
     )
 
 
+async def _audit(
+    session: AsyncSession,
+    actor: AdminActor,
+    action: str,
+    parcel: ParcelOrder,
+    before: dict[str, Any],
+    **after: Any,
+) -> None:
+    await record_admin_action(
+        session,
+        actor,
+        action=action,
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=parcel.id,
+        before=before,
+        after={**_snapshot(parcel), **after},
+    )
+
+
 async def admin_return(
     session: AsyncSession,
+    storage: Storage,
     actor: AdminActor,
     parcel_id: uuid.UUID,
     data: AdminParcelReasonIn,
@@ -594,7 +754,7 @@ async def admin_return(
     parcel = await repository.lock(session, parcel_id)
     if parcel is None:
         raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
-    if parcel.status not in (S.PICKED_UP, S.ON_THE_WAY, S.AT_DROPOFF):
+    if parcel.status not in RETURNABLE_STATUSES:
         raise ParcelReturnNotAllowed(details={"current_status": parcel.status.value})
     before = _snapshot(parcel)
     settings = await parcel_settings_of_version(session, parcel.settings_version)
@@ -602,6 +762,7 @@ async def admin_return(
 
     def record_fee(p: ParcelOrder) -> None:
         p.return_fee_santim = fee
+        state_machine.clear_flag(p)
 
     parcel = await state_machine.transition(
         session,
@@ -613,55 +774,170 @@ async def admin_return(
         extra_changes=record_fee,
         now=now,
     )
-    await record_admin_action(
-        session,
-        actor,
-        action="parcel.return",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=parcel.id,
-        before=before,
-        after={**_snapshot(parcel), "return_fee_santim": fee, "reason": data.reason},
+    await _audit(
+        session, actor, "parcel.return", parcel, before, return_fee_santim=fee, reason=data.reason
     )
-    return await admin_detail(session, parcel.id)
+    return await admin_detail(session, storage, parcel.id, now)
 
 
 async def admin_fail(
     session: AsyncSession,
     provider: PaymentProvider,
+    storage: Storage,
     actor: AdminActor,
     parcel_id: uuid.UUID,
-    data: AdminParcelReasonIn,
+    data: AdminParcelFailIn,
     now: datetime,
 ) -> AdminParcelDetailOut:
-    """Fail the parcel: the sender gets a full refund; a courier who had it is still paid."""
+    """Fail the parcel, refunding as chosen (FX6 rules; see the module docstring)."""
     parcel, payment = await payments_service.lock_payment_of_parcel(session, parcel_id)
     if parcel is None:
         raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
     before = _snapshot(parcel)
     carried = parcel.status in state_machine.CARRYING_STATUSES
     was_unpaid = parcel.status == S.PENDING_PAYMENT
+    refunds = await payments_repository.refunds_of_payment(session, payment.id) if payment else []
+    _, _, refundable = _money(payment, refunds)
+    match data.refund:
+        case RefundChoice.FULL:
+            amount = refundable
+        case RefundChoice.PARTIAL:
+            amount = data.amount_santim or 0
+            if amount > refundable:
+                raise RefundExceedsPayment(
+                    details={"amount_santim": amount, "refundable_santim": refundable}
+                )
+        case RefundChoice.NONE:
+            amount = 0
+    # Checked before any money moves (and before the status changes).
+    settle = refundable - amount > 0
+    settlement = data.settlement
+    if settle and settlement is None:
+        raise ParcelSettlementRequired(details={"unrefunded_santim": refundable - amount})
+    if (
+        settle
+        and settlement is not None
+        and settlement.choice == ParcelSettlementChoice.COMPENSATE_COURIER
+        and parcel.courier_id is None
+    ):
+        raise SettlementNeedsCourier()
+
+    def keep_outcome(p: ParcelOrder) -> None:
+        state_machine.clear_flag(p)
+        if settle and settlement is not None:
+            p.settlement = settlement.choice.value
+            p.settlement_reason = settlement.reason
+
     parcel = await state_machine.transition(
-        session, parcel.id, S.FAILED, Actor.from_user(actor.user), reason=data.reason, now=now
+        session,
+        parcel.id,
+        S.FAILED,
+        Actor.from_user(actor.user),
+        reason=data.reason,
+        extra_changes=keep_outcome,
+        now=now,
     )
     if was_unpaid:
         await payments_service.cancel_open_parcel_payment(session, payment)
-    await _refund(session, provider, parcel, payment, parcel.total_santim, REASON_FAILED, now)
-    if carried:
-        await ledger.record_parcel_failed_courier_pay(session, parcel)
-    await record_admin_action(
+    await _refund(session, provider, parcel, payment, amount, REASON_FAILED, now)
+    settled = 0
+    courier_paid = False
+    if settle and settlement is not None:
+        settled = await ledger.record_parcel_settlement(session, parcel, settlement.choice)
+        courier_paid = (
+            settlement.choice == ParcelSettlementChoice.COMPENSATE_COURIER and settled > 0
+        )
+    elif carried:
+        # A full refund: the platform still pays a courier who had the parcel.
+        courier_paid = await ledger.record_parcel_failed_courier_pay(session, parcel)
+    await _audit(
         session,
         actor,
-        action="parcel.fail",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=parcel.id,
-        before=before,
-        after={**_snapshot(parcel), "reason": data.reason, "courier_paid": carried},
+        "parcel.fail",
+        parcel,
+        before,
+        reason=data.reason,
+        refund=data.refund.value,
+        refund_santim=amount,
+        settlement=settlement.choice.value if settle and settlement else None,
+        settlement_reason=settlement.reason if settle and settlement else None,
+        settled_santim=settled,
+        courier_paid=courier_paid,
     )
-    return await admin_detail(session, parcel.id)
+    return await admin_detail(session, storage, parcel.id, now)
+
+
+async def admin_refund(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    storage: Storage,
+    actor: AdminActor,
+    parcel_id: uuid.UUID,
+    data: AdminParcelRefundIn,
+    idempotency_key: str,
+    now: datetime,
+) -> AdminParcelDetailOut:
+    """A goodwill refund to the sender, in any status: the platform pays (the courier keeps its
+    earning). The same ``Idempotency-Key`` and body return the first answer."""
+    claim = await idempotency.begin(
+        session,
+        user_id=actor.user.id,
+        scope=REFUND_IDEMPOTENCY_SCOPE,
+        key=idempotency_key,
+        payload={"parcel_id": str(parcel_id), **data.model_dump(mode="json")},
+        now=now,
+    )
+    if claim.replay is not None:
+        return AdminParcelDetailOut.model_validate(claim.replay)
+    parcel, payment = await payments_service.lock_payment_of_parcel(session, parcel_id)
+    if parcel is None:
+        raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
+    before = _snapshot(parcel)
+    refunds = await payments_repository.refunds_of_payment(session, payment.id) if payment else []
+    _, _, refundable = _money(payment, refunds)
+    if payment is None or refundable <= 0:
+        raise ParcelNotRefundable(details={"refundable_santim": refundable})
+    amount = data.amount_santim if data.amount_santim is not None else refundable
+    if amount > refundable:
+        raise RefundExceedsPayment(
+            details={"amount_santim": amount, "refundable_santim": refundable}
+        )
+    refund = await payments_service.request_refund(
+        session,
+        provider,
+        payment.id,
+        amount_santim=amount,
+        reason=f"{REASON_GOODWILL}: {data.reason}",
+        parcel_id=parcel.id,
+        now=now,
+    )
+    if refund.status != RefundStatus.FAILED:
+        await ledger.record_parcel_goodwill(session, parcel, refund.id, amount)
+    state_machine.clear_flag(parcel)
+    await repository.save(session)
+    await _audit(
+        session,
+        actor,
+        "parcel.refund",
+        parcel,
+        before,
+        reason=data.reason,
+        refund_id=str(refund.id),
+        refund_santim=amount,
+        refund_status=refund.status.value,
+    )
+    out = await admin_detail(session, storage, parcel.id, now)
+    await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+    return out
 
 
 async def admin_unlock_code(
-    session: AsyncSession, actor: AdminActor, parcel_id: uuid.UUID, reason: str
+    session: AsyncSession,
+    storage: Storage,
+    actor: AdminActor,
+    parcel_id: uuid.UUID,
+    reason: str,
+    now: datetime,
 ) -> AdminParcelDetailOut:
     """Reset the wrong-code count of the locked code(s) (the codes stay) and clear the flag."""
     parcel = await repository.lock(session, parcel_id)
@@ -680,26 +956,23 @@ async def admin_unlock_code(
         parcel.pickup_code_attempts = 0
     if CodeKind.DELIVERY in locked:
         parcel.delivery_code_attempts = 0
-    if parcel.needs_attention_reason in (
-        ParcelAttentionReason.PICKUP_CODE_LOCKED,
-        ParcelAttentionReason.DELIVERY_CODE_LOCKED,
-    ):
-        state_machine.clear_flag(parcel)
+    state_machine.clear_flag(parcel)
     await repository.save(session)
-    await record_admin_action(
+    await _audit(
         session,
         actor,
-        action="parcel.unlock_code",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=parcel.id,
-        before=before,
-        after={**_snapshot(parcel), "unlocked": [k.value for k in locked], "reason": reason},
+        "parcel.unlock_code",
+        parcel,
+        before,
+        unlocked=[k.value for k in locked],
+        reason=reason,
     )
-    return await admin_detail(session, parcel.id)
+    return await admin_detail(session, storage, parcel.id, now)
 
 
 async def admin_reassign(
     session: AsyncSession,
+    storage: Storage,
     actor: AdminActor,
     parcel_id: uuid.UUID,
     data: AdminParcelReassignIn,
@@ -715,16 +988,32 @@ async def admin_reassign(
     parcel = await DISPATCHER.reassign(
         session, PARCEL_JOBS, parcel, data.courier_id, Actor.from_user(actor.user), now
     )
-    await record_admin_action(
-        session,
-        actor,
-        action="parcel.reassign",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=parcel.id,
-        before=before,
-        after={**_snapshot(parcel), "reason": data.reason},
-    )
-    return await admin_detail(session, parcel.id)
+    state_machine.clear_flag(parcel)
+    await repository.save(session)
+    await _audit(session, actor, "parcel.reassign", parcel, before, reason=data.reason)
+    return await admin_detail(session, storage, parcel.id, now)
+
+
+async def admin_resolve(
+    session: AsyncSession,
+    storage: Storage,
+    actor: AdminActor,
+    parcel_id: uuid.UUID,
+    data: AdminParcelReasonIn,
+    now: datetime,
+) -> AdminParcelDetailOut:
+    """Clear the attention flag without changing anything else (e.g. a refusal checked).
+    409 ``PARCEL_NOT_FLAGGED``."""
+    parcel = await repository.lock(session, parcel_id)
+    if parcel is None:
+        raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
+    if not parcel.needs_attention:
+        raise ParcelNotFlagged()
+    before = _snapshot(parcel)
+    state_machine.clear_flag(parcel)
+    await repository.save(session)
+    await _audit(session, actor, "parcel.resolve", parcel, before, reason=data.reason)
+    return await admin_detail(session, storage, parcel.id, now)
 
 
 # ---------------------------------------------------------------------------

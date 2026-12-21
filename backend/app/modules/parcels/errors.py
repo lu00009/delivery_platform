@@ -86,3 +86,29 @@ class ParcelReturnNotAllowed(Conflict):
     # details: current_status. Only a parcel the courier carries can be sent back.
     default_code = "PARCEL_RETURN_NOT_ALLOWED"
     default_message = "This parcel cannot be sent back now."
+
+
+class ParcelSettlementRequired(ValidationFailed):
+    # details: unrefunded_santim
+    default_code = "SETTLEMENT_REQUIRED"
+    default_message = (
+        "The sender paid for this parcel and not all of it is refunded: "
+        "choose where the rest goes (settlement)."
+    )
+
+
+class SettlementNeedsCourier(ValidationFailed):
+    # compensate_courier for a parcel that never had a courier.
+    default_code = "SETTLEMENT_NEEDS_COURIER"
+    default_message = "Only a parcel with a courier can compensate the courier."
+
+
+class ParcelNotRefundable(Conflict):
+    # details: refundable_santim. Nothing paid is left to refund.
+    default_code = "PARCEL_NOT_REFUNDABLE"
+    default_message = "Nothing paid for this parcel is left to refund."
+
+
+class ParcelNotFlagged(Conflict):
+    default_code = "PARCEL_NOT_FLAGGED"
+    default_message = "This parcel is not flagged for attention."

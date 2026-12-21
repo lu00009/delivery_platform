@@ -92,6 +92,9 @@ async def test_merchant_earnings_by_day(
         "adjustments_santim": 0,
         "net_santim": 54_000,
         "payouts_santim": 0,
+        "parcel_count": 0,
+        "parcel_santim": 0,
+        "cancellation_fee_santim": 0,
     }
     assert body["days"][2] == {"date": today().isoformat(), **expected}
     assert body["totals"] == expected
@@ -219,6 +222,9 @@ async def test_courier_earnings_by_day(
         "adjustments_santim": 0,
         "net_santim": 8_400,
         "payouts_santim": 0,
+        "parcel_count": 0,
+        "parcel_santim": 0,
+        "cancellation_fee_santim": 0,
     }
     assert body["pending_payout_santim"] == 8_400
     assert body["requested_payout_santim"] == 0

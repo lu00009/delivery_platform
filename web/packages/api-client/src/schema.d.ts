@@ -3376,6 +3376,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcels
+         * @description AdamaGo Send by the day (week, month) parcels were created: paid, delivered, returned,
+         *     cancelled, refused and failed counts, revenue and its split, cancellation fees.
+         */
+        get: operations["parcels_api_v1_admin_reports_parcels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/merchants": {
         parameters: {
             query?: never;
@@ -3708,7 +3729,7 @@ export interface paths {
         };
         /**
          * List Parcels As Admin
-         * @description Parcels for admins (``orders.view``), newest first.
+         * @description Parcels for admins (``orders.view``), newest first (the attention queue oldest first).
          *
          *     422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.
          */
@@ -3730,8 +3751,9 @@ export interface paths {
         };
         /**
          * Get Parcel As Admin
-         * @description Everything about one parcel: history, flags, waits (minutes over the free wait and
-         *     what they would cost; not charged), issues, fees and codes.
+         * @description Everything about one parcel: history, attention, waits (minutes over the free wait and
+         *     what they would cost; not charged), issues and photos, payment and refunds, fees, codes
+         *     and their attempts, and the ``allowed_actions``.
          */
         get: operations["get_parcel_as_admin_api_v1_admin_parcels__parcel_id__get"];
         put?: never;
@@ -3775,9 +3797,56 @@ export interface paths {
         put?: never;
         /**
          * Fail Parcel
-         * @description ``failed``: the sender is refunded in full; a courier who had picked it up is paid.
+         * @description ``failed``. By default the sender is refunded in full and a courier who had picked it up
+         *     is paid by the platform. With ``refund`` partial or none, a paid parcel needs a
+         *     ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund):
+         *     ``retain_platform`` or ``compensate_courier`` (422 ``SETTLEMENT_NEEDS_COURIER`` without a
+         *     courier). 409 ``REFUND_EXCEEDS_PAYMENT``, ``INVALID_PARCEL_TRANSITION``.
          */
         post: operations["fail_parcel_api_v1_admin_parcels__parcel_id__fail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund Parcel
+         * @description A goodwill refund to the sender, in any status, funded by the platform (the courier
+         *     keeps its earning). ``amount_santim`` null refunds everything still refundable. 409
+         *     ``PARCEL_NOT_REFUNDABLE``, ``REFUND_EXCEEDS_PAYMENT``, ``IDEMPOTENCY_KEY_REUSED``.
+         */
+        post: operations["refund_parcel_api_v1_admin_parcels__parcel_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Parcel
+         * @description Clear the attention flag (e.g. a refusal was checked); nothing else changes.
+         *     409 ``PARCEL_NOT_FLAGGED``.
+         */
+        post: operations["resolve_parcel_api_v1_admin_parcels__parcel_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4024,6 +4093,27 @@ export interface paths {
          * @description Report a problem; the parcel is flagged for an admin (its status does not change).
          */
         post: operations["report_parcel_issue_api_v1_courier_parcels__parcel_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcel-earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcel Earnings
+         * @description The courier's parcel credits, newest first: each parcel earning and each cancellation
+         *     fee is its own line.
+         */
+        get: operations["parcel_earnings_api_v1_courier_parcel_earnings_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4611,6 +4701,19 @@ export interface components {
              */
             created_at: string;
         };
+        /** AdminParcelCourierOut */
+        AdminParcelCourierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            vehicle_type: components["schemas"]["VehicleType"];
+        };
         /** AdminParcelDetailOut */
         AdminParcelDetailOut: {
             /**
@@ -4690,12 +4793,14 @@ export interface components {
             recipient_user_id: string | null;
             /** Courier Id */
             courier_id: string | null;
+            courier: components["schemas"]["AdminParcelCourierOut"] | null;
             /** Courier Earning Santim */
             courier_earning_santim: number;
             /** Commission Santim */
             commission_santim: number;
             /** Needs Attention */
             needs_attention: boolean;
+            attention: components["schemas"]["ParcelAttention"] | null;
             /** Needs Attention Reason */
             needs_attention_reason: string | null;
             /** Needs Attention At */
@@ -4709,6 +4814,26 @@ export interface components {
             /** Refusal Photo Key */
             refusal_photo_key: string | null;
             /**
+             * Photo Urls
+             * @description The sender's photos, presigned.
+             */
+            photo_urls: string[];
+            /**
+             * Pickup Photo Url
+             * @description The courier's photo at pickup, presigned.
+             */
+            pickup_photo_url: string | null;
+            /**
+             * Refusal Photo Url
+             * @description The courier's photo of a refusal.
+             */
+            refusal_photo_url: string | null;
+            /**
+             * Photo Url Expires In
+             * @description Seconds the photo URLs stay valid.
+             */
+            photo_url_expires_in: number;
+            /**
              * Return Fee Santim
              * @description Recorded, not charged in the MVP.
              */
@@ -4721,7 +4846,84 @@ export interface components {
              */
             wait_fee_total_santim: number;
             /** Issues */
-            issues: components["schemas"]["ParcelIssueOut"][];
+            issues: components["schemas"]["AdminParcelIssueOut"][];
+            settlement: components["schemas"]["ParcelSettlementChoice"] | null;
+            /** Settlement Reason */
+            settlement_reason: string | null;
+            /**
+             * Paid Santim
+             * @description What the sender's successful payment brought in.
+             */
+            paid_santim: number;
+            /**
+             * Refunded Santim
+             * @description Refunds that did not fail.
+             */
+            refunded_santim: number;
+            /**
+             * Refundable Santim
+             * @description paid - refunded: the most a refund can be.
+             */
+            refundable_santim: number;
+            /** Refunds */
+            refunds: components["schemas"]["AdminParcelRefundOut"][];
+            /**
+             * Allowed Actions
+             * @description What an admin with orders.manage may do now.
+             */
+            allowed_actions: components["schemas"]["ParcelAdminAction"][];
+        };
+        /**
+         * AdminParcelFailIn
+         * @description Fail a parcel. Like FX6 for orders: a paid parcel failed without a full refund needs a
+         *     ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund is sent).
+         */
+        AdminParcelFailIn: {
+            /**
+             * Reason
+             * @description Why; kept in the history and the audit log.
+             */
+            reason: string;
+            /**
+             * @description full (default): refund what was paid and not yet refunded, and pay a courier who had picked it up; partial: refund amount_santim; none: refund nothing.
+             * @default full
+             */
+            refund: components["schemas"]["RefundChoice"];
+            /**
+             * Amount Santim
+             * @description With refund=partial: up to what is still refundable.
+             */
+            amount_santim?: number | null;
+            /** @description Required when a paid parcel is not refunded in full. */
+            settlement?: components["schemas"]["ParcelSettlementIn"] | null;
+        };
+        /** AdminParcelIssueOut */
+        AdminParcelIssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            type: components["schemas"]["ParcelIssueType"];
+            /** Note */
+            note: string | null;
+            /** Photo Key */
+            photo_key: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Photo Url
+             * @description Presigned, valid for PHOTO_URL_EXPIRES_SECONDS.
+             */
+            photo_url: string | null;
         };
         /** AdminParcelReasonIn */
         AdminParcelReasonIn: {
@@ -4743,6 +4945,44 @@ export interface components {
              * @description Why; kept in the audit log.
              */
             reason: string;
+        };
+        /**
+         * AdminParcelRefundIn
+         * @description A goodwill refund to the sender, funded by the platform: the courier keeps its earning.
+         */
+        AdminParcelRefundIn: {
+            /**
+             * Amount Santim
+             * @description Null: everything still refundable.
+             */
+            amount_santim?: number | null;
+            /**
+             * Reason
+             * @description Why; kept on the refund and in the audit log.
+             */
+            reason: string;
+        };
+        /** AdminParcelRefundOut */
+        AdminParcelRefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            status: components["schemas"]["RefundStatus"];
+            /** Reason */
+            reason: string;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** AdminParcelSummaryOut */
         AdminParcelSummaryOut: {
@@ -4788,6 +5028,25 @@ export interface components {
             commission_santim: number;
             /** Settings Version */
             settings_version: number;
+            /** Courier Id */
+            courier_id: string | null;
+            /**
+             * Needs Attention
+             * @description Flagged, or still without a courier after NO_COURIER_ATTENTION_MIN minutes.
+             */
+            needs_attention: boolean;
+            /** @description What kind of attention; null if none. */
+            attention: components["schemas"]["ParcelAttention"] | null;
+            /**
+             * Needs Attention Reason
+             * @description The flag's reason (ParcelAttentionReason or an issue type).
+             */
+            needs_attention_reason: string | null;
+            /**
+             * Needs Attention At
+             * @description Since when: the flag's time, or when the search for a courier started.
+             */
+            needs_attention_at: string | null;
         };
         /** AdminPartyOut */
         AdminPartyOut: {
@@ -5926,6 +6185,36 @@ export interface components {
             documents: components["schemas"]["app__modules__couriers__schemas__DocumentOut"][];
         };
         /**
+         * CourierParcelEarningOut
+         * @description One credit of a courier for a parcel: its earning or a cancellation fee.
+         */
+        CourierParcelEarningOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description The ledger entry.
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            /** Short Code */
+            short_code: string;
+            kind: components["schemas"]["ParcelEarningKind"];
+            /** @description The parcel's status now. */
+            outcome: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Earned At
+             * Format: date-time
+             */
+            earned_at: string;
+        };
+        /**
          * CourierParcelOut
          * @description The courier's parcel: full addresses, names and phones (shown after accepting).
          */
@@ -5957,6 +6246,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Wait Started At
+             * @description When the courier arrived at the current stop (its wait), null while driving.
+             */
+            wait_started_at: string | null;
+            /**
+             * Free Wait Min
+             * @description Minutes of waiting that are free.
+             */
+            free_wait_min: number;
         };
         /**
          * CourierPayoutOut
@@ -6582,6 +6881,24 @@ export interface components {
              */
             payouts_santim: number;
             /**
+             * Parcel Count
+             * @description Couriers: parcels credited (delivered, returned or paid on fail).
+             * @default 0
+             */
+            parcel_count: number;
+            /**
+             * Parcel Santim
+             * @description Couriers: what those parcels earned (part of net_santim).
+             * @default 0
+             */
+            parcel_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.
+             * @default 0
+             */
+            cancellation_fee_santim: number;
+            /**
              * Date
              * Format: date
              * @description Local day (Africa/Addis_Ababa).
@@ -6622,6 +6939,24 @@ export interface components {
              * @description Paid out in the period.
              */
             payouts_santim: number;
+            /**
+             * Parcel Count
+             * @description Couriers: parcels credited (delivered, returned or paid on fail).
+             * @default 0
+             */
+            parcel_count: number;
+            /**
+             * Parcel Santim
+             * @description Couriers: what those parcels earned (part of net_santim).
+             * @default 0
+             */
+            parcel_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.
+             * @default 0
+             */
+            cancellation_fee_santim: number;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -8613,6 +8948,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[CourierParcelEarningOut] */
+        Page_CourierParcelEarningOut_: {
+            /** Items */
+            items: components["schemas"]["CourierParcelEarningOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[CourierPayoutOut] */
         Page_CourierPayoutOut_: {
             /** Items */
@@ -8936,6 +9288,22 @@ export interface components {
              */
             has_next: boolean;
         };
+        /**
+         * ParcelAdminAction
+         * @enum {string}
+         */
+        ParcelAdminAction: "reassign" | "return" | "fail" | "refund" | "unlock_code" | "resolve";
+        /**
+         * ParcelAttention
+         * @description The admins' needs-attention tab groups flagged parcels by kind.
+         *
+         *     ``no_courier``: still searching after ``NO_COURIER_ATTENTION_MIN`` minutes, or
+         *     dispatch gave up; ``refused``: refused at pickup; ``code_locked``: too many
+         *     wrong pickup or delivery codes; ``recipient_unreachable``: the courier says
+         *     so; ``other``: any other flag (another issue, a payment mismatch).
+         * @enum {string}
+         */
+        ParcelAttention: "no_courier" | "refused" | "code_locked" | "recipient_unreachable" | "other";
         /** ParcelCancelIn */
         ParcelCancelIn: {
             /** Reason */
@@ -9074,6 +9442,11 @@ export interface components {
             /** Recipient Phone */
             recipient_phone: string;
         };
+        /**
+         * ParcelEarningKind
+         * @enum {string}
+         */
+        ParcelEarningKind: "parcel" | "cancellation_fee";
         /** ParcelIssueIn */
         ParcelIssueIn: {
             type: components["schemas"]["ParcelIssueType"];
@@ -9331,6 +9704,26 @@ export interface components {
             courier_share_bps: number;
         };
         /**
+         * ParcelSettlementChoice
+         * @description Where the money of a parcel failed with less than a full refund goes (FX6 for parcels).
+         *
+         *     ``retain_platform``: the platform keeps what was not refunded.
+         *     ``compensate_courier``: the courier earns ``courier_earning_santim`` out of it,
+         *     the platform the rest (it funds any shortfall).
+         * @enum {string}
+         */
+        ParcelSettlementChoice: "retain_platform" | "compensate_courier";
+        /** ParcelSettlementIn */
+        ParcelSettlementIn: {
+            /** @description retain_platform: the platform keeps what was not refunded. compensate_courier: the courier earns courier_earning_santim out of it (the parcel must have a courier), the platform the rest. */
+            choice: components["schemas"]["ParcelSettlementChoice"];
+            /**
+             * Reason
+             * @description Why; stored on the parcel and in the audit log.
+             */
+            reason: string;
+        };
+        /**
          * ParcelSize
          * @description What the sender declares; prices and eligible vehicles depend on it. Smallest first.
          * @enum {string}
@@ -9486,6 +9879,83 @@ export interface components {
              * @description What they would cost; not charged in the MVP.
              */
             wait_fee_santim: number | null;
+        };
+        /** ParcelsReportOut */
+        ParcelsReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            granularity: components["schemas"]["Granularity"];
+            /**
+             * Rows
+             * @description One per bucket, oldest first, empty ones too.
+             */
+            rows: components["schemas"]["ParcelsRowOut"][];
+            /** @description period_start is from_date. */
+            totals: components["schemas"]["ParcelsRowOut"];
+        };
+        /** ParcelsRowOut */
+        ParcelsRowOut: {
+            /**
+             * Period Start
+             * Format: date
+             * @description First local day of the bucket.
+             */
+            period_start: string;
+            /**
+             * Paid Parcels
+             * @description Parcels created in the period whose payment succeeded.
+             */
+            paid_parcels: number;
+            /** Delivered Parcels */
+            delivered_parcels: number;
+            /**
+             * Returned Parcels
+             * @description Brought back to the sender.
+             */
+            returned_parcels: number;
+            /**
+             * Cancelled Parcels
+             * @description Paid, then cancelled by the sender.
+             */
+            cancelled_parcels: number;
+            /**
+             * Refused Parcels
+             * @description Refused by the courier at pickup.
+             */
+            refused_parcels: number;
+            /**
+             * Failed Parcels
+             * @description Paid, then failed by an admin.
+             */
+            failed_parcels: number;
+            /**
+             * Revenue Santim
+             * @description What senders paid for delivered and returned ones.
+             */
+            revenue_santim: number;
+            /**
+             * Commission Santim
+             * @description The platform's share of that revenue.
+             */
+            commission_santim: number;
+            /**
+             * Courier Earning Santim
+             * @description The couriers' share of that revenue.
+             */
+            courier_earning_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Kept by couriers after late cancels and refusals.
+             */
+            cancellation_fee_santim: number;
         };
         /** PartyBalanceOut */
         PartyBalanceOut: {
@@ -21965,6 +22435,59 @@ export interface operations {
             };
         };
     };
+    parcels_api_v1_admin_reports_parcels_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+                granularity?: components["schemas"]["Granularity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelsReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     merchants_api_v1_admin_reports_merchants_get: {
         parameters: {
             query: {
@@ -22973,6 +23496,12 @@ export interface operations {
                 from_date?: string | null;
                 /** @description Created on or before this day (Africa/Addis_Ababa). */
                 to_date?: string | null;
+                /** @description Only this courier's. */
+                courier_id?: string | null;
+                /** @description Only the attention queue: flagged parcels and those still without a courier after 15 minutes, oldest first. */
+                needs_attention?: boolean;
+                /** @description Only this kind of attention (implies the queue). */
+                attention?: components["schemas"]["ParcelAttention"] | null;
                 page?: number;
                 page_size?: number;
             };
@@ -23150,6 +23679,151 @@ export interface operations {
         };
     };
     fail_parcel_api_v1_admin_parcels__parcel_id__fail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refund_parcel_api_v1_admin_parcels__parcel_id__refund_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_parcel_api_v1_admin_parcels__parcel_id__resolve_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -24001,6 +24675,65 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parcel_earnings_api_v1_courier_parcel_earnings_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CourierParcelEarningOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

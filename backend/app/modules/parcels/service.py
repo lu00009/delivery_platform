@@ -34,7 +34,7 @@ from app.modules.audit.service import LOCAL_TIMEZONE
 from app.modules.checkout.service import road_distance_m
 from app.modules.idempotency import service as idempotency
 from app.modules.orders.models import ActorRole
-from app.modules.parcels import flow, quote_store, repository
+from app.modules.parcels import attention, flow, quote_store, repository
 from app.modules.parcels.errors import (
     DeclaredValueTooHigh,
     DropoffNotServed,
@@ -46,7 +46,13 @@ from app.modules.parcels.errors import (
     QuoteExpired,
     RecipientIsSender,
 )
-from app.modules.parcels.models import ParcelOrder, ParcelSize, ParcelStatus, ParcelStatusHistory
+from app.modules.parcels.models import (
+    ParcelAttention,
+    ParcelOrder,
+    ParcelSize,
+    ParcelStatus,
+    ParcelStatusHistory,
+)
 from app.modules.parcels.pricing import eligible_vehicle_types, price_parcel
 from app.modules.parcels.quote_store import QUOTE_TTL_SECONDS, QuotedPoint, StoredParcelQuote
 from app.modules.parcels.schemas import (
@@ -390,8 +396,16 @@ async def list_admin_parcels(
     short_code: str | None = None,
     from_date: date | None = None,
     to_date: date | None = None,
+    courier_id: uuid.UUID | None = None,
+    needs_attention: bool = False,
+    attention_kind: ParcelAttention | None = None,
+    now: datetime,
 ) -> Page[AdminParcelSummaryOut]:
-    """``from_date`` / ``to_date``: the day the parcel was created in Addis Ababa, inclusive."""
+    """``from_date`` / ``to_date``: the day the parcel was created in Addis Ababa, inclusive.
+
+    ``needs_attention`` (or an ``attention_kind``) lists the attention queue
+    (``attention``), oldest first.
+    """
     if from_date and to_date and from_date > to_date:
         raise InvalidDateRange()
     rows = await repository.list_for_admin(
@@ -402,11 +416,17 @@ async def list_admin_parcels(
         short_code=short_code.strip().upper() if short_code else None,
         created_from=_local_day_utc(from_date)[0] if from_date else None,
         created_before=_local_day_utc(to_date)[1] if to_date else None,
+        courier_id=courier_id,
+        needs_attention=needs_attention,
+        attention_kind=attention_kind,
+        now=now,
         limit=page.fetch_limit,
         offset=page.offset,
     )
-    return page.build(
-        [
+    items = []
+    for p, searching_since in rows:
+        kind, reason, since = attention.attention_of(p, searching_since, now)
+        items.append(
             AdminParcelSummaryOut.model_validate(
                 {
                     **_summary_fields(p),
@@ -417,8 +437,12 @@ async def list_admin_parcels(
                     "courier_earning_santim": p.courier_earning_santim,
                     "commission_santim": p.commission_santim,
                     "settings_version": p.settings_version,
+                    "courier_id": p.courier_id,
+                    "needs_attention": kind is not None,
+                    "attention": kind,
+                    "needs_attention_reason": reason,
+                    "needs_attention_at": since,
                 }
             )
-            for p in rows
-        ]
-    )
+        )
+    return page.build(items)

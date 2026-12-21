@@ -18,6 +18,7 @@ from enum import StrEnum
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.storage import InMemoryStorage
 from app.modules.addresses.repository import point
 from app.modules.audit.dependencies import AdminActor
 from app.modules.couriers import repository as couriers_repository
@@ -40,12 +41,21 @@ from app.modules.parcels import codes as parcel_codes
 from app.modules.parcels import flow as parcel_flow
 from app.modules.parcels import repository as parcels_repository
 from app.modules.parcels.codes import CodeKind
-from app.modules.parcels.models import ParcelOrder, ParcelSize, ParcelStatus, RefusalReason
+from app.modules.parcels.models import (
+    ParcelOrder,
+    ParcelSettlementChoice,
+    ParcelSize,
+    ParcelStatus,
+    RefusalReason,
+)
 from app.modules.parcels.repository import FINAL_STATUSES as FINAL_PARCEL_STATUSES
 from app.modules.parcels.schemas import (
+    AdminParcelFailIn,
     AdminParcelReasonIn,
+    AdminParcelRefundIn,
     ParcelCancelIn,
     ParcelDeliverIn,
+    ParcelSettlementIn,
     PickedUpIn,
     RefuseIn,
 )
@@ -350,6 +360,12 @@ class ParcelFate(StrEnum):
     RETURNED = "returned"  # the courier earns as for a delivery
     FAILED_BEFORE_PICKUP = "failed_before_pickup"  # full refund
     FAILED_CARRIED = "failed_carried"  # full refund; the platform pays the courier
+    # FX6 for parcels: a partial refund, the platform keeps the rest (the courier gets nothing).
+    FAILED_PARTIAL_RETAIN = "failed_partial_retain"
+    # No refund: the courier earns its share out of the price, the platform the rest.
+    FAILED_NONE_COMPENSATE = "failed_none_compensate"
+    # Delivered, then a goodwill refund the platform pays.
+    DELIVERED_GOODWILL = "delivered_goodwill"
 
 
 @dataclass
@@ -359,6 +375,14 @@ class SimulatedParcel:
     courier_earning: int
     fate: ParcelFate
     courier_id: uuid.UUID
+
+    @property
+    def partial_refund(self) -> int:
+        return self.total // 3
+
+    @property
+    def goodwill(self) -> int:
+        return self.total // 4
 
 
 async def insert_priced_parcel(
@@ -442,13 +466,24 @@ def expected_parcel_balances(parcels: list[SimulatedParcel]) -> dict[str, int]:
             case ParcelFate.FAILED_CARRIED:
                 out[courier] += s.courier_earning
                 out["platform"] -= s.courier_earning
+            case ParcelFate.FAILED_PARTIAL_RETAIN:
+                out["payment_gateway"] -= s.total - s.partial_refund
+                out["platform"] += s.total - s.partial_refund
+            case ParcelFate.FAILED_NONE_COMPENSATE:
+                out["payment_gateway"] -= s.total
+                out[courier] += s.courier_earning
+                out["platform"] += s.total - s.courier_earning
+            case ParcelFate.DELIVERED_GOODWILL:
+                out["payment_gateway"] -= s.total - s.goodwill
+                out[courier] += s.courier_earning
+                out["platform"] += s.total - s.courier_earning - s.goodwill
             case _:
                 pass  # never paid, or paid and refunded in full
     return {account: amount for account, amount in out.items() if amount != 0}
 
 
 async def test_random_parcel_journeys_reconcile(
-    db_session: AsyncSession, provider: FakeProvider
+    db_session: AsyncSession, provider: FakeProvider, storage: InMemoryStorage
 ) -> None:
     rng = random.Random(PARCEL_SEED)  # noqa: S311 (a reproducible simulation, not security)
     settings = await set_parcel_settings(
@@ -494,7 +529,13 @@ async def test_random_parcel_journeys_reconcile(
             continue
         if fate == F.FAILED_BEFORE_PICKUP:
             await parcel_flow.admin_fail(
-                db_session, provider, admin, parcel.id, AdminParcelReasonIn(reason="Fraud"), now
+                db_session,
+                provider,
+                storage,
+                admin,
+                parcel.id,
+                AdminParcelFailIn(reason="Fraud"),
+                now,
             )
             continue
 
@@ -528,14 +569,30 @@ async def test_random_parcel_journeys_reconcile(
             PickedUpIn(pickup_code=pickup_code, photo_key=key),
             now,
         )
-        if fate == F.FAILED_CARRIED:
-            await parcel_flow.admin_fail(
-                db_session, provider, admin, parcel.id, AdminParcelReasonIn(reason="Lost"), now
-            )
+        if fate in (F.FAILED_CARRIED, F.FAILED_PARTIAL_RETAIN, F.FAILED_NONE_COMPENSATE):
+            body = {
+                F.FAILED_CARRIED: AdminParcelFailIn(reason="Lost"),
+                F.FAILED_PARTIAL_RETAIN: AdminParcelFailIn(
+                    reason="Damaged",
+                    refund=RefundChoice.PARTIAL,
+                    amount_santim=simulated[-1].partial_refund,
+                    settlement=ParcelSettlementIn(
+                        choice=ParcelSettlementChoice.RETAIN_PLATFORM, reason="Fraud suspected"
+                    ),
+                ),
+                F.FAILED_NONE_COMPENSATE: AdminParcelFailIn(
+                    reason="Sender misdeclared",
+                    refund=RefundChoice.NONE,
+                    settlement=ParcelSettlementIn(
+                        choice=ParcelSettlementChoice.COMPENSATE_COURIER, reason="Courier did it"
+                    ),
+                ),
+            }[fate]
+            await parcel_flow.admin_fail(db_session, provider, storage, admin, parcel.id, body, now)
             continue
         if fate == F.RETURNED:
             await parcel_flow.admin_return(
-                db_session, admin, parcel.id, AdminParcelReasonIn(reason="Refused"), now
+                db_session, storage, admin, parcel.id, AdminParcelReasonIn(reason="Refused"), now
             )
         await parcel_flow.arrived_at_dropoff(db_session, courier_user, parcel.id, now)
         fresh = await parcels_repository.get(db_session, parcel.id)
@@ -546,6 +603,17 @@ async def test_random_parcel_journeys_reconcile(
         await parcel_flow.deliver(
             db_session, courier_user, parcel.id, ParcelDeliverIn(delivery_code=code), now
         )
+        if fate == F.DELIVERED_GOODWILL:
+            await parcel_flow.admin_refund(
+                db_session,
+                provider,
+                storage,
+                admin,
+                parcel.id,
+                AdminParcelRefundIn(amount_santim=simulated[-1].goodwill, reason="Late"),
+                str(uuid.uuid4()),
+                now,
+            )
 
     assert {s.fate for s in simulated} == set(ParcelFate)
     # Every parcel ended (one unpaid parcel whose payment failed may still be retried).

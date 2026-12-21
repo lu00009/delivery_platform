@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -9,8 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.modules.addresses.models import WGS84_SRID
+from app.modules.couriers.models import Courier, VehicleType
 from app.modules.dispatch.models import DeliveryOffer
+from app.modules.parcels import attention
 from app.modules.parcels.models import (
+    ParcelAttention,
     ParcelEvent,
     ParcelIssue,
     ParcelOrder,
@@ -19,6 +23,7 @@ from app.modules.parcels.models import (
     ParcelStatusHistory,
     ParcelWait,
 )
+from app.modules.users.models import User
 
 SHORT_CODE_UNIQUE_CONSTRAINT = "uq_parcel_orders_short_code"
 
@@ -98,6 +103,29 @@ async def list_history(session: AsyncSession, parcel_id: uuid.UUID) -> list[Parc
     return list(result)
 
 
+def searching_since() -> ColumnElement[datetime]:
+    """When the parcel last moved to ``searching_courier`` (a correlated subquery)."""
+    return (
+        select(func.max(ParcelStatusHistory.created_at))
+        .where(
+            ParcelStatusHistory.parcel_id == ParcelOrder.id,
+            ParcelStatusHistory.to_status == ParcelStatus.SEARCHING_COURIER,
+        )
+        .correlate(ParcelOrder)
+        .scalar_subquery()
+    )
+
+
+async def searching_since_of(session: AsyncSession, parcel_id: uuid.UUID) -> datetime | None:
+    found: datetime | None = await session.scalar(
+        select(func.max(ParcelStatusHistory.created_at)).where(
+            ParcelStatusHistory.parcel_id == parcel_id,
+            ParcelStatusHistory.to_status == ParcelStatus.SEARCHING_COURIER,
+        )
+    )
+    return found
+
+
 async def list_for_admin(
     session: AsyncSession,
     *,
@@ -107,10 +135,27 @@ async def list_for_admin(
     short_code: str | None,
     created_from: datetime | None,
     created_before: datetime | None,
+    courier_id: uuid.UUID | None = None,
+    needs_attention: bool = False,
+    attention_kind: ParcelAttention | None = None,
+    now: datetime | None = None,
     limit: int,
     offset: int,
-) -> list[ParcelOrder]:
-    statement = select(ParcelOrder)
+) -> list[tuple[ParcelOrder, datetime | None]]:
+    """Newest first; with ``needs_attention`` (or a kind), oldest attention first."""
+    since = searching_since()
+    statement = select(ParcelOrder, since.label("searching_since"))
+    queue = needs_attention or attention_kind is not None
+    if queue:
+        if now is None:
+            raise ValueError("the attention queue needs now")
+        statement = statement.where(
+            attention.kind_filter(attention_kind, since, now)
+            if attention_kind is not None
+            else attention.needs_attention_filter(since, now)
+        )
+    if courier_id is not None:
+        statement = statement.where(ParcelOrder.courier_id == courier_id)
     if status is not None:
         statement = statement.where(ParcelOrder.status == status)
     if size is not None:
@@ -123,12 +168,13 @@ async def list_for_admin(
         statement = statement.where(ParcelOrder.created_at >= created_from)
     if created_before is not None:
         statement = statement.where(ParcelOrder.created_at < created_before)
-    result = await session.scalars(
-        statement.order_by(ParcelOrder.created_at.desc(), ParcelOrder.id.desc())
-        .limit(limit)
-        .offset(offset)
+    order = (
+        (func.coalesce(ParcelOrder.needs_attention_at, since), ParcelOrder.id)
+        if queue
+        else (ParcelOrder.created_at.desc(), ParcelOrder.id.desc())
     )
-    return list(result)
+    rows = await session.execute(statement.order_by(*order).limit(limit).offset(offset))
+    return [(row[0], row[1]) for row in rows]
 
 
 # ---------------------------------------------------------------------------
@@ -157,6 +203,15 @@ async def get(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelOrder | None
         .execution_options(populate_existing=True)
     )
     return parcel
+
+
+async def get_many(
+    session: AsyncSession, parcel_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, ParcelOrder]:
+    if not parcel_ids:
+        return {}
+    result = await session.scalars(select(ParcelOrder).where(ParcelOrder.id.in_(parcel_ids)))
+    return {p.id: p for p in result}
 
 
 async def lock(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelOrder | None:
@@ -256,6 +311,17 @@ async def add_wait(session: AsyncSession, wait: ParcelWait) -> None:
     await session.flush()
 
 
+async def current_wait(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelWait | None:
+    """The parcel's open wait, unlocked (for reading)."""
+    wait: ParcelWait | None = await session.scalar(
+        select(ParcelWait)
+        .where(ParcelWait.parcel_id == parcel_id, ParcelWait.ended_at.is_(None))
+        .order_by(ParcelWait.id.desc())
+        .limit(1)
+    )
+    return wait
+
+
 async def open_wait(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelWait | None:
     wait: ParcelWait | None = await session.scalar(
         select(ParcelWait)
@@ -302,3 +368,24 @@ async def coordinates(
         )
     ).one()
     return float(row[0]), float(row[1]), float(row[2]), float(row[3])
+
+
+@dataclass(frozen=True)
+class CourierContact:
+    id: uuid.UUID
+    full_name: str
+    phone: str | None
+    vehicle_type: VehicleType
+
+
+async def courier_contact(session: AsyncSession, courier_id: uuid.UUID) -> CourierContact | None:
+    row = (
+        await session.execute(
+            select(Courier.id, Courier.full_name, User.phone, Courier.vehicle_type)
+            .join(User, User.id == Courier.user_id)
+            .where(Courier.id == courier_id)
+        )
+    ).first()
+    if row is None:
+        return None
+    return CourierContact(id=row[0], full_name=row[1], phone=row[2], vehicle_type=row[3])

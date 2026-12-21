@@ -77,6 +77,18 @@ class FakePaymentApi implements PaymentApi {
     return FakeCheckoutApi._next(sessions, initiateCalls.length - 1);
   }
 
+  /// Parcel payments, recorded apart from [initiateCalls].
+  final List<({String parcel, String key})> parcelInitiateCalls = [];
+
+  @override
+  Future<PaymentSession> initiateParcel({
+    required String parcelId,
+    required String idempotencyKey,
+  }) async {
+    parcelInitiateCalls.add((parcel: parcelId, key: idempotencyKey));
+    return FakeCheckoutApi._next(sessions, parcelInitiateCalls.length - 1);
+  }
+
   @override
   Future<PaymentState> status(String paymentId) async {
     polls++;

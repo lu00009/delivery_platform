@@ -44,6 +44,8 @@ String _server(ServerFailure f, CoreLocalizations l) {
     case 'UPLOAD_NOT_RECEIVED':
     case 'UPLOAD_MISMATCH':
     case 'UPLOAD_NOT_FOUND':
+    case 'UPLOAD_PURPOSE_MISMATCH':
+    case 'UPLOAD_NOT_CONFIRMED':
     case 'DOCUMENT_ALREADY_ATTACHED':
     case 'FILE_TOO_LARGE':
     case 'UNSUPPORTED_FILE_TYPE':
@@ -127,6 +129,24 @@ String _server(ServerFailure f, CoreLocalizations l) {
       return l.errorReviewWindowClosed;
     case 'NO_COURIER_TO_REVIEW':
       return l.errorNoCourierToReview;
+    case 'PARCELS_DISABLED':
+      return l.errorParcelsDisabled;
+    case 'PICKUP_NOT_SERVED':
+      return l.errorPickupNotServed;
+    case 'DROPOFF_NOT_SERVED':
+      return l.errorDropoffNotServed;
+    case 'PARCEL_TOO_FAR':
+      return l.errorParcelTooFar;
+    case 'RECIPIENT_IS_SENDER':
+      return l.errorRecipientIsSender;
+    case 'DECLARED_VALUE_TOO_HIGH':
+      return l.errorDeclaredValueTooHigh;
+    case 'PROHIBITED_ITEMS_NOT_CONFIRMED':
+      return l.errorProhibitedNotConfirmed;
+    case 'PARCEL_NOT_CANCELLABLE':
+      return l.errorParcelNotCancellable;
+    case 'PARCEL_NOT_FOUND':
+      return l.errorParcelNotFound;
     case 'INVALID_REFRESH_TOKEN':
     case 'REFRESH_TOKEN_EXPIRED':
     case 'REFRESH_TOKEN_REUSED':

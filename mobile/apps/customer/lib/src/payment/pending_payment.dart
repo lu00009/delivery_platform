@@ -13,8 +13,9 @@ import 'package:url_launcher/url_launcher.dart';
 class PendingPayment {
   const PendingPayment({
     required this.paymentId,
-    required this.checkoutGroupId,
     required this.startedAt,
+    this.checkoutGroupId,
+    this.parcelId,
   });
 
   /// The server cancels unpaid orders after 30 minutes; past that there is
@@ -22,7 +23,10 @@ class PendingPayment {
   static const recentFor = Duration(minutes: 30);
 
   final String paymentId;
-  final String checkoutGroupId;
+
+  /// One of [checkoutGroupId] (orders) and [parcelId] (a package) is set.
+  final String? checkoutGroupId;
+  final String? parcelId;
   final DateTime startedAt;
 
   bool isRecent(DateTime now) => now.difference(startedAt) < recentFor;
@@ -30,6 +34,7 @@ class PendingPayment {
   Map<String, Object?> toJson() => {
     'payment_id': paymentId,
     'checkout_group_id': checkoutGroupId,
+    'parcel_id': parcelId,
     'started_at': startedAt.toUtc().toIso8601String(),
   };
 
@@ -39,11 +44,17 @@ class PendingPayment {
     }
     final id = json['payment_id'];
     final group = json['checkout_group_id'];
+    final parcel = json['parcel_id'];
     final at = DateTime.tryParse('${json['started_at']}');
-    if (id is! String || group is! String || at == null) {
+    if (id is! String || (group is! String && parcel is! String) || at == null) {
       return null;
     }
-    return PendingPayment(paymentId: id, checkoutGroupId: group, startedAt: at);
+    return PendingPayment(
+      paymentId: id,
+      checkoutGroupId: group is String ? group : null,
+      parcelId: parcel is String ? parcel : null,
+      startedAt: at,
+    );
   }
 }
 
@@ -79,6 +90,7 @@ class PendingPaymentController extends Notifier<PendingPayment?> {
     final pending = PendingPayment(
       paymentId: session.paymentId,
       checkoutGroupId: session.checkoutGroupId,
+      parcelId: session.parcelId,
       startedAt: now,
     );
     state = pending;

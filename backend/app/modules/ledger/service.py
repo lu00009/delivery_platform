@@ -86,6 +86,7 @@ from app.modules.ledger.schemas import (
 )
 from app.modules.merchants import service as merchants_service
 from app.modules.orders.models import Order, OrderStatus, SettlementChoice
+from app.modules.parcels.models import ParcelOrder, ParcelStatus
 from app.modules.payouts import repository as payouts_repository
 from app.modules.payouts.models import PayoutPartyType
 from app.modules.users.models import User
@@ -128,6 +129,25 @@ def courier_bonus_key(bonus_id: uuid.UUID) -> str:
     return f"courier_bonus:{bonus_id}"
 
 
+def parcel_capture_key(parcel_id: uuid.UUID) -> str:
+    return f"parcel_capture:{parcel_id}"
+
+
+def parcel_delivery_key(parcel_id: uuid.UUID) -> str:
+    """Delivered or returned: the courier earns, the platform keeps the commission."""
+    return f"parcel_delivery:{parcel_id}"
+
+
+def parcel_fee_key(parcel_id: uuid.UUID) -> str:
+    """A late cancel or a refusal at pickup: the cancellation fee goes to the courier."""
+    return f"parcel_fee:{parcel_id}"
+
+
+def parcel_failed_key(parcel_id: uuid.UUID) -> str:
+    """An admin failed a picked-up parcel: the platform still pays the courier."""
+    return f"parcel_failed:{parcel_id}"
+
+
 def payout_key(payout_id: uuid.UUID) -> str:
     return f"payout:{payout_id}"
 
@@ -149,6 +169,7 @@ async def post(
     postings: Iterable[Posting],
     *,
     order_id: uuid.UUID | None = None,
+    parcel_id: uuid.UUID | None = None,
     payment_id: uuid.UUID | None = None,
     refund_id: uuid.UUID | None = None,
     payout_id: uuid.UUID | None = None,
@@ -174,6 +195,7 @@ async def post(
                 entry_type=entry_type,
                 amount_santim=amount,
                 order_id=order_id,
+                parcel_id=parcel_id,
                 payment_id=payment_id,
                 refund_id=refund_id,
                 payout_id=payout_id,
@@ -237,6 +259,7 @@ async def record_refund(
     amount_santim: int,
     customer_id: uuid.UUID,
     order: Order | None,
+    parcel_id: uuid.UUID | None = None,
 ) -> bool:
     """Money owed back to the customer (see the module docstring for the three cases)."""
     customer = customer_account(customer_id)
@@ -264,8 +287,87 @@ async def record_refund(
         refund_key(refund_id),
         postings,
         order_id=order.id if order is not None else None,
+        parcel_id=parcel_id,
         payment_id=payment_id,
         refund_id=refund_id,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Parcels (AdamaGo Send). The sender's account holds the price from capture
+# until the parcel is settled: delivered or returned (courier earning +
+# platform commission), refunded, or kept as a cancellation fee by the courier.
+
+
+async def record_parcel_capture(
+    session: AsyncSession, parcel: ParcelOrder, payment_id: uuid.UUID
+) -> bool:
+    """The sender's money for the parcel arrived at the payment gateway."""
+    return await post(
+        session,
+        parcel_capture_key(parcel.id),
+        [
+            Posting(GATEWAY_ACCOUNT, T.PARCEL_PAYMENT, -parcel.total_santim),
+            Posting(customer_account(parcel.sender_user_id), T.PARCEL_PAYMENT, parcel.total_santim),
+        ],
+        parcel_id=parcel.id,
+        payment_id=payment_id,
+    )
+
+
+async def record_parcel_delivery(session: AsyncSession, parcel: ParcelOrder) -> bool:
+    """Delivered or returned: the courier earns ``courier_earning``, the platform the rest."""
+    if parcel.status not in (ParcelStatus.DELIVERED, ParcelStatus.RETURNED):
+        raise ValueError("only a delivered or returned parcel is settled")
+    if parcel.courier_id is None:
+        raise ValueError("a delivered parcel has a courier")
+    return await post(
+        session,
+        parcel_delivery_key(parcel.id),
+        [
+            Posting(
+                customer_account(parcel.sender_user_id), T.PARCEL_PAYMENT, -parcel.total_santim
+            ),
+            Posting(
+                courier_account(parcel.courier_id), T.COURIER_FEE, parcel.courier_earning_santim
+            ),
+            Posting(PLATFORM_ACCOUNT, T.COMMISSION, parcel.commission_santim),
+        ],
+        parcel_id=parcel.id,
+    )
+
+
+async def record_parcel_cancellation_fee(
+    session: AsyncSession, parcel: ParcelOrder, fee_santim: int
+) -> bool:
+    """The part of the price not refunded after a late cancel or a refusal: the courier's."""
+    if parcel.courier_id is None or fee_santim <= 0:
+        return False
+    return await post(
+        session,
+        parcel_fee_key(parcel.id),
+        [
+            Posting(customer_account(parcel.sender_user_id), T.CANCELLATION_FEE, -fee_santim),
+            Posting(courier_account(parcel.courier_id), T.CANCELLATION_FEE, fee_santim),
+        ],
+        parcel_id=parcel.id,
+    )
+
+
+async def record_parcel_failed_courier_pay(session: AsyncSession, parcel: ParcelOrder) -> bool:
+    """An admin failed a picked-up parcel and refunded the sender: the platform pays the courier."""
+    if parcel.courier_id is None:
+        return False
+    return await post(
+        session,
+        parcel_failed_key(parcel.id),
+        [
+            Posting(PLATFORM_ACCOUNT, T.COURIER_FEE, -parcel.courier_earning_santim),
+            Posting(
+                courier_account(parcel.courier_id), T.COURIER_FEE, parcel.courier_earning_santim
+            ),
+        ],
+        parcel_id=parcel.id,
     )
 
 

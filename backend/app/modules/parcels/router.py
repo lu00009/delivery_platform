@@ -2,28 +2,43 @@ import uuid
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from redis.asyncio import Redis
 
 from app.core.errors import ErrorResponse
 from app.core.pagination import Page, PageParamsDep
 from app.core.redis import get_redis
 from app.db.session import SessionDep
-from app.modules.admins.dependencies import OrdersView
+from app.modules.admins.dependencies import OrdersManage, OrdersView
 from app.modules.auth.dependencies import require_roles
 from app.modules.auth.errors import PhoneRequired
 from app.modules.browse.router import NowDep
+from app.modules.dispatch import service as dispatch_service
+from app.modules.dispatch.schemas import CurrentParcelOfferOut, DeclineIn, ParcelOfferOut
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
-from app.modules.parcels import service
+from app.modules.orders.schemas import AdminUnlockOtpIn
+from app.modules.parcels import flow, service
 from app.modules.parcels.models import ParcelSize, ParcelStatus
 from app.modules.parcels.schemas import (
+    AdminParcelDetailOut,
+    AdminParcelReasonIn,
+    AdminParcelReassignIn,
     AdminParcelSummaryOut,
+    CourierParcelOut,
+    ParcelCancelIn,
     ParcelCreateIn,
+    ParcelDeliverIn,
     ParcelDetailOut,
+    ParcelIssueIn,
+    ParcelIssueOut,
     ParcelQuoteIn,
     ParcelQuoteOut,
     ParcelSummaryOut,
+    ParcelTrackingOut,
+    PickedUpIn,
+    RefuseIn,
 )
+from app.modules.payments.router import ProviderDep
 from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/parcels", tags=["parcels"])
@@ -142,3 +157,228 @@ async def list_parcels_as_admin(
         from_date=from_date,
         to_date=to_date,
     )
+
+
+# ---------------------------------------------------------------------------
+# The paid flow (``flow``)
+
+courier_router = APIRouter(prefix="/courier", tags=["courier: parcels"])
+public_router = APIRouter(prefix="/public/parcels", tags=["parcels: tracking"])
+CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
+
+_COURIER_ERRORS = _errors(401, 403, 404, 409, 422)
+
+
+@router.post(
+    "/{parcel_id}/cancel", response_model=ParcelDetailOut, responses=_errors(401, 403, 404, 409)
+)
+async def cancel_parcel(
+    parcel_id: uuid.UUID,
+    body: ParcelCancelIn,
+    user: Customer,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
+) -> ParcelDetailOut:
+    """Cancel before pickup. Free (full refund) while unpaid or searching; once a courier is
+    assigned the sender is refunded minus the cancellation fee, which the courier keeps.
+    409 ``PARCEL_NOT_CANCELLABLE`` once picked up."""
+    return await flow.cancel(session, provider, user, parcel_id, body, now)
+
+
+@courier_router.get(
+    "/parcel-offers/current", response_model=CurrentParcelOfferOut, responses=_errors(401, 403, 404)
+)
+async def current_parcel_offer(
+    user: CourierUser, session: SessionDep, now: NowDep
+) -> CurrentParcelOfferOut:
+    """The parcel offered to the courier: areas, size, distances and earning only."""
+    return await dispatch_service.current_parcel_offer(session, user, now)
+
+
+@courier_router.post(
+    "/parcel-offers/{offer_id}/accept", response_model=CourierParcelOut, responses=_COURIER_ERRORS
+)
+async def accept_parcel_offer(
+    offer_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+) -> CourierParcelOut:
+    """Take the offered parcel: full addresses and phones from now on. 409 ``OFFER_EXPIRED``,
+    ``ALREADY_ASSIGNED``, ``COURIER_BUSY``, ``COURIER_NOT_AVAILABLE``."""
+    return await flow.accept_offer(session, user, offer_id, now)
+
+
+@courier_router.post(
+    "/parcel-offers/{offer_id}/decline", response_model=ParcelOfferOut, responses=_COURIER_ERRORS
+)
+async def decline_parcel_offer(
+    offer_id: uuid.UUID, body: DeclineIn, user: CourierUser, session: SessionDep, now: NowDep
+) -> ParcelOfferOut:
+    return await flow.decline_offer(session, user, offer_id, body, now)
+
+
+@courier_router.get(
+    "/parcels/current",
+    response_model=CourierParcelOut,
+    responses={**_errors(401, 403, 404), 204: {"description": "No active parcel."}},
+)
+async def current_parcel(user: CourierUser, session: SessionDep) -> CourierParcelOut | Response:
+    """The courier's parcel in progress, with its ``current_step``; 204 when none."""
+    out = await flow.current_parcel(session, user)
+    return out if out is not None else Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/arrived-at-pickup",
+    response_model=CourierParcelOut,
+    responses=_COURIER_ERRORS,
+)
+async def arrived_at_pickup(
+    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+) -> CourierParcelOut:
+    """``courier_assigned`` -> ``courier_at_pickup``; the wait timer starts."""
+    return await flow.arrived_at_pickup(session, user, parcel_id, now)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/picked-up", response_model=CourierParcelOut, responses=_COURIER_ERRORS
+)
+async def picked_up(
+    parcel_id: uuid.UUID, body: PickedUpIn, user: CourierUser, session: SessionDep, now: NowDep
+) -> CourierParcelOut:
+    """With the sender's pickup code and a photo: ``picked_up``, then ``on_the_way``. The
+    recipient gets the delivery code by SMS. 422 ``INVALID_PARCEL_CODE``
+    (``details.attempts_left``); 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes."""
+    return await flow.picked_up(session, user, parcel_id, body, now)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/refuse", response_model=CourierParcelOut, responses=_COURIER_ERRORS
+)
+async def refuse_parcel(
+    parcel_id: uuid.UUID,
+    body: RefuseIn,
+    user: CourierUser,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
+) -> CourierParcelOut:
+    """At the pickup point: ``refused_at_pickup``. The sender is refunded minus the
+    cancellation fee, which the courier keeps."""
+    return await flow.refuse(session, provider, user, parcel_id, body, now)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/arrived-at-dropoff",
+    response_model=CourierParcelOut,
+    responses=_COURIER_ERRORS,
+)
+async def arrived_at_dropoff(
+    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+) -> CourierParcelOut:
+    """``on_the_way`` -> ``at_dropoff`` (while returning: back at the sender); the wait
+    timer starts."""
+    return await flow.arrived_at_dropoff(session, user, parcel_id, now)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/deliver", response_model=CourierParcelOut, responses=_COURIER_ERRORS
+)
+async def deliver_parcel(
+    parcel_id: uuid.UUID,
+    body: ParcelDeliverIn,
+    user: CourierUser,
+    session: SessionDep,
+    now: NowDep,
+) -> CourierParcelOut:
+    """With the code: ``delivered`` (or ``returned`` while returning). 422
+    ``INVALID_PARCEL_CODE``; 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes."""
+    return await flow.deliver(session, user, parcel_id, body, now)
+
+
+@courier_router.post(
+    "/parcels/{parcel_id}/issue", response_model=ParcelIssueOut, responses=_COURIER_ERRORS
+)
+async def report_parcel_issue(
+    parcel_id: uuid.UUID,
+    body: ParcelIssueIn,
+    user: CourierUser,
+    session: SessionDep,
+    now: NowDep,
+) -> ParcelIssueOut:
+    """Report a problem; the parcel is flagged for an admin (its status does not change)."""
+    return await flow.report_issue(session, user, parcel_id, body, now)
+
+
+@admin_router.get(
+    "/{parcel_id}", response_model=AdminParcelDetailOut, responses=_errors(401, 403, 404, 422)
+)
+async def get_parcel_as_admin(
+    parcel_id: uuid.UUID, _: OrdersView, session: SessionDep
+) -> AdminParcelDetailOut:
+    """Everything about one parcel: history, flags, waits (minutes over the free wait and
+    what they would cost; not charged), issues, fees and codes."""
+    return await flow.admin_detail(session, parcel_id)
+
+
+@admin_router.post(
+    "/{parcel_id}/return", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def return_parcel(
+    parcel_id: uuid.UUID,
+    body: AdminParcelReasonIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    now: NowDep,
+) -> AdminParcelDetailOut:
+    """Send a carried parcel back with the same courier: the sender gets a new code by push
+    and SMS; the return fee (``return_fee_bps`` of the price) is recorded, not charged.
+    409 ``PARCEL_RETURN_NOT_ALLOWED``."""
+    return await flow.admin_return(session, actor, parcel_id, body, now)
+
+
+@admin_router.post(
+    "/{parcel_id}/fail", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def fail_parcel(
+    parcel_id: uuid.UUID,
+    body: AdminParcelReasonIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    provider: ProviderDep,
+    now: NowDep,
+) -> AdminParcelDetailOut:
+    """``failed``: the sender is refunded in full; a courier who had picked it up is paid."""
+    return await flow.admin_fail(session, provider, actor, parcel_id, body, now)
+
+
+@admin_router.post(
+    "/{parcel_id}/unlock-otp", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def unlock_parcel_code(
+    parcel_id: uuid.UUID, body: AdminUnlockOtpIn, actor: OrdersManage, session: SessionDep
+) -> AdminParcelDetailOut:
+    """Like ``POST /admin/orders/{id}/unlock-otp``: reset the wrong-code count of the locked
+    pickup or delivery code (the code is unchanged) and clear the flag. Audited.
+    409 ``PARCEL_CODE_NOT_LOCKED``."""
+    return await flow.admin_unlock_code(session, actor, parcel_id, body.reason)
+
+
+@admin_router.post(
+    "/{parcel_id}/reassign", response_model=AdminParcelDetailOut, responses=_COURIER_ERRORS
+)
+async def reassign_parcel(
+    parcel_id: uuid.UUID,
+    body: AdminParcelReassignIn,
+    actor: OrdersManage,
+    session: SessionDep,
+    now: NowDep,
+) -> AdminParcelDetailOut:
+    """Before pickup: give it to a courier whose vehicle fits, or search again. 409
+    ``REASSIGN_NOT_ALLOWED``, ``COURIER_NOT_AVAILABLE`` (also a vehicle that does not fit)."""
+    return await flow.admin_reassign(session, actor, parcel_id, body, now)
+
+
+@public_router.get("/track/{token}", response_model=ParcelTrackingOut, responses=_errors(404))
+async def track_parcel(token: str, session: SessionDep) -> ParcelTrackingOut:
+    """The recipient's tracking link (no sign-in): status only, no names or addresses."""
+    return await flow.track(session, token)

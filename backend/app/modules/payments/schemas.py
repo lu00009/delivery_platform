@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.payments.models import PaymentProviderName, PaymentStatus, RefundStatus
 
@@ -9,12 +10,24 @@ from app.modules.payments.models import PaymentProviderName, PaymentStatus, Refu
 class PaymentInitiateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    checkout_group_id: uuid.UUID = Field(description="From POST /checkout/place.")
+    checkout_group_id: uuid.UUID | None = Field(
+        default=None, description="From POST /checkout/place. Give this or parcel_id."
+    )
+    parcel_id: uuid.UUID | None = Field(
+        default=None, description="A parcel of yours in pending_payment (AdamaGo Send)."
+    )
+
+    @model_validator(mode="after")
+    def _one_target(self) -> Self:
+        if (self.checkout_group_id is None) == (self.parcel_id is None):
+            raise ValueError("give exactly one of checkout_group_id and parcel_id")
+        return self
 
 
 class PaymentInitiateOut(BaseModel):
     payment_id: uuid.UUID
-    checkout_group_id: uuid.UUID
+    checkout_group_id: uuid.UUID | None = Field(description="Null for a parcel payment.")
+    parcel_id: uuid.UUID | None = Field(default=None, description="Null for a checkout payment.")
     provider: PaymentProviderName
     tx_ref: str
     status: PaymentStatus
@@ -28,7 +41,8 @@ class PaymentInitiateOut(BaseModel):
 
 class PaymentStatusOut(BaseModel):
     payment_id: uuid.UUID
-    checkout_group_id: uuid.UUID
+    checkout_group_id: uuid.UUID | None = Field(description="Null for a parcel payment.")
+    parcel_id: uuid.UUID | None = Field(default=None, description="Null for a checkout payment.")
     provider: PaymentProviderName
     status: PaymentStatus
     is_final: bool = Field(description="True once the status will not change by itself.")
@@ -46,6 +60,7 @@ class RefundOut(BaseModel):
     id: uuid.UUID
     payment_id: uuid.UUID
     order_id: uuid.UUID | None
+    parcel_id: uuid.UUID | None = None
     amount_santim: int
     reason: str
     status: RefundStatus

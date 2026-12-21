@@ -58,9 +58,9 @@ class RefundStatus(StrEnum):
 
 
 class Payment(IdTimestampMixin, Base):
-    """One payment attempt of a checkout group.
+    """One payment attempt for a target: a checkout group or a parcel.
 
-    A group may have several attempts (a failed one is retried with a new
+    A target may have several attempts (a failed one is retried with a new
     ``tx_ref``), but at most one active (initiated or pending) and at most one
     successful (succeeded or refunded), enforced by partial unique indexes.
 
@@ -80,6 +80,20 @@ class Payment(IdTimestampMixin, Base):
         # The reconciliation job's queue.
         Index("ix_payments_status_created_at", "status", "created_at"),
         Index("ix_payments_checkout_group_id", "checkout_group_id"),
+        Index("ix_payments_parcel_id", "parcel_id"),
+        CheckConstraint("num_nonnulls(checkout_group_id, parcel_id) = 1", name="one_target"),
+        Index(
+            "uq_payments_one_active_per_parcel",
+            "parcel_id",
+            unique=True,
+            postgresql_where=text("status IN ('initiated', 'pending')"),
+        ),
+        Index(
+            "uq_payments_one_success_per_parcel",
+            "parcel_id",
+            unique=True,
+            postgresql_where=text("status IN ('succeeded', 'refunded', 'partially_refunded')"),
+        ),
         Index(
             "uq_payments_one_active_per_group",
             "checkout_group_id",
@@ -94,15 +108,19 @@ class Payment(IdTimestampMixin, Base):
         ),
     )
 
-    checkout_group_id: Mapped[uuid.UUID] = mapped_column(
+    # What is paid for (the target): a checkout group, or one parcel (exactly one).
+    checkout_group_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("checkout_groups.id", ondelete="RESTRICT")
+    )
+    parcel_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
     )
     provider: Mapped[PaymentProviderName] = mapped_column(
         _pg_enum(PaymentProviderName, "payment_provider")
     )
     tx_ref: Mapped[str] = mapped_column(String(TX_REF_MAX_LENGTH), unique=True)
     provider_reference: Mapped[str | None] = mapped_column(String(128))
-    # Integer santim (1 ETB = 100 santim): the checkout group's total.
+    # Integer santim (1 ETB = 100 santim): the checkout group's or parcel's total.
     amount_santim: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(
         String(3), default=CURRENCY_ETB, server_default=CURRENCY_ETB
@@ -149,7 +167,7 @@ class PaymentWebhookEvent(IdTimestampMixin, Base):
 
 
 class Refund(IdTimestampMixin, Base):
-    """Money going back to the customer, for a whole payment or one order of it."""
+    """Money going back to the customer: a whole payment, one order of it, or a parcel's."""
 
     __tablename__ = "refunds"
     __table_args__ = (
@@ -160,6 +178,9 @@ class Refund(IdTimestampMixin, Base):
 
     payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("payments.id", ondelete="RESTRICT"))
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
+    parcel_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT"), index=True
+    )
     amount_santim: Mapped[int] = mapped_column(BigInteger)
     reason: Mapped[str] = mapped_column(String(REASON_MAX_LENGTH))
     status: Mapped[RefundStatus] = mapped_column(_pg_enum(RefundStatus, "refund_status"))

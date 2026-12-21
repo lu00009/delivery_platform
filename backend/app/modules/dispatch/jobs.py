@@ -351,10 +351,18 @@ class Dispatcher:
         offer_id: uuid.UUID,
         accepted_by: Actor,
         now: datetime,
+        kind: JobKind,
     ) -> tuple[JobSource[Any], Any]:
-        """The courier takes the offered job; returns its source and the assigned row."""
+        """The courier takes the offered job; returns its source and the assigned row.
+
+        Only an offer of ``kind`` (each kind has its own endpoint): 404 otherwise.
+        """
         found = await repository.get_offer(session, offer_id)
-        if found is None or found.courier_id != courier_id:
+        if (
+            found is None
+            or found.courier_id != courier_id
+            or self.source_of_offer(found).kind != kind
+        ):
             raise OfferNotFound(details={"offer_id": str(offer_id)})
         source = self.source_of_offer(found)
 
@@ -392,10 +400,15 @@ class Dispatcher:
         offer_id: uuid.UUID,
         reason: str | None,
         now: datetime,
+        kind: JobKind,
     ) -> DeliveryOffer:
-        """Decline the open offer; the job moves on to the next courier right after the commit."""
+        """Decline the open offer of ``kind``; the job moves on to the next courier after commit."""
         offer = await repository.lock_offer(session, offer_id)
-        if offer is None or offer.courier_id != courier_id:
+        if (
+            offer is None
+            or offer.courier_id != courier_id
+            or self.source_of_offer(offer).kind != kind
+        ):
             raise OfferNotFound(details={"offer_id": str(offer_id)})
         if offer.status != OfferStatus.OFFERED or offer.expires_at <= now:
             raise OfferExpired(details={"offer_id": str(offer.id), "status": offer.status.value})

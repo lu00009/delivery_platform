@@ -17144,6 +17144,105 @@
         }
       }
     },
+    "/api/v1/parcels/{parcel_id}/cancel": {
+      "post": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "Cancel Parcel",
+        "description": "Cancel before pickup. Free (full refund) while unpaid or searching; once a courier is\nassigned the sender is refunded minus the cancellation fee, which the courier keeps.\n409 ``PARCEL_NOT_CANCELLABLE`` once picked up.",
+        "operationId": "cancel_parcel_api_v1_parcels__parcel_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/parcels": {
       "get": {
         "tags": [
@@ -17331,6 +17430,1412 @@
               }
             },
             "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}": {
+      "get": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Get Parcel As Admin",
+        "description": "Everything about one parcel: history, flags, waits (minutes over the free wait and\nwhat they would cost; not charged), issues, fees and codes.",
+        "operationId": "get_parcel_as_admin_api_v1_admin_parcels__parcel_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/return": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Return Parcel",
+        "description": "Send a carried parcel back with the same courier: the sender gets a new code by push\nand SMS; the return fee (``return_fee_bps`` of the price) is recorded, not charged.\n409 ``PARCEL_RETURN_NOT_ALLOWED``.",
+        "operationId": "return_parcel_api_v1_admin_parcels__parcel_id__return_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminParcelReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/fail": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Fail Parcel",
+        "description": "``failed``: the sender is refunded in full; a courier who had picked it up is paid.",
+        "operationId": "fail_parcel_api_v1_admin_parcels__parcel_id__fail_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminParcelReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/unlock-otp": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Unlock Parcel Code",
+        "description": "Like ``POST /admin/orders/{id}/unlock-otp``: reset the wrong-code count of the locked\npickup or delivery code (the code is unchanged) and clear the flag. Audited.\n409 ``PARCEL_CODE_NOT_LOCKED``.",
+        "operationId": "unlock_parcel_code_api_v1_admin_parcels__parcel_id__unlock_otp_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUnlockOtpIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parcels/{parcel_id}/reassign": {
+      "post": {
+        "tags": [
+          "admin: parcels"
+        ],
+        "summary": "Reassign Parcel",
+        "description": "Before pickup: give it to a courier whose vehicle fits, or search again. 409\n``REASSIGN_NOT_ALLOWED``, ``COURIER_NOT_AVAILABLE`` (also a vehicle that does not fit).",
+        "operationId": "reassign_parcel_api_v1_admin_parcels__parcel_id__reassign_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminParcelReassignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminParcelDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcel-offers/current": {
+      "get": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Current Parcel Offer",
+        "description": "The parcel offered to the courier: areas, size, distances and earning only.",
+        "operationId": "current_parcel_offer_api_v1_courier_parcel_offers_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentParcelOfferOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courier/parcel-offers/{offer_id}/accept": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Accept Parcel Offer",
+        "description": "Take the offered parcel: full addresses and phones from now on. 409 ``OFFER_EXPIRED``,\n``ALREADY_ASSIGNED``, ``COURIER_BUSY``, ``COURIER_NOT_AVAILABLE``.",
+        "operationId": "accept_parcel_offer_api_v1_courier_parcel_offers__offer_id__accept_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcel-offers/{offer_id}/decline": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Decline Parcel Offer",
+        "operationId": "decline_parcel_offer_api_v1_courier_parcel_offers__offer_id__decline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelOfferOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/current": {
+      "get": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Current Parcel",
+        "description": "The courier's parcel in progress, with its ``current_step``; 204 when none.",
+        "operationId": "current_parcel_api_v1_courier_parcels_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No active parcel."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/arrived-at-pickup": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Arrived At Pickup",
+        "description": "``courier_assigned`` -> ``courier_at_pickup``; the wait timer starts.",
+        "operationId": "arrived_at_pickup_api_v1_courier_parcels__parcel_id__arrived_at_pickup_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/picked-up": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Picked Up",
+        "description": "With the sender's pickup code and a photo: ``picked_up``, then ``on_the_way``. The\nrecipient gets the delivery code by SMS. 422 ``INVALID_PARCEL_CODE``\n(``details.attempts_left``); 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes.",
+        "operationId": "picked_up_api_v1_courier_parcels__parcel_id__picked_up_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickedUpIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/refuse": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Refuse Parcel",
+        "description": "At the pickup point: ``refused_at_pickup``. The sender is refunded minus the\ncancellation fee, which the courier keeps.",
+        "operationId": "refuse_parcel_api_v1_courier_parcels__parcel_id__refuse_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefuseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/arrived-at-dropoff": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Arrived At Dropoff",
+        "description": "``on_the_way`` -> ``at_dropoff`` (while returning: back at the sender); the wait\ntimer starts.",
+        "operationId": "arrived_at_dropoff_api_v1_courier_parcels__parcel_id__arrived_at_dropoff_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/deliver": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Deliver Parcel",
+        "description": "With the code: ``delivered`` (or ``returned`` while returning). 422\n``INVALID_PARCEL_CODE``; 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes.",
+        "operationId": "deliver_parcel_api_v1_courier_parcels__parcel_id__deliver_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelDeliverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierParcelOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/parcels/{parcel_id}/issue": {
+      "post": {
+        "tags": [
+          "courier: parcels"
+        ],
+        "summary": "Report Parcel Issue",
+        "description": "Report a problem; the parcel is flagged for an admin (its status does not change).",
+        "operationId": "report_parcel_issue_api_v1_courier_parcels__parcel_id__issue_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parcel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parcel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParcelIssueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelIssueOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/public/parcels/track/{token}": {
+      "get": {
+        "tags": [
+          "parcels: tracking"
+        ],
+        "summary": "Track Parcel",
+        "description": "The recipient's tracking link (no sign-in): status only, no names or addresses.",
+        "operationId": "track_parcel_api_v1_public_parcels_track__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelTrackingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -18796,6 +20301,361 @@
         ],
         "title": "AdminOrderSummaryOut",
         "description": "An order in the admin list."
+      },
+      "AdminParcelDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AS-4F7KQ"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/ParcelLocationOut"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/ParcelDropoffOut"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "declared_value_santim": {
+            "type": "integer",
+            "title": "Declared Value Santim"
+          },
+          "photo_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Keys"
+          },
+          "prohibited_items_confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Prohibited Items Confirmed At"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "base_fee_santim": {
+            "type": "integer",
+            "title": "Base Fee Santim"
+          },
+          "distance_fee_santim": {
+            "type": "integer",
+            "title": "Distance Fee Santim"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "settings_version": {
+            "type": "integer",
+            "title": "Settings Version"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code",
+            "description": "Give it to the courier at pickup; shown from payment until pickup."
+          },
+          "return_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Code",
+            "description": "While the parcel comes back: give it to the courier to take it back."
+          },
+          "cancellation_fee_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Fee Santim",
+            "description": "Kept for the courier after a late cancel or a refusal."
+          },
+          "refusal_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefusalReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelStatusChangeOut"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Status changes, oldest first."
+          },
+          "sender_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sender User Id"
+          },
+          "recipient_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient User Id"
+          },
+          "courier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Id"
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          },
+          "commission_santim": {
+            "type": "integer",
+            "title": "Commission Santim"
+          },
+          "needs_attention": {
+            "type": "boolean",
+            "title": "Needs Attention"
+          },
+          "needs_attention_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention Reason"
+          },
+          "needs_attention_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Attention At"
+          },
+          "pickup_code_attempts": {
+            "type": "integer",
+            "title": "Pickup Code Attempts"
+          },
+          "delivery_code_attempts": {
+            "type": "integer",
+            "title": "Delivery Code Attempts"
+          },
+          "pickup_photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Photo Key"
+          },
+          "refusal_photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Photo Key"
+          },
+          "return_fee_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Fee Santim",
+            "description": "Recorded, not charged in the MVP."
+          },
+          "waits": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelWaitOut"
+            },
+            "type": "array",
+            "title": "Waits"
+          },
+          "wait_fee_total_santim": {
+            "type": "integer",
+            "title": "Wait Fee Total Santim",
+            "description": "Sum of the waits' fees; not charged."
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelIssueOut"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "size",
+          "pickup",
+          "dropoff",
+          "description",
+          "declared_value_santim",
+          "photo_keys",
+          "prohibited_items_confirmed_at",
+          "distance_m",
+          "base_fee_santim",
+          "distance_fee_santim",
+          "total_santim",
+          "settings_version",
+          "cancel_reason",
+          "created_at",
+          "updated_at",
+          "history",
+          "sender_user_id",
+          "recipient_user_id",
+          "courier_id",
+          "courier_earning_santim",
+          "commission_santim",
+          "needs_attention",
+          "needs_attention_reason",
+          "needs_attention_at",
+          "pickup_code_attempts",
+          "delivery_code_attempts",
+          "pickup_photo_key",
+          "refusal_photo_key",
+          "return_fee_santim",
+          "waits",
+          "wait_fee_total_santim",
+          "issues"
+        ],
+        "title": "AdminParcelDetailOut"
+      },
+      "AdminParcelReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; kept in the history and the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminParcelReasonIn"
+      },
+      "AdminParcelReassignIn": {
+        "properties": {
+          "courier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Id",
+            "description": "Assign this approved, online, free courier; null to search automatically."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why; kept in the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "courier_id",
+          "reason"
+        ],
+        "title": "AdminParcelReassignIn"
       },
       "AdminParcelSummaryOut": {
         "properties": {
@@ -21634,6 +23494,77 @@
         ],
         "title": "CourierOut"
       },
+      "CourierParcelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "current_step": {
+            "$ref": "#/components/schemas/CourierStep"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/ParcelLocationOut"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/ParcelDropoffOut"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M"
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          },
+          "pickup_code_attempts_left": {
+            "type": "integer",
+            "title": "Pickup Code Attempts Left"
+          },
+          "delivery_code_attempts_left": {
+            "type": "integer",
+            "title": "Delivery Code Attempts Left"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_code",
+          "status",
+          "current_step",
+          "size",
+          "description",
+          "pickup",
+          "dropoff",
+          "distance_m",
+          "courier_earning_santim",
+          "pickup_code_attempts_left",
+          "delivery_code_attempts_left",
+          "updated_at"
+        ],
+        "title": "CourierParcelOut",
+        "description": "The courier's parcel: full addresses, names and phones (shown after accepting)."
+      },
       "CourierPayoutOut": {
         "properties": {
           "id": {
@@ -21867,6 +23798,18 @@
           "suspended"
         ],
         "title": "CourierStatus"
+      },
+      "CourierStep": {
+        "type": "string",
+        "enum": [
+          "go_to_pickup",
+          "pick_up",
+          "go_to_dropoff",
+          "hand_over",
+          "return_to_sender",
+          "contact_support"
+        ],
+        "title": "CourierStep"
       },
       "CourierSummaryOut": {
         "properties": {
@@ -22175,6 +24118,26 @@
           "offer"
         ],
         "title": "CurrentOfferOut"
+      },
+      "CurrentParcelOfferOut": {
+        "properties": {
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParcelOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no parcel offer is waiting for this courier."
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer"
+        ],
+        "title": "CurrentParcelOfferOut"
       },
       "CustomerBalanceOut": {
         "properties": {
@@ -26282,7 +28245,16 @@
           "order_delivered",
           "refund",
           "new_order",
-          "new_offer"
+          "new_offer",
+          "parcel_courier_assigned",
+          "parcel_picked_up",
+          "parcel_delivered",
+          "parcel_refused",
+          "parcel_returning",
+          "parcel_returned",
+          "parcel_refund",
+          "parcel_new_offer",
+          "job_reassigned"
         ],
         "title": "NotificationKind",
         "description": "What a notification is about; also its template key and the push ``data.type``."
@@ -28571,6 +30543,26 @@
         ],
         "title": "Page[ZoneOut]"
       },
+      "ParcelCancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ParcelCancelIn"
+      },
       "ParcelCreateIn": {
         "properties": {
           "quote_id": {
@@ -28627,6 +30619,22 @@
         ],
         "title": "ParcelCreateIn",
         "description": "No amounts are accepted: the parcel is priced exactly as quoted."
+      },
+      "ParcelDeliverIn": {
+        "properties": {
+          "delivery_code": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "title": "Delivery Code",
+            "description": "The recipient's code (the sender's while the parcel comes back)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "delivery_code"
+        ],
+        "title": "ParcelDeliverIn"
       },
       "ParcelDetailOut": {
         "properties": {
@@ -28714,6 +30722,52 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code",
+            "description": "Give it to the courier at pickup; shown from payment until pickup."
+          },
+          "return_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Code",
+            "description": "While the parcel comes back: give it to the courier to take it back."
+          },
+          "cancellation_fee_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Fee Santim",
+            "description": "Kept for the courier after a late cancel or a refusal."
+          },
+          "refusal_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefusalReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "history": {
             "items": {
@@ -28815,6 +30869,112 @@
         ],
         "title": "ParcelDropoffOut"
       },
+      "ParcelIssueIn": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ParcelIssueType"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Required with OTHER."
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key",
+            "description": "A confirmed parcel_courier_photo upload of the caller."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "ParcelIssueIn"
+      },
+      "ParcelIssueOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parcel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parcel Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ParcelIssueType"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parcel_id",
+          "type",
+          "note",
+          "photo_key",
+          "created_at"
+        ],
+        "title": "ParcelIssueOut"
+      },
+      "ParcelIssueType": {
+        "type": "string",
+        "enum": [
+          "SENDER_UNREACHABLE",
+          "RECIPIENT_UNREACHABLE",
+          "WRONG_LOCATION",
+          "PARCEL_DAMAGED",
+          "OTHER"
+        ],
+        "title": "ParcelIssueType"
+      },
       "ParcelLocationOut": {
         "properties": {
           "latitude": {
@@ -28871,6 +31031,112 @@
           "contact_phone"
         ],
         "title": "ParcelLocationOut"
+      },
+      "ParcelOfferAreaOut": {
+        "properties": {
+          "area_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Name",
+            "description": "The delivery zone the point is in."
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area_name",
+          "latitude",
+          "longitude"
+        ],
+        "title": "ParcelOfferAreaOut",
+        "description": "Roughly where: the zone and the point rounded to about 1 km. The address,\ncontact names and phones are shown only once the courier accepted."
+      },
+      "ParcelOfferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parcel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parcel Id"
+          },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code",
+            "examples": [
+              "AS-4F7KQ"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/OfferStatus"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "seconds_left": {
+            "type": "integer",
+            "title": "Seconds Left",
+            "description": "Seconds until the offer expires, by the server's clock."
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/ParcelOfferAreaOut"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/ParcelOfferAreaOut"
+          },
+          "distance_to_pickup_m": {
+            "type": "integer",
+            "title": "Distance To Pickup M",
+            "description": "From the courier when the offer was made."
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M",
+            "description": "Road distance pickup to drop-off."
+          },
+          "courier_earning_santim": {
+            "type": "integer",
+            "title": "Courier Earning Santim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parcel_id",
+          "short_code",
+          "status",
+          "expires_at",
+          "seconds_left",
+          "size",
+          "pickup",
+          "dropoff",
+          "distance_to_pickup_m",
+          "distance_m",
+          "courier_earning_santim"
+        ],
+        "title": "ParcelOfferOut",
+        "description": "A parcel (AdamaGo Send) offered to the courier."
       },
       "ParcelPointIn": {
         "properties": {
@@ -29289,15 +31555,19 @@
           "pending_payment",
           "searching_courier",
           "courier_assigned",
+          "courier_at_pickup",
           "picked_up",
+          "on_the_way",
+          "at_dropoff",
           "delivered",
           "returning",
           "returned",
+          "refused_at_pickup",
           "cancelled",
           "failed"
         ],
         "title": "ParcelStatus",
-        "description": "The parcel lifecycle. Only ``pending_payment`` is reached so far; payment,\ndispatch and delivery are later tasks. ``delivered``, ``returned``,\n``cancelled`` and ``failed`` are final."
+        "description": "The parcel lifecycle (``state_machine`` has the allowed moves).\n\n``delivered``, ``returned``, ``refused_at_pickup``, ``cancelled`` and\n``failed`` are final."
       },
       "ParcelStatusChangeOut": {
         "properties": {
@@ -29400,6 +31670,97 @@
         ],
         "title": "ParcelSummaryOut"
       },
+      "ParcelTrackingOut": {
+        "properties": {
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ParcelStatus"
+          },
+          "size": {
+            "$ref": "#/components/schemas/ParcelSize"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "short_code",
+          "status",
+          "size",
+          "updated_at"
+        ],
+        "title": "ParcelTrackingOut",
+        "description": "What the recipient's tracking link shows: no names, phones or addresses."
+      },
+      "ParcelWaitOut": {
+        "properties": {
+          "stop": {
+            "$ref": "#/components/schemas/WaitStop"
+          },
+          "courier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Courier Id"
+          },
+          "arrived_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrived At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "extra_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Min",
+            "description": "Minutes beyond free_wait_min."
+          },
+          "wait_fee_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Fee Santim",
+            "description": "What they would cost; not charged in the MVP."
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop",
+          "courier_id",
+          "arrived_at",
+          "ended_at",
+          "extra_min",
+          "wait_fee_santim"
+        ],
+        "title": "ParcelWaitOut"
+      },
       "PartyBalanceOut": {
         "properties": {
           "party_type": {
@@ -29444,17 +31805,34 @@
       "PaymentInitiateIn": {
         "properties": {
           "checkout_group_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Checkout Group Id",
-            "description": "From POST /checkout/place."
+            "description": "From POST /checkout/place. Give this or parcel_id."
+          },
+          "parcel_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Id",
+            "description": "A parcel of yours in pending_payment (AdamaGo Send)."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "checkout_group_id"
-        ],
         "title": "PaymentInitiateIn"
       },
       "PaymentInitiateOut": {
@@ -29465,9 +31843,30 @@
             "title": "Payment Id"
           },
           "checkout_group_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Checkout Group Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Group Id",
+            "description": "Null for a parcel payment."
+          },
+          "parcel_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Id",
+            "description": "Null for a checkout payment."
           },
           "provider": {
             "$ref": "#/components/schemas/PaymentProviderName"
@@ -29547,9 +31946,30 @@
             "title": "Payment Id"
           },
           "checkout_group_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Checkout Group Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Group Id",
+            "description": "Null for a parcel payment."
+          },
+          "parcel_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Id",
+            "description": "Null for a checkout payment."
           },
           "provider": {
             "$ref": "#/components/schemas/PaymentProviderName"
@@ -29913,6 +32333,30 @@
           "code"
         ],
         "title": "PhoneOtpVerifyIn"
+      },
+      "PickedUpIn": {
+        "properties": {
+          "pickup_code": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "title": "Pickup Code",
+            "description": "The 4-digit code the sender reads out."
+          },
+          "photo_key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Photo Key",
+            "description": "A confirmed parcel_courier_photo of the parcel."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pickup_code",
+          "photo_key"
+        ],
+        "title": "PickedUpIn"
       },
       "PickupDetailsIn": {
         "properties": {
@@ -32017,6 +34461,18 @@
             ],
             "title": "Order Id"
           },
+          "parcel_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Id"
+          },
           "amount_santim": {
             "type": "integer",
             "title": "Amount Santim"
@@ -32092,6 +34548,44 @@
           "manual_required"
         ],
         "title": "RefundStatus"
+      },
+      "RefusalReason": {
+        "type": "string",
+        "enum": [
+          "PROHIBITED",
+          "TOO_LARGE",
+          "NOT_AS_DESCRIBED",
+          "SENDER_ABSENT"
+        ],
+        "title": "RefusalReason",
+        "description": "Why the courier refused the parcel at the pickup point."
+      },
+      "RefuseIn": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/RefusalReason"
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key",
+            "description": "A confirmed parcel_courier_photo upload of the caller."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RefuseIn"
       },
       "RejectReasonCode": {
         "type": "string",
@@ -32903,7 +35397,8 @@
           "product_image",
           "merchant_logo",
           "delivery_issue_photo",
-          "parcel_photo"
+          "parcel_photo",
+          "parcel_courier_photo"
         ],
         "title": "UploadPurpose"
       },
@@ -32984,6 +35479,16 @@
           "on_foot"
         ],
         "title": "VehicleType"
+      },
+      "WaitStop": {
+        "type": "string",
+        "enum": [
+          "pickup",
+          "dropoff",
+          "return"
+        ],
+        "title": "WaitStop",
+        "description": "Where the courier waited: the pickup point, the drop-off, or back at the sender."
       },
       "WebhookAckOut": {
         "properties": {

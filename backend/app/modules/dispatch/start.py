@@ -35,6 +35,12 @@ async def start(session: AsyncSession, order_id: uuid.UUID, now: datetime) -> No
     queue_advance(session, order_id)
 
 
+async def start_parcel(session: AsyncSession, parcel_id: uuid.UUID, now: datetime) -> None:
+    """(Re)start the courier search for a paid parcel; its first round runs after the commit."""
+    await repository.reset_job(session, DispatchJob.parcel_id, parcel_id, now)
+    queue_advance(session, parcel_id, kind=JobKind.PARCEL)
+
+
 def queue_advance(
     session: AsyncSession,
     job_id: uuid.UUID,

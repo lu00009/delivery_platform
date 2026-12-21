@@ -4,7 +4,17 @@ from enum import StrEnum
 from typing import Any, ClassVar
 
 from geoalchemy2 import Geography
-from sqlalchemy import BigInteger, CheckConstraint, Enum, Float, ForeignKey, Index, Integer, String
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+)
 from sqlalchemy import func as sql_func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, column_property, mapped_column
@@ -12,6 +22,7 @@ from sqlalchemy.orm import Mapped, column_property, mapped_column
 from app.db.base import Base, IdTimestampMixin
 from app.modules.addresses.models import WGS84_SRID
 from app.modules.orders.models import ActorRole
+from app.modules.uploads.models import OBJECT_KEY_MAX_LENGTH
 from app.modules.users.models import E164_PATTERN
 
 SHORT_CODE_MAX_LENGTH = 16
@@ -22,6 +33,11 @@ NAME_MAX_LENGTH = 100
 DESCRIPTION_MAX_LENGTH = 200
 CANCEL_REASON_MAX_LENGTH = 500
 MAX_PHOTOS = 3
+CODE_NONCE_MAX_LENGTH = 64
+ATTENTION_REASON_MAX_LENGTH = 64
+TRACKING_TOKEN_MAX_LENGTH = 64
+EVENT_TYPE_MAX_LENGTH = 64
+ISSUE_NOTE_MAX_LENGTH = 500
 
 
 def _pg_enum(enum_cls: type[StrEnum], name: str) -> Enum:
@@ -38,20 +54,62 @@ class ParcelSize(StrEnum):
 
 
 class ParcelStatus(StrEnum):
-    """The parcel lifecycle. Only ``pending_payment`` is reached so far; payment,
-    dispatch and delivery are later tasks. ``delivered``, ``returned``,
-    ``cancelled`` and ``failed`` are final.
+    """The parcel lifecycle (``state_machine`` has the allowed moves).
+
+    ``delivered``, ``returned``, ``refused_at_pickup``, ``cancelled`` and
+    ``failed`` are final.
     """
 
     PENDING_PAYMENT = "pending_payment"
     SEARCHING_COURIER = "searching_courier"
     COURIER_ASSIGNED = "courier_assigned"
+    COURIER_AT_PICKUP = "courier_at_pickup"
     PICKED_UP = "picked_up"
+    ON_THE_WAY = "on_the_way"
+    AT_DROPOFF = "at_dropoff"
     DELIVERED = "delivered"
     RETURNING = "returning"
     RETURNED = "returned"
+    REFUSED_AT_PICKUP = "refused_at_pickup"
     CANCELLED = "cancelled"
     FAILED = "failed"
+
+
+class RefusalReason(StrEnum):
+    """Why the courier refused the parcel at the pickup point."""
+
+    PROHIBITED = "PROHIBITED"
+    TOO_LARGE = "TOO_LARGE"
+    NOT_AS_DESCRIBED = "NOT_AS_DESCRIBED"
+    SENDER_ABSENT = "SENDER_ABSENT"
+
+
+class ParcelAttentionReason(StrEnum):
+    """Why a parcel was flagged ``needs_attention`` (the latest reason wins).
+
+    A courier's issue is flagged with the issue's type (``ParcelIssueType``).
+    """
+
+    NO_COURIER_FOUND = "NO_COURIER_FOUND"
+    PICKUP_CODE_LOCKED = "PICKUP_CODE_LOCKED"
+    DELIVERY_CODE_LOCKED = "DELIVERY_CODE_LOCKED"
+    PAYMENT_MISMATCH = "PAYMENT_MISMATCH"
+
+
+class ParcelIssueType(StrEnum):
+    SENDER_UNREACHABLE = "SENDER_UNREACHABLE"
+    RECIPIENT_UNREACHABLE = "RECIPIENT_UNREACHABLE"
+    WRONG_LOCATION = "WRONG_LOCATION"
+    PARCEL_DAMAGED = "PARCEL_DAMAGED"
+    OTHER = "OTHER"
+
+
+class WaitStop(StrEnum):
+    """Where the courier waited: the pickup point, the drop-off, or back at the sender."""
+
+    PICKUP = "pickup"
+    DROPOFF = "dropoff"
+    RETURN = "return"
 
 
 class ParcelOrder(IdTimestampMixin, Base):
@@ -89,6 +147,22 @@ class ParcelOrder(IdTimestampMixin, Base):
             "total_santim = courier_earning_santim + commission_santim", name="total_santim_split"
         ),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("pickup_code_attempts >= 0", name="pickup_code_attempts_non_negative"),
+        CheckConstraint("delivery_code_attempts >= 0", name="delivery_code_attempts_non_negative"),
+        CheckConstraint(
+            "cancellation_fee_santim IS NULL OR cancellation_fee_santim BETWEEN 0 AND total_santim",
+            name="cancellation_fee_santim_range",
+        ),
+        CheckConstraint(
+            "return_fee_santim IS NULL OR return_fee_santim >= 0",
+            name="return_fee_santim_non_negative",
+        ),
+        Index("ix_parcel_orders_courier_id", "courier_id"),
+        Index(
+            "ix_parcel_orders_needs_attention_at",
+            "needs_attention_at",
+            postgresql_where="needs_attention",
+        ),
         Index("ix_parcel_orders_sender_user_id_created_at", "sender_user_id", "created_at"),
         Index("ix_parcel_orders_recipient_user_id", "recipient_user_id"),
         Index("ix_parcel_orders_status_created_at", "status", "created_at"),
@@ -145,9 +219,38 @@ class ParcelOrder(IdTimestampMixin, Base):
     commission_santim: Mapped[int] = mapped_column(BigInteger)
     settings_version: Mapped[int] = mapped_column(Integer)
 
-    # HMACs of the codes given to the courier at pickup and at drop-off (set by dispatch).
+    # HMACs of the codes the courier must be given at pickup and at drop-off
+    # (``codes``). The nonce lets the server show the code again (to the
+    # sender, in the recipient's SMS) without storing it.
     pickup_code_hash: Mapped[str | None] = mapped_column(String(255))
     delivery_code_hash: Mapped[str | None] = mapped_column(String(255))
+    pickup_code_nonce: Mapped[str | None] = mapped_column(String(CODE_NONCE_MAX_LENGTH))
+    delivery_code_nonce: Mapped[str | None] = mapped_column(String(CODE_NONCE_MAX_LENGTH))
+    # Wrong codes entered so far; MAX_CODE_ATTEMPTS locks the code until an admin unlocks it.
+    pickup_code_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    delivery_code_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # The courier carrying it (set when an offer is accepted or an admin assigns one).
+    courier_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("couriers.id", ondelete="RESTRICT")
+    )
+    # Flagged for an admin; never changes the status. Cleared only by an admin.
+    needs_attention: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    needs_attention_reason: Mapped[str | None] = mapped_column(String(ATTENTION_REASON_MAX_LENGTH))
+    needs_attention_at: Mapped[datetime | None]
+    # The courier's photo of the parcel when it was picked up (parcel_courier_photo).
+    pickup_photo_key: Mapped[str | None] = mapped_column(String(OBJECT_KEY_MAX_LENGTH))
+    refusal_reason: Mapped[RefusalReason | None] = mapped_column(
+        _pg_enum(RefusalReason, "parcel_refusal_reason")
+    )
+    refusal_photo_key: Mapped[str | None] = mapped_column(String(OBJECT_KEY_MAX_LENGTH))
+    # Kept by the courier when the sender cancelled late or the courier refused the parcel.
+    cancellation_fee_santim: Mapped[int | None] = mapped_column(BigInteger)
+    # Recorded (not charged in the MVP) when an admin sends the parcel back.
+    return_fee_santim: Mapped[int | None] = mapped_column(BigInteger)
+    # The secret in the recipient's tracking link (set once paid).
+    tracking_token: Mapped[str | None] = mapped_column(
+        String(TRACKING_TOKEN_MAX_LENGTH), unique=True
+    )
     # The reason given for the move to cancelled or failed.
     cancel_reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
@@ -203,3 +306,75 @@ class ParcelStatusHistory(IdTimestampMixin, Base):
     actor_role: Mapped[ActorRole] = mapped_column(_pg_enum(ActorRole, "order_actor_role"))
     reason: Mapped[str | None] = mapped_column(String(CANCEL_REASON_MAX_LENGTH))
     meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+
+class ParcelEvent(IdTimestampMixin, Base):
+    """Transactional outbox of parcel events, like ``order_events``.
+
+    Written in the same transaction as the change; ``outbox`` hands each to
+    notifications (push and SMS) and then sets ``processed_at``. At least
+    once: consumers dedupe on ``payload["event_id"]``.
+    """
+
+    __tablename__ = "parcel_events"
+    __table_args__ = (
+        Index("ix_parcel_events_parcel_id", "parcel_id"),
+        Index("ix_parcel_events_unprocessed", "id", postgresql_where="processed_at IS NULL"),
+    )
+
+    parcel_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
+    )
+    event_type: Mapped[str] = mapped_column(String(EVENT_TYPE_MAX_LENGTH))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    processed_at: Mapped[datetime | None]
+
+
+class ParcelWait(IdTimestampMixin, Base):
+    """The courier's wait at one stop: from arrival until the parcel changed hands.
+
+    ``extra_min`` is the minutes beyond the parcel's ``free_wait_min`` and
+    ``wait_fee_santim`` what they would cost at ``wait_fee_per_min_santim``
+    (both from the settings version the parcel was priced with). Recorded
+    for admins only: nothing is charged in the MVP.
+    """
+
+    __tablename__ = "parcel_waits"
+    __table_args__ = (
+        CheckConstraint("extra_min IS NULL OR extra_min >= 0", name="extra_min_non_negative"),
+        CheckConstraint(
+            "wait_fee_santim IS NULL OR wait_fee_santim >= 0", name="wait_fee_santim_non_negative"
+        ),
+        CheckConstraint(
+            "(ended_at IS NULL) = (extra_min IS NULL AND wait_fee_santim IS NULL)",
+            name="ended_with_fee",
+        ),
+        Index("ix_parcel_waits_parcel_id", "parcel_id"),
+    )
+
+    parcel_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
+    )
+    courier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("couriers.id", ondelete="RESTRICT"))
+    stop: Mapped[WaitStop] = mapped_column(_pg_enum(WaitStop, "parcel_wait_stop"))
+    arrived_at: Mapped[datetime]
+    ended_at: Mapped[datetime | None]
+    extra_min: Mapped[int | None] = mapped_column(Integer)
+    wait_fee_santim: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class ParcelIssue(IdTimestampMixin, Base):
+    """A problem the parcel's courier reported; the parcel is flagged ``needs_attention``."""
+
+    __tablename__ = "parcel_issues"
+    __table_args__ = (Index("ix_parcel_issues_parcel_id", "parcel_id"),)
+
+    parcel_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
+    )
+    courier_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("couriers.id", ondelete="RESTRICT"), index=True
+    )
+    type: Mapped[ParcelIssueType] = mapped_column(_pg_enum(ParcelIssueType, "parcel_issue_type"))
+    note: Mapped[str | None] = mapped_column(String(ISSUE_NOTE_MAX_LENGTH))
+    photo_key: Mapped[str | None] = mapped_column(String(OBJECT_KEY_MAX_LENGTH))

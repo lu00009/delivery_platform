@@ -45,15 +45,17 @@ from app.modules.couriers.models import Courier, CourierStatus
 from app.modules.deliveries import service as deliveries_service
 from app.modules.deliveries.schemas import DeliveryOut
 from app.modules.dispatch import jobs, repository
-from app.modules.dispatch.errors import ActiveDeliveryInProgress, ReassignNotAllowed
+from app.modules.dispatch.errors import ActiveDeliveryInProgress, OfferNotFound, ReassignNotAllowed
 from app.modules.dispatch.geo import CourierGeo
 from app.modules.dispatch.jobs import STALE_AFTER, AdvanceResult, Dispatcher, Outcome
 from app.modules.dispatch.models import DeliveryOffer, JobKind
 from app.modules.dispatch.order_jobs import ORDER_JOBS
+from app.modules.dispatch.parcel_jobs import PARCEL_JOBS
 from app.modules.dispatch.repository import DISPATCHABLE_STATUSES
 from app.modules.dispatch.schemas import (
     CourierShiftOut,
     CurrentOfferOut,
+    CurrentParcelOfferOut,
     DeclineIn,
     LiveCourierOut,
     LiveDeliveryOut,
@@ -66,6 +68,8 @@ from app.modules.dispatch.schemas import (
     OfferDropOffOut,
     OfferMerchantOut,
     OfferOut,
+    ParcelOfferAreaOut,
+    ParcelOfferOut,
     ReassignIn,
 )
 from app.modules.merchants.models import Merchant
@@ -75,8 +79,10 @@ from app.modules.orders import state_machine
 from app.modules.orders.errors import OrderNotFound
 from app.modules.orders.models import Order, OrderItem, OrderStatus
 from app.modules.orders.schemas import AdminOrderOut
+from app.modules.parcels import repository as parcels_repository
 from app.modules.realtime import service as realtime_service
 from app.modules.users.models import User
+from app.modules.zones import service as zones_service
 
 __all__ = ["DISPATCHER", "AdvanceResult", "Outcome"]
 
@@ -94,7 +100,7 @@ AUDIT_ENTITY_TYPE = "order"
 REASSIGNABLE_STATUSES: Final = DISPATCHABLE_STATUSES | {S.COURIER_ASSIGNED}
 
 # Every kind of courier job dispatch knows.
-DISPATCHER: Final = Dispatcher([ORDER_JOBS])
+DISPATCHER: Final = Dispatcher([ORDER_JOBS, PARCEL_JOBS])
 
 
 # ---------------------------------------------------------------------------
@@ -272,7 +278,59 @@ async def _offer_out(session: AsyncSession, offer: DeliveryOffer, now: datetime)
 async def current_offer(session: AsyncSession, user: User, now: datetime) -> CurrentOfferOut:
     courier = await _my_courier(session, user)
     offer = await DISPATCHER.live_offer_of_courier(session, courier.id, now)
-    return CurrentOfferOut(offer=await _offer_out(session, offer, now) if offer else None)
+    if offer is None or offer.parcel_id is not None:  # parcel offers: current_parcel_offer
+        return CurrentOfferOut(offer=None)
+    return CurrentOfferOut(offer=await _offer_out(session, offer, now))
+
+
+async def current_parcel_offer(
+    session: AsyncSession, user: User, now: datetime
+) -> CurrentParcelOfferOut:
+    courier = await _my_courier(session, user)
+    offer = await DISPATCHER.live_offer_of_courier(session, courier.id, now)
+    if offer is None or offer.parcel_id is None:
+        return CurrentParcelOfferOut(offer=None)
+    return CurrentParcelOfferOut(offer=await parcel_offer_out(session, offer, now))
+
+
+# Offer areas are rounded to about 1 km: enough to judge the trip, not to find a door.
+AREA_DECIMALS: Final = 2
+
+
+async def _area(session: AsyncSession, latitude: float, longitude: float) -> ParcelOfferAreaOut:
+    return ParcelOfferAreaOut(
+        area_name=await zones_service.area_name(session, latitude, longitude),
+        latitude=round(latitude, AREA_DECIMALS),
+        longitude=round(longitude, AREA_DECIMALS),
+    )
+
+
+async def parcel_offer_out(
+    session: AsyncSession, offer: DeliveryOffer, now: datetime
+) -> ParcelOfferOut:
+    """A parcel offer: areas, size, distances and earning only (no address, name or phone)."""
+    if offer.parcel_id is None:
+        raise ValueError("not a parcel offer")
+    parcel = await parcels_repository.get(session, offer.parcel_id)
+    if parcel is None:  # never deleted
+        raise OfferNotFound(details={"offer_id": str(offer.id)})
+    pickup_lat, pickup_lng, drop_lat, drop_lng = await parcels_repository.coordinates(
+        session, parcel.id
+    )
+    return ParcelOfferOut(
+        id=offer.id,
+        parcel_id=parcel.id,
+        short_code=parcel.short_code,
+        status=offer.status,
+        expires_at=offer.expires_at,
+        seconds_left=max(int((offer.expires_at - now).total_seconds()), 0),
+        size=parcel.size,
+        pickup=await _area(session, pickup_lat, pickup_lng),
+        dropoff=await _area(session, drop_lat, drop_lng),
+        distance_to_pickup_m=offer.distance_m,
+        distance_m=parcel.distance_m,
+        courier_earning_santim=parcel.courier_earning_santim,
+    )
 
 
 async def accept_offer(
@@ -280,7 +338,7 @@ async def accept_offer(
 ) -> DeliveryOut:
     me = await _my_courier(session, user)
     _, order = await DISPATCHER.accept(
-        session, me.id, offer_id, state_machine.Actor.from_user(user), now
+        session, me.id, offer_id, state_machine.Actor.from_user(user), now, JobKind.ORDER
     )
     return await deliveries_service.delivery_out(session, order.id)
 
@@ -290,7 +348,7 @@ async def decline_offer(
 ) -> OfferOut:
     """Decline the open offer; the order moves on to the next courier right after the commit."""
     me = await _my_courier(session, user)
-    offer = await DISPATCHER.decline(session, me.id, offer_id, data.reason, now)
+    offer = await DISPATCHER.decline(session, me.id, offer_id, data.reason, now, JobKind.ORDER)
     return await _offer_out(session, offer, now)
 
 

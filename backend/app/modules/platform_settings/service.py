@@ -212,3 +212,11 @@ def quote_delivery_fee(distance_m: float, settings: PlatformSettingsValues) -> i
     extra_m = max(0, meters - base_m)
     extra_santim = -(-extra_m * settings.delivery_per_km_santim // METERS_PER_KM)
     return min(settings.delivery_base_fee_santim + extra_santim, settings.delivery_max_fee_santim)
+
+
+async def parcel_settings_of_version(session: AsyncSession, version: int) -> ParcelSettingsValues:
+    """The parcel settings of ``version``: what a parcel priced with it was promised."""
+    row = await repository.get_version(session, version)
+    if row is None:  # parcels reference versions that exist; never deleted
+        raise RuntimeError(f"platform settings version {version} not found")
+    return parcel_values(row)

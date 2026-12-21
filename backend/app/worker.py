@@ -18,12 +18,14 @@ TASK_MODULES = [
     "app.modules.idempotency.tasks",
     "app.modules.notifications.tasks",
     "app.modules.orders.tasks",
+    "app.modules.parcels.tasks",
     "app.modules.payments.tasks",
     "app.modules.reports.tasks",
 ]
 # Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
 # would load the ORM models into beat).
 ORDER_EVENTS_RELAY_SECONDS = 2.0
+PARCEL_EVENTS_RELAY_SECONDS = 2.0  # app.modules.parcels.outbox.RELAY_INTERVAL_SECONDS
 # Re-verify open payments whose webhook may have been missed (app.modules.payments.service).
 PAYMENTS_RECONCILE_SECONDS = 120.0
 # Runs the courier search for orders still searching: lost offer timers, empty-round
@@ -57,6 +59,11 @@ celery_app.conf.update(
             "schedule": ORDER_EVENTS_RELAY_SECONDS,
             # A run queued while no worker is up is pointless once the next is due.
             "options": {"expires": ORDER_EVENTS_RELAY_SECONDS * 5},
+        },
+        "relay-parcel-events": {
+            "task": "parcels.relay_events",
+            "schedule": PARCEL_EVENTS_RELAY_SECONDS,
+            "options": {"expires": PARCEL_EVENTS_RELAY_SECONDS * 5},
         },
         "reconcile-payments": {
             "task": "payments.reconcile",

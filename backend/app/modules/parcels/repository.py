@@ -3,12 +3,22 @@ from datetime import datetime
 from typing import Any
 
 from geoalchemy2 import Geography
-from sqlalchemy import cast, func, select
+from sqlalchemy import ColumnElement, cast, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.modules.addresses.models import WGS84_SRID
-from app.modules.parcels.models import ParcelOrder, ParcelSize, ParcelStatus, ParcelStatusHistory
+from app.modules.dispatch.models import DeliveryOffer
+from app.modules.parcels.models import (
+    ParcelEvent,
+    ParcelIssue,
+    ParcelOrder,
+    ParcelSize,
+    ParcelStatus,
+    ParcelStatusHistory,
+    ParcelWait,
+)
 
 SHORT_CODE_UNIQUE_CONSTRAINT = "uq_parcel_orders_short_code"
 
@@ -119,3 +129,176 @@ async def list_for_admin(
         .offset(offset)
     )
     return list(result)
+
+
+# ---------------------------------------------------------------------------
+# The flow: locks, events, dispatch, waits, issues
+
+# A parcel in one of these is finished: no courier works on it any more.
+FINAL_STATUSES = frozenset(
+    {
+        ParcelStatus.DELIVERED,
+        ParcelStatus.RETURNED,
+        ParcelStatus.REFUSED_AT_PICKUP,
+        ParcelStatus.CANCELLED,
+        ParcelStatus.FAILED,
+    }
+)
+
+
+async def save(session: AsyncSession) -> None:
+    await session.flush()
+
+
+async def get(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelOrder | None:
+    parcel: ParcelOrder | None = await session.scalar(
+        select(ParcelOrder)
+        .where(ParcelOrder.id == parcel_id)
+        .execution_options(populate_existing=True)
+    )
+    return parcel
+
+
+async def lock(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelOrder | None:
+    """The parcel, locked (``SELECT ... FOR UPDATE``) and fresh, until the transaction ends."""
+    parcel: ParcelOrder | None = await session.scalar(
+        select(ParcelOrder)
+        .where(ParcelOrder.id == parcel_id)
+        .with_for_update(of=ParcelOrder)
+        .execution_options(populate_existing=True)
+    )
+    return parcel
+
+
+async def get_by_tracking_token(session: AsyncSession, token: str) -> ParcelOrder | None:
+    parcel: ParcelOrder | None = await session.scalar(
+        select(ParcelOrder).where(ParcelOrder.tracking_token == token)
+    )
+    return parcel
+
+
+async def add_event(session: AsyncSession, event: ParcelEvent) -> None:
+    session.add(event)
+    await session.flush()
+
+
+async def lock_unprocessed_events(session: AsyncSession, limit: int) -> list[ParcelEvent]:
+    """Unprocessed events, oldest first, locked; rows another relay holds are skipped."""
+    result = await session.scalars(
+        select(ParcelEvent)
+        .where(ParcelEvent.processed_at.is_(None))
+        .order_by(ParcelEvent.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    return list(result)
+
+
+def still_searching() -> ColumnElement[bool]:
+    """The offer's parcel still needs a courier (correlated to ``delivery_offers``)."""
+    return exists().where(
+        ParcelOrder.id == DeliveryOffer.parcel_id,
+        ParcelOrder.status == ParcelStatus.SEARCHING_COURIER,
+        ParcelOrder.courier_id.is_(None),
+    )
+
+
+async def searching_ids(session: AsyncSession, limit: int) -> list[uuid.UUID]:
+    result = await session.scalars(
+        select(ParcelOrder.id)
+        .where(
+            ParcelOrder.status == ParcelStatus.SEARCHING_COURIER,
+            ParcelOrder.courier_id.is_(None),
+        )
+        .order_by(ParcelOrder.id)
+        .limit(limit)
+    )
+    return list(result)
+
+
+def has_active_parcel(
+    courier_id: uuid.UUID | InstrumentedAttribute[uuid.UUID],
+) -> ColumnElement[bool]:
+    """The courier carries a parcel that is not finished."""
+    return exists().where(
+        ParcelOrder.courier_id == courier_id, ParcelOrder.status.not_in(FINAL_STATUSES)
+    )
+
+
+async def active_parcel_id(session: AsyncSession, courier_id: uuid.UUID) -> uuid.UUID | None:
+    parcel_id: uuid.UUID | None = await session.scalar(
+        select(ParcelOrder.id)
+        .where(ParcelOrder.courier_id == courier_id, ParcelOrder.status.not_in(FINAL_STATUSES))
+        .order_by(ParcelOrder.id)
+        .limit(1)
+    )
+    return parcel_id
+
+
+async def stale_unpaid_ids(
+    session: AsyncSession, created_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Parcels still ``pending_payment`` created before the cutoff, oldest first."""
+    result = await session.scalars(
+        select(ParcelOrder.id)
+        .where(
+            ParcelOrder.status == ParcelStatus.PENDING_PAYMENT,
+            ParcelOrder.created_at < created_before,
+        )
+        .order_by(ParcelOrder.created_at)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def add_wait(session: AsyncSession, wait: ParcelWait) -> None:
+    session.add(wait)
+    await session.flush()
+
+
+async def open_wait(session: AsyncSession, parcel_id: uuid.UUID) -> ParcelWait | None:
+    wait: ParcelWait | None = await session.scalar(
+        select(ParcelWait)
+        .where(ParcelWait.parcel_id == parcel_id, ParcelWait.ended_at.is_(None))
+        .order_by(ParcelWait.id.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    return wait
+
+
+async def list_waits(session: AsyncSession, parcel_id: uuid.UUID) -> list[ParcelWait]:
+    result = await session.scalars(
+        select(ParcelWait).where(ParcelWait.parcel_id == parcel_id).order_by(ParcelWait.id)
+    )
+    return list(result)
+
+
+async def add_issue(session: AsyncSession, issue: ParcelIssue) -> ParcelIssue:
+    session.add(issue)
+    await session.flush()
+    return issue
+
+
+async def list_issues(session: AsyncSession, parcel_id: uuid.UUID) -> list[ParcelIssue]:
+    result = await session.scalars(
+        select(ParcelIssue).where(ParcelIssue.parcel_id == parcel_id).order_by(ParcelIssue.id)
+    )
+    return list(result)
+
+
+async def coordinates(
+    session: AsyncSession, parcel_id: uuid.UUID
+) -> tuple[float, float, float, float]:
+    """(pickup lat, pickup lng, dropoff lat, dropoff lng), read fresh."""
+    row = (
+        await session.execute(
+            select(
+                ParcelOrder.pickup_latitude,
+                ParcelOrder.pickup_longitude,
+                ParcelOrder.dropoff_latitude,
+                ParcelOrder.dropoff_longitude,
+            ).where(ParcelOrder.id == parcel_id)
+        )
+    ).one()
+    return float(row[0]), float(row[1]), float(row[2]), float(row[3])

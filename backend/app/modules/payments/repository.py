@@ -1,12 +1,14 @@
 import uuid
 from collections import defaultdict
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import case, exists, func, select, update
+from sqlalchemy import case, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import Product
 from app.modules.orders.models import CheckoutGroup, Order, OrderItem, OrderStatus
+from app.modules.parcels.models import ParcelOrder
 from app.modules.payments.models import (
     Payment,
     PaymentProviderName,
@@ -140,6 +142,43 @@ async def payment_for_group(session: AsyncSession, group_id: uuid.UUID) -> Payme
     return payment
 
 
+def _target_column(payment: Payment) -> Any:
+    return Payment.parcel_id if payment.parcel_id is not None else Payment.checkout_group_id
+
+
+async def payment_for_parcel(session: AsyncSession, parcel_id: uuid.UUID) -> Payment | None:
+    """The parcel's current attempt: the successful one, else the active one, else the latest."""
+    rank = case(
+        (Payment.status.in_(_SUCCESS_STATUSES), 0),
+        (Payment.status.in_(_ACTIVE_STATUSES), 1),
+        else_=2,
+    )
+    payment: Payment | None = await session.scalar(
+        select(Payment)
+        .where(Payment.parcel_id == parcel_id)
+        .order_by(rank, Payment.id.desc())
+        .limit(1)
+        .execution_options(populate_existing=True)
+    )
+    return payment
+
+
+async def other_payments_of_target(
+    session: AsyncSession, payment: Payment, statuses: tuple[PaymentStatus, ...]
+) -> list[Payment]:
+    """The other attempts for the payment's group or parcel in one of ``statuses``, locked."""
+    column = _target_column(payment)
+    target = payment.parcel_id if payment.parcel_id is not None else payment.checkout_group_id
+    result = await session.scalars(
+        select(Payment)
+        .where(column == target, Payment.id != payment.id, Payment.status.in_(statuses))
+        .order_by(Payment.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return list(result)
+
+
 async def other_payments_of_group(
     session: AsyncSession,
     group_id: uuid.UUID,
@@ -191,8 +230,15 @@ async def get_payment_for_customer(
 ) -> Payment | None:
     payment: Payment | None = await session.scalar(
         select(Payment)
-        .join(CheckoutGroup, CheckoutGroup.id == Payment.checkout_group_id)
-        .where(Payment.id == payment_id, CheckoutGroup.customer_id == customer_id)
+        .outerjoin(CheckoutGroup, CheckoutGroup.id == Payment.checkout_group_id)
+        .outerjoin(ParcelOrder, ParcelOrder.id == Payment.parcel_id)
+        .where(
+            Payment.id == payment_id,
+            or_(
+                CheckoutGroup.customer_id == customer_id,
+                ParcelOrder.sender_user_id == customer_id,
+            ),
+        )
     )
     return payment
 

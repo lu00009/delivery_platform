@@ -34,7 +34,7 @@ from app.modules.audit.service import LOCAL_TIMEZONE
 from app.modules.checkout.service import road_distance_m
 from app.modules.idempotency import service as idempotency
 from app.modules.orders.models import ActorRole
-from app.modules.parcels import quote_store, repository
+from app.modules.parcels import flow, quote_store, repository
 from app.modules.parcels.errors import (
     DeclaredValueTooHigh,
     DropoffNotServed,
@@ -269,7 +269,7 @@ async def create(
         actor_role=ActorRole.CUSTOMER,
     )
     await repository.add_history(session, created)
-    out = _detail_out(parcel, [created])
+    out = detail_out(parcel, [created])
     await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
     return out
 
@@ -316,10 +316,13 @@ def _fields(parcel: ParcelOrder) -> dict[str, object]:
         cancel_reason=parcel.cancel_reason,
         created_at=parcel.created_at,
         updated_at=parcel.updated_at,
+        cancellation_fee_santim=parcel.cancellation_fee_santim,
+        refusal_reason=parcel.refusal_reason,
+        **flow.sender_codes(parcel),
     ).model_dump()
 
 
-def _detail_out(parcel: ParcelOrder, history: list[ParcelStatusHistory]) -> ParcelDetailOut:
+def detail_out(parcel: ParcelOrder, history: list[ParcelStatusHistory]) -> ParcelDetailOut:
     return ParcelDetailOut.model_validate(
         {
             **_fields(parcel),
@@ -364,7 +367,7 @@ async def get_parcel(session: AsyncSession, sender: User, parcel_id: uuid.UUID) 
     parcel = await repository.get_for_sender(session, sender.id, parcel_id)
     if parcel is None:
         raise ParcelNotFound()
-    return _detail_out(parcel, await repository.list_history(session, parcel.id))
+    return detail_out(parcel, await repository.list_history(session, parcel.id))
 
 
 # ---------------------------------------------------------------------------

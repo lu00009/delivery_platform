@@ -96,3 +96,20 @@ async def point_in_active_zone(session: AsyncSession, latitude: float, longitude
         )
     )
     return bool(inside)
+
+
+async def active_zone_name_at(
+    session: AsyncSession, latitude: float, longitude: float
+) -> str | None:
+    """The name of the smallest active zone covering the point, if any."""
+    here: Any = cast(
+        func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), WGS84_SRID),
+        Geography(geometry_type="POINT", srid=WGS84_SRID),
+    )
+    name: str | None = await session.scalar(
+        select(DeliveryZone.name)
+        .where(DeliveryZone.is_active.is_(True), func.ST_Covers(DeliveryZone.polygon, here))
+        .order_by(func.ST_Area(DeliveryZone.polygon), DeliveryZone.name)
+        .limit(1)
+    )
+    return name

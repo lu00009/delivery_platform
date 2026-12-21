@@ -50,3 +50,39 @@ class DeclaredValueTooHigh(ValidationFailed):
 class ProhibitedItemsNotConfirmed(ValidationFailed):
     default_code = "PROHIBITED_ITEMS_NOT_CONFIRMED"
     default_message = "Confirm that the parcel holds no prohibited items."
+
+
+class InvalidParcelTransition(Conflict):
+    # details: current_status, requested_status, allowed_next_statuses
+    default_code = "INVALID_PARCEL_TRANSITION"
+    default_message = "The parcel cannot move to that status now."
+
+
+class ParcelNotCancellable(Conflict):
+    # details: current_status. A parcel cannot be cancelled once picked up.
+    default_code = "PARCEL_NOT_CANCELLABLE"
+    default_message = "This parcel can no longer be cancelled."
+
+
+class InvalidParcelCode(ValidationFailed):
+    # details: code (pickup or delivery), attempts_left
+    default_code = "INVALID_PARCEL_CODE"
+    default_message = "The code is wrong."
+
+
+class ParcelCodeLocked(Conflict):
+    # details: code (pickup or delivery)
+    default_code = "PARCEL_CODE_LOCKED"
+    default_message = "Too many wrong codes. Contact support to continue with this parcel."
+
+
+class ParcelCodeNotLocked(Conflict):
+    # details: pickup_code_attempts, delivery_code_attempts
+    default_code = "PARCEL_CODE_NOT_LOCKED"
+    default_message = "No code of this parcel is locked."
+
+
+class ParcelReturnNotAllowed(Conflict):
+    # details: current_status. Only a parcel the courier carries can be sent back.
+    default_code = "PARCEL_RETURN_NOT_ALLOWED"
+    default_message = "This parcel cannot be sent back now."

@@ -1,4 +1,5 @@
-"""Reconciliation: 50 random orders through the real services, then the books must add up.
+"""Reconciliation: 50 random orders and 30 random parcels through the real services, then the
+books must add up.
 
 Each order gets random prices and one random fate. The money moves only
 through the payments, orders and payouts services (never by writing ledger
@@ -8,6 +9,7 @@ whole ledger must sum to zero, and the database's own balance check must pass.
 """
 
 import random
+import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -16,8 +18,11 @@ from enum import StrEnum
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.addresses.repository import point
 from app.modules.audit.dependencies import AdminActor
+from app.modules.couriers import repository as couriers_repository
 from app.modules.couriers.models import CourierStatus
+from app.modules.dispatch.parcel_jobs import PARCEL_JOBS
 from app.modules.ledger.models import LedgerEntry
 from app.modules.orders import service as orders_service
 from app.modules.orders.models import Order, SettlementChoice
@@ -30,16 +35,33 @@ from app.modules.orders.schemas import (
     RejectReasonCode,
     SettlementIn,
 )
+from app.modules.orders.state_machine import Actor
+from app.modules.parcels import codes as parcel_codes
+from app.modules.parcels import flow as parcel_flow
+from app.modules.parcels import repository as parcels_repository
+from app.modules.parcels.codes import CodeKind
+from app.modules.parcels.models import ParcelOrder, ParcelSize, ParcelStatus, RefusalReason
+from app.modules.parcels.repository import FINAL_STATUSES as FINAL_PARCEL_STATUSES
+from app.modules.parcels.schemas import (
+    AdminParcelReasonIn,
+    ParcelCancelIn,
+    ParcelDeliverIn,
+    PickedUpIn,
+    RefuseIn,
+)
+from app.modules.parcels.service import new_short_code
 from app.modules.payments import repository as payments_repository
 from app.modules.payments import service as payments_service
-from app.modules.payments.providers import FakeProvider
+from app.modules.payments.models import Payment, PaymentProviderName, PaymentStatus
+from app.modules.payments.providers import FakeProvider, VerifiedStatus, VerifyResult
 from app.modules.payouts import service as payouts_service
 from app.modules.payouts.models import PayoutMethod, PayoutPartyType
 from app.modules.payouts.schemas import PayoutCreateIn, PayoutMarkPaidIn
+from app.modules.uploads.models import UploadPurpose
 from app.modules.users.models import User, UserRole
 from tests.factories import make_user_factory
-from tests.modules.catalog.helpers import insert_merchant
-from tests.modules.couriers.helpers import insert_courier
+from tests.modules.catalog.helpers import ADAMA, insert_merchant
+from tests.modules.couriers.helpers import confirmed_upload, insert_courier
 from tests.modules.ledger.helpers import (
     Prices,
     balances,
@@ -48,6 +70,7 @@ from tests.modules.ledger.helpers import (
     insert_priced_order,
     pay,
 )
+from tests.modules.parcels.helpers import set_parcel_settings
 
 ORDER_COUNT = 50
 SEED = 20261213
@@ -304,4 +327,247 @@ async def test_random_orders_reconcile(db_session: AsyncSession, provider: FakeP
     assert settled & {Fate.ADMIN_CANCEL_PARTIAL, Fate.ADMIN_CANCEL_NONE, Fate.ADMIN_FAIL}
     for account in paid_out:
         assert (await balances(db_session)).get(account, 0) >= 0
+    await check_balanced_now(db_session)
+
+
+# ---------------------------------------------------------------------------
+# Parcels: 30 random journeys through the payments and parcel flow services
+
+PARCEL_COUNT = 30
+PARCEL_SEED = 20261221
+PARCEL_CANCELLATION_FEE = 2_500
+PARCEL_RETURN_FEE_BPS = 3_000
+
+
+class ParcelFate(StrEnum):
+    PAYMENT_FAILED = "payment_failed"
+    CANCELLED_UNPAID = "cancelled_unpaid"
+    CANCELLED_SEARCHING = "cancelled_searching"  # full refund
+    PAID_AFTER_CANCEL = "paid_after_cancel"  # refunded in full
+    LATE_CANCEL = "late_cancel"  # refund minus the fee, which the courier keeps
+    REFUSED = "refused"  # like a late cancel
+    DELIVERED = "delivered"
+    RETURNED = "returned"  # the courier earns as for a delivery
+    FAILED_BEFORE_PICKUP = "failed_before_pickup"  # full refund
+    FAILED_CARRIED = "failed_carried"  # full refund; the platform pays the courier
+
+
+@dataclass
+class SimulatedParcel:
+    parcel_id: uuid.UUID
+    total: int
+    courier_earning: int
+    fate: ParcelFate
+    courier_id: uuid.UUID
+
+
+async def insert_priced_parcel(
+    session: AsyncSession,
+    sender: User,
+    total: int,
+    courier_earning: int,
+    settings_version: int,
+) -> ParcelOrder:
+    """A parcel awaiting payment, priced as given (no quote)."""
+    base = total // 2
+    parcel = ParcelOrder(
+        short_code=new_short_code(),
+        sender_user_id=sender.id,
+        size=ParcelSize.SMALL,
+        pickup_location=point(*ADAMA),
+        pickup_address_text="Kebele 04",
+        pickup_contact_name="Abebe",
+        pickup_contact_phone=sender.phone,
+        dropoff_location=point(ADAMA[0] + 0.01, ADAMA[1]),
+        dropoff_address_text="Bole area",
+        dropoff_contact_name="Hana",
+        dropoff_contact_phone="+251911000002",
+        recipient_name="Hana",
+        recipient_phone="+251911000002",
+        description="Books",
+        declared_value_santim=10_000,
+        prohibited_items_confirmed_at=datetime.now(UTC),
+        distance_m=1_400,
+        base_fee_santim=base,
+        distance_fee_santim=total - base,
+        total_santim=total,
+        courier_earning_santim=courier_earning,
+        commission_santim=total - courier_earning,
+        settings_version=settings_version,
+    )
+    session.add(parcel)
+    await session.flush()
+    return parcel
+
+
+async def pay_parcel(
+    session: AsyncSession, provider: FakeProvider, parcel: ParcelOrder, *, succeed: bool = True
+) -> None:
+    """Start the parcel's payment and apply the provider's verdict, as the webhook does."""
+    payment_id = uuid.uuid4()
+    payment = Payment(
+        id=payment_id,
+        parcel_id=parcel.id,
+        provider=PaymentProviderName.FAKE,
+        tx_ref=f"DP-{payment_id.hex}",
+        amount_santim=parcel.total_santim,
+        status=PaymentStatus.INITIATED,
+    )
+    session.add(payment)
+    await session.flush()
+    result = VerifyResult(
+        status=VerifiedStatus.SUCCEEDED if succeed else VerifiedStatus.FAILED,
+        amount_santim=parcel.total_santim,
+        currency="ETB",
+    )
+    await payments_service.apply_verification(
+        session, provider, payment_id, result, datetime.now(UTC)
+    )
+
+
+def expected_parcel_balances(parcels: list[SimulatedParcel]) -> dict[str, int]:
+    """Who holds what, from the prices and fates alone (no ledger code involved)."""
+    out: dict[str, int] = defaultdict(int)
+    for s in parcels:
+        courier = f"courier:{s.courier_id}"
+        fee = min(PARCEL_CANCELLATION_FEE, s.total)
+        match s.fate:
+            case ParcelFate.LATE_CANCEL | ParcelFate.REFUSED:
+                out["payment_gateway"] -= fee
+                out[courier] += fee
+            case ParcelFate.DELIVERED | ParcelFate.RETURNED:
+                out["payment_gateway"] -= s.total
+                out[courier] += s.courier_earning
+                out["platform"] += s.total - s.courier_earning
+            case ParcelFate.FAILED_CARRIED:
+                out[courier] += s.courier_earning
+                out["platform"] -= s.courier_earning
+            case _:
+                pass  # never paid, or paid and refunded in full
+    return {account: amount for account, amount in out.items() if amount != 0}
+
+
+async def test_random_parcel_journeys_reconcile(
+    db_session: AsyncSession, provider: FakeProvider
+) -> None:
+    rng = random.Random(PARCEL_SEED)  # noqa: S311 (a reproducible simulation, not security)
+    settings = await set_parcel_settings(
+        db_session,
+        enabled=True,
+        cancellation_fee_santim=PARCEL_CANCELLATION_FEE,
+        return_fee_bps=PARCEL_RETURN_FEE_BPS,
+    )
+    users = make_user_factory(db_session)
+    admin = AdminActor(user=await users(role=UserRole.ADMIN), ip=None)
+    senders = [await users(role=UserRole.CUSTOMER) for _ in range(4)]
+    couriers = []
+    for _ in range(3):
+        courier_user = await users(role=UserRole.COURIER)
+        courier = await insert_courier(
+            db_session, courier_user, status=CourierStatus.APPROVED, with_documents=False
+        )
+        couriers.append((courier_user, courier))
+    F = ParcelFate
+
+    simulated: list[SimulatedParcel] = []
+    for i in range(PARCEL_COUNT):
+        # Every fate at least once, then random ones.
+        fate = list(F)[i] if i < len(F) else rng.choice(list(F))
+        total = rng.randint(1_000, 40_000)  # some below the cancellation fee
+        earning = total * rng.randint(60, 90) // 100
+        sender = rng.choice(senders)
+        courier_user, courier = rng.choice(couriers)
+        parcel = await insert_priced_parcel(db_session, sender, total, earning, settings.version)
+        simulated.append(SimulatedParcel(parcel.id, total, earning, fate, courier.id))
+        now = datetime.now(UTC)
+
+        if fate == F.CANCELLED_UNPAID:
+            await parcel_flow.cancel(db_session, provider, sender, parcel.id, ParcelCancelIn(), now)
+            continue
+        if fate == F.PAID_AFTER_CANCEL:
+            await parcel_flow.cancel(db_session, provider, sender, parcel.id, ParcelCancelIn(), now)
+        await pay_parcel(db_session, provider, parcel, succeed=fate != F.PAYMENT_FAILED)
+        if fate in (F.PAYMENT_FAILED, F.PAID_AFTER_CANCEL):
+            continue
+        if fate == F.CANCELLED_SEARCHING:
+            await parcel_flow.cancel(db_session, provider, sender, parcel.id, ParcelCancelIn(), now)
+            continue
+        if fate == F.FAILED_BEFORE_PICKUP:
+            await parcel_flow.admin_fail(
+                db_session, provider, admin, parcel.id, AdminParcelReasonIn(reason="Fraud"), now
+            )
+            continue
+
+        # A courier takes it, as an accepted offer does.
+        locked = await parcels_repository.lock(db_session, parcel.id)
+        assert locked is not None
+        await PARCEL_JOBS.assign(db_session, locked, courier.id, Actor.system())
+        await couriers_repository.adjust_order_count(db_session, courier.id, +1)
+        await parcel_flow.arrived_at_pickup(db_session, courier_user, parcel.id, now)
+        if fate == F.LATE_CANCEL:
+            await parcel_flow.cancel(db_session, provider, sender, parcel.id, ParcelCancelIn(), now)
+            continue
+        if fate == F.REFUSED:
+            reason = rng.choice(list(RefusalReason))
+            await parcel_flow.refuse(
+                db_session, provider, courier_user, parcel.id, RefuseIn(reason=reason), now
+            )
+            continue
+
+        fresh = await parcels_repository.get(db_session, parcel.id)
+        assert fresh is not None
+        pickup_code = parcel_codes.current(fresh, CodeKind.PICKUP)
+        assert pickup_code is not None
+        key = await confirmed_upload(
+            db_session, courier_user, purpose=UploadPurpose.PARCEL_COURIER_PHOTO
+        )
+        await parcel_flow.picked_up(
+            db_session,
+            courier_user,
+            parcel.id,
+            PickedUpIn(pickup_code=pickup_code, photo_key=key),
+            now,
+        )
+        if fate == F.FAILED_CARRIED:
+            await parcel_flow.admin_fail(
+                db_session, provider, admin, parcel.id, AdminParcelReasonIn(reason="Lost"), now
+            )
+            continue
+        if fate == F.RETURNED:
+            await parcel_flow.admin_return(
+                db_session, admin, parcel.id, AdminParcelReasonIn(reason="Refused"), now
+            )
+        await parcel_flow.arrived_at_dropoff(db_session, courier_user, parcel.id, now)
+        fresh = await parcels_repository.get(db_session, parcel.id)
+        assert fresh is not None
+        await db_session.refresh(fresh)
+        code = parcel_codes.current(fresh, CodeKind.DELIVERY)
+        assert code is not None
+        await parcel_flow.deliver(
+            db_session, courier_user, parcel.id, ParcelDeliverIn(delivery_code=code), now
+        )
+
+    assert {s.fate for s in simulated} == set(ParcelFate)
+    # Every parcel ended (one unpaid parcel whose payment failed may still be retried).
+    for s in simulated:
+        ended = await parcels_repository.get(db_session, s.parcel_id)
+        assert ended is not None
+        await db_session.refresh(ended)
+        assert ended.status in (ParcelStatus.PENDING_PAYMENT, *FINAL_PARCEL_STATUSES)
+    ledger_total = await db_session.scalar(select(func.sum(LedgerEntry.amount_santim)))
+    assert ledger_total == 0
+    unbalanced = (
+        await db_session.execute(
+            select(LedgerEntry.event_key)
+            .group_by(LedgerEntry.event_key)
+            .having(func.sum(LedgerEntry.amount_santim) != 0)
+        )
+    ).all()
+    assert unbalanced == []
+    assert await balances(db_session) == expected_parcel_balances(simulated)
+    # No sender is left holding a balance: every paid parcel was settled or refunded.
+    assert not any(a.startswith("customer:") for a in await balances(db_session))
+    for _, courier in couriers:
+        await db_session.refresh(courier)
+        assert courier.current_order_count == 0
     await check_balanced_now(db_session)

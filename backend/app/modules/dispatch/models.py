@@ -30,7 +30,7 @@ class OfferStatus(StrEnum):
 
 
 class DeliveryOffer(IdTimestampMixin, Base):
-    """An order offered to one courier, who has until ``expires_at`` to accept.
+    """A job (an order or a parcel) offered to one courier, who has until ``expires_at`` to accept.
 
     The dispatch engine offers an order to one courier at a time. A courier
     has at most one ``offered`` row (partial unique index), so two orders are
@@ -50,7 +50,9 @@ class DeliveryOffer(IdTimestampMixin, Base):
         CheckConstraint(
             "decline_reason IS NULL OR status = 'declined'", name="decline_reason_when_declined"
         ),
+        CheckConstraint("num_nonnulls(order_id, parcel_id) = 1", name="one_job"),
         Index("ix_delivery_offers_order_id", "order_id"),
+        Index("ix_delivery_offers_parcel_id", "parcel_id"),
         Index(
             "uq_delivery_offers_courier_id_offered",
             "courier_id",
@@ -59,7 +61,14 @@ class DeliveryOffer(IdTimestampMixin, Base):
         ),
     )
 
-    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
+    # The job offered: an order or a parcel (exactly one). ``order_id`` is typed as
+    # set because order code only reads order offers; it is NULL on a parcel offer.
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("orders.id", ondelete="RESTRICT"), nullable=True
+    )
+    parcel_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
+    )
     courier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("couriers.id", ondelete="RESTRICT"))
     status: Mapped[OfferStatus] = mapped_column(
         _pg_enum(OfferStatus, "delivery_offer_status"),
@@ -77,7 +86,7 @@ class DeliveryOffer(IdTimestampMixin, Base):
 
 
 class DispatchJob(IdTimestampMixin, Base):
-    """The courier search for one order: when it started and how far it got.
+    """The courier search for one job (an order or a parcel): when it started and how far it got.
 
     Created when the merchant accepts the order and reset when an admin sends
     the order back to automatic dispatch. Every write happens with the
@@ -89,10 +98,17 @@ class DispatchJob(IdTimestampMixin, Base):
     """
 
     __tablename__ = "dispatch_jobs"
-    __table_args__ = (CheckConstraint("rounds >= 0", name="rounds_non_negative"),)
+    __table_args__ = (
+        CheckConstraint("rounds >= 0", name="rounds_non_negative"),
+        CheckConstraint("num_nonnulls(order_id, parcel_id) = 1", name="one_job"),
+    )
 
-    order_id: Mapped[uuid.UUID] = mapped_column(
+    # The job searched for: an order or a parcel (exactly one).
+    order_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT"), unique=True
+    )
+    parcel_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT"), unique=True
     )
     started_at: Mapped[datetime]
     rounds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

@@ -20,6 +20,7 @@ from app.main import create_app
 from app.modules.auth.security import create_access_token
 from app.modules.notifications import enqueue as notifications_enqueue
 from app.modules.orders import outbox
+from app.modules.parcels import outbox as parcel_outbox
 from app.modules.payments import queue
 from app.modules.users.models import User, UserRole
 from tests.database import (
@@ -175,6 +176,7 @@ def relay_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
     """Tests never queue Celery tasks: each after-commit relay request is recorded here."""
     requests: list[None] = []
     monkeypatch.setattr(outbox, "request_relay", lambda: requests.append(None))
+    monkeypatch.setattr(parcel_outbox, "request_relay", lambda: requests.append(None))
     return requests
 
 

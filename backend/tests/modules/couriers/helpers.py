@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from httpx import AsyncClient, Response
@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.ids import uuid7
 from app.modules.couriers.models import (
+    MOTOR_VEHICLES,
     Courier,
     CourierDocument,
     CourierDocumentType,
@@ -18,6 +19,8 @@ from app.modules.users.models import User
 
 ME_URL = "/api/v1/couriers/me"
 ADMIN_COURIERS_URL = "/api/v1/admin/couriers"
+INSURANCE_POLICY_NUMBER = "NIC/MTP-2026-0001"
+INSURANCE_EXPIRES_ON = "2099-12-31"
 
 
 def admin_url(courier_id: object, action: str = "") -> str:
@@ -37,6 +40,10 @@ def courier_body(**overrides: Any) -> dict[str, Any]:
         "plate_number": "or 3-a12345",
     }
     body.update(overrides)
+    # A motor vehicle's insurance, unless the test sets it.
+    if body["vehicle_type"] in MOTOR_VEHICLES:
+        body.setdefault("insurance_policy_number", INSURANCE_POLICY_NUMBER.lower())
+        body.setdefault("insurance_expires_on", INSURANCE_EXPIRES_ON)
     return body
 
 
@@ -98,14 +105,15 @@ async def insert_courier(
     with_documents: bool = True,
 ) -> Courier:
     """A complete courier straight in the database, in any status."""
+    motor = vehicle_type in MOTOR_VEHICLES
     courier = Courier(
         user_id=user.id,
         full_name="Chaltu Tadesse",
         national_id_number="987654321098",
         vehicle_type=vehicle_type,
-        plate_number="OR 2-B5678"
-        if vehicle_type in (VehicleType.MOTORBIKE, VehicleType.CAR)
-        else None,
+        plate_number="OR 2-B5678" if motor else None,
+        insurance_policy_number=INSURANCE_POLICY_NUMBER if motor else None,
+        insurance_expires_on=date.fromisoformat(INSURANCE_EXPIRES_ON) if motor else None,
         status=status,
         is_online=is_online,
     )
@@ -117,6 +125,7 @@ async def insert_courier(
             CourierDocumentType.PHOTO,
             CourierDocumentType.DRIVING_LICENSE,
             CourierDocumentType.VEHICLE_REGISTRATION,
+            CourierDocumentType.INSURANCE,
         ):
             session.add(
                 CourierDocument(

@@ -157,6 +157,11 @@ class _DetailsCard extends StatelessWidget {
       if (profile.nationalIdNumber case final id?)
         '${l.courierNationalId}: $id',
       if (profile.plateNumber case final plate?) '${l.courierPlate}: $plate',
+      if (profile.insurancePolicyNumber case final policy?)
+        '${l.courierInsurancePolicy}: $policy',
+      if (profile.insuranceExpiresOn case final until?)
+        '${l.courierInsuranceExpiry}: '
+            '${MaterialLocalizations.of(context).formatMediumDate(until)}',
     ];
     return AgCard(
       child: Row(

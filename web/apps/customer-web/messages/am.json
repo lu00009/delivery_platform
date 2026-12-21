@@ -201,7 +201,7 @@
     "polling": "እንደገና በመገናኘት ላይ… በየጥቂት ሰከንዶች ይዘምናል",
     "deliveryCode": "ይህን ኮድ ለአድራሹ ይስጡ፦",
     "mapLabel": "የማድረሻዎ ካርታ",
-    "vehicle": { "bicycle": "ብስክሌት", "motorbike": "ሞተር ሳይክል", "car": "መኪና", "on_foot": "በእግር" },
+    "vehicle": { "bicycle": "ብስክሌት", "motorbike": "ሞተር ሳይክል", "car": "መኪና", "bajaj": "ባጃጅ", "on_foot": "በእግር" },
     "callCourier": "ደውል",
     "findingCourier": "አድራሽ በመፈለግ ላይ…",
     "subtotal": "ንዑስ ድምር",

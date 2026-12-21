@@ -16,7 +16,7 @@ role is an error rather than a silent role change.
 """
 
 from dataclasses import dataclass, field
-from datetime import time
+from datetime import date, time
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -388,6 +388,9 @@ async def _couriers(session: AsyncSession) -> int:
                     national_id_number=f"DEV-{phone[-4:]}",
                     vehicle_type=vehicle,
                     plate_number=plate,
+                    # Insurance goes with the plate: motor vehicles only.
+                    insurance_policy_number=f"DEV-INS-{phone[-4:]}" if plate else None,
+                    insurance_expires_on=date(2099, 12, 31) if plate else None,
                     status=CourierStatus.APPROVED,
                     last_location=point(latitude, longitude),
                 )

@@ -594,6 +594,19 @@ async def test_submit_incomplete(
     assert response.json()["error"]["details"] == {"missing": missing}
 
 
+async def test_submit_needs_a_payout_account(
+    client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
+) -> None:
+    await create_courier(client, headers, with_payout_account=False)
+    await attach_documents(client, headers, db_session, courier_user, ALL_DOCS)
+
+    response = await client.post(SUBMIT_URL, headers=headers)
+
+    assert response.status_code == 422
+    assert error_code(response) == "COURIER_INCOMPLETE"
+    assert response.json()["error"]["details"] == {"missing": ["payout_account"]}
+
+
 async def test_submit_with_expired_insurance(
     client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
 ) -> None:
@@ -635,7 +648,9 @@ async def test_submit_needs_verified_phone(
 async def test_resubmit_after_rejection_clears_reason(
     client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
 ) -> None:
-    courier = await insert_courier(db_session, courier_user, status=CourierStatus.REJECTED)
+    courier = await insert_courier(
+        db_session, courier_user, status=CourierStatus.REJECTED, with_payout_account=True
+    )
     courier.rejection_reason = "Photo is blurry"
     await db_session.flush()
 

@@ -40,6 +40,7 @@ from app.modules.merchants.models import (
     MerchantStaffRole,
     MerchantStatus,
 )
+from app.modules.payouts.models import PayoutAccount, PayoutMethod, PayoutPartyType
 from app.modules.users.models import User, UserRole
 from app.modules.zones.models import DeliveryZone
 from app.modules.zones.repository import polygon_element, polygon_wkt
@@ -322,6 +323,16 @@ async def _merchant(
     session.add(
         MerchantStaff(merchant_id=merchant.id, user_id=owner.id, role=MerchantStaffRole.OWNER)
     )
+    session.add(
+        PayoutAccount(
+            party_type=PayoutPartyType.MERCHANT,
+            party_id=merchant.id,
+            method=PayoutMethod.BANK_TRANSFER,
+            account_holder_name=spec.name,
+            bank_name="Commercial Bank of Ethiopia",
+            account_number="1000" + spec.owner_phone[-9:],
+        )
+    )
     for weekday, hours in enumerate(spec.hours):
         session.add(
             MerchantHours(
@@ -381,18 +392,27 @@ async def _couriers(session: AsyncSession) -> int:
     for phone, name, vehicle, plate, latitude, longitude in COURIERS:
         user = await _user(session, phone, UserRole.COURIER, name)
         if await session.scalar(select(Courier.id).where(Courier.user_id == user.id)) is None:
+            courier = Courier(
+                user_id=user.id,
+                full_name=name,
+                national_id_number=f"DEV-{phone[-4:]}",
+                vehicle_type=vehicle,
+                plate_number=plate,
+                # Insurance goes with the plate: motor vehicles only.
+                insurance_policy_number=f"DEV-INS-{phone[-4:]}" if plate else None,
+                insurance_expires_on=date(2099, 12, 31) if plate else None,
+                status=CourierStatus.APPROVED,
+                last_location=point(latitude, longitude),
+            )
+            session.add(courier)
+            await session.flush()
             session.add(
-                Courier(
-                    user_id=user.id,
-                    full_name=name,
-                    national_id_number=f"DEV-{phone[-4:]}",
-                    vehicle_type=vehicle,
-                    plate_number=plate,
-                    # Insurance goes with the plate: motor vehicles only.
-                    insurance_policy_number=f"DEV-INS-{phone[-4:]}" if plate else None,
-                    insurance_expires_on=date(2099, 12, 31) if plate else None,
-                    status=CourierStatus.APPROVED,
-                    last_location=point(latitude, longitude),
+                PayoutAccount(
+                    party_type=PayoutPartyType.COURIER,
+                    party_id=courier.id,
+                    method=PayoutMethod.TELEBIRR,
+                    account_holder_name=name,
+                    telebirr_phone=phone,
                 )
             )
     await session.flush()

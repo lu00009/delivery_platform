@@ -16,7 +16,8 @@ Status machine (admin actions are audited)::
   date, which must not have passed (today in Africa/Addis_Ababa); ``id_card``
   and ``photo`` documents, plus a ``driving_license``, a
   ``vehicle_registration`` and an ``insurance`` certificate for a motor
-  vehicle (``REQUIRED_DOCUMENTS``).
+  vehicle (``REQUIRED_DOCUMENTS``); and a payout account
+  (``PUT /couriers/me/payout-account``), so finance knows where to pay.
 - Suspending forces the courier offline in the same locked update, so a
   suspended courier is never online, not even for a moment. The database
   enforces it too (``online_only_when_approved``).
@@ -68,6 +69,8 @@ from app.modules.couriers.schemas import (
     RejectIn,
 )
 from app.modules.dispatch.geo import CourierGeo
+from app.modules.payouts import repository as payouts_repository
+from app.modules.payouts.models import PayoutPartyType
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
@@ -296,6 +299,8 @@ async def submit_courier(session: AsyncSession, user: User) -> CourierOut:
         missing.extend(
             name for name in ("plate_number", *INSURANCE_FIELDS) if getattr(courier, name) is None
         )
+    if await payouts_repository.get_account(session, PayoutPartyType.COURIER, courier.id) is None:
+        missing.append("payout_account")
     if missing:
         raise CourierIncomplete(details={"missing": missing})
     expires_on = courier.insurance_expires_on

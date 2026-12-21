@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.redis import REDIS_TIMEOUT_SECONDS
 from app.modules.dispatch import service
 from app.modules.dispatch.geo import CourierGeo
+from app.modules.dispatch.models import JobKind
 from app.modules.dispatch.start import ADVANCE_TASK, SWEEP_TASK
 from app.worker import celery_app
 
@@ -36,9 +37,11 @@ async def _resources() -> AsyncIterator[tuple[async_sessionmaker[AsyncSession], 
         await engine.dispose()
 
 
-async def _advance(order_id: uuid.UUID) -> str:
+async def _advance(job_id: uuid.UUID, kind: JobKind) -> str:
     async with _resources() as (sessionmaker, geo):
-        result = await service.run_advance(sessionmaker, geo, order_id, datetime.now(UTC))
+        result = await service.DISPATCHER.run_advance(
+            sessionmaker, geo, kind, job_id, datetime.now(UTC)
+        )
     return result.outcome.value
 
 
@@ -50,9 +53,9 @@ async def _advance(order_id: uuid.UUID) -> str:
     retry_backoff=True,
     max_retries=5,
 )
-def advance_dispatch(order_id: str) -> str:
-    """One engine run for the order: expire a timed-out offer, offer the next courier."""
-    return asyncio.run(_advance(uuid.UUID(order_id)))
+def advance_dispatch(job_id: str, kind: str = JobKind.ORDER.value) -> str:
+    """One engine run for the job: expire a timed-out offer, offer the next courier."""
+    return asyncio.run(_advance(uuid.UUID(job_id), JobKind(kind)))
 
 
 async def _sweep() -> int:
@@ -62,7 +65,7 @@ async def _sweep() -> int:
 
 @celery_app.task(name=SWEEP_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
 def sweep_dispatch() -> int:
-    """Run the engine for every order still searching for a courier (beat)."""
+    """Run the engine for every job still searching for a courier (beat)."""
     return asyncio.run(_sweep())
 
 

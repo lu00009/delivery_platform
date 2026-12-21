@@ -14,6 +14,13 @@ def _pg_enum(enum_cls: type[StrEnum], name: str) -> Enum:
     return Enum(enum_cls, name=name, values_callable=lambda members: [m.value for m in members])
 
 
+class JobKind(StrEnum):
+    """What a courier job delivers; each kind is a ``jobs.JobSource``."""
+
+    ORDER = "order"
+    PARCEL = "parcel"
+
+
 class OfferStatus(StrEnum):
     OFFERED = "offered"
     ACCEPTED = "accepted"

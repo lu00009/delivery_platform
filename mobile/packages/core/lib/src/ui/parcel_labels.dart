@@ -28,14 +28,13 @@ String parcelSizeExamples(CoreLocalizations l, ParcelSize size) =>
     };
 
 /// Weight and dimensions, e.g. "Up to 5 kg · 35 × 25 × 15 cm".
-String parcelSizeLimits(CoreLocalizations l, ParcelSize size) =>
-    switch (size) {
-      ParcelSize.envelope => l.parcelSizeEnvelopeLimits,
-      ParcelSize.small => l.parcelSizeSmallLimits,
-      ParcelSize.medium => l.parcelSizeMediumLimits,
-      ParcelSize.large => l.parcelSizeLargeLimits,
-      ParcelSize.unknown => '',
-    };
+String parcelSizeLimits(CoreLocalizations l, ParcelSize size) => switch (size) {
+  ParcelSize.envelope => l.parcelSizeEnvelopeLimits,
+  ParcelSize.small => l.parcelSizeSmallLimits,
+  ParcelSize.medium => l.parcelSizeMediumLimits,
+  ParcelSize.large => l.parcelSizeLargeLimits,
+  ParcelSize.unknown => '',
+};
 
 IconData parcelSizeIcon(ParcelSize size) => switch (size) {
   ParcelSize.envelope => AgIcons.envelopeSimple,

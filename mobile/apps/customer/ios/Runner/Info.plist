@@ -8,6 +8,12 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>$(APP_NAME)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AdamaGo uses the camera to photograph a package you send.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>AdamaGo lets you choose the person you send a package to from your contacts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>AdamaGo lets you choose photos of a package you send.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>AdamaGo uses your location to show merchants near you and to deliver to the right door.</string>
 	<key>CFBundleExecutable</key>

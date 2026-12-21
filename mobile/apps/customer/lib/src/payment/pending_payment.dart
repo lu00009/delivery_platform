@@ -46,7 +46,9 @@ class PendingPayment {
     final group = json['checkout_group_id'];
     final parcel = json['parcel_id'];
     final at = DateTime.tryParse('${json['started_at']}');
-    if (id is! String || (group is! String && parcel is! String) || at == null) {
+    if (id is! String ||
+        (group is! String && parcel is! String) ||
+        at == null) {
       return null;
     }
     return PendingPayment(

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:core/core.dart';
+import 'package:customer/src/parcels/device_services.dart';
+import 'package:customer/src/payment/pending_payment.dart';
 import 'package:customer/src/providers.dart';
 import 'package:customer/src/push/push_service.dart';
 import 'package:customer/src/routes.dart';
@@ -14,8 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'checkout_harness.dart' show pumpABit, testConfig;
+import 'checkout_harness.dart'
+    show FakePaymentApi, FakePaymentLauncher, pumpABit, testConfig;
 import 'harness.dart';
+import 'parcel_harness.dart';
 
 /// "Now" in the order tests: Tuesday 15 December 2026, 09:00 UTC.
 final DateTime orderNow = DateTime.utc(2026, 12, 15, 9);
@@ -252,6 +256,15 @@ class OrderFakes {
   final FakeOrderApi orders;
   final FakeAddressApi addresses;
   final complaints = FakeComplaintApi();
+
+  // AdamaGo Send.
+  FakeParcelApi parcels = FakeParcelApi();
+  FakePaymentApi payments = FakePaymentApi();
+  final launcher = FakePaymentLauncher();
+  final uploads = FakeUploadApi();
+  final contacts = FakeContactPicker();
+  final photos = FakePhotoPicker();
+  final sharer = FakeSharer();
   final log = <String>[];
   late final devices = FakeDeviceApi(log);
   late final auth = FakeAuthApi(log);
@@ -343,6 +356,14 @@ Future<(GoRouter, ProviderContainer)> pumpOrderApp(
       FakeBrowseApi(merchant(isOpenNow: true)),
     ),
     cartApiProvider.overrideWithValue(FakeCartApi()),
+    parcelApiProvider.overrideWithValue(fakes.parcels),
+    paymentApiProvider.overrideWithValue(fakes.payments),
+    paymentLauncherProvider.overrideWithValue(fakes.launcher),
+    uploadApiProvider.overrideWithValue(fakes.uploads),
+    contactPickerProvider.overrideWithValue(fakes.contacts),
+    photoPickerProvider.overrideWithValue(fakes.photos),
+    imageEncoderProvider.overrideWithValue(FakeImageEncoder()),
+    sharerProvider.overrideWithValue(fakes.sharer),
     clockProvider.overrideWithValue(() => orderNow),
     phoneDialerProvider.overrideWithValue((number) async {
       fakes.dialed.add(number);

@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'harness.dart';
+import 'parcel_harness.dart';
 
 /// One `POST /checkout/place` call.
 typedef PlaceCall = ({String quoteId, PaymentMethod method, String key});
@@ -226,6 +227,7 @@ class CheckoutFakes {
   final FakePaymentApi payments;
   final FakeZoneApi zones;
   final launcher = FakePaymentLauncher();
+  FakeParcelApi parcels = FakeParcelApi();
 }
 
 /// Pumps the customer routes (plus a stand-in home at `/`) at [location],
@@ -275,6 +277,7 @@ Future<GoRouter> pumpRoutes(
     paymentApiProvider.overrideWithValue(fakes.payments),
     zoneApiProvider.overrideWithValue(fakes.zones),
     paymentLauncherProvider.overrideWithValue(fakes.launcher),
+    parcelApiProvider.overrideWithValue(fakes.parcels),
     clockProvider.overrideWithValue(() => testNow),
   ];
   await tester.pumpWidget(

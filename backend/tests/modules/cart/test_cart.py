@@ -15,7 +15,12 @@ from app.modules.browse.router import utc_now
 from app.modules.cart.models import CartItem
 from app.modules.cart.service import MAX_MERCHANTS_PER_CART
 from app.modules.catalog.models import Product, ProductOption, ProductOptionGroup
-from app.modules.merchants.models import Merchant, MerchantStatus
+from app.modules.merchants.models import (
+    Merchant,
+    MerchantCategory,
+    MerchantCategorySetting,
+    MerchantStatus,
+)
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
 from tests.modules.catalog.helpers import (
@@ -1077,3 +1082,37 @@ async def test_invalid_idempotency_key_is_a_validation_error(
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_FAILED"
+
+
+async def test_add_from_switched_off_category_is_not_found(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    customer: User,
+    auth_headers: Headers,
+    burger: Product,
+) -> None:
+    db_session.add(MerchantCategorySetting(category=MerchantCategory.FOOD, is_active=False))
+    await db_session.flush()
+
+    response = await add(client, auth_headers(customer), burger)
+
+    assert response.status_code == 404
+    assert error_code(response) == "PRODUCT_NOT_FOUND"
+
+
+async def test_cart_reports_switched_off_category(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    customer: User,
+    auth_headers: Headers,
+    burger: Product,
+) -> None:
+    headers = auth_headers(customer)
+    await add(client, headers, burger)
+    db_session.add(MerchantCategorySetting(category=MerchantCategory.FOOD, is_active=False))
+    await db_session.flush()
+
+    response = await client.get(CART_URL, headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert problem_codes(only_item(response)) == ["MERCHANT_CLOSED", "PRODUCT_UNAVAILABLE"]

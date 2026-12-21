@@ -68,6 +68,18 @@ class BrowseApi {
     cancelToken: cancelToken,
   );
 
+  /// `GET /merchant-categories`: the merchant types an admin has not
+  /// switched off, in display order. Values this app does not know are left
+  /// out.
+  Future<List<MerchantCategory>> activeCategories() => _getJson(
+    'merchant-categories',
+    const {},
+    (json) => [
+      for (final value in (json['categories']! as List).cast<String>())
+        ...MerchantCategory.values.where((c) => _categoryValue(c) == value),
+    ],
+  );
+
   static String? _categoryValue(MerchantCategory? category) =>
       switch (category) {
         null || MerchantCategory.unknown => null,

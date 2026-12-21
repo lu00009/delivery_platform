@@ -64,3 +64,9 @@ class StaffLimitReached(Conflict):
 class CannotRemoveOwner(Conflict):
     default_code = "CANNOT_REMOVE_OWNER"
     default_message = "The owner cannot be removed from the staff."
+
+
+class MerchantCategoryDisabled(ValidationFailed):
+    # details: category
+    default_code = "MERCHANT_CATEGORY_DISABLED"
+    default_message = "AdamaGo does not take new stores of this kind at the moment."

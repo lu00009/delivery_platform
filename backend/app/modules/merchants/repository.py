@@ -3,12 +3,14 @@ from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import UnaryExpression, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, UnaryExpression, delete, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.merchants.models import (
     Merchant,
     MerchantCategory,
+    MerchantCategorySetting,
     MerchantDocument,
     MerchantDocumentStatus,
     MerchantHours,
@@ -228,3 +230,55 @@ async def count_staff(session: AsyncSession, merchant_id: uuid.UUID) -> int:
 async def remove_staff(session: AsyncSession, staff: MerchantStaff) -> None:
     await session.delete(staff)
     await session.flush()
+
+
+# ---------------------------------------------------------------------------
+# Merchant categories switched on or off
+
+
+async def disabled_categories(session: AsyncSession) -> frozenset[MerchantCategory]:
+    result = await session.scalars(
+        select(MerchantCategorySetting.category).where(MerchantCategorySetting.is_active.is_(False))
+    )
+    return frozenset(result)
+
+
+def category_enabled() -> ColumnElement[bool]:
+    """SQL: ``Merchant``'s category is on (no row switching it off)."""
+    return ~exists().where(
+        MerchantCategorySetting.category == Merchant.category,
+        MerchantCategorySetting.is_active.is_(False),
+    )
+
+
+async def category_settings(
+    session: AsyncSession,
+) -> dict[MerchantCategory, MerchantCategorySetting]:
+    result = await session.scalars(select(MerchantCategorySetting))
+    return {row.category: row for row in result}
+
+
+async def merchant_counts_by_category(session: AsyncSession) -> dict[MerchantCategory, int]:
+    """Merchants of every status, per category."""
+    result = await session.execute(
+        select(Merchant.category, func.count()).group_by(Merchant.category)
+    )
+    return {category: count for category, count in result.all()}
+
+
+async def put_category_setting(
+    session: AsyncSession, category: MerchantCategory, *, is_active: bool
+) -> MerchantCategorySetting:
+    """Insert or update the category's row in one statement (``ON CONFLICT``)."""
+    statement = (
+        insert(MerchantCategorySetting)
+        .values(category=category, is_active=is_active)
+        .on_conflict_do_update(
+            index_elements=[MerchantCategorySetting.category],
+            set_={"is_active": is_active, "updated_at": func.now()},
+        )
+        .returning(MerchantCategorySetting)
+        .execution_options(populate_existing=True)
+    )
+    row: MerchantCategorySetting = (await session.scalars(statement)).one()
+    return row

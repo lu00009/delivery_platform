@@ -201,3 +201,20 @@ class MerchantStaff(IdTimestampMixin, Base):
     role: Mapped[MerchantStaffRole] = mapped_column(
         _pg_enum(MerchantStaffRole, "merchant_staff_role")
     )
+
+
+class MerchantCategorySetting(IdTimestampMixin, Base):
+    """Whether a merchant category (food, grocery_shop, pharmacy) is offered.
+
+    An admin switches a category off to stop offering it: its merchants are
+    hidden from customers (browse, search, cart and checkout refuse them) and
+    no new store can register in it. Nothing is deleted; switching it back on
+    restores everything. A category without a row is on.
+    """
+
+    __tablename__ = "merchant_category_settings"
+
+    category: Mapped[MerchantCategory] = mapped_column(
+        _pg_enum(MerchantCategory, "merchant_category"), unique=True
+    )
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")

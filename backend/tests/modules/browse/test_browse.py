@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.modules.browse.router import utc_now
 from app.modules.browse.service import local_now
-from app.modules.merchants.models import Merchant, MerchantCategory, MerchantStatus
+from app.modules.merchants.models import (
+    Merchant,
+    MerchantCategory,
+    MerchantCategorySetting,
+    MerchantStatus,
+)
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
 from tests.modules.catalog.helpers import (
@@ -505,3 +510,16 @@ async def test_search_validation_errors(client: AsyncClient, params: dict[str, A
 
     assert response.status_code == 422
     assert error_code(response) == "VALIDATION_FAILED"
+
+
+async def test_switched_off_category_is_not_listed(
+    client: AsyncClient, db_session: AsyncSession, owner: User, set_now: SetNow
+) -> None:
+    await insert_merchant(db_session, owner, name="Burgers")
+    await insert_merchant(db_session, owner, name="Pills", category=MerchantCategory.PHARMACY)
+    db_session.add(MerchantCategorySetting(category=MerchantCategory.PHARMACY, is_active=False))
+    await db_session.flush()
+
+    response = await client.get(MERCHANTS_URL, params=HERE)
+
+    assert names(response.json()["items"]) == ["Burgers"]

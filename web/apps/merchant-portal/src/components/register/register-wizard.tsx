@@ -4,7 +4,7 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { cn } from "@adamago/ui/lib/cn";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -276,6 +276,15 @@ function CategoryStep({
   const [category, setCategory] = useState<MerchantCategory | null>(merchant?.category ?? null);
   const [error, setError] = useState(false);
   const showError = useErrorToast();
+  // Types an admin switched off are left out; until the list loads (or if it fails), all are shown
+  // and the API refuses a switched-off one. The merchant's own type always stays visible.
+  const active = useQuery({
+    queryKey: ["merchant-categories"],
+    queryFn: () => unwrap(api.GET("/api/v1/merchant-categories")),
+  });
+  const choices = CATEGORIES.filter(
+    (value) => !active.data || active.data.categories.includes(value) || value === merchant?.category,
+  );
   const create = useMutation({
     mutationFn: (body: Schemas["MerchantCreateIn"]) => unwrap(api.POST("/api/v1/merchants", { body })),
     meta: { silent: true },
@@ -315,7 +324,7 @@ function CategoryStep({
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-display text-h2">{t("steps.category")}</legend>
-        {CATEGORIES.map((value) => (
+        {choices.map((value) => (
           <label
             key={value}
             className={cn(

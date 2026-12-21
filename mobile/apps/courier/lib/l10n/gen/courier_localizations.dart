@@ -774,6 +774,408 @@ abstract class CourierLocalizations {
   /// In en, this message translates to:
   /// **'Change'**
   String get payoutAccountChange;
+
+  /// No description provided for @parcelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get parcelLabel;
+
+  /// No description provided for @parcelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {code}'**
+  String parcelTitle(String code);
+
+  /// No description provided for @parcelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No active package'**
+  String get parcelNone;
+
+  /// No description provided for @parcelCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get parcelCodeLabel;
+
+  /// No description provided for @parcelAreaUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside a named area'**
+  String get parcelAreaUnknown;
+
+  /// No description provided for @parcelOfferAddressesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You see the full addresses and phone numbers after you accept.'**
+  String get parcelOfferAddressesLater;
+
+  /// No description provided for @homeActiveParcel.
+  ///
+  /// In en, this message translates to:
+  /// **'You are carrying package {code}.'**
+  String homeActiveParcel(String code);
+
+  /// No description provided for @parcelBackToSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the sender'**
+  String get parcelBackToSender;
+
+  /// No description provided for @parcelSenderLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender: {name}'**
+  String parcelSenderLine(String name);
+
+  /// No description provided for @parcelRecipientLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient: {name}'**
+  String parcelRecipientLine(String name);
+
+  /// No description provided for @parcelContactLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand it to: {name}, {phone}'**
+  String parcelContactLine(String name, String phone);
+
+  /// No description provided for @parcelStepGoToPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to pickup'**
+  String get parcelStepGoToPickup;
+
+  /// No description provided for @parcelStepCheckItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item'**
+  String get parcelStepCheckItem;
+
+  /// No description provided for @parcelStepPickupCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup code'**
+  String get parcelStepPickupCode;
+
+  /// No description provided for @parcelStepGoToDropoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to drop-off'**
+  String get parcelStepGoToDropoff;
+
+  /// No description provided for @parcelStepDeliveryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery code'**
+  String get parcelStepDeliveryCode;
+
+  /// No description provided for @parcelArrivedAtPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at pickup'**
+  String get parcelArrivedAtPickup;
+
+  /// No description provided for @parcelArrivedAtDropoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at drop-off'**
+  String get parcelArrivedAtDropoff;
+
+  /// No description provided for @parcelWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting {time}'**
+  String parcelWaiting(String time);
+
+  /// No description provided for @parcelWaitFreeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Free wait left: {time}'**
+  String parcelWaitFreeLeft(String time);
+
+  /// No description provided for @parcelWaitOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}} over the free wait. Support can see it.'**
+  String parcelWaitOver(int minutes);
+
+  /// No description provided for @parcelWaitNoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Support can see how long you waited.'**
+  String get parcelWaitNoFree;
+
+  /// No description provided for @parcelCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item'**
+  String get parcelCheckTitle;
+
+  /// No description provided for @parcelCheckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the package with what the sender declared before you take it.'**
+  String get parcelCheckHint;
+
+  /// No description provided for @parcelDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s inside'**
+  String get parcelDescriptionLabel;
+
+  /// No description provided for @parcelCheckPhotoPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the package'**
+  String get parcelCheckPhotoPrompt;
+
+  /// No description provided for @parcelCheckPhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo is required before pickup.'**
+  String get parcelCheckPhotoRequired;
+
+  /// No description provided for @parcelCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Item matches, continue'**
+  String get parcelCheckOk;
+
+  /// No description provided for @parcelRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get parcelRefuse;
+
+  /// No description provided for @parcelRefuseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you refusing this package?'**
+  String get parcelRefuseTitle;
+
+  /// No description provided for @parcelRefuseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender is refunded minus the cancellation fee, which you receive.'**
+  String get parcelRefuseBody;
+
+  /// No description provided for @parcelPickupCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s pickup code'**
+  String get parcelPickupCodeLabel;
+
+  /// No description provided for @parcelPickupCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the sender for the 4-digit code.'**
+  String get parcelPickupCodeHint;
+
+  /// No description provided for @parcelPickupConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm pickup'**
+  String get parcelPickupConfirm;
+
+  /// No description provided for @parcelRetakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item again'**
+  String get parcelRetakePhoto;
+
+  /// No description provided for @parcelDeliveryCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient\'s delivery code'**
+  String get parcelDeliveryCodeLabel;
+
+  /// No description provided for @parcelDeliveryCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipient got the 4-digit code by SMS.'**
+  String get parcelDeliveryCodeHint;
+
+  /// No description provided for @parcelCodeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Contact support to continue with this package.'**
+  String get parcelCodeLocked;
+
+  /// No description provided for @parcelReturnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring the package back'**
+  String get parcelReturnTitle;
+
+  /// No description provided for @parcelReturnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Support asked you to return this package to the sender. The sender has a new code for you.'**
+  String get parcelReturnBody;
+
+  /// No description provided for @parcelReturnStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the sender'**
+  String get parcelReturnStart;
+
+  /// No description provided for @parcelReturningBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning to the sender'**
+  String get parcelReturningBanner;
+
+  /// No description provided for @parcelArrivedAtSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at the sender'**
+  String get parcelArrivedAtSender;
+
+  /// No description provided for @parcelStepBackToSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Back at the sender'**
+  String get parcelStepBackToSender;
+
+  /// No description provided for @parcelStepReturnCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Return code'**
+  String get parcelStepReturnCode;
+
+  /// No description provided for @parcelReturnCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s return code'**
+  String get parcelReturnCodeLabel;
+
+  /// No description provided for @parcelReturnCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender got the 4-digit code by SMS.'**
+  String get parcelReturnCodeHint;
+
+  /// No description provided for @parcelReturnConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm return'**
+  String get parcelReturnConfirm;
+
+  /// No description provided for @parcelReturnedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get parcelReturnedTitle;
+
+  /// No description provided for @parcelReturnedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The package is back with the sender. You earned {amount}.'**
+  String parcelReturnedBody(String amount);
+
+  /// No description provided for @parcelRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Package refused'**
+  String get parcelRefusedTitle;
+
+  /// No description provided for @parcelRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Support has been told. You receive the cancellation fee.'**
+  String get parcelRefusedBody;
+
+  /// No description provided for @parcelEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This package is no longer assigned to you.'**
+  String get parcelEnded;
+
+  /// No description provided for @parcelIssueSenderUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender can\'t be reached'**
+  String get parcelIssueSenderUnreachable;
+
+  /// No description provided for @parcelIssueRecipientUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient can\'t be reached'**
+  String get parcelIssueRecipientUnreachable;
+
+  /// No description provided for @parcelIssueWrongLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong location'**
+  String get parcelIssueWrongLocation;
+
+  /// No description provided for @parcelIssueDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Package damaged'**
+  String get parcelIssueDamaged;
+
+  /// No description provided for @earningsTabParcels.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get earningsTabParcels;
+
+  /// No description provided for @parcelEarningsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No package earnings yet'**
+  String get parcelEarningsEmpty;
+
+  /// No description provided for @earningsParcelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 package} other{{count} packages}}'**
+  String earningsParcelCount(int count);
+
+  /// No description provided for @earningsMonthSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: packages {parcels} · cancellation fees {fees}'**
+  String earningsMonthSplit(String parcels, String fees);
+
+  /// No description provided for @parcelCancellationFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation fee'**
+  String get parcelCancellationFee;
+
+  /// No description provided for @parcelOutcomeDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get parcelOutcomeDelivered;
+
+  /// No description provided for @parcelOutcomeReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned to sender'**
+  String get parcelOutcomeReturned;
+
+  /// No description provided for @parcelOutcomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by support'**
+  String get parcelOutcomeFailed;
+
+  /// No description provided for @parcelOutcomeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused at pickup'**
+  String get parcelOutcomeRefused;
+
+  /// No description provided for @parcelOutcomeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by the sender'**
+  String get parcelOutcomeCancelled;
 }
 
 class _CourierLocalizationsDelegate

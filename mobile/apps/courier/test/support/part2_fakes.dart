@@ -6,6 +6,7 @@ import 'package:courier/src/delivery/delivery_models.dart';
 import 'package:courier/src/delivery/navigation.dart';
 import 'package:courier/src/delivery/part2_common.dart';
 import 'package:courier/src/offers/offer_screen.dart';
+import 'package:courier/src/parcels/parcel_api.dart';
 import 'package:courier/src/part2_api.dart';
 import 'package:courier/src/part2_routes.dart';
 import 'package:courier/src/providers.dart';
@@ -17,6 +18,8 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'parcel_fakes.dart';
 
 const part2User = AuthUser(
   id: 'u1',
@@ -385,6 +388,7 @@ void part2Test(String description, WidgetTesterCallback body) {
 /// Everything part 2 depends on, faked.
 Future<List<Override>> part2Overrides({
   required FakeDeliveryApi api,
+  FakeCourierParcelApi? parcels,
   FakeAlert? alert,
   FakeLauncher? launcher,
   CountingShift? shift,
@@ -408,6 +412,9 @@ Future<List<Override>> part2Overrides({
       (ref) => Stream.value(RealtimeStatus.connected),
     ),
     deliveryApiProvider.overrideWithValue(api),
+    courierParcelApiProvider.overrideWithValue(
+      parcels ?? FakeCourierParcelApi(),
+    ),
     offerAlertProvider.overrideWithValue(alert ?? FakeAlert()),
     mapLauncherProvider.overrideWithValue(launcher ?? FakeLauncher()),
     shiftProvider.overrideWith(() => shift ?? CountingShift()),

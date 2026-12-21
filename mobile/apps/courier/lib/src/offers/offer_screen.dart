@@ -10,6 +10,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
+import '../parcels/parcel_controller.dart';
+import '../parcels/parcel_models.dart';
+import '../parcels/parcel_screen.dart';
 import '../providers.dart';
 import 'mini_map.dart';
 import 'offer_controller.dart';
@@ -67,13 +70,21 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
         context.pushReplacement(deliveryPath);
       }
     });
+    ref.listen(offerControllerProvider.select((s) => s.acceptedParcel), (_, p) {
+      if (p != null) {
+        ref.read(parcelControllerProvider.notifier).show(p);
+        ref.read(offerControllerProvider.notifier).clearOutcome();
+        context.pushReplacement(parcelPath);
+      }
+    });
     ref.listen(offerControllerProvider, (before, next) {
       // Declined: nothing more to say, back to where the courier was.
       final declined =
-          before?.offer != null &&
-          next.offer == null &&
+          (before?.hasOffer ?? false) &&
+          !next.hasOffer &&
           next.outcome == null &&
-          next.accepted == null;
+          next.accepted == null &&
+          next.acceptedParcel == null;
       if (declined) {
         _leave();
       }
@@ -81,10 +92,14 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
     final state = ref.watch(offerControllerProvider);
     final s = ref.watch(courierStringsProvider);
     final offer = state.offer;
+    final parcel = state.parcelOffer;
     final Widget body;
     if (offer != null) {
       body = _OfferCard(offer: offer, state: state);
-    } else if (state.outcome != null || state.accepted == null) {
+    } else if (parcel != null) {
+      body = _ParcelOfferCard(offer: parcel, state: state);
+    } else if (state.outcome != null ||
+        (state.accepted == null && state.acceptedParcel == null)) {
       body = AgEmptyState(
         icon: AgIcons.timer,
         title: switch (state.outcome) {
@@ -118,37 +133,79 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
 /// Where the active delivery opens (part 2 routes).
 const deliveryPath = '/delivery';
 
+/// Asks why, then declines the waiting offer (either kind).
+Future<void> _decline(BuildContext context, WidgetRef ref) async {
+  final s = ref.read(courierStringsProvider);
+  final reason = await showAgBottomSheet<String>(
+    context: context,
+    title: s.offerDeclineTitle,
+    body: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (code, label) in [
+          ('too_far', s.declineReasonTooFar),
+          ('low_earning', s.declineReasonLowEarning),
+          ('taking_a_break', s.declineReasonBreak),
+          ('other', s.declineReasonOther),
+        ])
+          ListTile(
+            title: Text(label),
+            onTap: () => Navigator.of(context).pop(code),
+          ),
+      ],
+    ),
+  );
+  if (reason != null) {
+    await ref.read(offerControllerProvider.notifier).decline(reason);
+  }
+}
+
+/// Decline and Accept, at the bottom of either offer card.
+class _OfferActions extends ConsumerWidget {
+  const _OfferActions({required this.state});
+
+  final OfferState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final controller = ref.read(offerControllerProvider.notifier);
+    return Padding(
+      padding: const EdgeInsets.all(AdamaGoSpace.s16),
+      child: Row(
+        children: [
+          Expanded(
+            child: AgButton(
+              key: const ValueKey('offer-decline'),
+              label: s.offerDecline,
+              variant: AgButtonVariant.secondary,
+              size: AgButtonSize.large,
+              loading: state.declining,
+              onPressed: state.busy ? null : () => _decline(context, ref),
+            ),
+          ),
+          const SizedBox(width: AdamaGoSpace.s12),
+          Expanded(
+            flex: 2,
+            child: AgButton(
+              key: const ValueKey('offer-accept'),
+              label: s.offerAccept,
+              size: AgButtonSize.large,
+              loading: state.accepting,
+              onPressed: state.busy ? null : controller.accept,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OfferCard extends ConsumerWidget {
   const _OfferCard({required this.offer, required this.state});
 
   final Offer offer;
   final OfferState state;
-
-  Future<void> _decline(BuildContext context, WidgetRef ref) async {
-    final s = ref.read(courierStringsProvider);
-    final reason = await showAgBottomSheet<String>(
-      context: context,
-      title: s.offerDeclineTitle,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (code, label) in [
-            ('too_far', s.declineReasonTooFar),
-            ('low_earning', s.declineReasonLowEarning),
-            ('taking_a_break', s.declineReasonBreak),
-            ('other', s.declineReasonOther),
-          ])
-            ListTile(
-              title: Text(label),
-              onTap: () => Navigator.of(context).pop(code),
-            ),
-        ],
-      ),
-    );
-    if (reason != null) {
-      await ref.read(offerControllerProvider.notifier).decline(reason);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,7 +213,6 @@ class _OfferCard extends ConsumerWidget {
     final l = context.l10n;
     final c = AdamaGoColors.of(context);
     final theme = Theme.of(context).textTheme;
-    final controller = ref.read(offerControllerProvider.notifier);
     final error = state.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,34 +281,142 @@ class _OfferCard extends ConsumerWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(AdamaGoSpace.s16),
-          child: Row(
+        _OfferActions(state: state),
+      ],
+    );
+  }
+}
+
+/// A parcel offer: the "Package" label, its size (icon and limits), the
+/// pickup and drop-off areas, distances and the earning. Addresses and
+/// phones come after accepting.
+class _ParcelOfferCard extends ConsumerWidget {
+  const _ParcelOfferCard({required this.offer, required this.state});
+
+  final ParcelOffer offer;
+  final OfferState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final l = context.l10n;
+    final c = AdamaGoColors.of(context);
+    final theme = Theme.of(context).textTheme;
+    final error = state.error;
+    return Column(
+      key: const ValueKey('parcel-offer'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AdamaGoSpace.s16),
             children: [
-              Expanded(
-                child: AgButton(
-                  key: const ValueKey('offer-decline'),
-                  label: s.offerDecline,
-                  variant: AgButtonVariant.secondary,
-                  size: AgButtonSize.large,
-                  loading: state.declining,
-                  onPressed: state.busy ? null : () => _decline(context, ref),
+              _Countdown(deadline: state.deadline, total: offer.secondsLeft),
+              const SizedBox(height: AdamaGoSpace.s16),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AgStatusPill(
+                  key: const ValueKey('parcel-offer-label'),
+                  label: s.parcelLabel,
+                  icon: AgIcons.package,
+                  tone: StatusTone.info,
                 ),
               ),
-              const SizedBox(width: AdamaGoSpace.s12),
-              Expanded(
-                flex: 2,
-                child: AgButton(
-                  key: const ValueKey('offer-accept'),
-                  label: s.offerAccept,
-                  size: AgButtonSize.large,
-                  loading: state.accepting,
-                  onPressed: state.busy ? null : controller.accept,
+              const SizedBox(height: AdamaGoSpace.s8),
+              Text(s.offerYouEarn, style: theme.bodyMedium),
+              Text(
+                moneyText(ref, offer.earning),
+                key: const ValueKey('offer-earning'),
+                style: AdamaGoText.tabular(
+                  theme.headlineMedium ?? const TextStyle(),
                 ),
               ),
+              const SizedBox(height: AdamaGoSpace.s16),
+              AgCard(
+                child: Row(
+                  children: [
+                    Icon(
+                      parcelSizeIcon(offer.size),
+                      key: const ValueKey('parcel-offer-size-icon'),
+                      size: 40,
+                      color: c.brand,
+                    ),
+                    const SizedBox(width: AdamaGoSpace.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            parcelSizeLabel(l, offer.size),
+                            key: const ValueKey('parcel-offer-size'),
+                            style: theme.titleMedium,
+                          ),
+                          Text(
+                            parcelSizeLimits(l, offer.size),
+                            key: const ValueKey('parcel-offer-limits'),
+                            style: theme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AdamaGoSpace.s16),
+              MiniMap(
+                pickup: LatLng(offer.pickup.latitude, offer.pickup.longitude),
+                dropOff: LatLng(
+                  offer.dropoff.latitude,
+                  offer.dropoff.longitude,
+                ),
+                pickupLabel: s.pickupLabel,
+                dropOffLabel: s.dropOffLabel,
+              ),
+              const SizedBox(height: AdamaGoSpace.s16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Fact(
+                      label: s.offerToPickup,
+                      value: s.distanceKm(kmText(offer.distanceToPickupM)),
+                    ),
+                  ),
+                  Expanded(
+                    child: _Fact(
+                      label: s.offerDeliveryDistance,
+                      value: s.distanceKm(kmText(offer.distanceM)),
+                    ),
+                  ),
+                  Expanded(
+                    child: _Fact(
+                      label: s.parcelCodeLabel,
+                      value: offer.shortCode,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AdamaGoSpace.s16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(AgIcons.mapPin, color: c.brand),
+                title: Text(s.pickupLabel),
+                subtitle: Text(offer.pickup.areaName ?? s.parcelAreaUnknown),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(AgIcons.mapPin, color: c.success),
+                title: Text(s.dropOffLabel),
+                subtitle: Text(offer.dropoff.areaName ?? s.parcelAreaUnknown),
+              ),
+              Text(s.parcelOfferAddressesLater, style: theme.bodySmall),
+              if (error != null) ...[
+                const SizedBox(height: AdamaGoSpace.s8),
+                AgBanner(message: error.message(l), tone: StatusTone.error),
+              ],
             ],
           ),
         ),
+        _OfferActions(state: state),
       ],
     );
   }

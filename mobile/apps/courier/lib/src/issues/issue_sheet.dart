@@ -1,26 +1,32 @@
-import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
-import '../onboarding/image_pipeline.dart';
+import '../parcels/parcel_api.dart';
+import '../parcels/parcel_models.dart';
 import '../part2_api.dart';
+import '../widgets/photo_field.dart';
 
 /// The server's limit on the note (`ISSUE_NOTE_MAX_LENGTH`).
 const issueNoteMaxLength = 500;
 
 /// Opens the "Report a problem" sheet for [orderId]. Shows a confirmation
 /// when the report was sent.
-Future<void> showIssueSheet(BuildContext context, String orderId) async {
+Future<void> showIssueSheet(BuildContext context, String orderId) =>
+    _showReportSheet(context, IssueForm(orderId: orderId));
+
+/// Opens the "Report a problem" sheet for the parcel [parcelId].
+Future<void> showParcelIssueSheet(BuildContext context, String parcelId) =>
+    _showReportSheet(context, ParcelIssueForm(parcelId: parcelId));
+
+Future<void> _showReportSheet(BuildContext context, Widget form) async {
   final messenger = ScaffoldMessenger.of(context);
   final sent = await showAgBottomSheet<String>(
     context: context,
     full: true,
-    body: IssueForm(orderId: orderId),
+    body: form,
   );
   if (sent != null) {
     messenger.showSnackBar(SnackBar(content: Text(sent)));
@@ -35,44 +41,86 @@ String issueLabel(CourierLocalizations s, IssueType t) => switch (t) {
   IssueType.other => s.issueOther,
 };
 
-/// The photo attached to a report.
-sealed class _Photo {
-  const _Photo(this.bytes);
-  final Uint8List bytes;
-}
+String parcelIssueLabel(CourierLocalizations s, ParcelIssueType t) =>
+    switch (t) {
+      ParcelIssueType.senderUnreachable => s.parcelIssueSenderUnreachable,
+      ParcelIssueType.recipientUnreachable => s.parcelIssueRecipientUnreachable,
+      ParcelIssueType.wrongLocation => s.parcelIssueWrongLocation,
+      ParcelIssueType.parcelDamaged => s.parcelIssueDamaged,
+      ParcelIssueType.other => s.issueOther,
+    };
 
-final class _Uploading extends _Photo {
-  const _Uploading(super.bytes);
-}
-
-final class _Uploaded extends _Photo {
-  const _Uploaded(super.bytes, this.objectKey);
-  final String objectKey;
-}
-
-final class _UploadFailed extends _Photo {
-  const _UploadFailed(super.bytes, this.failure);
-  final AppFailure failure;
-}
-
-/// One of the 5 issue types, an optional note (required with "Something
-/// else") and an optional photo. The photo is compressed (EXIF dropped),
-/// then uploaded as soon as it is chosen (`delivery_issue_photo`: presign,
-/// PUT, confirm); the report sends its object key.
-class IssueForm extends ConsumerStatefulWidget {
+/// The order's report: one of the 5 issue types, an optional note (required
+/// with "Something else") and an optional `delivery_issue_photo`.
+class IssueForm extends ConsumerWidget {
   const IssueForm({super.key, required this.orderId});
 
   final String orderId;
 
   @override
-  ConsumerState<IssueForm> createState() => _IssueFormState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    return ReportForm<IssueType>(
+      types: IssueType.values,
+      label: (t) => issueLabel(s, t),
+      needsNote: (t) => t.needsNote,
+      purpose: UploadPurpose.deliveryIssuePhoto,
+      send: (type, note, photoKey) => ref
+          .read(deliveryApiProvider)
+          .reportIssue(orderId, type: type, note: note, photoKey: photoKey),
+    );
+  }
 }
 
-class _IssueFormState extends ConsumerState<IssueForm> {
+/// The parcel's report: the 5 parcel issue types, a note and a
+/// `parcel_courier_photo`. The parcel is flagged for an admin.
+class ParcelIssueForm extends ConsumerWidget {
+  const ParcelIssueForm({super.key, required this.parcelId});
+
+  final String parcelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    return ReportForm<ParcelIssueType>(
+      types: ParcelIssueType.values,
+      label: (t) => parcelIssueLabel(s, t),
+      needsNote: (t) => t.needsNote,
+      purpose: UploadPurpose.parcelCourierPhoto,
+      send: (type, note, photoKey) => ref
+          .read(courierParcelApiProvider)
+          .reportIssue(parcelId, type: type, note: note, photoKey: photoKey),
+    );
+  }
+}
+
+/// A report: one of [types], a note ([needsNote] makes it required) and an
+/// optional photo uploaded as soon as it is chosen; [send] gets its object
+/// key. Pops with the confirmation text once sent.
+class ReportForm<T extends Enum> extends ConsumerStatefulWidget {
+  const ReportForm({
+    super.key,
+    required this.types,
+    required this.label,
+    required this.needsNote,
+    required this.purpose,
+    required this.send,
+  });
+
+  final List<T> types;
+  final String Function(T type) label;
+  final bool Function(T type) needsNote;
+  final UploadPurpose purpose;
+  final Future<void> Function(T type, String? note, String? photoKey) send;
+
+  @override
+  ConsumerState<ReportForm<T>> createState() => _ReportFormState<T>();
+}
+
+class _ReportFormState<T extends Enum> extends ConsumerState<ReportForm<T>> {
   final _note = TextEditingController();
-  IssueType? _type;
-  _Photo? _photo;
-  String? _photoError;
+  T? _type;
+  PhotoValue _photo = const NoPhoto();
   bool _sending = false;
   AppFailure? _sendError;
   bool _tried = false;
@@ -81,52 +129,6 @@ class _IssueFormState extends ConsumerState<IssueForm> {
   void dispose() {
     _note.dispose();
     super.dispose();
-  }
-
-  Future<void> _pick(PhotoSource source) async {
-    final s = ref.read(courierStringsProvider);
-    final picked = await ref.read(photoPickerProvider).pick(source);
-    if (picked == null || !mounted) {
-      return;
-    }
-    final Uint8List bytes;
-    try {
-      bytes = await compressUnder(picked.bytes, ref.read(imageEncoderProvider));
-    } on ImageTooLarge {
-      setState(() => _photoError = s.issuePhotoTooLarge);
-      return;
-    } on ImageUnreadable {
-      setState(() => _photoError = s.issuePhotoUnreadable);
-      return;
-    }
-    await _upload(bytes);
-  }
-
-  Future<void> _upload(Uint8List bytes) async {
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _photoError = null;
-      _photo = _Uploading(bytes);
-    });
-    final uploads = ref.read(uploadApiProvider);
-    try {
-      final target = await uploads.presign(
-        purpose: UploadPurpose.deliveryIssuePhoto,
-        contentType: 'image/jpeg',
-        size: bytes.length,
-      );
-      await uploads.put(target, bytes);
-      await uploads.confirm(target.objectKey);
-      if (mounted && identical(_photo?.bytes, bytes)) {
-        setState(() => _photo = _Uploaded(bytes, target.objectKey));
-      }
-    } on AppFailure catch (f) {
-      if (mounted && identical(_photo?.bytes, bytes)) {
-        setState(() => _photo = _UploadFailed(bytes, f));
-      }
-    }
   }
 
   String? get _noteText {
@@ -138,7 +140,7 @@ class _IssueFormState extends ConsumerState<IssueForm> {
     final s = ref.read(courierStringsProvider);
     setState(() => _tried = true);
     final type = _type;
-    if (type == null || (type.needsNote && _noteText == null)) {
+    if (type == null || (widget.needsNote(type) && _noteText == null)) {
       return;
     }
     final photo = _photo;
@@ -147,14 +149,11 @@ class _IssueFormState extends ConsumerState<IssueForm> {
       _sendError = null;
     });
     try {
-      await ref
-          .read(deliveryApiProvider)
-          .reportIssue(
-            widget.orderId,
-            type: type,
-            note: _noteText,
-            photoKey: photo is _Uploaded ? photo.objectKey : null,
-          );
+      await widget.send(
+        type,
+        _noteText,
+        photo is PhotoUploaded ? photo.objectKey : null,
+      );
       if (mounted) {
         Navigator.of(context).pop(s.issueSent);
       }
@@ -174,10 +173,8 @@ class _IssueFormState extends ConsumerState<IssueForm> {
     final l = context.l10n;
     final theme = Theme.of(context).textTheme;
     final type = _type;
-    final photo = _photo;
     final sendError = _sendError;
-    final noteRequired = type?.needsNote ?? false;
-    final uploading = photo is _Uploading;
+    final noteRequired = type != null && widget.needsNote(type);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AdamaGoSpace.s16,
@@ -191,17 +188,17 @@ class _IssueFormState extends ConsumerState<IssueForm> {
         children: [
           Text(s.issueTitle, style: theme.titleLarge),
           const SizedBox(height: AdamaGoSpace.s8),
-          RadioGroup<IssueType>(
+          RadioGroup<T>(
             groupValue: type,
             onChanged: (t) => setState(() => _type = t),
             child: Column(
               children: [
-                for (final t in IssueType.values)
-                  RadioListTile<IssueType>(
+                for (final t in widget.types)
+                  RadioListTile<T>(
                     key: ValueKey('issue-${t.name}'),
                     contentPadding: EdgeInsets.zero,
                     value: t,
-                    title: Text(issueLabel(s, t)),
+                    title: Text(widget.label(t)),
                   ),
               ],
             ),
@@ -226,17 +223,11 @@ class _IssueFormState extends ConsumerState<IssueForm> {
                 : null,
           ),
           const SizedBox(height: AdamaGoSpace.s8),
-          _PhotoPart(
-            photo: photo,
-            error: _photoError,
-            onPick: (source) => unawaited(_pick(source)),
-            onRetry: photo is _UploadFailed
-                ? () => unawaited(_upload(photo.bytes))
-                : null,
-            onRemove: () => setState(() {
-              _photo = null;
-              _photoError = null;
-            }),
+          PhotoField(
+            keyPrefix: 'issue-photo',
+            purpose: widget.purpose,
+            prompt: s.issueAddPhoto,
+            onChanged: (v) => setState(() => _photo = v),
           ),
           if (sendError != null) ...[
             const SizedBox(height: AdamaGoSpace.s8),
@@ -249,106 +240,10 @@ class _IssueFormState extends ConsumerState<IssueForm> {
             size: AgButtonSize.large,
             loading: _sending,
             // Wait for the photo: a report without it would lose it.
-            onPressed: _sending || uploading ? null : _send,
+            onPressed: _sending || _photo is PhotoUploading ? null : _send,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PhotoPart extends ConsumerWidget {
-  const _PhotoPart({
-    required this.photo,
-    required this.error,
-    required this.onPick,
-    required this.onRetry,
-    required this.onRemove,
-  });
-
-  final _Photo? photo;
-  final String? error;
-  final void Function(PhotoSource source) onPick;
-  final VoidCallback? onRetry;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(courierStringsProvider);
-    final c = AdamaGoColors.of(context);
-    final p = photo;
-    final message = error;
-    if (p == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s.issueAddPhoto, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: AdamaGoSpace.s8),
-          Row(
-            children: [
-              Expanded(
-                child: AgButton(
-                  key: const ValueKey('issue-camera'),
-                  label: s.issueTakePhoto,
-                  icon: AgIcons.camera,
-                  variant: AgButtonVariant.secondary,
-                  onPressed: () => onPick(PhotoSource.camera),
-                ),
-              ),
-              const SizedBox(width: AdamaGoSpace.s8),
-              Expanded(
-                child: AgButton(
-                  label: s.issueChoosePhoto,
-                  icon: AgIcons.image,
-                  variant: AgButtonVariant.secondary,
-                  onPressed: () => onPick(PhotoSource.gallery),
-                ),
-              ),
-            ],
-          ),
-          if (message != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AdamaGoSpace.s4),
-              child: Text(message, style: TextStyle(color: c.error)),
-            ),
-        ],
-      );
-    }
-    return Row(
-      children: [
-        ClipRRect(
-          borderRadius: AdamaGoRadius.cardAll,
-          child: Image.memory(
-            p.bytes,
-            width: 72,
-            height: 72,
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(width: AdamaGoSpace.s12),
-        Expanded(
-          child: switch (p) {
-            _Uploading() => Text(s.issuePhotoUploading),
-            _Uploaded() => Text(s.stepDone),
-            _UploadFailed() => Text(
-              s.issuePhotoFailed,
-              style: TextStyle(color: c.error),
-            ),
-          },
-        ),
-        if (onRetry != null)
-          IconButton(
-            tooltip: context.l10n.commonRetry,
-            icon: const Icon(AgIcons.arrowClockwise),
-            onPressed: onRetry,
-          ),
-        IconButton(
-          key: const ValueKey('issue-remove-photo'),
-          tooltip: s.issueRemovePhoto,
-          icon: const Icon(AgIcons.trash),
-          onPressed: onRemove,
-        ),
-      ],
     );
   }
 }

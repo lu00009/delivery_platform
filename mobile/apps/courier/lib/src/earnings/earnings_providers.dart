@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../delivery/delivery_models.dart';
+import '../parcels/parcel_api.dart';
+import '../parcels/parcel_models.dart';
 import '../part2_api.dart';
 import '../providers.dart';
 
@@ -42,9 +44,9 @@ class EarningsSummary {
   final EarningsPeriods periods;
   final EarningsRange range;
 
-  ({Money net, int orders}) get today => range.since(periods.today);
-  ({Money net, int orders}) get week => range.since(periods.weekStart);
-  ({Money net, int orders}) get month => range.since(periods.monthStart);
+  EarningsTotal get today => range.since(periods.today);
+  EarningsTotal get week => range.since(periods.weekStart);
+  EarningsTotal get month => range.since(periods.monthStart);
 }
 
 /// One `GET /courier/earnings` from the earlier of Monday and the 1st to
@@ -102,7 +104,7 @@ class PagedState<T> {
 class PagedController<T> extends Notifier<PagedState<T>> {
   PagedController(this._fetch);
 
-  final Future<ListPage<T>> Function(DeliveryApi api, int page) _fetch;
+  final Future<ListPage<T>> Function(Ref ref, int page) _fetch;
 
   @override
   PagedState<T> build() {
@@ -116,7 +118,7 @@ class PagedController<T> extends Notifier<PagedState<T>> {
       state = PagedState<T>();
     }
     try {
-      final p = await _fetch(ref.read(deliveryApiProvider), 1);
+      final p = await _fetch(ref, 1);
       if (ref.mounted) {
         state = PagedState(
           first: const AsyncData(null),
@@ -139,7 +141,7 @@ class PagedController<T> extends Notifier<PagedState<T>> {
     }
     state = state.copyWith(loadingMore: true, clearMoreError: true);
     try {
-      final p = await _fetch(ref.read(deliveryApiProvider), state.page + 1);
+      final p = await _fetch(ref, state.page + 1);
       if (ref.mounted) {
         state = state.copyWith(
           items: [...state.items, ...p.items],
@@ -161,10 +163,28 @@ final pastDeliveriesProvider =
     NotifierProvider.autoDispose<
       PagedController<PastDelivery>,
       PagedState<PastDelivery>
-    >(() => PagedController((api, page) => api.deliveries(page: page)));
+    >(
+      () => PagedController(
+        (ref, page) => ref.read(deliveryApiProvider).deliveries(page: page),
+      ),
+    );
 
 /// `GET /courier/payouts`, newest first.
 final payoutsProvider =
     NotifierProvider.autoDispose<PagedController<Payout>, PagedState<Payout>>(
-      () => PagedController((api, page) => api.payouts(page: page)),
+      () => PagedController(
+        (ref, page) => ref.read(deliveryApiProvider).payouts(page: page),
+      ),
+    );
+
+/// `GET /courier/parcel-earnings`: parcel earnings and cancellation fees,
+/// newest first.
+final parcelEarningsProvider =
+    NotifierProvider.autoDispose<
+      PagedController<ParcelEarning>,
+      PagedState<ParcelEarning>
+    >(
+      () => PagedController(
+        (ref, page) => ref.read(courierParcelApiProvider).earnings(page: page),
+      ),
     );

@@ -35,6 +35,10 @@ String _server(ServerFailure f, CoreLocalizations l) {
       return l.errorCourierIncomplete;
     case 'PLATE_NUMBER_NOT_ALLOWED':
       return l.errorPlateNotAllowed;
+    case 'INSURANCE_NOT_ALLOWED':
+      return l.errorInsuranceNotAllowed;
+    case 'INSURANCE_EXPIRED':
+      return l.errorInsuranceExpired;
     case 'COURIER_ALREADY_EXISTS':
       return l.errorCourierExists;
     case 'UPLOAD_NOT_RECEIVED':

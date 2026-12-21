@@ -3,6 +3,8 @@ import 'package:courier/src/courier_gate.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permission_screen.dart';
 import 'package:courier/src/location/permissions.dart';
+import 'package:courier/src/onboarding/registration_screen.dart'
+    show addisToday;
 import 'package:courier/src/shift/shift_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -164,10 +166,19 @@ void main() {
       await tester.tap(find.text('Bicycle'));
       await tester.pumpAndSettle();
       expect(field('Plate number'), findsNothing);
+      expect(field('Insurance policy number'), findsNothing);
 
       await tester.tap(find.text('Motorbike'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Plate number'), 'AA 3 12345');
+      await tester.enterText(field('Insurance policy number'), 'NIC/2027/1');
+      final pick = find.text('Choose the date');
+      await tester.scrollUntilVisible(pick, 200, scrollable: list);
+      await tester.tap(pick);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(pick, findsNothing);
       await tester.enterText(field('National ID number'), 'x');
       await tester.pumpAndSettle();
       expect(
@@ -180,7 +191,11 @@ void main() {
       await tester.scrollUntilVisible(go, 200, scrollable: list);
       await tester.tap(go);
       await tester.pumpAndSettle();
-      expect(api.calls, contains('create:Chaltu Abdi:motorbike:AA 3 12345'));
+      final today = CourierApi.dateValue(addisToday());
+      expect(
+        api.calls,
+        contains('create:Chaltu Abdi:motorbike:AA 3 12345:NIC/2027/1:$today'),
+      );
       // The gate moves on to the documents.
       expect(find.text('Your application'), findsOneWidget);
     });

@@ -11,9 +11,12 @@ Status machine (admin actions are audited)::
 - The courier edits the profile and attaches documents only while ``draft``
   or ``rejected``: every field is checked in the review, so an approved
   courier cannot, say, switch from bicycle to car without a driving licence.
-- Required to submit: a national ID number; a plate number for a motorbike or
-  car; ``id_card`` and ``photo`` documents, plus a ``driving_license`` and a
-  ``vehicle_registration`` for a motorbike or car (``REQUIRED_DOCUMENTS``).
+- Required to submit: a national ID number; for a motor vehicle (motorbike,
+  bajaj or car) a plate number and the insurance policy number and expiry
+  date, which must not have passed (today in Africa/Addis_Ababa); ``id_card``
+  and ``photo`` documents, plus a ``driving_license``, a
+  ``vehicle_registration`` and an ``insurance`` certificate for a motor
+  vehicle (``REQUIRED_DOCUMENTS``).
 - Suspending forces the courier offline in the same locked update, so a
   suspended courier is never online, not even for a moment. The database
   enforces it too (``online_only_when_approved``).
@@ -22,7 +25,9 @@ Status machine (admin actions are audited)::
 """
 
 import uuid
+from datetime import date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +42,8 @@ from app.modules.couriers.errors import (
     CourierIncomplete,
     CourierNotFound,
     DocumentAlreadyAttached,
+    InsuranceExpired,
+    InsuranceNotAllowed,
     InvalidCourierStatus,
     PlateNumberNotAllowed,
 )
@@ -66,15 +73,22 @@ from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
 from app.modules.users.models import User
 
+LOCAL_TIMEZONE = ZoneInfo("Africa/Addis_Ababa")
 DOCUMENT_URL_EXPIRES_SECONDS = 5 * 60
 AUDIT_ENTITY_TYPE = "courier"
+
+INSURANCE_FIELDS = ("insurance_policy_number", "insurance_expires_on")
 
 EDITABLE_STATUSES = frozenset({CourierStatus.DRAFT, CourierStatus.REJECTED})
 
 BASE_DOCUMENTS = frozenset({CourierDocumentType.ID_CARD, CourierDocumentType.PHOTO})
 REQUIRED_DOCUMENTS: dict[VehicleType, frozenset[CourierDocumentType]] = {
     vehicle: BASE_DOCUMENTS
-    | {CourierDocumentType.DRIVING_LICENSE, CourierDocumentType.VEHICLE_REGISTRATION}
+    | {
+        CourierDocumentType.DRIVING_LICENSE,
+        CourierDocumentType.VEHICLE_REGISTRATION,
+        CourierDocumentType.INSURANCE,
+    }
     if vehicle in MOTOR_VEHICLES
     else BASE_DOCUMENTS
     for vehicle in VehicleType
@@ -106,6 +120,8 @@ def _base_fields(courier: Courier) -> dict[str, Any]:
         "national_id_number": courier.national_id_number,
         "vehicle_type": courier.vehicle_type,
         "plate_number": courier.plate_number,
+        "insurance_policy_number": courier.insurance_policy_number,
+        "insurance_expires_on": courier.insurance_expires_on,
         "status": courier.status,
         "rejection_reason": courier.rejection_reason,
         "is_online": courier.is_online,
@@ -156,6 +172,7 @@ def _summary_out(courier: Courier, phone: str | None) -> CourierSummaryOut:
         phone=phone,
         vehicle_type=courier.vehicle_type,
         plate_number=courier.plate_number,
+        insurance_expires_on=courier.insurance_expires_on,
         status=courier.status,
         is_online=courier.is_online,
         created_at=courier.created_at,
@@ -191,18 +208,28 @@ async def _get(
 
 
 def _apply_fields(courier: Courier, fields: dict[str, Any]) -> None:
-    """Set the sent fields (``model_dump(exclude_unset=True)``) and keep the plate consistent.
+    """Set the sent fields (``model_dump(exclude_unset=True)``) and keep the vehicle consistent.
 
-    A plate sent for a vehicle without plates is a 422; changing to such a
-    vehicle clears the stored plate.
+    A plate or insurance sent for a vehicle without them (a bicycle, on foot)
+    is a 422; changing to such a vehicle clears the stored ones.
     """
     vehicle_type: VehicleType = fields.get("vehicle_type") or courier.vehicle_type
     if vehicle_type not in MOTOR_VEHICLES:
+        details = {"vehicle_type": vehicle_type.value}
         if fields.get("plate_number") is not None:
-            raise PlateNumberNotAllowed(details={"vehicle_type": vehicle_type.value})
+            raise PlateNumberNotAllowed(details=details)
+        if any(fields.get(name) is not None for name in INSURANCE_FIELDS):
+            raise InsuranceNotAllowed(details=details)
         fields["plate_number"] = None
+        for name in INSURANCE_FIELDS:
+            fields[name] = None
     for name, value in fields.items():
         setattr(courier, name, value)
+
+
+def local_today(now: datetime | None = None) -> date:
+    """Today's date in Africa/Addis_Ababa."""
+    return (now or datetime.now(LOCAL_TIMEZONE)).astimezone(LOCAL_TIMEZONE).date()
 
 
 def missing_documents(
@@ -265,10 +292,15 @@ async def submit_courier(session: AsyncSession, user: User) -> CourierOut:
     missing = []
     if courier.national_id_number is None:
         missing.append("national_id_number")
-    if courier.vehicle_type in MOTOR_VEHICLES and courier.plate_number is None:
-        missing.append("plate_number")
+    if courier.vehicle_type in MOTOR_VEHICLES:
+        missing.extend(
+            name for name in ("plate_number", *INSURANCE_FIELDS) if getattr(courier, name) is None
+        )
     if missing:
         raise CourierIncomplete(details={"missing": missing})
+    expires_on = courier.insurance_expires_on
+    if expires_on is not None and expires_on < local_today():
+        raise InsuranceExpired(details={"insurance_expires_on": expires_on.isoformat()})
     documents = await repository.list_documents(session, courier.id)
     missing_docs = missing_documents(courier.vehicle_type, {d.type for d in documents})
     if missing_docs:

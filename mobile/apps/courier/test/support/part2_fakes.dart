@@ -155,6 +155,10 @@ class FakeDeliveryApi implements DeliveryApi {
   List<PastDelivery> past = const [];
   List<Payout> payoutList = const [];
 
+  /// The payout account; set by [putPayoutAccount]. Entered by default, so
+  /// the application can be submitted.
+  PayoutAccount? account = payoutAccountOf();
+
   @override
   Future<Offer?> currentOffer() async {
     calls.add('offers/current');
@@ -231,7 +235,44 @@ class FakeDeliveryApi implements DeliveryApi {
     page: page,
     hasNext: false,
   );
+
+  @override
+  Future<PayoutAccount?> payoutAccount() async {
+    calls.add('payout-account');
+    return account;
+  }
+
+  @override
+  Future<PayoutAccount> putPayoutAccount({
+    required PayoutMethod method,
+    required String accountHolderName,
+    String? bankName,
+    String? accountNumber,
+    String? telebirrPhone,
+  }) async {
+    calls.add(
+      'put payout-account:${method.name}:$accountHolderName'
+      ':$bankName:$accountNumber:$telebirrPhone',
+    );
+    return account = PayoutAccount(
+      method: method,
+      accountHolderName: accountHolderName,
+      bankName: bankName,
+      accountNumber: accountNumber,
+      telebirrPhone: telebirrPhone,
+      updatedAt: DateTime.utc(2026, 12, 15),
+    );
+  }
 }
+
+PayoutAccount payoutAccountOf() => PayoutAccount(
+  method: PayoutMethod.telebirr,
+  accountHolderName: 'Abebe Kebede',
+  bankName: null,
+  accountNumber: null,
+  telebirrPhone: '+251911223344',
+  updatedAt: DateTime.utc(2026, 12, 15),
+);
 
 Offer offerOf({
   String id = 'o1',

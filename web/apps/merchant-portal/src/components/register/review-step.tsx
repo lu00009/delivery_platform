@@ -8,6 +8,7 @@ import { CheckCircle2, CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { usePayoutAccount, usePayoutAccountSummary } from "@/components/payout-account-form";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
 import type { OwnerMerchant } from "@/lib/merchant";
@@ -29,6 +30,8 @@ export function ReviewStep({
   const tc = useTranslations("categories");
   const router = useRouter();
   const showError = useErrorToast();
+  const payout = usePayoutAccount(merchant.id);
+  const summary = usePayoutAccountSummary();
   const submit = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/api/v1/merchants/{merchant_id}/submit", { params: { path: { merchant_id: merchant.id } } })),
@@ -56,6 +59,12 @@ export function ReviewStep({
       label: t("steps.hours"),
       value: t("openDays", { count: merchant.hours.filter((h) => !h.closed).length }),
       ok: true,
+    },
+    {
+      step: "payout",
+      label: t("steps.payout"),
+      value: payout.data ? summary(payout.data) : null,
+      ok: Boolean(payout.data),
     },
     {
       step: "documents",

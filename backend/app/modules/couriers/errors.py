@@ -18,7 +18,17 @@ class InvalidCourierStatus(Conflict):
 
 class PlateNumberNotAllowed(ValidationFailed):
     default_code = "PLATE_NUMBER_NOT_ALLOWED"
-    default_message = "Only motorbikes and cars have a plate number."
+    default_message = "Only motorbikes, bajajs and cars have a plate number."
+
+
+class InsuranceNotAllowed(ValidationFailed):
+    default_code = "INSURANCE_NOT_ALLOWED"
+    default_message = "Only motorbikes, bajajs and cars have vehicle insurance."
+
+
+class InsuranceExpired(ValidationFailed):
+    default_code = "INSURANCE_EXPIRED"
+    default_message = "The vehicle insurance has expired. Renew it before submitting."
 
 
 class CourierIncomplete(ValidationFailed):

@@ -356,4 +356,58 @@ class CourierLocalizationsOm extends CourierLocalizations {
 
   @override
   String get homeSeeEarnings => 'Galii ilaali';
+
+  @override
+  String get payoutAccountTitle => 'Herrega kaffaltii';
+
+  @override
+  String get payoutAccountIntro =>
+      'Galii keessan asitti ergina. Maqaan herrega baankii ykn waalleetii Telebirr waliin wal simuu qaba.';
+
+  @override
+  String get payoutMethodBank => 'Herrega baankii';
+
+  @override
+  String get payoutMethodTelebirr => 'Telebirr';
+
+  @override
+  String get payoutHolderName => 'Maqaa abbaa herregaa';
+
+  @override
+  String get payoutHolderNameInvalid => 'Maqaa herrega irra jiru galchi.';
+
+  @override
+  String get payoutBankName => 'Baankii';
+
+  @override
+  String get payoutBankNameHint => 'Fkn. Baankii Daldalaa Itoophiyaa';
+
+  @override
+  String get payoutBankNameInvalid => 'Maqaa baankii galchi.';
+
+  @override
+  String get payoutAccountNumber => 'Lakkoofsa herregaa';
+
+  @override
+  String get payoutAccountNumberInvalid => 'Lakkoofsa 6 hanga 30 fayyadami.';
+
+  @override
+  String get payoutTelebirrPhone => 'Lakkoofsa bilbilaa Telebirr';
+
+  @override
+  String get payoutTelebirrPhoneInvalid =>
+      'Lakkoofsa moobaayilii Itoophiyaa galchi, fkn. 0911234567.';
+
+  @override
+  String get payoutAccountSaved => 'Herregni kaffaltii olkaa\'ameera.';
+
+  @override
+  String get payoutAccountMissing =>
+      'Ammallee hin dabalamne. Galchuuf ni barbaachisa.';
+
+  @override
+  String get payoutAccountAdd => 'Dabali';
+
+  @override
+  String get payoutAccountChange => 'Jijjiiri';
 }

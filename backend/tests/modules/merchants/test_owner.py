@@ -539,7 +539,22 @@ async def test_submit_incomplete(
 
     assert response.status_code == 422
     assert error_code(response) == "MERCHANT_INCOMPLETE"
-    assert response.json()["error"]["details"] == {"missing": ["phone", "location", "address_text"]}
+    assert response.json()["error"]["details"] == {
+        "missing": ["phone", "location", "address_text", "payout_account"]
+    }
+
+
+async def test_submit_needs_a_payout_account(
+    client: AsyncClient, headers: dict[str, str], owner: User, db_session: AsyncSession
+) -> None:
+    created = await create_merchant(client, headers, with_payout_account=False)
+    await attach_document(client, headers, db_session, owner, created["id"])
+
+    response = await client.post(merchant_url(created["id"], "submit"), headers=headers)
+
+    assert response.status_code == 422
+    assert error_code(response) == "MERCHANT_INCOMPLETE"
+    assert response.json()["error"]["details"] == {"missing": ["payout_account"]}
 
 
 async def test_submit_needs_verified_phone(
@@ -558,7 +573,9 @@ async def test_submit_needs_verified_phone(
 async def test_resubmit_after_rejection_clears_reason(
     client: AsyncClient, headers: dict[str, str], owner: User, db_session: AsyncSession
 ) -> None:
-    merchant = await insert_merchant(db_session, owner, status=MerchantStatus.REJECTED)
+    merchant = await insert_merchant(
+        db_session, owner, status=MerchantStatus.REJECTED, with_payout_account=True
+    )
     merchant.rejection_reason = "Licence is blurry"
     await db_session.flush()
     fixed = await client.patch(merchant_url(merchant.id), json={"name": "Fixed"}, headers=headers)

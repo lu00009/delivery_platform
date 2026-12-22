@@ -31,14 +31,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   if (!location) notFound();
   const t = await getTranslations("shop");
 
-  const [merchants, categories] = await Promise.all([
+  const [merchants, categories, active] = await Promise.all([
     unwrap(
       publicApi.GET("/api/v1/merchants", {
         params: { query: { lat: location.lat, lng: location.lng, page_size: 50 } },
       }),
     ),
     unwrap(publicApi.GET("/api/v1/categories")),
+    unwrap(publicApi.GET("/api/v1/merchant-categories")),
   ]);
+  // Merchant types an admin switched off are not offered.
+  const merchantCategories = MERCHANT_CATEGORIES.filter((c) => active.categories.includes(c));
   const open = merchants.items.filter((m) => m.is_open_now);
   const closed = merchants.items.filter((m) => !m.is_open_now);
   const isDefault = location === DEFAULT_LOCATION;
@@ -53,7 +56,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             {t("homeTitle")}
           </h1>
           <ul className="grid grid-cols-3 gap-2 sm:gap-4">
-            {MERCHANT_CATEGORIES.map((category) => {
+            {merchantCategories.map((category) => {
               const children = categories.items.filter((c) => c.merchant_category === category);
               return (
                 <li key={category}>

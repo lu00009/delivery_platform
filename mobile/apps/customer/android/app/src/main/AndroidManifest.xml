@@ -3,6 +3,8 @@
     <!-- Nearby merchants and the delivery address (only while the app is in use). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- Send a package: pick the recipient from the phone's contacts. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"

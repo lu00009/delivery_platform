@@ -16,6 +16,9 @@ const FIELDS = [
   "adjustments_santim",
   "net_santim",
   "payouts_santim",
+  "parcel_count",
+  "parcel_santim",
+  "cancellation_fee_santim",
 ] as const;
 
 /** Daily earnings summed per calendar month (Adama days), oldest first. Integer santim only. */
@@ -25,7 +28,7 @@ export function monthlyTotals(days: EarningsDay[]): MonthTotals[] {
     const month = day.date.slice(0, 7);
     let row = months.get(month);
     if (!row) {
-      row = { month, order_count: 0, gross_santim: 0, commission_santim: 0, refunds_santim: 0, adjustments_santim: 0, net_santim: 0, payouts_santim: 0 };
+      row = { month, order_count: 0, gross_santim: 0, commission_santim: 0, refunds_santim: 0, adjustments_santim: 0, net_santim: 0, payouts_santim: 0, parcel_count: 0, parcel_santim: 0, cancellation_fee_santim: 0 };
       months.set(month, row);
     }
     for (const field of FIELDS) row[field] += day[field];

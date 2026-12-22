@@ -9,6 +9,7 @@ import 'api/checkout_api.dart';
 import 'api/courier_api.dart';
 import 'api/merchant_api.dart';
 import 'api/order_api.dart';
+import 'api/parcel_api.dart';
 import 'auth/auth_api.dart';
 import 'auth/google_auth.dart';
 import 'auth/session.dart';
@@ -97,6 +98,10 @@ final deviceApiProvider = Provider<DeviceApi>(
 
 final courierApiProvider = Provider<CourierApi>(
   (ref) => CourierApi(ref.watch(dioProvider)),
+);
+
+final parcelApiProvider = Provider<ParcelApi>(
+  (ref) => ParcelApi(ref.watch(dioProvider)),
 );
 
 final uploadApiProvider = Provider<UploadApi>(

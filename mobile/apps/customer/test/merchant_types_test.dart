@@ -1,0 +1,42 @@
+import 'package:core/core.dart';
+import 'package:customer/src/home/home_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/harness.dart';
+
+void main() {
+  testWidgets('home leaves out a merchant type that is switched off', (
+    tester,
+  ) async {
+    await pumpCustomer(
+      tester,
+      home: const HomeScreen(),
+      browse: FakeBrowseApi(
+        merchant(isOpenNow: true),
+        cards: [card('a')],
+        categories: const [MerchantCategory.food, MerchantCategory.groceryShop],
+      ),
+      withLocation: true,
+    );
+    await tester.pumpAndSettle();
+
+    final chips = find.byType(AgChip);
+    expect(chips, findsNWidgets(2));
+    expect(
+      tester.widgetList<AgChip>(chips).map((c) => c.label),
+      isNot(contains('Pharmacy')),
+    );
+  });
+
+  testWidgets('home offers every type that is on', (tester) async {
+    await pumpCustomer(
+      tester,
+      home: const HomeScreen(),
+      browse: FakeBrowseApi(merchant(isOpenNow: true), cards: [card('a')]),
+      withLocation: true,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AgChip), findsNWidgets(3));
+  });
+}

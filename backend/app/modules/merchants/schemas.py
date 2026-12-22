@@ -275,3 +275,24 @@ class StaffOut(BaseModel):
 
 class StaffListOut(BaseModel):
     items: list[StaffOut] = Field(description="The owner first, then staff by when they joined.")
+
+
+class MerchantCategoryStateOut(BaseModel):
+    category: MerchantCategory
+    is_active: bool = Field(
+        description="Off: hidden from customers, and no new store can register in it."
+    )
+    merchant_count: int = Field(description="Merchants of this category, in any status.")
+    updated_at: datetime | None = Field(description="Last switched; null if never.")
+
+
+class MerchantCategoryStateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool
+
+
+class MerchantCategoriesOut(BaseModel):
+    categories: list[MerchantCategory] = Field(
+        description="The categories on, in display order (food, grocery_shop, pharmacy)."
+    )

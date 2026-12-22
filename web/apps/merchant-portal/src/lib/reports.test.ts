@@ -11,6 +11,9 @@ const day = (date: string, gross: number): EarningsDay => ({
   adjustments_santim: 0,
   net_santim: gross - gross / 10,
   payouts_santim: 0,
+  parcel_count: 0,
+  parcel_santim: 0,
+  cancellation_fee_santim: 0,
 });
 
 describe("monthlyTotals", () => {

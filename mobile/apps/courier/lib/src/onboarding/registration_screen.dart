@@ -10,6 +10,7 @@ import '../widgets/labels.dart';
 /// caught before sending.
 final RegExp nationalIdPattern = RegExp(r'^[A-Za-z0-9/ -]{4,50}$');
 final RegExp platePattern = RegExp(r'^[A-Za-z0-9 -]{2,20}$');
+final RegExp insurancePolicyPattern = RegExp(r'^[A-Za-z0-9/ .-]{2,50}$');
 
 /// The courier's details: creates the profile (`POST /couriers/me`) or
 /// changes it (`PATCH /couriers/me`, while draft or rejected).
@@ -32,6 +33,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     text: widget.profile?.nationalIdNumber,
   );
   late final _plate = TextEditingController(text: widget.profile?.plateNumber);
+  late final _policy = TextEditingController(
+    text: widget.profile?.insurancePolicyNumber,
+  );
+  late DateTime? _insuranceExpiresOn = widget.profile?.insuranceExpiresOn;
   late VehicleType? _vehicle = widget.profile?.vehicleType;
 
   bool _showErrors = false;
@@ -43,6 +48,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     _name.dispose();
     _nationalId.dispose();
     _plate.dispose();
+    _policy.dispose();
     super.dispose();
   }
 
@@ -65,11 +71,52 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         : null;
   }
 
+  String? get _policyError {
+    final v = _policy.text.trim();
+    return _vehicle?.isMotor == true &&
+            v.isNotEmpty &&
+            !insurancePolicyPattern.hasMatch(v)
+        ? context.l10n.courierInsurancePolicyInvalid
+        : null;
+  }
+
+  /// Today in Adama as a local calendar date, like the picker's dates.
+  DateTime get _today {
+    final t = addisToday(ref.read(clockProvider)());
+    return DateTime(t.year, t.month, t.day);
+  }
+
+  /// Saving an expired date is allowed (submitting is not): warn early.
+  String? get _expiryError {
+    final d = _insuranceExpiresOn;
+    return _vehicle?.isMotor == true && d != null && d.isBefore(_today)
+        ? context.l10n.courierInsuranceExpired
+        : null;
+  }
+
   bool get _valid =>
       _nameError == null &&
       _nationalIdError == null &&
       _plateError == null &&
+      _policyError == null &&
+      _expiryError == null &&
       _vehicle != null;
+
+  Future<void> _pickExpiry() async {
+    final today = _today;
+    final current = _insuranceExpiresOn;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current != null && !current.isBefore(today)
+          ? current
+          : today,
+      firstDate: today,
+      lastDate: DateTime(today.year + 10, 12, 31),
+    );
+    if (picked != null && mounted) {
+      setState(() => _insuranceExpiresOn = picked);
+    }
+  }
 
   Future<void> _save() async {
     setState(() => _showErrors = true);
@@ -91,12 +138,16 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               vehicleType: vehicle,
               nationalIdNumber: opt(_nationalId),
               plateNumber: vehicle.isMotor ? opt(_plate) : null,
+              insurancePolicyNumber: vehicle.isMotor ? opt(_policy) : null,
+              insuranceExpiresOn: vehicle.isMotor ? _insuranceExpiresOn : null,
             )
           : await api.update(
               fullName: _name.text.trim(),
               vehicleType: vehicle,
               nationalIdNumber: opt(_nationalId),
               plateNumber: vehicle.isMotor ? opt(_plate) : null,
+              insurancePolicyNumber: vehicle.isMotor ? opt(_policy) : null,
+              insuranceExpiresOn: vehicle.isMotor ? _insuranceExpiresOn : null,
             );
       ref.read(courierProfileProvider.notifier).set(saved);
       if (mounted && context.canPop()) {
@@ -161,6 +212,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               children: [
                 for (final v in const [
                   VehicleType.motorbike,
+                  VehicleType.bajaj,
                   VehicleType.bicycle,
                   VehicleType.car,
                   VehicleType.onFoot,
@@ -191,6 +243,34 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 maxLength: 20,
                 onChanged: (_) => setState(() {}),
               ),
+              const SizedBox(height: AdamaGoSpace.s16),
+              AgTextField(
+                label: l.courierInsurancePolicy,
+                controller: _policy,
+                error: _showErrors ? _policyError : null,
+                maxLength: 50,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: AdamaGoSpace.s8),
+              Text(l.courierInsuranceExpiry, style: AdamaGoText.bodySmall),
+              const SizedBox(height: AdamaGoSpace.s8),
+              AgButton(
+                label: switch (_insuranceExpiresOn) {
+                  final d? => MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(d),
+                  null => l.courierInsuranceExpiryPick,
+                },
+                variant: AgButtonVariant.secondary,
+                onPressed: _saving ? null : _pickExpiry,
+              ),
+              if (_expiryError case final error?) ...[
+                const SizedBox(height: AdamaGoSpace.s4),
+                Text(
+                  error,
+                  style: TextStyle(color: AdamaGoColors.of(context).error),
+                ),
+              ],
             ],
             if (failure != null) ...[
               const SizedBox(height: AdamaGoSpace.s16),

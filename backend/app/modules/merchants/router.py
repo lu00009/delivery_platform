@@ -18,6 +18,9 @@ from app.modules.merchants.schemas import (
     DocumentIn,
     DocumentOut,
     MerchantAdminOut,
+    MerchantCategoriesOut,
+    MerchantCategoryStateIn,
+    MerchantCategoryStateOut,
     MerchantCreateIn,
     MerchantMeOut,
     MerchantOut,
@@ -33,6 +36,8 @@ from app.modules.users.models import User, UserRole
 
 router = APIRouter(prefix="/merchants", tags=["merchants"])
 admin_router = APIRouter(prefix="/admin/merchants", tags=["admin: merchants"])
+admin_category_router = APIRouter(prefix="/admin/merchant-categories", tags=["admin: categories"])
+public_category_router = APIRouter(prefix="/merchant-categories", tags=["browse"])
 store_router = APIRouter(prefix="/merchant/store", tags=["merchant store"])
 
 # Only merchant owners register merchants; other roles get 403 FORBIDDEN.
@@ -96,7 +101,10 @@ async def get_my_merchant(
 async def create_merchant(
     body: MerchantCreateIn, user: Owner, session: SessionDep, storage: StorageDep
 ) -> MerchantOut:
-    """Create a merchant in ``draft``; the caller becomes its owner."""
+    """Create a merchant in ``draft``; the caller becomes its owner.
+
+    422 ``MERCHANT_CATEGORY_DISABLED`` for a category an admin switched off.
+    """
     return await service.create_merchant(session, storage, user, body)
 
 
@@ -113,7 +121,8 @@ async def update_merchant(
     """Change the merchant; only the fields sent change. ``hours`` replaces the whole week.
 
     409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``
-    for a category change after approval.
+    for a category change after approval; 422 ``MERCHANT_CATEGORY_DISABLED``
+    for a change to a category an admin switched off.
     """
     return await service.update_merchant(session, storage, user, merchant_id, body)
 
@@ -140,9 +149,11 @@ async def submit_merchant(
     """Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).
 
     403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422
-    ``MERCHANT_INCOMPLETE`` without phone, location or address; 422
-    ``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a
-    ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
+    ``MERCHANT_INCOMPLETE`` without phone, location, address or payout account
+    (``details.missing``); 422 ``LICENSE_DOCUMENT_REQUIRED`` without a licence
+    (a pharmacy needs a ``pharmacy_license``); 422 ``MERCHANT_CATEGORY_DISABLED``
+    while its category is switched off; 409 ``INVALID_MERCHANT_STATUS`` if
+    already submitted.
     """
     return await service.submit_merchant(session, storage, user, merchant_id)
 
@@ -319,3 +330,45 @@ async def close_store(
 ) -> StoreStatusOut:
     """Pause new orders: checkout refuses the merchant. Orders already placed carry on."""
     return await service.set_store_open(session, user, merchant_id, is_open=False)
+
+
+# ---------------------------------------------------------------------------
+# Merchant categories switched on or off
+
+
+@public_category_router.get("", response_model=MerchantCategoriesOut)
+async def list_active_merchant_categories(session: SessionDep) -> MerchantCategoriesOut:
+    """The merchant categories AdamaGo offers now. No authentication.
+
+    Customer apps show only these; store registration offers only these.
+    """
+    return await service.active_categories(session)
+
+
+@admin_category_router.get(
+    "", response_model=list[MerchantCategoryStateOut], responses=_errors(401, 403)
+)
+async def admin_list_merchant_categories(
+    _: SettingsEdit, session: SessionDep
+) -> list[MerchantCategoryStateOut]:
+    """Every merchant category, on or off, with its number of merchants."""
+    return await service.category_states(session)
+
+
+@admin_category_router.patch(
+    "/{category}", response_model=MerchantCategoryStateOut, responses=_errors(401, 403, 422)
+)
+async def admin_set_merchant_category(
+    category: MerchantCategory,
+    body: MerchantCategoryStateIn,
+    actor: SettingsEdit,
+    session: SessionDep,
+) -> MerchantCategoryStateOut:
+    """Switch a category on or off. Audited.
+
+    Off hides its merchants from customers (browse, search, cart and checkout
+    refuse them) and refuses new stores in it (422
+    ``MERCHANT_CATEGORY_DISABLED`` on create, category change and submit).
+    Nothing is deleted: switching it back on restores everything.
+    """
+    return await service.set_category_active(session, actor, category, body)

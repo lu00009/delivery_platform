@@ -4,7 +4,7 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { cn } from "@adamago/ui/lib/cn";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,6 +13,7 @@ import { type SubmitEvent, useId, useState } from "react";
 import { Field, textareaClass } from "@/components/field";
 import { type DayHours, HoursEditor, toDayHours, toHoursIn } from "@/components/hours-editor";
 import { type LatLng, LocationPicker } from "@/components/location-picker";
+import { PayoutAccountForm } from "@/components/payout-account-form";
 import { usePortalConfig } from "@/components/portal-shell";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
@@ -21,7 +22,7 @@ import { type OwnerMerchant, useMerchantState } from "@/lib/merchant";
 import { DocumentsStep } from "./documents-step";
 import { ReviewStep } from "./review-step";
 
-export const STEPS = ["business", "category", "location", "hours", "documents", "review"] as const;
+export const STEPS = ["business", "category", "location", "hours", "payout", "documents", "review"] as const;
 export type Step = (typeof STEPS)[number];
 export type MerchantCategory = Schemas["MerchantCategory"];
 export const CATEGORIES: MerchantCategory[] = ["food", "grocery_shop", "pharmacy"];
@@ -34,7 +35,7 @@ interface Business {
 
 /**
  * The registration, one step per page: business, category, location, hours,
- * documents, review and submit. The store is created as a draft when the
+ * payout account, documents, review and submit. The store is created as a draft when the
  * category is chosen and every later step saves at once, so the owner can stop
  * and carry on later, on the web or after a rejection.
  */
@@ -110,6 +111,24 @@ export function RegisterWizard() {
         ) : null}
         {merchant && step === "location" ? <LocationStep merchant={merchant} refresh={refresh} onDone={next} /> : null}
         {merchant && step === "hours" ? <HoursStep merchant={merchant} refresh={refresh} onDone={next} /> : null}
+        {merchant && step === "payout" ? (
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-h2">{t("steps.payout")}</h2>
+            <PayoutAccountForm
+              merchantId={merchant.id}
+              defaultHolder={merchant.name}
+              onSaved={next}
+              actions={(pending) => (
+                <StepActions
+                  pending={pending}
+                  onBack={() => {
+                    go("hours");
+                  }}
+                />
+              )}
+            />
+          </div>
+        ) : null}
         {merchant && step === "documents" ? <DocumentsStep merchant={merchant} refresh={refresh} onDone={next} /> : null}
         {merchant && step === "review" ? <ReviewStep merchant={merchant} refresh={refresh} onEdit={go} /> : null}
       </section>
@@ -257,6 +276,15 @@ function CategoryStep({
   const [category, setCategory] = useState<MerchantCategory | null>(merchant?.category ?? null);
   const [error, setError] = useState(false);
   const showError = useErrorToast();
+  // Types an admin switched off are left out; until the list loads (or if it fails), all are shown
+  // and the API refuses a switched-off one. The merchant's own type always stays visible.
+  const active = useQuery({
+    queryKey: ["merchant-categories"],
+    queryFn: () => unwrap(api.GET("/api/v1/merchant-categories")),
+  });
+  const choices = CATEGORIES.filter(
+    (value) => !active.data || active.data.categories.includes(value) || value === merchant?.category,
+  );
   const create = useMutation({
     mutationFn: (body: Schemas["MerchantCreateIn"]) => unwrap(api.POST("/api/v1/merchants", { body })),
     meta: { silent: true },
@@ -296,7 +324,7 @@ function CategoryStep({
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-display text-h2">{t("steps.category")}</legend>
-        {CATEGORIES.map((value) => (
+        {choices.map((value) => (
           <label
             key={value}
             className={cn(

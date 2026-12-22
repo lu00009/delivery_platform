@@ -100,5 +100,23 @@
 
   "homeActiveDelivery": "Geejjibni {code} hojii irra jira",
   "homeOpenDelivery": "Bani",
-  "homeSeeEarnings": "Galii ilaali"
+  "homeSeeEarnings": "Galii ilaali",
+
+  "payoutAccountTitle": "Herrega kaffaltii",
+  "payoutAccountIntro": "Galii keessan asitti ergina. Maqaan herrega baankii ykn waalleetii Telebirr waliin wal simuu qaba.",
+  "payoutMethodBank": "Herrega baankii",
+  "payoutMethodTelebirr": "Telebirr",
+  "payoutHolderName": "Maqaa abbaa herregaa",
+  "payoutHolderNameInvalid": "Maqaa herrega irra jiru galchi.",
+  "payoutBankName": "Baankii",
+  "payoutBankNameHint": "Fkn. Baankii Daldalaa Itoophiyaa",
+  "payoutBankNameInvalid": "Maqaa baankii galchi.",
+  "payoutAccountNumber": "Lakkoofsa herregaa",
+  "payoutAccountNumberInvalid": "Lakkoofsa 6 hanga 30 fayyadami.",
+  "payoutTelebirrPhone": "Lakkoofsa bilbilaa Telebirr",
+  "payoutTelebirrPhoneInvalid": "Lakkoofsa moobaayilii Itoophiyaa galchi, fkn. 0911234567.",
+  "payoutAccountSaved": "Herregni kaffaltii olkaa'ameera.",
+  "payoutAccountMissing": "Ammallee hin dabalamne. Galchuuf ni barbaachisa.",
+  "payoutAccountAdd": "Dabali",
+  "payoutAccountChange": "Jijjiiri"
 }

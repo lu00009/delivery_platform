@@ -2,7 +2,15 @@ import uuid
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, CheckConstraint, Enum, ForeignKey, Index, String
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, IdTimestampMixin
@@ -110,3 +118,43 @@ class CourierBonus(IdTimestampMixin, Base):
     granted_by_admin_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT")
     )
+
+
+BANK_NAME_MAX_LENGTH = 100
+ACCOUNT_HOLDER_MAX_LENGTH = 200
+ACCOUNT_NUMBER_MAX_LENGTH = 30
+
+
+class PayoutAccount(IdTimestampMixin, Base):
+    """Where finance sends a merchant's or courier's payouts; at most one each.
+
+    Entered by the merchant's owner or the courier, required before they
+    submit for review, changeable at any time. ``method`` says which fields
+    are set: ``bank_transfer`` a bank name and account number, ``telebirr``
+    a Telebirr phone (``+2519xxxxxxxx``). The account holder's name is always
+    set. ``party_id`` is ``merchants.id`` or ``couriers.id`` as ``party_type``
+    says (no foreign key, like ``payouts``).
+    """
+
+    __tablename__ = "payout_accounts"
+    __table_args__ = (
+        UniqueConstraint("party_type", "party_id"),
+        CheckConstraint(
+            "(method = 'bank_transfer' AND bank_name IS NOT NULL "
+            "AND account_number IS NOT NULL AND telebirr_phone IS NULL) "
+            "OR (method = 'telebirr' AND telebirr_phone IS NOT NULL "
+            "AND bank_name IS NULL AND account_number IS NULL)",
+            name="fields_match_method",
+        ),
+    )
+
+    party_type: Mapped[PayoutPartyType] = mapped_column(
+        _pg_enum(PayoutPartyType, "payout_party_type")
+    )
+    party_id: Mapped[uuid.UUID]
+    method: Mapped[PayoutMethod] = mapped_column(_pg_enum(PayoutMethod, "payout_method"))
+    account_holder_name: Mapped[str] = mapped_column(String(ACCOUNT_HOLDER_MAX_LENGTH))
+    bank_name: Mapped[str | None] = mapped_column(String(BANK_NAME_MAX_LENGTH))
+    # Never logged or audited in full.
+    account_number: Mapped[str | None] = mapped_column(String(ACCOUNT_NUMBER_MAX_LENGTH))
+    telebirr_phone: Mapped[str | None] = mapped_column(String(16))

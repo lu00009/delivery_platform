@@ -20,7 +20,7 @@ type Status = Schemas["CourierStatus"];
 type Vehicle = Schemas["VehicleType"];
 
 const STATUSES: Status[] = ["submitted", "approved", "rejected", "suspended", "draft"];
-const VEHICLES: Vehicle[] = ["motorbike", "bicycle", "car", "on_foot"];
+const VEHICLES: Vehicle[] = ["motorbike", "bajaj", "bicycle", "car", "on_foot"];
 const SORTS = ["updated_at", "-updated_at", "created_at", "-created_at", "full_name", "-full_name"] as const;
 const ALL = "all";
 

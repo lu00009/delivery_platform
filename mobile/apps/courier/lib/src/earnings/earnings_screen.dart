@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
+import '../payout_account/payout_account_screen.dart';
 import 'earnings_providers.dart';
 
 /// `/earnings`: today, this week and this month, then the delivery list and
@@ -19,7 +21,16 @@ class EarningsScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(title: Text(s.earningsTitle)),
+        appBar: AppBar(
+          title: Text(s.earningsTitle),
+          actions: [
+            IconButton(
+              tooltip: s.payoutAccountTitle,
+              icon: const Icon(AgIcons.wallet),
+              onPressed: () => unawaited(context.push<void>(payoutAccountPath)),
+            ),
+          ],
+        ),
         body: ConnectivityBanner(
           child: Column(
             children: [

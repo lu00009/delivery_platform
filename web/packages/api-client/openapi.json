@@ -1878,7 +1878,7 @@
           "merchants"
         ],
         "summary": "Create Merchant",
-        "description": "Create a merchant in ``draft``; the caller becomes its owner.",
+        "description": "Create a merchant in ``draft``; the caller becomes its owner.\n\n422 ``MERCHANT_CATEGORY_DISABLED`` for a category an admin switched off.",
         "operationId": "create_merchant_api_v1_merchants_post",
         "security": [
           {
@@ -2102,7 +2102,7 @@
           "merchants"
         ],
         "summary": "Update Merchant",
-        "description": "Change the merchant; only the fields sent change. ``hours`` replaces the whole week.\n\n409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``\nfor a category change after approval.",
+        "description": "Change the merchant; only the fields sent change. ``hours`` replaces the whole week.\n\n409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``\nfor a category change after approval; 422 ``MERCHANT_CATEGORY_DISABLED``\nfor a change to a category an admin switched off.",
         "operationId": "update_merchant_api_v1_merchants__merchant_id__patch",
         "security": [
           {
@@ -2300,7 +2300,7 @@
           "merchants"
         ],
         "summary": "Submit Merchant",
-        "description": "Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422\n``MERCHANT_INCOMPLETE`` without phone, location or address; 422\n``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a\n``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.",
+        "description": "Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422\n``MERCHANT_INCOMPLETE`` without phone, location, address or payout account\n(``details.missing``); 422 ``LICENSE_DOCUMENT_REQUIRED`` without a licence\n(a pharmacy needs a ``pharmacy_license``); 422 ``MERCHANT_CATEGORY_DISABLED``\nwhile its category is switched off; 409 ``INVALID_MERCHANT_STATUS`` if\nalready submitted.",
         "operationId": "submit_merchant_api_v1_merchants__merchant_id__submit_post",
         "security": [
           {
@@ -3329,6 +3329,156 @@
         }
       }
     },
+    "/api/v1/admin/merchant-categories": {
+      "get": {
+        "tags": [
+          "admin: categories"
+        ],
+        "summary": "Admin List Merchant Categories",
+        "description": "Every merchant category, on or off, with its number of merchants.",
+        "operationId": "admin_list_merchant_categories_api_v1_admin_merchant_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MerchantCategoryStateOut"
+                  },
+                  "type": "array",
+                  "title": "Response Admin List Merchant Categories Api V1 Admin Merchant Categories Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/merchant-categories/{category}": {
+      "patch": {
+        "tags": [
+          "admin: categories"
+        ],
+        "summary": "Admin Set Merchant Category",
+        "description": "Switch a category on or off. Audited.\n\nOff hides its merchants from customers (browse, search, cart and checkout\nrefuse them) and refuses new stores in it (422\n``MERCHANT_CATEGORY_DISABLED`` on create, category change and submit).\nNothing is deleted: switching it back on restores everything.",
+        "operationId": "admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MerchantCategory"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantCategoryStateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantCategoryStateOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/merchant-categories": {
+      "get": {
+        "tags": [
+          "browse"
+        ],
+        "summary": "List Active Merchant Categories",
+        "description": "The merchant categories AdamaGo offers now. No authentication.\n\nCustomer apps show only these; store registration offers only these.",
+        "operationId": "list_active_merchant_categories_api_v1_merchant_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantCategoriesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/merchant/store/open": {
       "post": {
         "tags": [
@@ -3576,7 +3726,7 @@
           "couriers"
         ],
         "summary": "Create My Courier",
-        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle or on foot.",
+        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or\ninsurance on a bicycle or on foot.",
         "operationId": "create_my_courier_api_v1_couriers_me_post",
         "requestBody": {
           "content": {
@@ -3651,7 +3801,7 @@
           "couriers"
         ],
         "summary": "Update My Courier",
-        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot\nclears the plate number.",
+        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot\nclears the plate number and the insurance.",
         "operationId": "update_my_courier_api_v1_couriers_me_patch",
         "requestBody": {
           "content": {
@@ -3825,7 +3975,7 @@
           "couriers"
         ],
         "summary": "Submit My Courier",
-        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` without a national ID number, or a plate number for\na motorbike or car; 422 ``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``)\nwithout ``id_card`` and ``photo``, plus ``driving_license`` for a motorbike\nor car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
+        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card`` and ``photo``, plus\n``driving_license``, ``vehicle_registration`` and ``insurance`` for a\nmotorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
         "operationId": "submit_my_courier_api_v1_couriers_me_submit_post",
         "responses": {
           "200": {
@@ -16589,6 +16739,314 @@
         }
       }
     },
+    "/api/v1/couriers/me/payout-account": {
+      "get": {
+        "tags": [
+          "couriers"
+        ],
+        "summary": "Get Courier Payout Account",
+        "description": "Where the calling courier's payouts are sent.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile; 404\n``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.",
+        "operationId": "get_courier_payout_account_api_v1_couriers_me_payout_account_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "couriers"
+        ],
+        "summary": "Put Courier Payout Account",
+        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "operationId": "put_courier_payout_account_api_v1_couriers_me_payout_account_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/payout-account": {
+      "get": {
+        "tags": [
+          "merchants"
+        ],
+        "summary": "Get Merchant Payout Account",
+        "description": "Where the merchant's payouts are sent. Owner only (staff get 403 ``FORBIDDEN``).\n\n404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 404\n``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.",
+        "operationId": "get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "merchants"
+        ],
+        "summary": "Put Merchant Payout Account",
+        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "operationId": "put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/couriers/{courier_id}/bonuses": {
       "post": {
         "tags": [
@@ -23948,6 +24406,29 @@
             ],
             "title": "Plate Number"
           },
+          "insurance_policy_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Policy Number"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
           },
@@ -24048,6 +24529,8 @@
           "national_id_number",
           "vehicle_type",
           "plate_number",
+          "insurance_policy_number",
+          "insurance_expires_on",
           "status",
           "rejection_reason",
           "is_online",
@@ -24153,7 +24636,35 @@
               }
             ],
             "title": "Plate Number",
-            "description": "Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
+            "description": "Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
+          },
+          "insurance_policy_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 2,
+                "pattern": "^[A-Za-z0-9/ .-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Policy Number",
+            "description": "The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it."
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On",
+            "description": "The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED."
           },
           "full_name": {
             "type": "string",
@@ -24187,7 +24698,8 @@
           "id_card",
           "driving_license",
           "vehicle_registration",
-          "photo"
+          "photo",
+          "insurance"
         ],
         "title": "CourierDocumentType"
       },
@@ -24278,6 +24790,29 @@
             ],
             "title": "Plate Number"
           },
+          "insurance_policy_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Policy Number"
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On"
+          },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
           },
@@ -24345,6 +24880,8 @@
           "national_id_number",
           "vehicle_type",
           "plate_number",
+          "insurance_policy_number",
+          "insurance_expires_on",
           "status",
           "rejection_reason",
           "is_online",
@@ -24787,6 +25324,19 @@
             ],
             "title": "Plate Number"
           },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On",
+            "description": "Motor vehicles only; null until the courier enters it."
+          },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
           },
@@ -24813,6 +25363,7 @@
           "phone",
           "vehicle_type",
           "plate_number",
+          "insurance_expires_on",
           "status",
           "is_online",
           "created_at",
@@ -24850,7 +25401,35 @@
               }
             ],
             "title": "Plate Number",
-            "description": "Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
+            "description": "Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
+          },
+          "insurance_policy_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 2,
+                "pattern": "^[A-Za-z0-9/ .-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Policy Number",
+            "description": "The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it."
+          },
+          "insurance_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurance Expires On",
+            "description": "The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED."
           },
           "full_name": {
             "anyOf": [
@@ -27387,6 +27966,23 @@
         "title": "MerchantCardOut",
         "description": "A merchant in a list or in search results."
       },
+      "MerchantCategoriesOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantCategory"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "The categories on, in display order (food, grocery_shop, pharmacy)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "title": "MerchantCategoriesOut"
+      },
       "MerchantCategory": {
         "type": "string",
         "enum": [
@@ -27395,6 +27991,58 @@
           "pharmacy"
         ],
         "title": "MerchantCategory"
+      },
+      "MerchantCategoryStateIn": {
+        "properties": {
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_active"
+        ],
+        "title": "MerchantCategoryStateIn"
+      },
+      "MerchantCategoryStateOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MerchantCategory"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "Off: hidden from customers, and no new store can register in it."
+          },
+          "merchant_count": {
+            "type": "integer",
+            "title": "Merchant Count",
+            "description": "Merchants of this category, in any status."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Last switched; null if never."
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "is_active",
+          "merchant_count",
+          "updated_at"
+        ],
+        "title": "MerchantCategoryStateOut"
       },
       "MerchantCreateIn": {
         "properties": {
@@ -32967,6 +33615,17 @@
             "type": "integer",
             "title": "Available Santim",
             "description": "balance - requested: what a new payout may take."
+          },
+          "payout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to send the money; null if the party has not entered one."
           }
         },
         "type": "object",
@@ -32976,7 +33635,8 @@
           "name",
           "balance_santim",
           "requested_santim",
-          "available_santim"
+          "available_santim",
+          "payout_account"
         ],
         "title": "PartyBalanceOut"
       },
@@ -33200,6 +33860,132 @@
         ],
         "title": "PaymentStatusOut"
       },
+      "PayoutAccountIn": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PayoutMethod"
+          },
+          "account_holder_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Account Holder Name",
+            "description": "The name the bank account or Telebirr wallet is registered to."
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name",
+            "description": "bank_transfer only, required for it.",
+            "examples": [
+              "Commercial Bank of Ethiopia"
+            ]
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{6,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number",
+            "description": "bank_transfer only, required for it: 6 to 30 digits, no spaces."
+          },
+          "telebirr_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telebirr Phone",
+            "description": "telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "account_holder_name"
+        ],
+        "title": "PayoutAccountIn",
+        "description": "Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one."
+      },
+      "PayoutAccountOut": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PayoutMethod"
+          },
+          "account_holder_name": {
+            "type": "string",
+            "title": "Account Holder Name"
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "telebirr_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telebirr Phone"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When it was last entered or changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "account_holder_name",
+          "bank_name",
+          "account_number",
+          "telebirr_phone",
+          "updated_at"
+        ],
+        "title": "PayoutAccountOut"
+      },
       "PayoutCreateIn": {
         "properties": {
           "party_type": {
@@ -33308,6 +34094,17 @@
             ],
             "title": "Party Name",
             "description": "The merchant's or courier's name; set in lists."
+          },
+          "payout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one."
           },
           "amount_santim": {
             "type": "integer",
@@ -36654,7 +37451,8 @@
           "bicycle",
           "motorbike",
           "car",
-          "on_foot"
+          "on_foot",
+          "bajaj"
         ],
         "title": "VehicleType"
       },

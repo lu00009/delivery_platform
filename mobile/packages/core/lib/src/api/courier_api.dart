@@ -184,7 +184,13 @@ class CourierApi {
 /// What an upload is for (`purpose` of `POST /uploads/presign`).
 enum UploadPurpose {
   courierDoc('courier_doc'),
-  deliveryIssuePhoto('delivery_issue_photo');
+  deliveryIssuePhoto('delivery_issue_photo'),
+
+  /// A sender's photo of their parcel (AdamaGo Send).
+  parcelPhoto('parcel_photo'),
+
+  /// The courier's photo of a parcel at pickup, refusal or an issue.
+  parcelCourierPhoto('parcel_courier_photo');
 
   const UploadPurpose(this.apiValue);
   final String apiValue;

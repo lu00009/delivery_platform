@@ -137,28 +137,43 @@ class OrderTimeline extends StatelessWidget {
 }
 
 /// The delivery code, large: read out at the door. Deliberately plain text
-/// (not selectable, no copy button): it is said, never pasted.
+/// (not selectable, no copy button): it is said, never pasted. A package's
+/// pickup and return codes pass their own [title], [body] and [semantics].
 class DeliveryCodeCard extends StatelessWidget {
-  const DeliveryCodeCard({super.key, required this.code});
+  const DeliveryCodeCard({
+    super.key,
+    required this.code,
+    this.title,
+    this.body,
+    this.semantics,
+    this.codeKey = const ValueKey('delivery-code'),
+  });
 
   final String code;
+  final String? title;
+  final String? body;
+
+  /// What a screen reader says, given the digits spaced out.
+  final String Function(String digits)? semantics;
+  final Key codeKey;
 
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
     final l = context.l10n;
     final text = Theme.of(context).textTheme;
+    final spaced = code.split('').join(' ');
     return AgCard(
       highlighted: true,
       child: Column(
         children: [
-          Text(l.orderOtpTitle, style: text.titleMedium),
+          Text(title ?? l.orderOtpTitle, style: text.titleMedium),
           const SizedBox(height: AdamaGoSpace.s12),
           Semantics(
-            label: l.orderOtpSemantics(code.split('').join(' ')),
+            label: semantics?.call(spaced) ?? l.orderOtpSemantics(spaced),
             excludeSemantics: true,
             child: Row(
-              key: const ValueKey('delivery-code'),
+              key: codeKey,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (final digit in code.split(''))
@@ -185,7 +200,7 @@ class DeliveryCodeCard extends StatelessWidget {
           ),
           const SizedBox(height: AdamaGoSpace.s12),
           Text(
-            l.orderOtpBody,
+            body ?? l.orderOtpBody,
             textAlign: TextAlign.center,
             style: text.bodyMedium!.copyWith(color: c.textSecondary),
           ),
@@ -248,10 +263,12 @@ class CourierCard extends StatelessWidget {
                           children: [
                             Icon(AgIconsFill.star, size: 14, color: c.warning),
                             const SizedBox(width: AdamaGoSpace.s4),
-                            Text(
-                              '${rating.toStringAsFixed(1)} '
-                              '(${courier.ratingCount})',
-                              style: AdamaGoText.tabular(meta),
+                            Flexible(
+                              child: Text(
+                                '${rating.toStringAsFixed(1)} '
+                                '(${courier.ratingCount})',
+                                style: AdamaGoText.tabular(meta),
+                              ),
                             ),
                           ],
                         ),
@@ -403,11 +420,19 @@ class AmountRow extends StatelessWidget {
     final style = strong ? text.titleMedium : text.bodyMedium;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AdamaGoSpace.s4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          MoneyText(amount, style: style),
-        ],
+      // A Wrap so the amount drops below the label when large text leaves
+      // no room for both on one line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AdamaGoSpace.s8,
+          children: [
+            Text(label, style: style),
+            MoneyText(amount, style: style),
+          ],
+        ),
       ),
     );
   }

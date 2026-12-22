@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../location/delivery_location.dart';
 import '../merchant/merchant_screen.dart';
+import '../parcels/parcel_paths.dart';
+import '../parcels/parcel_providers.dart';
+import '../parcels/parcel_widgets.dart';
 import '../widgets/list_footer.dart';
 import 'merchant_feed.dart';
 
@@ -62,6 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _refresh(MerchantQuery query) async {
     ref
       ..invalidate(promoBannersProvider)
+      ..invalidate(parcelConfigProvider)
       ..invalidate(merchantFeedProvider(query));
     try {
       await ref.read(merchantFeedProvider(query).future);
@@ -84,6 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     final feed = ref.watch(merchantFeedProvider(query));
     final banners = ref.watch(promoBannersProvider).value ?? const [];
+    final canSend = ref.watch(parcelsEnabledProvider);
     // A short first page cannot be scrolled: check after layout.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -130,6 +135,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 const SliverToBoxAdapter(child: _SearchEntry()),
+                if (canSend)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AdamaGoSpace.s16,
+                      vertical: AdamaGoSpace.s4,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: SendPackageCard(
+                        onTap: () => context.push(sendPath),
+                      ),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: _CategoryChips(
                     selected: _category,

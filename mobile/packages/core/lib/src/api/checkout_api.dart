@@ -66,6 +66,20 @@ class PaymentApi {
     PaymentSession.fromJson,
   );
 
+  /// `POST /payments/initiate` for a parcel of the caller's in
+  /// `pending_payment` (AdamaGo Send). Same rules as [initiate].
+  Future<PaymentSession> initiateParcel({
+    required String parcelId,
+    required String idempotencyKey,
+  }) => callApi(
+    () => _dio.post<Map<String, Object?>>(
+      'payments/initiate',
+      data: {'parcel_id': parcelId},
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+    ),
+    PaymentSession.fromJson,
+  );
+
   /// `GET /payments/{id}/status`: the only proof that a payment succeeded.
   Future<PaymentState> status(String paymentId) => callApi(
     () => _dio.get<Map<String, Object?>>(

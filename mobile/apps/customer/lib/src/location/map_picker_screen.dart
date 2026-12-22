@@ -9,10 +9,13 @@ import 'package:latlong2/latlong.dart';
 /// Pops with the chosen [GeoPoint]. Works without location access; "Go to my
 /// location" is offered and simply does nothing useful without it.
 class MapPickerScreen extends ConsumerStatefulWidget {
-  const MapPickerScreen({super.key, this.initial});
+  const MapPickerScreen({super.key, this.initial, this.title});
 
   /// Where the map starts; Adama city centre when null.
   final GeoPoint? initial;
+
+  /// The app bar's title; "Pick delivery location" when null.
+  final String? title;
 
   @override
   ConsumerState<MapPickerScreen> createState() => _MapPickerScreenState();
@@ -57,7 +60,7 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> {
     final c = AdamaGoColors.of(context);
     final config = ref.watch(appConfigProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l.locationMapTitle)),
+      appBar: AppBar(title: Text(widget.title ?? l.locationMapTitle)),
       body: ConnectivityBanner(
         child: Stack(
           children: [

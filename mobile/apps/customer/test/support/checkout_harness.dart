@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'harness.dart';
+import 'parcel_harness.dart';
 
 /// One `POST /checkout/place` call.
 typedef PlaceCall = ({String quoteId, PaymentMethod method, String key});
@@ -75,6 +76,18 @@ class FakePaymentApi implements PaymentApi {
   }) async {
     initiateCalls.add((group: checkoutGroupId, key: idempotencyKey));
     return FakeCheckoutApi._next(sessions, initiateCalls.length - 1);
+  }
+
+  /// Parcel payments, recorded apart from [initiateCalls].
+  final List<({String parcel, String key})> parcelInitiateCalls = [];
+
+  @override
+  Future<PaymentSession> initiateParcel({
+    required String parcelId,
+    required String idempotencyKey,
+  }) async {
+    parcelInitiateCalls.add((parcel: parcelId, key: idempotencyKey));
+    return FakeCheckoutApi._next(sessions, parcelInitiateCalls.length - 1);
   }
 
   @override
@@ -214,6 +227,7 @@ class CheckoutFakes {
   final FakePaymentApi payments;
   final FakeZoneApi zones;
   final launcher = FakePaymentLauncher();
+  FakeParcelApi parcels = FakeParcelApi();
 }
 
 /// Pumps the customer routes (plus a stand-in home at `/`) at [location],
@@ -263,6 +277,7 @@ Future<GoRouter> pumpRoutes(
     paymentApiProvider.overrideWithValue(fakes.payments),
     zoneApiProvider.overrideWithValue(fakes.zones),
     paymentLauncherProvider.overrideWithValue(fakes.launcher),
+    parcelApiProvider.overrideWithValue(fakes.parcels),
     clockProvider.overrideWithValue(() => testNow),
   ];
   await tester.pumpWidget(

@@ -31,6 +31,7 @@ from app.modules.parcels.schemas import (
     AdminParcelSummaryOut,
     CourierParcelOut,
     ParcelCancelIn,
+    ParcelConfigOut,
     ParcelCreateIn,
     ParcelDeliverIn,
     ParcelDetailOut,
@@ -65,6 +66,16 @@ VerifiedSender = Annotated[User, Depends(require_verified_sender)]
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
     return {code: {"model": ErrorResponse} for code in statuses}
+
+
+@router.get("/config", response_model=ParcelConfigOut, responses=_errors(401, 403))
+async def parcel_config(_: Customer, session: SessionDep, redis: RedisDep) -> ParcelConfigOut:
+    """Whether AdamaGo Send is on, and the fees and limits to show before sending.
+
+    Answers even when parcels are off (``enabled`` false), so the app can hide
+    every way in.
+    """
+    return await service.config(session, redis)
 
 
 @router.post("/quote", response_model=ParcelQuoteOut, responses=_errors(401, 403, 422, 502))

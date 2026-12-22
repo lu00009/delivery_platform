@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:customer/src/providers.dart';
 import 'package:flutter/material.dart';
@@ -29,8 +31,14 @@ class FakeBrowseApi implements BrowseApi {
   /// What [activeCategories] serves: the types that are switched on.
   List<MerchantCategory> categories;
 
+  /// When set, the active types arrive only once this completes.
+  Completer<void>? categoriesGate;
+
   @override
-  Future<List<MerchantCategory>> activeCategories() async => categories;
+  Future<List<MerchantCategory>> activeCategories() async {
+    await categoriesGate?.future;
+    return categories;
+  }
 
   @override
   Future<MerchantDetail> merchant(

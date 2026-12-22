@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@adamago/config": "workspace:*",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
     "eslint": "9.39.5",
     "typescript": "5.9.3"

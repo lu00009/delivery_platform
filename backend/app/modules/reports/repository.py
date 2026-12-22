@@ -28,6 +28,7 @@ from app.modules.dispatch.models import DeliveryOffer, OfferStatus
 from app.modules.ledger.models import PLATFORM_ACCOUNT, LedgerEntry, LedgerEntryType
 from app.modules.merchants.models import Merchant
 from app.modules.orders.models import ActorRole, Order, OrderStatus, OrderStatusHistory
+from app.modules.parcels.models import ParcelOrder, ParcelStatus, ParcelStatusHistory
 from app.modules.payouts.models import PayoutPartyType
 from app.modules.reports.models import ReportExport
 
@@ -93,6 +94,46 @@ async def sales(
             _sum_if(_DELIVERED, Order.courier_earning_santim).label("courier_earning_santim"),
         )
         .where(_in_range(Order.created_at, start, end))
+        .group_by(bucket)
+        .order_by(bucket)
+    )
+    return result.all()
+
+
+_SETTLED_PARCEL = ParcelOrder.status.in_((ParcelStatus.DELIVERED, ParcelStatus.RETURNED))
+
+
+async def parcels(
+    session: AsyncSession, start: datetime, end: datetime, granularity: str
+) -> Sequence[AnyRow]:
+    """Per bucket (local date of its first day) of creation: parcel counts and money."""
+    local = func.timezone(LOCAL_TIMEZONE_NAME, ParcelOrder.created_at)
+    bucket = cast(func.date_trunc(granularity, local), Date).label("period_start")
+    history = aliased(ParcelStatusHistory)
+    paid = exists().where(
+        history.parcel_id == ParcelOrder.id,
+        history.to_status == ParcelStatus.SEARCHING_COURIER,
+    )
+    status = ParcelOrder.status
+    result = await session.execute(
+        select(
+            bucket,
+            _count_if(paid).label("paid_parcels"),
+            _count_if(status == ParcelStatus.DELIVERED).label("delivered_parcels"),
+            _count_if(status == ParcelStatus.RETURNED).label("returned_parcels"),
+            _count_if(and_(paid, status == ParcelStatus.CANCELLED)).label("cancelled_parcels"),
+            _count_if(status == ParcelStatus.REFUSED_AT_PICKUP).label("refused_parcels"),
+            _count_if(and_(paid, status == ParcelStatus.FAILED)).label("failed_parcels"),
+            _sum_if(_SETTLED_PARCEL, ParcelOrder.total_santim).label("revenue_santim"),
+            _sum_if(_SETTLED_PARCEL, ParcelOrder.commission_santim).label("commission_santim"),
+            _sum_if(_SETTLED_PARCEL, ParcelOrder.courier_earning_santim).label(
+                "courier_earning_santim"
+            ),
+            func.coalesce(func.sum(ParcelOrder.cancellation_fee_santim), 0).label(
+                "cancellation_fee_santim"
+            ),
+        )
+        .where(_in_range(ParcelOrder.created_at, start, end))
         .group_by(bucket)
         .order_by(bucket)
     )

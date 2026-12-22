@@ -75,6 +75,71 @@ TEMPLATES: Final[dict[NotificationKind, dict[Language, Text]]] = {
         AM: Text("አዲስ የማድረስ ጥያቄ", "ትዕዛዝ {code}: ጊዜው ሳያልፍ ይቀበሉ።"),
         OM: Text("Carraa geejjibaa haaraa", "Ajaja {code}: yeroon osoo hin darbin fudhadhaa."),
     },
+    # Parcels. The Amharic and Afaan Oromo wording needs a native-speaker review.
+    K.PARCEL_COURIER_ASSIGNED: {
+        EN: Text("Courier on the way", "A courier is coming to pick up parcel {code}."),
+        AM: Text("አድራሽ እየመጣ ነው", "አድራሹ እሽግ {code}ን ለመውሰድ እየመጣ ነው።"),
+        OM: Text("Geejjibaan dhufaa jira", "Geejjibaan paarsala {code} fudhachuuf dhufaa jira."),
+    },
+    K.PARCEL_PICKED_UP: {
+        EN: Text("Parcel picked up", "Parcel {code} is on its way to the recipient."),
+        AM: Text("እሽጉ ተወስዷል", "እሽግ {code} ወደ ተቀባዩ በመንገድ ላይ ነው።"),
+        OM: Text("Paarsalli fudhatameera", "Paarsalli {code} gara fudhataatti karaa irra jira."),
+    },
+    K.PARCEL_DELIVERED: {
+        EN: Text("Parcel delivered", "Parcel {code} was delivered."),
+        AM: Text("እሽጉ ደርሷል", "እሽግ {code} ደርሷል።"),
+        OM: Text("Paarsalli gaheera", "Paarsalli {code} gaheera."),
+    },
+    K.PARCEL_REFUSED: {
+        EN: Text(
+            "Parcel not picked up",
+            "The courier could not take parcel {code}. We are refunding you minus the fee.",
+        ),
+        AM: Text("እሽጉ አልተወሰደም", "አድራሹ እሽግ {code}ን መውሰድ አልቻለም። ክፍያው ተቀንሶ ገንዘብዎ ይመለሳል።"),
+        OM: Text(
+            "Paarsalli hin fudhatamne",
+            "Geejjibaan paarsala {code} fudhachuu hin dandeenye. Kaffaltiin ni deebi'a.",
+        ),
+    },
+    K.PARCEL_RETURNING: {
+        EN: Text(
+            "Parcel coming back",
+            "Parcel {code} is coming back to you. Your return code is in the app and by SMS.",
+        ),
+        AM: Text(
+            "እሽጉ እየተመለሰ ነው",
+            "እሽግ {code} ወደ እርስዎ እየተመለሰ ነው። የመመለሻ ኮድዎ በመተግበሪያው እና በኤስኤምኤስ ነው።",
+        ),
+        OM: Text(
+            "Paarsalli deebi'aa jira",
+            "Paarsalli {code} gara keessanitti deebi'aa jira. Koodiin appii fi SMS keessa jira.",
+        ),
+    },
+    K.PARCEL_RETURNED: {
+        EN: Text("Parcel returned", "Parcel {code} was returned to you."),
+        AM: Text("እሽጉ ተመልሷል", "እሽግ {code} ተመልሶልዎታል።"),
+        OM: Text("Paarsalli deebi'eera", "Paarsalli {code} isiniif deebi'eera."),
+    },
+    K.PARCEL_REFUND: {
+        EN: Text("Refund on its way", "We are refunding ETB {amount} for parcel {code}."),
+        AM: Text("ገንዘብዎ ተመላሽ እየተደረገ ነው", "ለእሽግ {code} {amount} ብር ተመላሽ እያደረግን ነው።"),
+        OM: Text(
+            "Maallaqni keessan deebi'aa jira", "Paarsala {code}f qarshii {amount} deebisaa jirra."
+        ),
+    },
+    K.PARCEL_NEW_OFFER: {
+        EN: Text("New parcel offer", "Parcel {code}: accept it before the offer expires."),
+        AM: Text("አዲስ የእሽግ ጥያቄ", "እሽግ {code}: ጊዜው ሳያልፍ ይቀበሉ።"),
+        OM: Text("Carraa paarsalaa haaraa", "Paarsala {code}: yeroon osoo hin darbin fudhadhaa."),
+    },
+    K.JOB_REASSIGNED: {
+        EN: Text("Delivery reassigned", "{code} was given to another courier. Do not go there."),
+        AM: Text("ማድረሱ ለሌላ ተሰጥቷል", "{code} ለሌላ አድራሽ ተሰጥቷል። ወደዚያ አይሂዱ።"),
+        OM: Text(
+            "Geejjibni jijjiirameera", "{code} geejjibaa biraatiif kennameera. Achi hin deemina."
+        ),
+    },
 }
 
 

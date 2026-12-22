@@ -57,6 +57,11 @@ from app.modules.orders.models import (
     CheckoutGroupStatus,
     OrderStatus,
 )
+from app.modules.parcels import event_types as parcel_event_types
+from app.modules.parcels import repository as parcels_repository
+from app.modules.parcels import state_machine as parcel_state_machine
+from app.modules.parcels.errors import ParcelNotFound
+from app.modules.parcels.models import ParcelAttentionReason, ParcelOrder, ParcelStatus
 from app.modules.payments import queue, repository
 from app.modules.payments.errors import (
     CheckoutGroupNotFound,
@@ -145,6 +150,7 @@ def _status_out(payment: Payment) -> PaymentStatusOut:
     return PaymentStatusOut(
         payment_id=payment.id,
         checkout_group_id=payment.checkout_group_id,
+        parcel_id=payment.parcel_id,
         provider=payment.provider,
         status=payment.status,
         is_final=_is_final(payment),
@@ -161,6 +167,7 @@ def _initiate_out(payment: Payment) -> PaymentInitiateOut:
     return PaymentInitiateOut(
         payment_id=payment.id,
         checkout_group_id=payment.checkout_group_id,
+        parcel_id=payment.parcel_id,
         provider=payment.provider,
         tx_ref=payment.tx_ref,
         status=payment.status,
@@ -193,10 +200,16 @@ async def initiate(
     if claim.replay is not None:
         return PaymentInitiateOut.model_validate(claim.replay)
 
+    if data.parcel_id is not None:
+        out = await _initiate_parcel(session, provider, customer, data.parcel_id, now)
+        await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
+        return out
+
     # The group lock serializes concurrent initiations: at most one new attempt.
-    group = await repository.lock_group(session, data.checkout_group_id)
+    group_id = data.checkout_group_id
+    group = await repository.lock_group(session, group_id) if group_id else None
     if group is None or group.customer_id != customer.id:
-        raise CheckoutGroupNotFound(details={"checkout_group_id": str(data.checkout_group_id)})
+        raise CheckoutGroupNotFound(details={"checkout_group_id": str(group_id)})
     payment = await repository.payment_for_group(session, group.id)
     if payment is not None and payment.status == PaymentStatus.SUCCEEDED:
         out = _initiate_out(payment)  # already paid (e.g. a late success): that payment
@@ -223,7 +236,9 @@ async def _initiate_unpaid(
     if payment is None:
         if group.total_santim <= 0:
             raise NothingToPay()
-        return await _create_payment(session, provider, customer, group)
+        return await _create_payment(
+            session, provider, customer, group.total_santim, group_id=group.id
+        )
     if payment.status in OPEN_STATUSES:
         return _initiate_out(payment)  # reuse: never two active attempts
     if payment.status not in RETRYABLE_STATUSES or payment.amount_mismatch:
@@ -239,19 +254,69 @@ async def _initiate_unpaid(
     if result.status == VerifiedStatus.PENDING or payment.amount_mismatch:
         raise PaymentStillPending(details={"payment_id": str(payment.id)})
     logger.info("payment.retry", previous_payment_id=str(payment.id))
-    return await _create_payment(session, provider, customer, group)
+    return await _create_payment(session, provider, customer, group.total_santim, group_id=group.id)
+
+
+async def _initiate_parcel(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    sender: User,
+    parcel_id: uuid.UUID,
+    now: datetime,
+) -> PaymentInitiateOut:
+    """Pay for a parcel: one payment per parcel, retried like a checkout's (FX8).
+
+    The parcel lock serializes concurrent initiations. Its sender only (404
+    ``PARCEL_NOT_FOUND`` otherwise); it must still be ``pending_payment`` (409
+    ``ORDERS_NOT_PAYABLE``), and a retry only within ``PAYMENT_TIMEOUT``.
+    """
+    parcel = await parcels_repository.lock(session, parcel_id)
+    if parcel is None or parcel.sender_user_id != sender.id:
+        raise ParcelNotFound(details={"parcel_id": str(parcel_id)})
+    payment = await repository.payment_for_parcel(session, parcel.id)
+    if payment is not None and payment.status == PaymentStatus.SUCCEEDED:
+        return _initiate_out(payment)
+    if parcel.status != ParcelStatus.PENDING_PAYMENT:
+        raise OrdersNotPayable(details={"parcel_status": parcel.status.value})
+    if payment is None:
+        return await _create_payment(
+            session, provider, sender, parcel.total_santim, parcel_id=parcel.id
+        )
+    if payment.status in OPEN_STATUSES:
+        return _initiate_out(payment)
+    if payment.status not in RETRYABLE_STATUSES or payment.amount_mismatch:
+        raise PaymentAlreadyClosed(details={"status": payment.status.value})
+    if parcel.created_at <= now - PAYMENT_TIMEOUT:
+        raise OrdersNotPayable(details={"reason": REASON_PAYMENT_TIMEOUT})
+    result = await provider.verify(payment.tx_ref)
+    payment = await apply_verification(session, provider, payment.id, result, now)
+    if payment.status == PaymentStatus.SUCCEEDED:
+        return _initiate_out(payment)
+    if result.status == VerifiedStatus.PENDING or payment.amount_mismatch:
+        raise PaymentStillPending(details={"payment_id": str(payment.id)})
+    logger.info("payment.retry", previous_payment_id=str(payment.id))
+    return await _create_payment(
+        session, provider, sender, parcel.total_santim, parcel_id=parcel.id
+    )
 
 
 async def _create_payment(
-    session: AsyncSession, provider: PaymentProvider, customer: User, group: CheckoutGroup
+    session: AsyncSession,
+    provider: PaymentProvider,
+    customer: User,
+    amount_santim: int,
+    *,
+    group_id: uuid.UUID | None = None,
+    parcel_id: uuid.UUID | None = None,
 ) -> PaymentInitiateOut:
     payment_id = uuid7()
     payment = Payment(
         id=payment_id,
-        checkout_group_id=group.id,
+        checkout_group_id=group_id,
+        parcel_id=parcel_id,
         provider=provider.name,
         tx_ref=new_tx_ref(payment_id),
-        amount_santim=group.total_santim,
+        amount_santim=amount_santim,
         currency=CURRENCY_ETB,
         status=PaymentStatus.INITIATED,
     )
@@ -313,19 +378,50 @@ async def _close_orders(
     await repository.save(session)
 
 
+async def _close_parcel(
+    session: AsyncSession, parcel: ParcelOrder, payment: Payment, reason: str
+) -> None:
+    """Cancel the parcel if it still waits for payment."""
+    if parcel.status == ParcelStatus.PENDING_PAYMENT:
+        await parcel_state_machine.transition(
+            session,
+            parcel.id,
+            ParcelStatus.CANCELLED,
+            state_machine.Actor.system(),
+            reason=reason,
+            meta={"payment_id": str(payment.id), "tx_ref": payment.tx_ref},
+        )
+    await repository.save(session)
+
+
+type Target = CheckoutGroup | ParcelOrder
+
+
+async def _lock_target(session: AsyncSession, payment: Payment) -> Target | None:
+    """Lock what the payment pays for (a checkout group or a parcel): take it before the payment."""
+    if payment.parcel_id is not None:
+        return await parcels_repository.lock(session, payment.parcel_id)
+    if payment.checkout_group_id is not None:
+        return await repository.lock_group(session, payment.checkout_group_id)
+    return None
+
+
 async def _fail(
     session: AsyncSession,
-    group: CheckoutGroup,
+    target: Target,
     payment: Payment,
     reason: str,
     *,
     close_orders: bool = True,
 ) -> None:
-    """Fail the attempt. Without ``close_orders`` the orders keep waiting for a retry."""
+    """Fail the attempt. Without ``close_orders`` the orders (or parcel) wait for a retry."""
     payment.status = PaymentStatus.FAILED
     payment.failure_reason = reason
     if close_orders:
-        await _close_orders(session, group, payment, reason)
+        if isinstance(target, ParcelOrder):
+            await _close_parcel(session, target, payment, reason)
+        else:
+            await _close_orders(session, target, payment, reason)
     else:
         await repository.save(session)
     logger.info("payment.failed", payment_id=str(payment.id), reason=reason)
@@ -346,22 +442,66 @@ async def _hold_duplicate(session: AsyncSession, payment: Payment, paid_by: Paym
 
 
 async def _cancel_other_open_attempts(session: AsyncSession, payment: Payment) -> None:
-    for other in await repository.other_payments_of_group(
-        session, payment.checkout_group_id, payment.id, tuple(OPEN_STATUSES)
-    ):
+    for other in await repository.other_payments_of_target(session, payment, tuple(OPEN_STATUSES)):
         if not other.amount_mismatch:
             other.status = PaymentStatus.CANCELLED
             other.failure_reason = REASON_SUPERSEDED
     await repository.save(session)
 
 
-async def _succeed(
+async def _succeed_parcel(
     session: AsyncSession,
     provider: PaymentProvider,
-    group: CheckoutGroup,
+    parcel: ParcelOrder,
     payment: Payment,
     now: datetime,
 ) -> None:
+    """The parcel is paid: it searches for a courier, or, if it was cancelled meanwhile
+    (by the sender or the timeout), it is never revived and the sender is refunded."""
+    await _cancel_other_open_attempts(session, payment)
+    payment.status = PaymentStatus.SUCCEEDED
+    payment.paid_at = now
+    payment.failure_reason = None
+    await repository.save(session)
+    await ledger.record_parcel_capture(session, parcel, payment.id)
+    if parcel.status == ParcelStatus.PENDING_PAYMENT:
+        await parcel_state_machine.transition(
+            session,
+            parcel.id,
+            ParcelStatus.SEARCHING_COURIER,
+            state_machine.Actor.system(),
+            meta={"payment_id": str(payment.id), "tx_ref": payment.tx_ref},
+        )
+    else:
+        logger.warning(
+            "payment.paid_after_cancellation",
+            payment_id=str(payment.id),
+            parcel_id=str(parcel.id),
+            parcel_status=parcel.status.value,
+        )
+        await request_refund(
+            session,
+            provider,
+            payment.id,
+            amount_santim=parcel.total_santim,
+            reason=REASON_PAID_AFTER_CANCELLATION,
+            parcel_id=parcel.id,
+            now=now,
+        )
+    logger.info("payment.succeeded", payment_id=str(payment.id), parcel_id=str(parcel.id))
+
+
+async def _succeed(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    target: Target,
+    payment: Payment,
+    now: datetime,
+) -> None:
+    if isinstance(target, ParcelOrder):
+        await _succeed_parcel(session, provider, target, payment, now)
+        return
+    group = target
     await _cancel_other_open_attempts(session, payment)
     payment.status = PaymentStatus.SUCCEEDED
     payment.paid_at = now
@@ -419,9 +559,9 @@ async def apply_verification(
     unlocked = await repository.get_payment(session, payment_id)
     if unlocked is None:
         raise PaymentNotFound(details={"payment_id": str(payment_id)})
-    group = await repository.lock_group(session, unlocked.checkout_group_id)
+    target = await _lock_target(session, unlocked)
     payment = await repository.lock_payment(session, payment_id)
-    if group is None or payment is None:  # rows are never deleted
+    if target is None or payment is None:  # rows are never deleted
         raise PaymentNotFound(details={"payment_id": str(payment_id)})
 
     if payment.status in SETTLED_STATUSES or payment.amount_mismatch:
@@ -444,18 +584,18 @@ async def apply_verification(
                     f"provider reported {result.amount_santim} santim {result.currency}"
                 )[:REASON_MAX_LENGTH]
                 _alert_amount_mismatch(payment, result)
-            elif paid_by := await repository.other_payments_of_group(
-                session, group.id, payment.id, tuple(SETTLED_STATUSES)
+            elif paid_by := await repository.other_payments_of_target(
+                session, payment, tuple(SETTLED_STATUSES)
             ):
                 await _hold_duplicate(session, payment, paid_by[0])
             else:
                 # Also after a timeout or failure: the money arrived, so record it;
-                # _succeed refunds the orders that were closed meanwhile.
-                await _succeed(session, provider, group, payment, now)
+                # _succeed refunds the orders (or parcel) closed meanwhile.
+                await _succeed(session, provider, target, payment, now)
         case VerifiedStatus.FAILED:
             if payment.status in OPEN_STATUSES:
                 # The orders keep waiting: the customer may retry until the timeout.
-                await _fail(session, group, payment, REASON_PAYMENT_FAILED, close_orders=False)
+                await _fail(session, target, payment, REASON_PAYMENT_FAILED, close_orders=False)
         case VerifiedStatus.PENDING:
             if payment.status == PaymentStatus.INITIATED:
                 payment.status = PaymentStatus.PENDING
@@ -484,22 +624,52 @@ async def expire_if_stale(session: AsyncSession, payment_id: uuid.UUID, now: dat
     unlocked = await repository.get_payment(session, payment_id)
     if unlocked is None:
         return False
-    group = await repository.lock_group(session, unlocked.checkout_group_id)
+    target = await _lock_target(session, unlocked)
     payment = await repository.lock_payment(session, payment_id)
     if (
-        group is None
+        target is None
         or payment is None
         or payment.status not in OPEN_STATUSES
         or payment.amount_mismatch
         or payment.created_at > now - PAYMENT_TIMEOUT
     ):
         return False
-    await _fail(session, group, payment, REASON_PAYMENT_TIMEOUT)
+    await _fail(session, target, payment, REASON_PAYMENT_TIMEOUT)
     return True
 
 
 # ---------------------------------------------------------------------------
-# For other modules that change a paid order
+# For other modules that change a paid order or parcel
+
+
+async def lock_payment_of_parcel(
+    session: AsyncSession, parcel_id: uuid.UUID
+) -> tuple[ParcelOrder | None, Payment | None]:
+    """Lock the parcel, then its current payment (None if none), until the transaction ends.
+
+    The lock order ``apply_verification`` uses: call it before changing a
+    parcel whose money may move, so a payment update never deadlocks with it.
+    """
+    parcel = await parcels_repository.lock(session, parcel_id)
+    if parcel is None:
+        return None, None
+    payment = await repository.payment_for_parcel(session, parcel_id)
+    if payment is None:
+        return parcel, None
+    return parcel, await repository.lock_payment(session, payment.id)
+
+
+async def cancel_open_parcel_payment(session: AsyncSession, payment: Payment | None) -> None:
+    """The sender cancelled an unpaid parcel: its open payment is cancelled too.
+
+    If the sender still pays on the provider's page, the verification records
+    the money and refunds it (a cancelled payment is not settled).
+    """
+    if payment is not None and payment.status in OPEN_STATUSES:
+        payment.status = PaymentStatus.CANCELLED
+        payment.failure_reason = REASON_CANCELLED_BY_CUSTOMER
+        await repository.save(session)
+        logger.info("payment.cancelled_by_customer", payment_id=str(payment.id))
 
 
 async def lock_payment_of_group(session: AsyncSession, group_id: uuid.UUID) -> Payment | None:
@@ -562,6 +732,7 @@ async def request_refund(
     reason: str,
     now: datetime,
     order_id: uuid.UUID | None = None,
+    parcel_id: uuid.UUID | None = None,
 ) -> Refund:
     """Refund part or all of a succeeded payment, in the caller's transaction.
 
@@ -590,6 +761,7 @@ async def request_refund(
         Refund(
             payment_id=payment.id,
             order_id=order_id,
+            parcel_id=parcel_id,
             amount_santim=amount_santim,
             reason=reason[:REASON_MAX_LENGTH],
             status=RefundStatus.REQUESTED,
@@ -625,6 +797,8 @@ async def request_refund(
         await _post_refund(session, payment, refund)
     if order_id is not None and refund.status != RefundStatus.FAILED:
         await _record_refund_event(session, order_id, refund)
+    if parcel_id is not None and refund.status != RefundStatus.FAILED:
+        await _record_parcel_refund_event(session, parcel_id, refund)
     logger.info(
         "refund.requested",
         refund_id=str(refund.id),
@@ -640,6 +814,20 @@ async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) 
     A ``manual_required`` refund is posted too: the platform owes the money
     whether the provider or an admin sends it.
     """
+    if payment.parcel_id is not None:
+        parcel = await parcels_repository.get(session, payment.parcel_id)
+        if parcel is None:  # parcels are never deleted
+            raise PaymentNotFound(details={"payment_id": str(payment.id)})
+        await ledger.record_refund(
+            session,
+            refund_id=refund.id,
+            payment_id=payment.id,
+            amount_santim=refund.amount_santim,
+            customer_id=parcel.sender_user_id,
+            order=None,
+            parcel_id=parcel.id,
+        )
+        return
     order = (
         await orders_repository.get_order(session, refund.order_id)
         if refund.order_id is not None
@@ -649,6 +837,8 @@ async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) 
         order.customer_id
         if order is not None
         else await repository.customer_of_group(session, payment.checkout_group_id)
+        if payment.checkout_group_id is not None
+        else None
     )
     if customer_id is None:  # groups are never deleted
         raise PaymentNotFound(details={"payment_id": str(payment.id)})
@@ -680,11 +870,32 @@ async def _record_refund_event(session: AsyncSession, order_id: uuid.UUID, refun
     )
 
 
+async def _record_parcel_refund_event(
+    session: AsyncSession, parcel_id: uuid.UUID, refund: Refund
+) -> None:
+    """``parcel.refund_requested``: tells the sender money is coming back."""
+    parcel = await parcels_repository.get(session, parcel_id)
+    if parcel is None:  # never deleted
+        return
+    await parcel_state_machine.record_event(
+        session,
+        parcel,
+        parcel_event_types.REFUND_REQUESTED,
+        state_machine.Actor.system(),
+        {
+            "refund_id": str(refund.id),
+            "amount_santim": refund.amount_santim,
+            "refund_status": refund.status.value,
+        },
+    )
+
+
 def _refund_out(refund: Refund) -> RefundOut:
     return RefundOut(
         id=refund.id,
         payment_id=refund.payment_id,
         order_id=refund.order_id,
+        parcel_id=refund.parcel_id,
         amount_santim=refund.amount_santim,
         reason=refund.reason,
         status=refund.status,
@@ -1051,10 +1262,61 @@ async def sweep_unpaid_orders(
         except Exception:
             errors += 1
             logger.exception("payment.sweep_unpaid_group_failed", group_id=str(group_id))
+    async with sessionmaker() as session:
+        parcel_ids = await parcels_repository.stale_unpaid_ids(
+            session, now - PAYMENT_TIMEOUT, SWEEP_BATCH_SIZE
+        )
+    for parcel_id in parcel_ids:
+        try:
+            async with sessionmaker() as session:
+                payment = await repository.payment_for_parcel(session, parcel_id)
+                if payment is not None and payment.status in OPEN_STATUSES:
+                    try:
+                        await verify_and_apply(session, provider, payment, now)
+                    except PaymentProviderError:
+                        logger.warning("payment.sweep_verify_failed", payment_id=str(payment.id))
+                if await expire_unpaid_parcel(session, parcel_id, now):
+                    expired += 1
+                await repository.commit(session)
+        except Exception:
+            errors += 1
+            logger.exception("payment.sweep_unpaid_parcel_failed", parcel_id=str(parcel_id))
     logger.info(
-        "payment.sweep_unpaid_orders", candidates=len(group_ids), expired=expired, errors=errors
+        "payment.sweep_unpaid_orders",
+        candidates=len(group_ids) + len(parcel_ids),
+        expired=expired,
+        errors=errors,
     )
     return expired
+
+
+async def expire_unpaid_parcel(session: AsyncSession, parcel_id: uuid.UUID, now: datetime) -> bool:
+    """Cancel the parcel if still ``pending_payment`` ``PAYMENT_TIMEOUT`` after it was created.
+
+    With ``PAYMENT_TIMEOUT``; an open payment fails with the same reason. Locks
+    the parcel, then its payment. A payment held for review is left to a person.
+    """
+    parcel, payment = await lock_payment_of_parcel(session, parcel_id)
+    if (
+        parcel is None
+        or parcel.status != ParcelStatus.PENDING_PAYMENT
+        or parcel.created_at > now - PAYMENT_TIMEOUT
+        or (payment is not None and payment.amount_mismatch)
+    ):
+        return False
+    if payment is not None and payment.status in OPEN_STATUSES:
+        await _fail(session, parcel, payment, REASON_PAYMENT_TIMEOUT)
+        return True
+    meta = {"payment_id": str(payment.id)} if payment is not None else {}
+    await parcel_state_machine.transition(
+        session,
+        parcel.id,
+        ParcelStatus.CANCELLED,
+        state_machine.Actor.system(),
+        reason=REASON_PAYMENT_TIMEOUT,
+        meta=meta,
+    )
+    return True
 
 
 async def _flag_late_payment(session: AsyncSession, payment: Payment, now: datetime) -> None:
@@ -1064,6 +1326,20 @@ async def _flag_late_payment(session: AsyncSession, payment: Payment, now: datet
         f"Late payment success on closed payment {payment.id}: orders refunded, not revived",
         level="error",
     )
+    if payment.parcel_id is not None:
+        parcel = await parcels_repository.lock(session, payment.parcel_id)
+        if parcel is not None:
+            await parcel_state_machine.flag(
+                session,
+                parcel,
+                ParcelAttentionReason.PAYMENT_MISMATCH.value,
+                state_machine.Actor.system(),
+                now,
+                {"payment_id": str(payment.id)},
+            )
+        return
+    if payment.checkout_group_id is None:
+        return
     for unlocked in await repository.orders_of_group(session, payment.checkout_group_id):
         order = await orders_repository.lock_order(session, unlocked.id)
         if order is not None and order.status != OrderStatus.PAYMENT_CONFIRMED:

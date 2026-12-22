@@ -1573,11 +1573,35 @@ export interface paths {
         get: operations["get_settings_api_v1_admin_settings_get"];
         /**
          * Update Settings
-         * @description Replace every setting. Each change creates a new version; audited with before/after.
+         * @description Replace every setting but ``parcels``. Each change creates a new version; audited
+         *     with before/after. The parcel settings are kept as they are.
          *
          *     Sending the values already in force returns the current version unchanged.
          */
         put: operations["update_settings_api_v1_admin_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Parcel Settings
+         * @description Replace every parcel (AdamaGo Send) setting. Creates a new version like ``PUT
+         *     /admin/settings``, audited with before/after; the other settings are kept as they are.
+         *
+         *     Sending the values already in force returns the current version unchanged.
+         */
+        put: operations["update_parcel_settings_api_v1_admin_settings_parcels_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3428,6 +3452,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcels
+         * @description AdamaGo Send by the day (week, month) parcels were created: paid, delivered, returned,
+         *     cancelled, refused and failed counts, revenue and its split, cancellation fees.
+         */
+        get: operations["parcels_api_v1_admin_reports_parcels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/merchants": {
         parameters: {
             query?: never;
@@ -3710,6 +3755,530 @@ export interface paths {
          *     ``adjustments_santim`` too. 404 ``COURIER_NOT_FOUND`` before registering.
          */
         get: operations["list_my_bonuses_api_v1_courier_bonuses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description Price a parcel of ``size`` from ``pickup`` to ``dropoff``; valid for 10 minutes.
+         *
+         *     The road distance is the straight line x 1.3, as for orders. Errors: 403
+         *     ``PARCELS_DISABLED``; 422 ``PICKUP_NOT_SERVED``, ``DROPOFF_NOT_SERVED``
+         *     (outside every active zone), ``PARCEL_TOO_FAR`` (``details.distance_m``,
+         *     ``details.max_distance_m``). ``eligible_vehicle_types`` lists the courier
+         *     vehicles that may carry it.
+         */
+        post: operations["quote_api_v1_parcels_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Parcels
+         * @description The caller's own parcels, newest first.
+         */
+        get: operations["list_parcels_api_v1_parcels_get"];
+        put?: never;
+        /**
+         * Create Parcel
+         * @description Create the quoted parcel in ``pending_payment``, priced exactly as quoted.
+         *
+         *     ``Idempotency-Key`` is required: the same key and body within 24 h return
+         *     the first response; the same key with another body is 409
+         *     ``IDEMPOTENCY_KEY_REUSED``. A quote is used once. Errors: 403
+         *     ``PHONE_REQUIRED``, ``PARCELS_DISABLED``; 409 ``QUOTE_EXPIRED`` (missing,
+         *     expired, used, or the settings changed: quote again); 422
+         *     ``INVALID_PHONE`` (``details.field``), ``RECIPIENT_IS_SENDER``,
+         *     ``DECLARED_VALUE_TOO_HIGH``, ``PROHIBITED_ITEMS_NOT_CONFIRMED``; for
+         *     ``photo_keys``, the upload errors (404 ``UPLOAD_NOT_FOUND``, 422
+         *     ``UPLOAD_PURPOSE_MISMATCH``, ``UPLOAD_NOT_CONFIRMED``).
+         */
+        post: operations["create_parcel_api_v1_parcels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{parcel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Parcel
+         * @description One of the caller's parcels with its status history (oldest change first).
+         *
+         *     404 ``PARCEL_NOT_FOUND`` for a missing parcel or another sender's.
+         */
+        get: operations["get_parcel_api_v1_parcels__parcel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{parcel_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Parcel
+         * @description Cancel before pickup. Free (full refund) while unpaid or searching; once a courier is
+         *     assigned the sender is refunded minus the cancellation fee, which the courier keeps.
+         *     409 ``PARCEL_NOT_CANCELLABLE`` once picked up.
+         */
+        post: operations["cancel_parcel_api_v1_parcels__parcel_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Parcels As Admin
+         * @description Parcels for admins (``orders.view``), newest first (the attention queue oldest first).
+         *
+         *     422 ``INVALID_DATE_RANGE`` when ``from_date`` is after ``to_date``.
+         */
+        get: operations["list_parcels_as_admin_api_v1_admin_parcels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Parcel As Admin
+         * @description Everything about one parcel: history, attention, waits (minutes over the free wait and
+         *     what they would cost; not charged), issues and photos, payment and refunds, fees, codes
+         *     and their attempts, and the ``allowed_actions``.
+         */
+        get: operations["get_parcel_as_admin_api_v1_admin_parcels__parcel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return Parcel
+         * @description Send a carried parcel back with the same courier: the sender gets a new code by push
+         *     and SMS; the return fee (``return_fee_bps`` of the price) is recorded, not charged.
+         *     409 ``PARCEL_RETURN_NOT_ALLOWED``.
+         */
+        post: operations["return_parcel_api_v1_admin_parcels__parcel_id__return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fail Parcel
+         * @description ``failed``. By default the sender is refunded in full and a courier who had picked it up
+         *     is paid by the platform. With ``refund`` partial or none, a paid parcel needs a
+         *     ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund):
+         *     ``retain_platform`` or ``compensate_courier`` (422 ``SETTLEMENT_NEEDS_COURIER`` without a
+         *     courier). 409 ``REFUND_EXCEEDS_PAYMENT``, ``INVALID_PARCEL_TRANSITION``.
+         */
+        post: operations["fail_parcel_api_v1_admin_parcels__parcel_id__fail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund Parcel
+         * @description A goodwill refund to the sender, in any status, funded by the platform (the courier
+         *     keeps its earning). ``amount_santim`` null refunds everything still refundable. 409
+         *     ``PARCEL_NOT_REFUNDABLE``, ``REFUND_EXCEEDS_PAYMENT``, ``IDEMPOTENCY_KEY_REUSED``.
+         */
+        post: operations["refund_parcel_api_v1_admin_parcels__parcel_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Parcel
+         * @description Clear the attention flag (e.g. a refusal was checked); nothing else changes.
+         *     409 ``PARCEL_NOT_FLAGGED``.
+         */
+        post: operations["resolve_parcel_api_v1_admin_parcels__parcel_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/unlock-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock Parcel Code
+         * @description Like ``POST /admin/orders/{id}/unlock-otp``: reset the wrong-code count of the locked
+         *     pickup or delivery code (the code is unchanged) and clear the flag. Audited.
+         *     409 ``PARCEL_CODE_NOT_LOCKED``.
+         */
+        post: operations["unlock_parcel_code_api_v1_admin_parcels__parcel_id__unlock_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/parcels/{parcel_id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassign Parcel
+         * @description Before pickup: give it to a courier whose vehicle fits, or search again. 409
+         *     ``REASSIGN_NOT_ALLOWED``, ``COURIER_NOT_AVAILABLE`` (also a vehicle that does not fit).
+         */
+        post: operations["reassign_parcel_api_v1_admin_parcels__parcel_id__reassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcel-offers/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Parcel Offer
+         * @description The parcel offered to the courier: areas, size, distances and earning only.
+         */
+        get: operations["current_parcel_offer_api_v1_courier_parcel_offers_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcel-offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Parcel Offer
+         * @description Take the offered parcel: full addresses and phones from now on. 409 ``OFFER_EXPIRED``,
+         *     ``ALREADY_ASSIGNED``, ``COURIER_BUSY``, ``COURIER_NOT_AVAILABLE``.
+         */
+        post: operations["accept_parcel_offer_api_v1_courier_parcel_offers__offer_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcel-offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Parcel Offer */
+        post: operations["decline_parcel_offer_api_v1_courier_parcel_offers__offer_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Parcel
+         * @description The courier's parcel in progress, with its ``current_step``; 204 when none.
+         */
+        get: operations["current_parcel_api_v1_courier_parcels_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/arrived-at-pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrived At Pickup
+         * @description ``courier_assigned`` -> ``courier_at_pickup``; the wait timer starts.
+         */
+        post: operations["arrived_at_pickup_api_v1_courier_parcels__parcel_id__arrived_at_pickup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/picked-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Picked Up
+         * @description With the sender's pickup code and a photo: ``picked_up``, then ``on_the_way``. The
+         *     recipient gets the delivery code by SMS. 422 ``INVALID_PARCEL_CODE``
+         *     (``details.attempts_left``); 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes.
+         */
+        post: operations["picked_up_api_v1_courier_parcels__parcel_id__picked_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse Parcel
+         * @description At the pickup point: ``refused_at_pickup``. The sender is refunded minus the
+         *     cancellation fee, which the courier keeps.
+         */
+        post: operations["refuse_parcel_api_v1_courier_parcels__parcel_id__refuse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/arrived-at-dropoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrived At Dropoff
+         * @description ``on_the_way`` -> ``at_dropoff`` (while returning: back at the sender); the wait
+         *     timer starts.
+         */
+        post: operations["arrived_at_dropoff_api_v1_courier_parcels__parcel_id__arrived_at_dropoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deliver Parcel
+         * @description With the code: ``delivered`` (or ``returned`` while returning). 422
+         *     ``INVALID_PARCEL_CODE``; 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes.
+         */
+        post: operations["deliver_parcel_api_v1_courier_parcels__parcel_id__deliver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcels/{parcel_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Parcel Issue
+         * @description Report a problem; the parcel is flagged for an admin (its status does not change).
+         */
+        post: operations["report_parcel_issue_api_v1_courier_parcels__parcel_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/parcel-earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcel Earnings
+         * @description The courier's parcel credits, newest first: each parcel earning and each cancellation
+         *     fee is its own line.
+         */
+        get: operations["parcel_earnings_api_v1_courier_parcel_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/parcels/track/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Track Parcel
+         * @description The recipient's tracking link (no sign-in): status only, no names or addresses.
+         */
+        get: operations["track_parcel_api_v1_public_parcels_track__token__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4278,6 +4847,353 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AdminParcelCourierOut */
+        AdminParcelCourierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            vehicle_type: components["schemas"]["VehicleType"];
+        };
+        /** AdminParcelDetailOut */
+        AdminParcelDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AS-4F7KQ
+             */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            pickup: components["schemas"]["ParcelLocationOut"];
+            dropoff: components["schemas"]["ParcelDropoffOut"];
+            /** Description */
+            description: string;
+            /** Declared Value Santim */
+            declared_value_santim: number;
+            /** Photo Keys */
+            photo_keys: string[];
+            /**
+             * Prohibited Items Confirmed At
+             * Format: date-time
+             */
+            prohibited_items_confirmed_at: string;
+            /** Distance M */
+            distance_m: number;
+            /** Base Fee Santim */
+            base_fee_santim: number;
+            /** Distance Fee Santim */
+            distance_fee_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Settings Version */
+            settings_version: number;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Pickup Code
+             * @description Give it to the courier at pickup; shown from payment until pickup.
+             */
+            pickup_code?: string | null;
+            /**
+             * Return Code
+             * @description While the parcel comes back: give it to the courier to take it back.
+             */
+            return_code?: string | null;
+            /**
+             * Cancellation Fee Santim
+             * @description Kept for the courier after a late cancel or a refusal.
+             */
+            cancellation_fee_santim?: number | null;
+            refusal_reason?: components["schemas"]["RefusalReason"] | null;
+            /**
+             * History
+             * @description Status changes, oldest first.
+             */
+            history: components["schemas"]["ParcelStatusChangeOut"][];
+            /**
+             * Sender User Id
+             * Format: uuid
+             */
+            sender_user_id: string;
+            /** Recipient User Id */
+            recipient_user_id: string | null;
+            /** Courier Id */
+            courier_id: string | null;
+            courier: components["schemas"]["AdminParcelCourierOut"] | null;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /** Needs Attention */
+            needs_attention: boolean;
+            attention: components["schemas"]["ParcelAttention"] | null;
+            /** Needs Attention Reason */
+            needs_attention_reason: string | null;
+            /** Needs Attention At */
+            needs_attention_at: string | null;
+            /** Pickup Code Attempts */
+            pickup_code_attempts: number;
+            /** Delivery Code Attempts */
+            delivery_code_attempts: number;
+            /** Pickup Photo Key */
+            pickup_photo_key: string | null;
+            /** Refusal Photo Key */
+            refusal_photo_key: string | null;
+            /**
+             * Photo Urls
+             * @description The sender's photos, presigned.
+             */
+            photo_urls: string[];
+            /**
+             * Pickup Photo Url
+             * @description The courier's photo at pickup, presigned.
+             */
+            pickup_photo_url: string | null;
+            /**
+             * Refusal Photo Url
+             * @description The courier's photo of a refusal.
+             */
+            refusal_photo_url: string | null;
+            /**
+             * Photo Url Expires In
+             * @description Seconds the photo URLs stay valid.
+             */
+            photo_url_expires_in: number;
+            /**
+             * Return Fee Santim
+             * @description Recorded, not charged in the MVP.
+             */
+            return_fee_santim: number | null;
+            /** Waits */
+            waits: components["schemas"]["ParcelWaitOut"][];
+            /**
+             * Wait Fee Total Santim
+             * @description Sum of the waits' fees; not charged.
+             */
+            wait_fee_total_santim: number;
+            /** Issues */
+            issues: components["schemas"]["AdminParcelIssueOut"][];
+            settlement: components["schemas"]["ParcelSettlementChoice"] | null;
+            /** Settlement Reason */
+            settlement_reason: string | null;
+            /**
+             * Paid Santim
+             * @description What the sender's successful payment brought in.
+             */
+            paid_santim: number;
+            /**
+             * Refunded Santim
+             * @description Refunds that did not fail.
+             */
+            refunded_santim: number;
+            /**
+             * Refundable Santim
+             * @description paid - refunded: the most a refund can be.
+             */
+            refundable_santim: number;
+            /** Refunds */
+            refunds: components["schemas"]["AdminParcelRefundOut"][];
+            /**
+             * Allowed Actions
+             * @description What an admin with orders.manage may do now.
+             */
+            allowed_actions: components["schemas"]["ParcelAdminAction"][];
+        };
+        /**
+         * AdminParcelFailIn
+         * @description Fail a parcel. Like FX6 for orders: a paid parcel failed without a full refund needs a
+         *     ``settlement`` (422 ``SETTLEMENT_REQUIRED``, checked before any refund is sent).
+         */
+        AdminParcelFailIn: {
+            /**
+             * Reason
+             * @description Why; kept in the history and the audit log.
+             */
+            reason: string;
+            /**
+             * @description full (default): refund what was paid and not yet refunded, and pay a courier who had picked it up; partial: refund amount_santim; none: refund nothing.
+             * @default full
+             */
+            refund: components["schemas"]["RefundChoice"];
+            /**
+             * Amount Santim
+             * @description With refund=partial: up to what is still refundable.
+             */
+            amount_santim?: number | null;
+            /** @description Required when a paid parcel is not refunded in full. */
+            settlement?: components["schemas"]["ParcelSettlementIn"] | null;
+        };
+        /** AdminParcelIssueOut */
+        AdminParcelIssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            type: components["schemas"]["ParcelIssueType"];
+            /** Note */
+            note: string | null;
+            /** Photo Key */
+            photo_key: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Photo Url
+             * @description Presigned, valid for PHOTO_URL_EXPIRES_SECONDS.
+             */
+            photo_url: string | null;
+        };
+        /** AdminParcelReasonIn */
+        AdminParcelReasonIn: {
+            /**
+             * Reason
+             * @description Why; kept in the history and the audit log.
+             */
+            reason: string;
+        };
+        /** AdminParcelReassignIn */
+        AdminParcelReassignIn: {
+            /**
+             * Courier Id
+             * @description Assign this approved, online, free courier; null to search automatically.
+             */
+            courier_id: string | null;
+            /**
+             * Reason
+             * @description Why; kept in the audit log.
+             */
+            reason: string;
+        };
+        /**
+         * AdminParcelRefundIn
+         * @description A goodwill refund to the sender, funded by the platform: the courier keeps its earning.
+         */
+        AdminParcelRefundIn: {
+            /**
+             * Amount Santim
+             * @description Null: everything still refundable.
+             */
+            amount_santim?: number | null;
+            /**
+             * Reason
+             * @description Why; kept on the refund and in the audit log.
+             */
+            reason: string;
+        };
+        /** AdminParcelRefundOut */
+        AdminParcelRefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Santim */
+            amount_santim: number;
+            status: components["schemas"]["RefundStatus"];
+            /** Reason */
+            reason: string;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminParcelSummaryOut */
+        AdminParcelSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AS-4F7KQ
+             */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            /** Pickup Address Text */
+            pickup_address_text: string;
+            /** Dropoff Address Text */
+            dropoff_address_text: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Sender User Id
+             * Format: uuid
+             */
+            sender_user_id: string;
+            /** Recipient User Id */
+            recipient_user_id: string | null;
+            /** Recipient Phone */
+            recipient_phone: string;
+            /** Distance M */
+            distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Commission Santim */
+            commission_santim: number;
+            /** Settings Version */
+            settings_version: number;
+            /** Courier Id */
+            courier_id: string | null;
+            /**
+             * Needs Attention
+             * @description Flagged, or still without a courier after NO_COURIER_ATTENTION_MIN minutes.
+             */
+            needs_attention: boolean;
+            /** @description What kind of attention; null if none. */
+            attention: components["schemas"]["ParcelAttention"] | null;
+            /**
+             * Needs Attention Reason
+             * @description The flag's reason (ParcelAttentionReason or an issue type).
+             */
+            needs_attention_reason: string | null;
+            /**
+             * Needs Attention At
+             * @description Since when: the flag's time, or when the search for a courier started.
+             */
+            needs_attention_at: string | null;
         };
         /** AdminPartyOut */
         AdminPartyOut: {
@@ -5434,6 +6350,79 @@ export interface components {
             documents: components["schemas"]["app__modules__couriers__schemas__DocumentOut"][];
         };
         /**
+         * CourierParcelEarningOut
+         * @description One credit of a courier for a parcel: its earning or a cancellation fee.
+         */
+        CourierParcelEarningOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description The ledger entry.
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            /** Short Code */
+            short_code: string;
+            kind: components["schemas"]["ParcelEarningKind"];
+            /** @description The parcel's status now. */
+            outcome: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            /** Amount Santim */
+            amount_santim: number;
+            /**
+             * Earned At
+             * Format: date-time
+             */
+            earned_at: string;
+        };
+        /**
+         * CourierParcelOut
+         * @description The courier's parcel: full addresses, names and phones (shown after accepting).
+         */
+        CourierParcelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Short Code */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            current_step: components["schemas"]["CourierStep"];
+            size: components["schemas"]["ParcelSize"];
+            /** Description */
+            description: string;
+            pickup: components["schemas"]["ParcelLocationOut"];
+            dropoff: components["schemas"]["ParcelDropoffOut"];
+            /** Distance M */
+            distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+            /** Pickup Code Attempts Left */
+            pickup_code_attempts_left: number;
+            /** Delivery Code Attempts Left */
+            delivery_code_attempts_left: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Wait Started At
+             * @description When the courier arrived at the current stop (its wait), null while driving.
+             */
+            wait_started_at: string | null;
+            /**
+             * Free Wait Min
+             * @description Minutes of waiting that are free.
+             */
+            free_wait_min: number;
+        };
+        /**
          * CourierPayoutOut
          * @description A payout as the courier it is for sees it.
          */
@@ -5535,6 +6524,11 @@ export interface components {
          * @enum {string}
          */
         CourierStatus: "draft" | "submitted" | "approved" | "rejected" | "suspended";
+        /**
+         * CourierStep
+         * @enum {string}
+         */
+        CourierStep: "go_to_pickup" | "pick_up" | "go_to_dropoff" | "hand_over" | "return_to_sender" | "contact_support";
         /** CourierSummaryOut */
         CourierSummaryOut: {
             /**
@@ -5680,6 +6674,11 @@ export interface components {
         CurrentOfferOut: {
             /** @description Null when no offer is waiting for this courier. */
             offer: components["schemas"]["OfferOut"] | null;
+        };
+        /** CurrentParcelOfferOut */
+        CurrentParcelOfferOut: {
+            /** @description Null when no parcel offer is waiting for this courier. */
+            offer: components["schemas"]["ParcelOfferOut"] | null;
         };
         /** CustomerBalanceOut */
         CustomerBalanceOut: {
@@ -6000,6 +6999,33 @@ export interface components {
             /** Instructions */
             instructions: string | null;
         };
+        /** DropoffDetailsIn */
+        DropoffDetailsIn: {
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /** Recipient Name */
+            recipient_name: string;
+            /**
+             * Recipient Phone
+             * @description An Ethiopian mobile number, not the sender's own.
+             * @example 0911234567
+             */
+            recipient_phone: string;
+            /**
+             * Contact Name
+             * @description Who meets the courier, if not the recipient.
+             */
+            contact_name?: string | null;
+            /**
+             * Contact Phone
+             * @description Required with contact_name; defaults to the recipient's.
+             */
+            contact_phone?: string | null;
+        };
         /** EarningsDayOut */
         EarningsDayOut: {
             /**
@@ -6034,6 +7060,24 @@ export interface components {
              * @description Paid out in the period.
              */
             payouts_santim: number;
+            /**
+             * Parcel Count
+             * @description Couriers: parcels credited (delivered, returned or paid on fail).
+             * @default 0
+             */
+            parcel_count: number;
+            /**
+             * Parcel Santim
+             * @description Couriers: what those parcels earned (part of net_santim).
+             * @default 0
+             */
+            parcel_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.
+             * @default 0
+             */
+            cancellation_fee_santim: number;
             /**
              * Date
              * Format: date
@@ -6075,6 +7119,24 @@ export interface components {
              * @description Paid out in the period.
              */
             payouts_santim: number;
+            /**
+             * Parcel Count
+             * @description Couriers: parcels credited (delivered, returned or paid on fail).
+             * @default 0
+             */
+            parcel_count: number;
+            /**
+             * Parcel Santim
+             * @description Couriers: what those parcels earned (part of net_santim).
+             * @default 0
+             */
+            parcel_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Couriers: cancellation fees (late sender cancels, refusals), part of net_santim.
+             * @default 0
+             */
+            cancellation_fee_santim: number;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -7307,7 +8369,7 @@ export interface components {
          * @description What a notification is about; also its template key and the push ``data.type``.
          * @enum {string}
          */
-        NotificationKind: "payment_confirmed" | "order_accepted" | "order_rejected" | "courier_assigned" | "order_picked_up" | "order_delivered" | "refund" | "new_order" | "new_offer";
+        NotificationKind: "payment_confirmed" | "order_accepted" | "order_rejected" | "courier_assigned" | "order_picked_up" | "order_delivered" | "refund" | "new_order" | "new_offer" | "parcel_courier_assigned" | "parcel_picked_up" | "parcel_delivered" | "parcel_refused" | "parcel_returning" | "parcel_returned" | "parcel_refund" | "parcel_new_offer" | "job_reassigned";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -7979,6 +9041,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[AdminParcelSummaryOut] */
+        Page_AdminParcelSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["AdminParcelSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[AdminPaymentOut] */
         Page_AdminPaymentOut_: {
             /** Items */
@@ -8068,6 +9147,23 @@ export interface components {
         Page_CourierBonusOut_: {
             /** Items */
             items: components["schemas"]["CourierBonusOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[CourierParcelEarningOut] */
+        Page_CourierParcelEarningOut_: {
+            /** Items */
+            items: components["schemas"]["CourierParcelEarningOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -8285,6 +9381,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[ParcelSummaryOut] */
+        Page_ParcelSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["ParcelSummaryOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[PartyBalanceOut] */
         Page_PartyBalanceOut_: {
             /** Items */
@@ -8387,6 +9500,675 @@ export interface components {
              */
             has_next: boolean;
         };
+        /**
+         * ParcelAdminAction
+         * @enum {string}
+         */
+        ParcelAdminAction: "reassign" | "return" | "fail" | "refund" | "unlock_code" | "resolve";
+        /**
+         * ParcelAttention
+         * @description The admins' needs-attention tab groups flagged parcels by kind.
+         *
+         *     ``no_courier``: still searching after ``NO_COURIER_ATTENTION_MIN`` minutes, or
+         *     dispatch gave up; ``refused``: refused at pickup; ``code_locked``: too many
+         *     wrong pickup or delivery codes; ``recipient_unreachable``: the courier says
+         *     so; ``other``: any other flag (another issue, a payment mismatch).
+         * @enum {string}
+         */
+        ParcelAttention: "no_courier" | "refused" | "code_locked" | "recipient_unreachable" | "other";
+        /** ParcelCancelIn */
+        ParcelCancelIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * ParcelCreateIn
+         * @description No amounts are accepted: the parcel is priced exactly as quoted.
+         */
+        ParcelCreateIn: {
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            pickup: components["schemas"]["PickupDetailsIn"];
+            dropoff: components["schemas"]["DropoffDetailsIn"];
+            /**
+             * Description
+             * @description What is inside, e.g. 'Two books'.
+             */
+            description: string;
+            /**
+             * Declared Value Santim
+             * @description At most the max_declared_value_santim setting in force.
+             */
+            declared_value_santim: number;
+            /**
+             * Photo Keys
+             * @description Object keys of the sender's confirmed parcel_photo uploads.
+             */
+            photo_keys?: string[];
+            /**
+             * Prohibited Items Confirmed
+             * @description Must be true: the sender confirms the parcel holds no prohibited items.
+             */
+            prohibited_items_confirmed: boolean;
+        };
+        /** ParcelDeliverIn */
+        ParcelDeliverIn: {
+            /**
+             * Delivery Code
+             * @description The recipient's code (the sender's while the parcel comes back).
+             */
+            delivery_code: string;
+        };
+        /** ParcelDetailOut */
+        ParcelDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AS-4F7KQ
+             */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            pickup: components["schemas"]["ParcelLocationOut"];
+            dropoff: components["schemas"]["ParcelDropoffOut"];
+            /** Description */
+            description: string;
+            /** Declared Value Santim */
+            declared_value_santim: number;
+            /** Photo Keys */
+            photo_keys: string[];
+            /**
+             * Prohibited Items Confirmed At
+             * Format: date-time
+             */
+            prohibited_items_confirmed_at: string;
+            /** Distance M */
+            distance_m: number;
+            /** Base Fee Santim */
+            base_fee_santim: number;
+            /** Distance Fee Santim */
+            distance_fee_santim: number;
+            /** Total Santim */
+            total_santim: number;
+            /** Settings Version */
+            settings_version: number;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Pickup Code
+             * @description Give it to the courier at pickup; shown from payment until pickup.
+             */
+            pickup_code?: string | null;
+            /**
+             * Return Code
+             * @description While the parcel comes back: give it to the courier to take it back.
+             */
+            return_code?: string | null;
+            /**
+             * Cancellation Fee Santim
+             * @description Kept for the courier after a late cancel or a refusal.
+             */
+            cancellation_fee_santim?: number | null;
+            refusal_reason?: components["schemas"]["RefusalReason"] | null;
+            /**
+             * History
+             * @description Status changes, oldest first.
+             */
+            history: components["schemas"]["ParcelStatusChangeOut"][];
+        };
+        /** ParcelDropoffOut */
+        ParcelDropoffOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Recipient Phone */
+            recipient_phone: string;
+        };
+        /**
+         * ParcelEarningKind
+         * @enum {string}
+         */
+        ParcelEarningKind: "parcel" | "cancellation_fee";
+        /** ParcelIssueIn */
+        ParcelIssueIn: {
+            type: components["schemas"]["ParcelIssueType"];
+            /**
+             * Note
+             * @description Required with OTHER.
+             */
+            note?: string | null;
+            /**
+             * Photo Key
+             * @description A confirmed parcel_courier_photo upload of the caller.
+             */
+            photo_key?: string | null;
+        };
+        /** ParcelIssueOut */
+        ParcelIssueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            type: components["schemas"]["ParcelIssueType"];
+            /** Note */
+            note: string | null;
+            /** Photo Key */
+            photo_key: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ParcelIssueType
+         * @enum {string}
+         */
+        ParcelIssueType: "SENDER_UNREACHABLE" | "RECIPIENT_UNREACHABLE" | "WRONG_LOCATION" | "PARCEL_DAMAGED" | "OTHER";
+        /** ParcelLocationOut */
+        ParcelLocationOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark: string | null;
+            /** Instructions */
+            instructions: string | null;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone: string;
+        };
+        /**
+         * ParcelOfferAreaOut
+         * @description Roughly where: the zone and the point rounded to about 1 km. The address,
+         *     contact names and phones are shown only once the courier accepted.
+         */
+        ParcelOfferAreaOut: {
+            /**
+             * Area Name
+             * @description The delivery zone the point is in.
+             */
+            area_name: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /**
+         * ParcelOfferOut
+         * @description A parcel (AdamaGo Send) offered to the courier.
+         */
+        ParcelOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parcel Id
+             * Format: uuid
+             */
+            parcel_id: string;
+            /**
+             * Short Code
+             * @example AS-4F7KQ
+             */
+            short_code: string;
+            status: components["schemas"]["OfferStatus"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Seconds Left
+             * @description Seconds until the offer expires, by the server's clock.
+             */
+            seconds_left: number;
+            size: components["schemas"]["ParcelSize"];
+            pickup: components["schemas"]["ParcelOfferAreaOut"];
+            dropoff: components["schemas"]["ParcelOfferAreaOut"];
+            /**
+             * Distance To Pickup M
+             * @description From the courier when the offer was made.
+             */
+            distance_to_pickup_m: number;
+            /**
+             * Distance M
+             * @description Road distance pickup to drop-off.
+             */
+            distance_m: number;
+            /** Courier Earning Santim */
+            courier_earning_santim: number;
+        };
+        /** ParcelPointIn */
+        ParcelPointIn: {
+            /**
+             * Latitude
+             * @example 8.5414
+             */
+            latitude: number;
+            /**
+             * Longitude
+             * @example 39.2689
+             */
+            longitude: number;
+        };
+        /** ParcelQuoteIn */
+        ParcelQuoteIn: {
+            pickup: components["schemas"]["ParcelPointIn"];
+            dropoff: components["schemas"]["ParcelPointIn"];
+            size: components["schemas"]["ParcelSize"];
+        };
+        /** ParcelQuoteOut */
+        ParcelQuoteOut: {
+            /**
+             * Quote Id
+             * Format: uuid
+             */
+            quote_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Create the parcel before this, or quote again.
+             */
+            expires_at: string;
+            size: components["schemas"]["ParcelSize"];
+            /**
+             * Distance M
+             * @description Road distance (straight line x 1.3) the fee is based on.
+             */
+            distance_m: number;
+            /** Base Fee Santim */
+            base_fee_santim: number;
+            /**
+             * Distance Fee Santim
+             * @description Beyond the size's base distance, capped.
+             */
+            distance_fee_santim: number;
+            /**
+             * Total Santim
+             * @description base_fee + distance_fee: what the sender pays.
+             */
+            total_santim: number;
+            /** Settings Version */
+            settings_version: number;
+            /**
+             * Eligible Vehicle Types
+             * @description Courier vehicles that may carry this parcel this far.
+             */
+            eligible_vehicle_types: components["schemas"]["VehicleType"][];
+        };
+        /**
+         * ParcelSettingsValues
+         * @description AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body.
+         */
+        "ParcelSettingsValues-Input": {
+            /**
+             * Enabled
+             * @description Off: customers cannot quote or send parcels (403).
+             */
+            enabled: boolean;
+            sizes: components["schemas"]["ParcelSizesPricing-Input"];
+            /**
+             * On Foot Max Km
+             * @description Couriers on foot are eligible only up to this road distance.
+             */
+            on_foot_max_km: number | string;
+            /** Free Wait Min */
+            free_wait_min: number;
+            /**
+             * Wait Fee Per Min Santim
+             * @description Charged after free_wait_min.
+             */
+            wait_fee_per_min_santim: number;
+            /** Cancellation Fee Santim */
+            cancellation_fee_santim: number;
+            /**
+             * Return Fee Bps
+             * @description Fee to return an undeliverable parcel, bps of its fee.
+             */
+            return_fee_bps: number;
+            /** Max Declared Value Santim */
+            max_declared_value_santim: number;
+            /**
+             * Courier Share Bps
+             * @description Courier's share of the parcel fee (8000 = 80 %).
+             */
+            courier_share_bps: number;
+        };
+        /**
+         * ParcelSettingsValues
+         * @description AdamaGo Send (parcel delivery) settings; the ``PUT /admin/settings/parcels`` body.
+         */
+        "ParcelSettingsValues-Output": {
+            /**
+             * Enabled
+             * @description Off: customers cannot quote or send parcels (403).
+             */
+            enabled: boolean;
+            sizes: components["schemas"]["ParcelSizesPricing-Output"];
+            /**
+             * On Foot Max Km
+             * @description Couriers on foot are eligible only up to this road distance.
+             */
+            on_foot_max_km: number;
+            /** Free Wait Min */
+            free_wait_min: number;
+            /**
+             * Wait Fee Per Min Santim
+             * @description Charged after free_wait_min.
+             */
+            wait_fee_per_min_santim: number;
+            /** Cancellation Fee Santim */
+            cancellation_fee_santim: number;
+            /**
+             * Return Fee Bps
+             * @description Fee to return an undeliverable parcel, bps of its fee.
+             */
+            return_fee_bps: number;
+            /** Max Declared Value Santim */
+            max_declared_value_santim: number;
+            /**
+             * Courier Share Bps
+             * @description Courier's share of the parcel fee (8000 = 80 %).
+             */
+            courier_share_bps: number;
+        };
+        /**
+         * ParcelSettlementChoice
+         * @description Where the money of a parcel failed with less than a full refund goes (FX6 for parcels).
+         *
+         *     ``retain_platform``: the platform keeps what was not refunded.
+         *     ``compensate_courier``: the courier earns ``courier_earning_santim`` out of it,
+         *     the platform the rest (it funds any shortfall).
+         * @enum {string}
+         */
+        ParcelSettlementChoice: "retain_platform" | "compensate_courier";
+        /** ParcelSettlementIn */
+        ParcelSettlementIn: {
+            /** @description retain_platform: the platform keeps what was not refunded. compensate_courier: the courier earns courier_earning_santim out of it (the parcel must have a courier), the platform the rest. */
+            choice: components["schemas"]["ParcelSettlementChoice"];
+            /**
+             * Reason
+             * @description Why; stored on the parcel and in the audit log.
+             */
+            reason: string;
+        };
+        /**
+         * ParcelSize
+         * @description What the sender declares; prices and eligible vehicles depend on it. Smallest first.
+         * @enum {string}
+         */
+        ParcelSize: "envelope" | "small" | "medium" | "large";
+        /**
+         * ParcelSizePricing
+         * @description The fee for one parcel size: like the delivery fee, base + pro rata per km, capped.
+         */
+        "ParcelSizePricing-Input": {
+            /**
+             * Base Fee Santim
+             * @description Fee for road distances up to base_km.
+             */
+            base_fee_santim: number;
+            /** Base Km */
+            base_km: number | string;
+            /**
+             * Per Km Santim
+             * @description Charged pro rata for every metre beyond base_km.
+             */
+            per_km_santim: number;
+            /**
+             * Max Fee Santim
+             * @description Cap on the fee; at least base_fee_santim.
+             */
+            max_fee_santim: number;
+        };
+        /**
+         * ParcelSizePricing
+         * @description The fee for one parcel size: like the delivery fee, base + pro rata per km, capped.
+         */
+        "ParcelSizePricing-Output": {
+            /**
+             * Base Fee Santim
+             * @description Fee for road distances up to base_km.
+             */
+            base_fee_santim: number;
+            /** Base Km */
+            base_km: number;
+            /**
+             * Per Km Santim
+             * @description Charged pro rata for every metre beyond base_km.
+             */
+            per_km_santim: number;
+            /**
+             * Max Fee Santim
+             * @description Cap on the fee; at least base_fee_santim.
+             */
+            max_fee_santim: number;
+        };
+        /** ParcelSizesPricing */
+        "ParcelSizesPricing-Input": {
+            envelope: components["schemas"]["ParcelSizePricing-Input"];
+            small: components["schemas"]["ParcelSizePricing-Input"];
+            medium: components["schemas"]["ParcelSizePricing-Input"];
+            large: components["schemas"]["ParcelSizePricing-Input"];
+        };
+        /** ParcelSizesPricing */
+        "ParcelSizesPricing-Output": {
+            envelope: components["schemas"]["ParcelSizePricing-Output"];
+            small: components["schemas"]["ParcelSizePricing-Output"];
+            medium: components["schemas"]["ParcelSizePricing-Output"];
+            large: components["schemas"]["ParcelSizePricing-Output"];
+        };
+        /**
+         * ParcelStatus
+         * @description The parcel lifecycle (``state_machine`` has the allowed moves).
+         *
+         *     ``delivered``, ``returned``, ``refused_at_pickup``, ``cancelled`` and
+         *     ``failed`` are final.
+         * @enum {string}
+         */
+        ParcelStatus: "pending_payment" | "searching_courier" | "courier_assigned" | "courier_at_pickup" | "picked_up" | "on_the_way" | "at_dropoff" | "delivered" | "returning" | "returned" | "refused_at_pickup" | "cancelled" | "failed";
+        /** ParcelStatusChangeOut */
+        ParcelStatusChangeOut: {
+            from_status: components["schemas"]["ParcelStatus"] | null;
+            to_status: components["schemas"]["ParcelStatus"];
+            actor_role: components["schemas"]["ActorRole"];
+            /** Reason */
+            reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ParcelSummaryOut */
+        ParcelSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Short Code
+             * @example AS-4F7KQ
+             */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            /** Pickup Address Text */
+            pickup_address_text: string;
+            /** Dropoff Address Text */
+            dropoff_address_text: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ParcelTrackingOut
+         * @description What the recipient's tracking link shows: no names, phones or addresses.
+         */
+        ParcelTrackingOut: {
+            /** Short Code */
+            short_code: string;
+            status: components["schemas"]["ParcelStatus"];
+            size: components["schemas"]["ParcelSize"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ParcelWaitOut */
+        ParcelWaitOut: {
+            stop: components["schemas"]["WaitStop"];
+            /**
+             * Courier Id
+             * Format: uuid
+             */
+            courier_id: string;
+            /**
+             * Arrived At
+             * Format: date-time
+             */
+            arrived_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Extra Min
+             * @description Minutes beyond free_wait_min.
+             */
+            extra_min: number | null;
+            /**
+             * Wait Fee Santim
+             * @description What they would cost; not charged in the MVP.
+             */
+            wait_fee_santim: number | null;
+        };
+        /** ParcelsReportOut */
+        ParcelsReportOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            granularity: components["schemas"]["Granularity"];
+            /**
+             * Rows
+             * @description One per bucket, oldest first, empty ones too.
+             */
+            rows: components["schemas"]["ParcelsRowOut"][];
+            /** @description period_start is from_date. */
+            totals: components["schemas"]["ParcelsRowOut"];
+        };
+        /** ParcelsRowOut */
+        ParcelsRowOut: {
+            /**
+             * Period Start
+             * Format: date
+             * @description First local day of the bucket.
+             */
+            period_start: string;
+            /**
+             * Paid Parcels
+             * @description Parcels created in the period whose payment succeeded.
+             */
+            paid_parcels: number;
+            /** Delivered Parcels */
+            delivered_parcels: number;
+            /**
+             * Returned Parcels
+             * @description Brought back to the sender.
+             */
+            returned_parcels: number;
+            /**
+             * Cancelled Parcels
+             * @description Paid, then cancelled by the sender.
+             */
+            cancelled_parcels: number;
+            /**
+             * Refused Parcels
+             * @description Refused by the courier at pickup.
+             */
+            refused_parcels: number;
+            /**
+             * Failed Parcels
+             * @description Paid, then failed by an admin.
+             */
+            failed_parcels: number;
+            /**
+             * Revenue Santim
+             * @description What senders paid for delivered and returned ones.
+             */
+            revenue_santim: number;
+            /**
+             * Commission Santim
+             * @description The platform's share of that revenue.
+             */
+            commission_santim: number;
+            /**
+             * Courier Earning Santim
+             * @description The couriers' share of that revenue.
+             */
+            courier_earning_santim: number;
+            /**
+             * Cancellation Fee Santim
+             * @description Kept by couriers after late cancels and refusals.
+             */
+            cancellation_fee_santim: number;
+        };
         /** PartyBalanceOut */
         PartyBalanceOut: {
             party_type: components["schemas"]["PayoutPartyType"];
@@ -8419,10 +10201,14 @@ export interface components {
         PaymentInitiateIn: {
             /**
              * Checkout Group Id
-             * Format: uuid
-             * @description From POST /checkout/place.
+             * @description From POST /checkout/place. Give this or parcel_id.
              */
-            checkout_group_id: string;
+            checkout_group_id?: string | null;
+            /**
+             * Parcel Id
+             * @description A parcel of yours in pending_payment (AdamaGo Send).
+             */
+            parcel_id?: string | null;
         };
         /** PaymentInitiateOut */
         PaymentInitiateOut: {
@@ -8433,9 +10219,14 @@ export interface components {
             payment_id: string;
             /**
              * Checkout Group Id
-             * Format: uuid
+             * @description Null for a parcel payment.
              */
-            checkout_group_id: string;
+            checkout_group_id: string | null;
+            /**
+             * Parcel Id
+             * @description Null for a checkout payment.
+             */
+            parcel_id?: string | null;
             provider: components["schemas"]["PaymentProviderName"];
             /** Tx Ref */
             tx_ref: string;
@@ -8478,9 +10269,14 @@ export interface components {
             payment_id: string;
             /**
              * Checkout Group Id
-             * Format: uuid
+             * @description Null for a parcel payment.
              */
-            checkout_group_id: string;
+            checkout_group_id: string | null;
+            /**
+             * Parcel Id
+             * @description Null for a checkout payment.
+             */
+            parcel_id?: string | null;
             provider: components["schemas"]["PaymentProviderName"];
             status: components["schemas"]["PaymentStatus"];
             /**
@@ -8678,6 +10474,38 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** PickedUpIn */
+        PickedUpIn: {
+            /**
+             * Pickup Code
+             * @description The 4-digit code the sender reads out.
+             */
+            pickup_code: string;
+            /**
+             * Photo Key
+             * @description A confirmed parcel_courier_photo of the parcel.
+             */
+            photo_key: string;
+        };
+        /** PickupDetailsIn */
+        PickupDetailsIn: {
+            /** Address Text */
+            address_text: string;
+            /** Landmark */
+            landmark?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Contact Name
+             * @description Who hands the parcel to the courier.
+             */
+            contact_name: string;
+            /**
+             * Contact Phone
+             * @example 0911234567
+             */
+            contact_phone: string;
+        };
         /**
          * PlaceIn
          * @description No amounts are accepted: the server places exactly what it quoted.
@@ -8762,6 +10590,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            parcels: components["schemas"]["ParcelSettingsValues-Output"];
             /**
              * Version
              * @description Orders store the version they were priced with.
@@ -9541,6 +11370,8 @@ export interface components {
             payment_id: string;
             /** Order Id */
             order_id: string | null;
+            /** Parcel Id */
+            parcel_id?: string | null;
             /** Amount Santim */
             amount_santim: number;
             /** Reason */
@@ -9563,6 +11394,21 @@ export interface components {
          * @enum {string}
          */
         RefundStatus: "requested" | "processed" | "failed" | "manual_required";
+        /**
+         * RefusalReason
+         * @description Why the courier refused the parcel at the pickup point.
+         * @enum {string}
+         */
+        RefusalReason: "PROHIBITED" | "TOO_LARGE" | "NOT_AS_DESCRIBED" | "SENDER_ABSENT";
+        /** RefuseIn */
+        RefuseIn: {
+            reason: components["schemas"]["RefusalReason"];
+            /**
+             * Photo Key
+             * @description A confirmed parcel_courier_photo upload of the caller.
+             */
+            photo_key?: string | null;
+        };
         /**
          * RejectReasonCode
          * @description Why a merchant rejects an order; stored as the order's ``cancel_reason``.
@@ -9961,7 +11807,7 @@ export interface components {
          * UploadPurpose
          * @enum {string}
          */
-        UploadPurpose: "merchant_doc" | "courier_doc" | "product_image" | "merchant_logo" | "delivery_issue_photo";
+        UploadPurpose: "merchant_doc" | "courier_doc" | "product_image" | "merchant_logo" | "delivery_issue_photo" | "parcel_photo" | "parcel_courier_photo";
         /**
          * UploadStatus
          * @enum {string}
@@ -9995,6 +11841,12 @@ export interface components {
          * @enum {string}
          */
         VehicleType: "bicycle" | "motorbike" | "car" | "on_foot" | "bajaj";
+        /**
+         * WaitStop
+         * @description Where the courier waited: the pickup point, the drop-off, or back at the sender.
+         * @enum {string}
+         */
+        WaitStop: "pickup" | "dropoff" | "return";
         /** WebhookAckOut */
         WebhookAckOut: {
             /**
@@ -15381,6 +17233,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PlatformSettingsValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_parcel_settings_api_v1_admin_settings_parcels_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelSettingsValues-Input"];
             };
         };
         responses: {
@@ -20905,6 +22808,59 @@ export interface operations {
             };
         };
     };
+    parcels_api_v1_admin_reports_parcels_get: {
+        parameters: {
+            query: {
+                /** @description First local day (Africa/Addis_Ababa), inclusive. */
+                from_date: string;
+                /** @description Last local day, inclusive; at most 366 days after from_date. */
+                to_date: string;
+                granularity?: components["schemas"]["Granularity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelsReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     merchants_api_v1_admin_reports_merchants_get: {
         parameters: {
             query: {
@@ -21812,6 +23768,1635 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    quote_api_v1_parcels_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelQuoteOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_parcels_api_v1_parcels_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ParcelSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_parcel_api_v1_parcels_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_parcel_api_v1_parcels__parcel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_parcel_api_v1_parcels__parcel_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_parcels_as_admin_api_v1_admin_parcels_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ParcelStatus"] | null;
+                size?: components["schemas"]["ParcelSize"] | null;
+                /** @description Only this sender's parcels. */
+                sender_user_id?: string | null;
+                /** @description Exact, case-insensitive. */
+                short_code?: string | null;
+                /** @description Created on or after this day (Africa/Addis_Ababa). */
+                from_date?: string | null;
+                /** @description Created on or before this day (Africa/Addis_Ababa). */
+                to_date?: string | null;
+                /** @description Only this courier's. */
+                courier_id?: string | null;
+                /** @description Only the attention queue: flagged parcels and those still without a courier after 15 minutes, oldest first. */
+                needs_attention?: boolean;
+                /** @description Only this kind of attention (implies the queue). */
+                attention?: components["schemas"]["ParcelAttention"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminParcelSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_parcel_as_admin_api_v1_admin_parcels__parcel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    return_parcel_api_v1_admin_parcels__parcel_id__return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fail_parcel_api_v1_admin_parcels__parcel_id__fail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refund_parcel_api_v1_admin_parcels__parcel_id__refund_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_parcel_api_v1_admin_parcels__parcel_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlock_parcel_code_api_v1_admin_parcels__parcel_id__unlock_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUnlockOtpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reassign_parcel_api_v1_admin_parcels__parcel_id__reassign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminParcelReassignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminParcelDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    current_parcel_offer_api_v1_courier_parcel_offers_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentParcelOfferOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_parcel_offer_api_v1_courier_parcel_offers__offer_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_parcel_offer_api_v1_courier_parcel_offers__offer_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelOfferOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    current_parcel_api_v1_courier_parcels_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description No active parcel. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    arrived_at_pickup_api_v1_courier_parcels__parcel_id__arrived_at_pickup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    picked_up_api_v1_courier_parcels__parcel_id__picked_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedUpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refuse_parcel_api_v1_courier_parcels__parcel_id__refuse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    arrived_at_dropoff_api_v1_courier_parcels__parcel_id__arrived_at_dropoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deliver_parcel_api_v1_courier_parcels__parcel_id__deliver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelDeliverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierParcelOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_parcel_issue_api_v1_courier_parcels__parcel_id__issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                parcel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelIssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelIssueOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parcel_earnings_api_v1_courier_parcel_earnings_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CourierParcelEarningOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    track_parcel_api_v1_public_parcels_track__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelTrackingOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

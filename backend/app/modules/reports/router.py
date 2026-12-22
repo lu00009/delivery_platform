@@ -23,6 +23,7 @@ from app.modules.reports.schemas import (
     ExportOut,
     Granularity,
     MerchantsReportOut,
+    ParcelsReportOut,
     SalesReportOut,
     SettlementReportOut,
 )
@@ -64,6 +65,19 @@ async def sales(
     422 ``INVALID_DATE_RANGE`` or ``REPORT_RANGE_TOO_LONG`` (over 366 days).
     """
     return await service.sales_report(session, from_date, to_date, granularity)
+
+
+@admin_router.get("/parcels", response_model=ParcelsReportOut, responses=_REPORT_ERRORS)
+async def parcels(
+    _: ReportsView,
+    session: SessionDep,
+    from_date: FromDate,
+    to_date: ToDate,
+    granularity: Granularity = Granularity.DAY,
+) -> ParcelsReportOut:
+    """AdamaGo Send by the day (week, month) parcels were created: paid, delivered, returned,
+    cancelled, refused and failed counts, revenue and its split, cancellation fees."""
+    return await service.parcels_report(session, from_date, to_date, granularity)
 
 
 @admin_router.get("/merchants", response_model=MerchantsReportOut, responses=_REPORT_ERRORS)

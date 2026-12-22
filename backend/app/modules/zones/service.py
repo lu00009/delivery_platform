@@ -164,3 +164,8 @@ async def is_point_served(session: AsyncSession, latitude: float, longitude: flo
 
 async def check_point(session: AsyncSession, latitude: float, longitude: float) -> ZoneCheckOut:
     return ZoneCheckOut(inside=await is_point_served(session, latitude, longitude))
+
+
+async def area_name(session: AsyncSession, latitude: float, longitude: float) -> str | None:
+    """A rough place name for the point (its active zone), safe to show before an address."""
+    return await repository.active_zone_name_at(session, latitude, longitude)

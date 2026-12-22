@@ -23,6 +23,8 @@ type Granularity = Schemas["Granularity"];
 type PartyType = Schemas["PayoutPartyType"];
 
 const REPORTS = ["sales", "merchants", "couriers", "cancellations", "commission", "settlement"] as const;
+/** The tabs: every exportable report, then parcels (AdamaGo Send; shown only, not exported). */
+const TABS = [...REPORTS, "parcels"] as const;
 const GRANULARITIES: Granularity[] = ["day", "week", "month"];
 const PARTY_TYPES: PartyType[] = ["merchant", "courier"];
 /** The API refuses longer ranges (REPORT_RANGE_TOO_LONG). */
@@ -44,7 +46,9 @@ export interface ReportParams {
 
 export function ReportsPage() {
   const t = useTranslations("reports");
-  const report = useUrlTab(REPORTS);
+  const tab = useUrlTab(TABS);
+  // The parcels tab reads only the dates and granularity of the params (it has no export).
+  const report: Report = tab === "parcels" ? "sales" : tab;
   const { get } = useUrlState();
   const today = todayLocal();
   const fromRaw = get("from_date");
@@ -62,11 +66,11 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <UrlTabs tabs={REPORTS} label={t("tabs")} tabLabel={(value) => t(`report.${value}`)} />
+      <UrlTabs tabs={TABS} label={t("tabs")} tabLabel={(value) => t(`report.${value}`)} />
       <FilterBar>
         <DateFilter name="from_date" label={t("from")} />
         <DateFilter name="to_date" label={t("to")} />
-        {report === "sales" ? (
+        {tab === "sales" || tab === "parcels" ? (
           <SelectFilter
             name="granularity"
             label={t("granularity")}
@@ -74,7 +78,7 @@ export function ReportsPage() {
             options={GRANULARITIES.filter((g) => g !== "day").map((g) => ({ value: g, label: t(`by.${g}`) }))}
           />
         ) : null}
-        {report === "settlement" ? (
+        {tab === "settlement" ? (
           <SelectFilter
             name="party_type"
             label={t("partyType")}
@@ -90,6 +94,8 @@ export function ReportsPage() {
         <p role="alert" className="rounded-card border border-error/40 bg-error/10 p-4 text-body-sm">
           {rangeError}
         </p>
+      ) : tab === "parcels" ? (
+        <ParcelsReport params={params} />
       ) : (
         <>
           <ExportPanel params={params} />
@@ -167,6 +173,54 @@ function SalesReport({ params }: { params: ReportParams }) {
       {(data) => (
         <ReportTable
           caption={t("report.sales")}
+          columns={columns}
+          rows={data.rows}
+          totals={data.totals}
+          totalLabel={t("total")}
+          rowKey={(r) => r.period_start}
+          emptyText={t("empty")}
+        />
+      )}
+    </Loaded>
+  );
+}
+
+function ParcelsReport({ params }: { params: ReportParams }) {
+  const t = useTranslations("reports");
+  const query = useQuery({
+    queryKey: ["admin", "reports", "parcels", params.from_date, params.to_date, params.granularity],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/admin/reports/parcels", {
+          params: { query: { from_date: params.from_date, to_date: params.to_date, granularity: params.granularity } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+  type Row = Schemas["ParcelsRowOut"];
+  const columns: ReportColumn<Row>[] = [
+    { key: "period", header: t("col.period"), cell: (r) => formatDate(r.period_start) },
+    { key: "paid", header: t("col.paidParcels"), numeric: true, cell: (r) => count(r.paid_parcels) },
+    { key: "delivered", header: t("col.delivered"), numeric: true, cell: (r) => count(r.delivered_parcels) },
+    { key: "returned", header: t("col.returned"), numeric: true, cell: (r) => count(r.returned_parcels) },
+    { key: "cancelled", header: t("col.cancelled"), numeric: true, cell: (r) => count(r.cancelled_parcels) },
+    { key: "refused", header: t("col.refused"), numeric: true, cell: (r) => count(r.refused_parcels) },
+    { key: "failed", header: t("col.failed"), numeric: true, cell: (r) => count(r.failed_parcels) },
+    { key: "revenue", header: t("col.parcelRevenue"), numeric: true, cell: (r) => money(r.revenue_santim) },
+    { key: "commission", header: t("col.commission"), numeric: true, cell: (r) => money(r.commission_santim) },
+    { key: "courier", header: t("col.courierEarnings"), numeric: true, cell: (r) => money(r.courier_earning_santim) },
+    {
+      key: "fees",
+      header: t("col.cancellationFees"),
+      numeric: true,
+      cell: (r) => money(r.cancellation_fee_santim),
+    },
+  ];
+  return (
+    <Loaded query={query}>
+      {(data) => (
+        <ReportTable
+          caption={t("report.parcels")}
           columns={columns}
           rows={data.rows}
           totals={data.totals}

@@ -84,6 +84,75 @@ async def daily_totals(
     ]
 
 
+@dataclass(frozen=True)
+class DayParcelTotal:
+    day: date
+    entry_type: LedgerEntryType
+    amount_santim: int
+    # Distinct parcels with a positive entry of this type that day.
+    credited_parcels: int
+
+
+async def daily_parcel_totals(
+    session: AsyncSession, account: str, start: datetime, end: datetime
+) -> list[DayParcelTotal]:
+    """Like ``daily_totals``, for the entries tagged with a parcel only."""
+    day = cast(func.timezone(LOCAL_TIMEZONE_NAME, LedgerEntry.created_at), Date).label("day")
+    rows = await session.execute(
+        select(
+            day,
+            LedgerEntry.entry_type,
+            func.sum(LedgerEntry.amount_santim),
+            func.count(func.distinct(LedgerEntry.parcel_id)).filter(LedgerEntry.amount_santim > 0),
+        )
+        .where(
+            LedgerEntry.account == account,
+            LedgerEntry.parcel_id.is_not(None),
+            LedgerEntry.created_at >= start,
+            LedgerEntry.created_at < end,
+        )
+        .group_by(day, LedgerEntry.entry_type)
+    )
+    return [
+        DayParcelTotal(day=d, entry_type=t, amount_santim=int(s), credited_parcels=int(n))
+        for d, t, s, n in rows
+    ]
+
+
+async def parcel_credits(
+    session: AsyncSession,
+    account: str,
+    entry_types: Sequence[LedgerEntryType],
+    *,
+    limit: int,
+    offset: int,
+) -> list[LedgerEntry]:
+    """``account``'s positive entries of ``entry_types`` tagged with a parcel, newest first."""
+    result = await session.scalars(
+        select(LedgerEntry)
+        .where(
+            LedgerEntry.account == account,
+            LedgerEntry.parcel_id.is_not(None),
+            LedgerEntry.entry_type.in_(entry_types),
+            LedgerEntry.amount_santim > 0,
+        )
+        .order_by(LedgerEntry.created_at.desc(), LedgerEntry.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return list(result)
+
+
+async def parcel_balance(session: AsyncSession, account: str, parcel_id: uuid.UUID) -> int:
+    """What ``account`` holds for one parcel (the sum of its entries tagged with the parcel)."""
+    total = await session.scalar(
+        select(func.coalesce(func.sum(LedgerEntry.amount_santim), 0)).where(
+            LedgerEntry.account == account, LedgerEntry.parcel_id == parcel_id
+        )
+    )
+    return int(total or 0)
+
+
 async def order_balance(session: AsyncSession, account: str, order_id: uuid.UUID) -> int:
     """What ``account`` holds for one order (the sum of its entries tagged with the order)."""
     total = await session.scalar(

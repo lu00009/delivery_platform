@@ -19,3 +19,8 @@ async def add(session: AsyncSession, row: PlatformSettings) -> PlatformSettings:
     session.add(row)
     await session.flush()
     return row
+
+
+async def get_version(session: AsyncSession, version: int) -> PlatformSettings | None:
+    """One version's row (versions are never deleted)."""
+    return await session.scalar(select(PlatformSettings).where(PlatformSettings.version == version))

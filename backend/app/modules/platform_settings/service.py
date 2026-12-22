@@ -8,6 +8,10 @@ versions instead of a unique violation.
 Code that prices or dispatches orders reads the settings with
 ``get_current_settings`` (Redis, 60 s) and records ``snapshot.version``.
 
+The parcel (AdamaGo Send) settings live in the same versioned rows but are
+saved on their own (``update_parcel_settings``); each save carries the other
+group's values over unchanged into the new version.
+
 The cache is invalidated twice on a change: in the request, before the commit,
 and in a background task after the response, which runs after the commit, so
 a reader that cached the old row between the two is cleared too. A reader
@@ -26,8 +30,13 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.platform_settings import cache, repository
 from app.modules.platform_settings.errors import PlatformSettingsMissing
-from app.modules.platform_settings.models import PlatformSettings
+from app.modules.platform_settings.models import (
+    PARCEL_SIZE_PRICING_FIELDS,
+    PARCEL_SIZES,
+    PlatformSettings,
+)
 from app.modules.platform_settings.schemas import (
+    ParcelSettingsValues,
     PlatformSettingsOut,
     PlatformSettingsSnapshot,
     PlatformSettingsValues,
@@ -42,8 +51,46 @@ def _values(row: PlatformSettings) -> dict[str, Any]:
     return {name: getattr(row, name) for name in PlatformSettingsValues.model_fields}
 
 
+# Parcel settings field -> column, for the fields that are not per size.
+_PARCEL_COLUMNS = {
+    "enabled": "parcels_enabled",
+    "on_foot_max_km": "parcel_on_foot_max_km",
+    "free_wait_min": "parcel_free_wait_min",
+    "wait_fee_per_min_santim": "parcel_wait_fee_per_min_santim",
+    "cancellation_fee_santim": "parcel_cancellation_fee_santim",
+    "return_fee_bps": "parcel_return_fee_bps",
+    "max_declared_value_santim": "parcel_max_declared_value_santim",
+    "courier_share_bps": "parcel_courier_share_bps",
+}
+
+
+def parcel_values(row: PlatformSettings) -> ParcelSettingsValues:
+    """The parcel settings of a version, from its ``parcel*`` columns."""
+    return ParcelSettingsValues.model_validate(
+        {
+            **{field: getattr(row, column) for field, column in _PARCEL_COLUMNS.items()},
+            "sizes": {
+                size: {f: getattr(row, f"parcel_{size}_{f}") for f in PARCEL_SIZE_PRICING_FIELDS}
+                for size in PARCEL_SIZES
+            },
+        }
+    )
+
+
+def parcel_columns(values: ParcelSettingsValues) -> dict[str, Any]:
+    """``values`` as ``PlatformSettings`` column values (the inverse of ``parcel_values``)."""
+    columns = {column: getattr(values, field) for field, column in _PARCEL_COLUMNS.items()}
+    for size in PARCEL_SIZES:
+        pricing = getattr(values.sizes, size)
+        for f in PARCEL_SIZE_PRICING_FIELDS:
+            columns[f"parcel_{size}_{f}"] = getattr(pricing, f)
+    return columns
+
+
 def _snapshot(row: PlatformSettings) -> PlatformSettingsSnapshot:
-    return PlatformSettingsSnapshot(id=row.id, version=row.version, **_values(row))
+    return PlatformSettingsSnapshot(
+        id=row.id, version=row.version, parcels=parcel_values(row), **_values(row)
+    )
 
 
 def _out(row: PlatformSettings) -> PlatformSettingsOut:
@@ -52,6 +99,7 @@ def _out(row: PlatformSettings) -> PlatformSettingsOut:
         version=row.version,
         created_at=row.created_at,
         created_by_user_id=row.created_by_user_id,
+        parcels=parcel_values(row),
         **_values(row),
     )
 
@@ -82,26 +130,18 @@ async def get_settings_for_admin(session: AsyncSession) -> PlatformSettingsOut:
     return _out(await _latest(session))
 
 
-async def update_settings(
+async def _save_version(
     session: AsyncSession,
     redis: Redis,
     background_tasks: BackgroundTasks,
     actor: AdminActor,
-    data: PlatformSettingsValues,
+    current: PlatformSettings,
+    columns: dict[str, Any],
 ) -> PlatformSettingsOut:
-    """Save ``data`` as the next version, audited with the values before and after.
-
-    Sending the values already in force changes nothing: no version, no audit row.
-    """
-    await repository.lock_versions(session, SETTINGS_LOCK_KEY)
-    current = await _latest(session)
-    if _values(current) == data.model_dump():
-        return _out(current)
+    """Insert ``columns`` as the version after ``current``; audited and the cache cleared."""
     row = await repository.add(
         session,
-        PlatformSettings(
-            version=current.version + 1, created_by_user_id=actor.user.id, **data.model_dump()
-        ),
+        PlatformSettings(version=current.version + 1, created_by_user_id=actor.user.id, **columns),
     )
     await record_admin_action(
         session,
@@ -115,6 +155,45 @@ async def update_settings(
     await cache.invalidate(redis)
     background_tasks.add_task(cache.invalidate, redis)
     return _out(row)
+
+
+async def update_settings(
+    session: AsyncSession,
+    redis: Redis,
+    background_tasks: BackgroundTasks,
+    actor: AdminActor,
+    data: PlatformSettingsValues,
+) -> PlatformSettingsOut:
+    """Save ``data`` as the next version, audited with the values before and after.
+
+    The parcel settings are carried over unchanged. Sending the values already
+    in force changes nothing: no version, no audit row.
+    """
+    await repository.lock_versions(session, SETTINGS_LOCK_KEY)
+    current = await _latest(session)
+    if _values(current) == data.model_dump():
+        return _out(current)
+    columns = {**data.model_dump(), **parcel_columns(parcel_values(current))}
+    return await _save_version(session, redis, background_tasks, actor, current, columns)
+
+
+async def update_parcel_settings(
+    session: AsyncSession,
+    redis: Redis,
+    background_tasks: BackgroundTasks,
+    actor: AdminActor,
+    data: ParcelSettingsValues,
+) -> PlatformSettingsOut:
+    """Save ``data`` as the parcel settings of the next version; the rest is carried over.
+
+    Audited like ``update_settings``; the values already in force change nothing.
+    """
+    await repository.lock_versions(session, SETTINGS_LOCK_KEY)
+    current = await _latest(session)
+    if parcel_values(current) == data:
+        return _out(current)
+    columns = {**_values(current), **parcel_columns(data)}
+    return await _save_version(session, redis, background_tasks, actor, current, columns)
 
 
 def quote_delivery_fee(distance_m: float, settings: PlatformSettingsValues) -> int:
@@ -133,3 +212,11 @@ def quote_delivery_fee(distance_m: float, settings: PlatformSettingsValues) -> i
     extra_m = max(0, meters - base_m)
     extra_santim = -(-extra_m * settings.delivery_per_km_santim // METERS_PER_KM)
     return min(settings.delivery_base_fee_santim + extra_santim, settings.delivery_max_fee_santim)
+
+
+async def parcel_settings_of_version(session: AsyncSession, version: int) -> ParcelSettingsValues:
+    """The parcel settings of ``version``: what a parcel priced with it was promised."""
+    row = await repository.get_version(session, version)
+    if row is None:  # parcels reference versions that exist; never deleted
+        raise RuntimeError(f"platform settings version {version} not found")
+    return parcel_values(row)

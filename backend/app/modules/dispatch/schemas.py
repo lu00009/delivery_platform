@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from app.modules.couriers.models import CourierStatus, VehicleType
 from app.modules.dispatch.models import DECLINE_REASON_MAX_LENGTH, OfferStatus
 from app.modules.orders.models import CANCEL_REASON_MAX_LENGTH, DispatchStatus, OrderStatus
+from app.modules.parcels.models import ParcelSize
 
 DeclineReason = Annotated[
     str,
@@ -85,8 +86,40 @@ class OfferOut(BaseModel):
     item_count: int
 
 
+class ParcelOfferAreaOut(BaseModel):
+    """Roughly where: the zone and the point rounded to about 1 km. The address,
+    contact names and phones are shown only once the courier accepted."""
+
+    area_name: str | None = Field(description="The delivery zone the point is in.")
+    latitude: float
+    longitude: float
+
+
+class ParcelOfferOut(BaseModel):
+    """A parcel (AdamaGo Send) offered to the courier."""
+
+    id: uuid.UUID
+    parcel_id: uuid.UUID
+    short_code: str = Field(examples=["AS-4F7KQ"])
+    status: OfferStatus
+    expires_at: datetime
+    seconds_left: int = Field(description="Seconds until the offer expires, by the server's clock.")
+    size: ParcelSize
+    pickup: ParcelOfferAreaOut
+    dropoff: ParcelOfferAreaOut
+    distance_to_pickup_m: int = Field(description="From the courier when the offer was made.")
+    distance_m: int = Field(description="Road distance pickup to drop-off.")
+    courier_earning_santim: int
+
+
 class CurrentOfferOut(BaseModel):
     offer: OfferOut | None = Field(description="Null when no offer is waiting for this courier.")
+
+
+class CurrentParcelOfferOut(BaseModel):
+    offer: ParcelOfferOut | None = Field(
+        description="Null when no parcel offer is waiting for this courier."
+    )
 
 
 class DeclineIn(BaseModel):

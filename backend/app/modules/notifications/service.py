@@ -76,6 +76,11 @@ async def _recipients(
             courier_id = _uuid((payload.get("meta") or {}).get("offered_courier_id"))
             user_id = await repository.courier_user_id(session, courier_id) if courier_id else None
             user_ids = [user_id] if user_id else []
+        case rules.Audience.PREVIOUS_COURIER:
+            previous = _uuid((payload.get("meta") or {}).get("previous_courier_id"))
+            if previous is not None and previous != _uuid(payload.get("courier_id")):
+                user_id = await repository.courier_user_id(session, previous)
+                user_ids = [user_id] if user_id else []
     return await repository.users_by_ids(session, user_ids)
 
 
@@ -89,7 +94,9 @@ def _push_data(
         "order_id": str(payload.get("order_id") or ""),
         "short_code": str(payload.get("short_code") or ""),
     }
-    if kind == NotificationKind.NEW_OFFER:
+    if payload.get("parcel_id"):
+        data["parcel_id"] = str(payload["parcel_id"])
+    if kind in (NotificationKind.NEW_OFFER, NotificationKind.PARCEL_NEW_OFFER):
         meta = payload.get("meta") or {}
         data["offer_id"] = str(meta.get("offer_id") or "")
         data["expires_at"] = str(meta.get("expires_at") or "")

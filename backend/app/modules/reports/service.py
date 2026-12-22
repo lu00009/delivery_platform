@@ -47,6 +47,8 @@ from app.modules.reports.schemas import (
     Granularity,
     MerchantPerformanceOut,
     MerchantsReportOut,
+    ParcelsReportOut,
+    ParcelsRowOut,
     SalesReportOut,
     SalesRowOut,
     SettlementReportOut,
@@ -128,6 +130,40 @@ async def sales_report(
         period_start=from_date, **{f: sum(getattr(r, f) for r in rows) for f in _SALES_FIELDS}
     )
     return SalesReportOut(
+        from_date=from_date, to_date=to_date, granularity=granularity, rows=rows, totals=totals
+    )
+
+
+# ---------------------------------------------------------------------------
+# Parcels (AdamaGo Send)
+
+_PARCEL_FIELDS = tuple(f for f in ParcelsRowOut.model_fields if f != "period_start")
+
+
+async def parcels_report(
+    session: AsyncSession, from_date: date, to_date: date, granularity: Granularity
+) -> ParcelsReportOut:
+    """Parcels by the bucket they were created in: counts by outcome and their money."""
+    start, end = check_range(from_date, to_date)
+    found = {
+        row.period_start: row
+        for row in await repository.parcels(session, start, end, granularity.value)
+    }
+    rows = []
+    bucket = _bucket_start(from_date, granularity)
+    while bucket <= to_date:
+        row = found.get(bucket)
+        rows.append(
+            ParcelsRowOut(
+                period_start=bucket,
+                **{f: int(getattr(row, f)) if row is not None else 0 for f in _PARCEL_FIELDS},
+            )
+        )
+        bucket = _next_bucket(bucket, granularity)
+    totals = ParcelsRowOut(
+        period_start=from_date, **{f: sum(getattr(r, f) for r in rows) for f in _PARCEL_FIELDS}
+    )
+    return ParcelsReportOut(
         from_date=from_date, to_date=to_date, granularity=granularity, rows=rows, totals=totals
     )
 

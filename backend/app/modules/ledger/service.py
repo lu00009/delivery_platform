@@ -47,6 +47,22 @@ account, so every final order leaves the customer a zero balance for it:
   (platform -courier_earning), platform ``adjustment`` +(held - subtotal):
   the platform keeps the rest or funds the shortfall.
 
+**Parcel settlement** (``parcel_settlement:<parcel id>``, from
+``parcels.flow.admin_fail`` when an admin fails a paid parcel with less than a
+full refund): whatever the sender still holds for the parcel leaves their
+account:
+
+- ``retain_platform``: platform ``adjustment`` +held;
+- ``compensate_courier``: the courier ``courier_fee`` +courier_earning,
+  platform ``adjustment`` +(held - courier_earning): the platform keeps the
+  rest or funds the shortfall.
+
+**Parcel goodwill refund** (``parcel_goodwill:<refund id>``, from
+``parcels.flow.admin_refund``): the platform funds the refund (``adjustment``:
+platform -amount, sender +amount), so the refund's own entry (sender -amount)
+leaves what the sender holds for the parcel, and the courier's earning,
+unchanged.
+
 **Courier bonus** (``courier_bonus:<bonus id>``, from ``payouts.service``
 when an admin gives a courier a bonus): platform ``adjustment`` -amount,
 courier ``adjustment`` +amount. All of it is the courier's; it is paid out
@@ -78,14 +94,18 @@ from app.modules.ledger.models import (
 )
 from app.modules.ledger.schemas import (
     CourierEarningsOut,
+    CourierParcelEarningOut,
     CustomerBalanceOut,
     EarningsDayOut,
     EarningsOut,
     EarningsTotalsOut,
     MerchantEarningsOut,
+    ParcelEarningKind,
 )
 from app.modules.merchants import service as merchants_service
 from app.modules.orders.models import Order, OrderStatus, SettlementChoice
+from app.modules.parcels import repository as parcels_repository
+from app.modules.parcels.models import ParcelOrder, ParcelSettlementChoice, ParcelStatus
 from app.modules.payouts import repository as payouts_repository
 from app.modules.payouts.models import PayoutPartyType
 from app.modules.users.models import User
@@ -128,6 +148,35 @@ def courier_bonus_key(bonus_id: uuid.UUID) -> str:
     return f"courier_bonus:{bonus_id}"
 
 
+def parcel_capture_key(parcel_id: uuid.UUID) -> str:
+    return f"parcel_capture:{parcel_id}"
+
+
+def parcel_delivery_key(parcel_id: uuid.UUID) -> str:
+    """Delivered or returned: the courier earns, the platform keeps the commission."""
+    return f"parcel_delivery:{parcel_id}"
+
+
+def parcel_fee_key(parcel_id: uuid.UUID) -> str:
+    """A late cancel or a refusal at pickup: the cancellation fee goes to the courier."""
+    return f"parcel_fee:{parcel_id}"
+
+
+def parcel_failed_key(parcel_id: uuid.UUID) -> str:
+    """An admin failed a picked-up parcel: the platform still pays the courier."""
+    return f"parcel_failed:{parcel_id}"
+
+
+def parcel_settlement_key(parcel_id: uuid.UUID) -> str:
+    """An admin failed a paid parcel without a full refund and settled the rest."""
+    return f"parcel_settlement:{parcel_id}"
+
+
+def parcel_goodwill_key(refund_id: uuid.UUID) -> str:
+    """An admin's goodwill refund of a parcel, funded by the platform."""
+    return f"parcel_goodwill:{refund_id}"
+
+
 def payout_key(payout_id: uuid.UUID) -> str:
     return f"payout:{payout_id}"
 
@@ -149,6 +198,7 @@ async def post(
     postings: Iterable[Posting],
     *,
     order_id: uuid.UUID | None = None,
+    parcel_id: uuid.UUID | None = None,
     payment_id: uuid.UUID | None = None,
     refund_id: uuid.UUID | None = None,
     payout_id: uuid.UUID | None = None,
@@ -174,6 +224,7 @@ async def post(
                 entry_type=entry_type,
                 amount_santim=amount,
                 order_id=order_id,
+                parcel_id=parcel_id,
                 payment_id=payment_id,
                 refund_id=refund_id,
                 payout_id=payout_id,
@@ -237,6 +288,7 @@ async def record_refund(
     amount_santim: int,
     customer_id: uuid.UUID,
     order: Order | None,
+    parcel_id: uuid.UUID | None = None,
 ) -> bool:
     """Money owed back to the customer (see the module docstring for the three cases)."""
     customer = customer_account(customer_id)
@@ -264,7 +316,129 @@ async def record_refund(
         refund_key(refund_id),
         postings,
         order_id=order.id if order is not None else None,
+        parcel_id=parcel_id,
         payment_id=payment_id,
+        refund_id=refund_id,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Parcels (AdamaGo Send). The sender's account holds the price from capture
+# until the parcel is settled: delivered or returned (courier earning +
+# platform commission), refunded, or kept as a cancellation fee by the courier.
+
+
+async def record_parcel_capture(
+    session: AsyncSession, parcel: ParcelOrder, payment_id: uuid.UUID
+) -> bool:
+    """The sender's money for the parcel arrived at the payment gateway."""
+    return await post(
+        session,
+        parcel_capture_key(parcel.id),
+        [
+            Posting(GATEWAY_ACCOUNT, T.PARCEL_PAYMENT, -parcel.total_santim),
+            Posting(customer_account(parcel.sender_user_id), T.PARCEL_PAYMENT, parcel.total_santim),
+        ],
+        parcel_id=parcel.id,
+        payment_id=payment_id,
+    )
+
+
+async def record_parcel_delivery(session: AsyncSession, parcel: ParcelOrder) -> bool:
+    """Delivered or returned: the courier earns ``courier_earning``, the platform the rest."""
+    if parcel.status not in (ParcelStatus.DELIVERED, ParcelStatus.RETURNED):
+        raise ValueError("only a delivered or returned parcel is settled")
+    if parcel.courier_id is None:
+        raise ValueError("a delivered parcel has a courier")
+    return await post(
+        session,
+        parcel_delivery_key(parcel.id),
+        [
+            Posting(
+                customer_account(parcel.sender_user_id), T.PARCEL_PAYMENT, -parcel.total_santim
+            ),
+            Posting(
+                courier_account(parcel.courier_id), T.COURIER_FEE, parcel.courier_earning_santim
+            ),
+            Posting(PLATFORM_ACCOUNT, T.COMMISSION, parcel.commission_santim),
+        ],
+        parcel_id=parcel.id,
+    )
+
+
+async def record_parcel_cancellation_fee(
+    session: AsyncSession, parcel: ParcelOrder, fee_santim: int
+) -> bool:
+    """The part of the price not refunded after a late cancel or a refusal: the courier's."""
+    if parcel.courier_id is None or fee_santim <= 0:
+        return False
+    return await post(
+        session,
+        parcel_fee_key(parcel.id),
+        [
+            Posting(customer_account(parcel.sender_user_id), T.CANCELLATION_FEE, -fee_santim),
+            Posting(courier_account(parcel.courier_id), T.CANCELLATION_FEE, fee_santim),
+        ],
+        parcel_id=parcel.id,
+    )
+
+
+async def record_parcel_failed_courier_pay(session: AsyncSession, parcel: ParcelOrder) -> bool:
+    """An admin failed a picked-up parcel and refunded the sender: the platform pays the courier."""
+    if parcel.courier_id is None:
+        return False
+    return await post(
+        session,
+        parcel_failed_key(parcel.id),
+        [
+            Posting(PLATFORM_ACCOUNT, T.COURIER_FEE, -parcel.courier_earning_santim),
+            Posting(
+                courier_account(parcel.courier_id), T.COURIER_FEE, parcel.courier_earning_santim
+            ),
+        ],
+        parcel_id=parcel.id,
+    )
+
+
+async def sender_held_for_parcel(session: AsyncSession, parcel: ParcelOrder) -> int:
+    """Money the sender paid for ``parcel`` that was neither settled nor refunded."""
+    return await repository.parcel_balance(
+        session, customer_account(parcel.sender_user_id), parcel.id
+    )
+
+
+async def record_parcel_settlement(
+    session: AsyncSession, parcel: ParcelOrder, choice: ParcelSettlementChoice
+) -> int:
+    """Settle what the sender still holds for the failed ``parcel``; returns it (0: none)."""
+    held = await sender_held_for_parcel(session, parcel)
+    if held <= 0:
+        return 0
+    postings = [Posting(customer_account(parcel.sender_user_id), T.PARCEL_PAYMENT, -held)]
+    if choice == ParcelSettlementChoice.COMPENSATE_COURIER and parcel.courier_id is not None:
+        earning = parcel.courier_earning_santim
+        postings += [
+            Posting(courier_account(parcel.courier_id), T.COURIER_FEE, earning),
+            Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, held - earning),
+        ]
+    else:
+        postings.append(Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, held))
+    await post(session, parcel_settlement_key(parcel.id), postings, parcel_id=parcel.id)
+    return held
+
+
+async def record_parcel_goodwill(
+    session: AsyncSession, parcel: ParcelOrder, refund_id: uuid.UUID, amount_santim: int
+) -> bool:
+    """The platform funds an admin's goodwill refund of ``parcel``."""
+    return await post(
+        session,
+        parcel_goodwill_key(refund_id),
+        [
+            Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, -amount_santim),
+            Posting(customer_account(parcel.sender_user_id), T.ADJUSTMENT, amount_santim),
+        ],
+        parcel_id=parcel.id,
         refund_id=refund_id,
     )
 
@@ -369,6 +543,10 @@ class DayEarnings:
     refunds_santim: int = 0
     adjustments_santim: int = 0
     payouts_santim: int = 0
+    # Couriers: parcels credited, what they earned and cancellation fees (all in net).
+    parcel_count: int = 0
+    parcel_santim: int = 0
+    cancellation_fee_santim: int = 0
 
     @property
     def net_santim(self) -> int:
@@ -423,6 +601,64 @@ async def daily_earnings(
     return [days[d] for d in sorted(days)]
 
 
+async def _add_parcel_split(
+    session: AsyncSession, account: str, days: list[DayEarnings], start: date, end: date
+) -> None:
+    """Fill each day's parcel count, parcel earnings and cancellation fees."""
+    by_day = {d.day: d for d in days}
+    range_start, range_end = local_range_utc(start, end)
+    for row in await repository.daily_parcel_totals(session, account, range_start, range_end):
+        day = by_day.get(row.day)
+        if day is None:
+            continue
+        if row.entry_type == T.COURIER_FEE:
+            day.parcel_santim += row.amount_santim
+            day.parcel_count += row.credited_parcels
+        elif row.entry_type == T.CANCELLATION_FEE:
+            day.cancellation_fee_santim += row.amount_santim
+
+
+async def courier_parcel_earnings(
+    session: AsyncSession, user: User, page: PageParams
+) -> Page[CourierParcelEarningOut]:
+    """The courier's parcel credits, newest first: one line per parcel earning or fee."""
+    courier = await couriers_repository.get_by_user(session, user.id)
+    if courier is None:
+        raise CourierNotFound()
+    entries = await repository.parcel_credits(
+        session,
+        courier_account(courier.id),
+        (T.COURIER_FEE, T.CANCELLATION_FEE),
+        limit=page.fetch_limit,
+        offset=page.offset,
+    )
+    parcels = await parcels_repository.get_many(
+        session, {e.parcel_id for e in entries if e.parcel_id is not None}
+    )
+    items = []
+    for entry in entries:
+        parcel = parcels.get(entry.parcel_id) if entry.parcel_id else None
+        if parcel is None:
+            continue
+        items.append(
+            CourierParcelEarningOut(
+                id=entry.id,
+                parcel_id=parcel.id,
+                short_code=parcel.short_code,
+                kind=(
+                    ParcelEarningKind.CANCELLATION_FEE
+                    if entry.entry_type == T.CANCELLATION_FEE
+                    else ParcelEarningKind.PARCEL
+                ),
+                outcome=parcel.status,
+                size=parcel.size,
+                amount_santim=entry.amount_santim,
+                earned_at=entry.created_at,
+            )
+        )
+    return page.build(items)
+
+
 MAX_RANGE_DAYS = 366
 
 
@@ -442,6 +678,9 @@ def _totals(days: list[DayEarnings]) -> EarningsTotalsOut:
         adjustments_santim=sum(d.adjustments_santim for d in days),
         net_santim=sum(d.net_santim for d in days),
         payouts_santim=sum(d.payouts_santim for d in days),
+        parcel_count=sum(d.parcel_count for d in days),
+        parcel_santim=sum(d.parcel_santim for d in days),
+        cancellation_fee_santim=sum(d.cancellation_fee_santim for d in days),
     )
 
 
@@ -455,6 +694,9 @@ def _day_out(day: DayEarnings) -> EarningsDayOut:
         adjustments_santim=day.adjustments_santim,
         net_santim=day.net_santim,
         payouts_santim=day.payouts_santim,
+        parcel_count=day.parcel_count,
+        parcel_santim=day.parcel_santim,
+        cancellation_fee_santim=day.cancellation_fee_santim,
     )
 
 
@@ -469,6 +711,8 @@ async def _earnings(
 ) -> EarningsOut:
     _check_range(start, end)
     days = await daily_earnings(session, account, gross_type, start, end)
+    if party_type == PayoutPartyType.COURIER:
+        await _add_parcel_split(session, account, days, start, end)
     return EarningsOut(
         from_date=start,
         to_date=end,

@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     payment_provider: PaymentProviderSetting = "fake"
     # Where customers' browsers reach this API; the fake checkout page lives here.
     public_api_base_url: str = "http://localhost:8000"
+    # The recipient's parcel tracking link is "<this>/<token>" (customer-web's page).
+    parcel_tracking_url_base: str = "http://localhost:3000/track"
     # Where the provider sends the customer after paying (the app or web page,
     # which then polls GET /payments/{id}/status). Required for chapa.
     payment_return_url: str | None = None

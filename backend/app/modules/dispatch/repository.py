@@ -1,7 +1,7 @@
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy import ColumnElement, Float, Row, ScalarSelect, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -27,28 +27,38 @@ DISPATCHABLE_STATUSES: Final = frozenset(
 )
 OFFER_UNIQUE_INDEX = "uq_delivery_offers_courier_id_offered"
 
+# The column of ``delivery_offers`` / ``dispatch_jobs`` that names a job of one kind.
+type OfferColumn = InstrumentedAttribute[Any]
+type JobColumn = InstrumentedAttribute[Any]
+
 
 # ---------------------------------------------------------------------------
 # Jobs
+#
+# Each kind of courier job keys ``dispatch_jobs`` and ``delivery_offers`` with
+# its own column (``order_id`` for orders): ``job_column`` / ``offer_column``
+# below are those columns, given by the kind's ``jobs.JobSource``.
 
 
-async def reset_job(session: AsyncSession, order_id: uuid.UUID, now: datetime) -> None:
-    """Create the order's job, or start it over: no rounds yet, no current offer."""
+async def reset_job(
+    session: AsyncSession, job_column: JobColumn, job_id: uuid.UUID, now: datetime
+) -> None:
+    """Create the job's search row, or start it over: no rounds yet, no current offer."""
     fresh = {"started_at": now, "rounds": 0, "last_round_at": None, "current_offer_id": None}
     await session.execute(
         insert(DispatchJob)
-        .values(id=uuid7(), order_id=order_id, **fresh)
+        .values(id=uuid7(), **{job_column.key: job_id}, **fresh)
         .on_conflict_do_update(
-            index_elements=[DispatchJob.order_id], set_={**fresh, "updated_at": func.now()}
+            index_elements=[job_column], set_={**fresh, "updated_at": func.now()}
         )
     )
 
 
-async def get_job(session: AsyncSession, order_id: uuid.UUID) -> DispatchJob | None:
+async def get_job(
+    session: AsyncSession, job_column: JobColumn, job_id: uuid.UUID
+) -> DispatchJob | None:
     job: DispatchJob | None = await session.scalar(
-        select(DispatchJob)
-        .where(DispatchJob.order_id == order_id)
-        .execution_options(populate_existing=True)
+        select(DispatchJob).where(job_column == job_id).execution_options(populate_existing=True)
     )
     return job
 
@@ -65,6 +75,15 @@ async def searching_order_ids(session: AsyncSession, limit: int) -> list[uuid.UU
         .limit(limit)
     )
     return list(result)
+
+
+def order_still_searching() -> ColumnElement[bool]:
+    """The offer's order still searches for a courier (correlated to ``delivery_offers``)."""
+    return exists().where(
+        Order.id == DeliveryOffer.order_id,
+        Order.dispatch_status == DispatchStatus.SEARCHING,
+        Order.status.in_(DISPATCHABLE_STATUSES),
+    )
 
 
 async def merchant_point(session: AsyncSession, merchant_id: uuid.UUID) -> tuple[float, float]:
@@ -84,16 +103,16 @@ async def merchant_point(session: AsyncSession, merchant_id: uuid.UUID) -> tuple
 # Offers
 
 
-def _live_offer(now: datetime) -> ColumnElement[bool]:
-    """An offer the courier can still accept: open, not timed out, its order still searching."""
+def live_offer(now: datetime, still_wanted: ColumnElement[bool]) -> ColumnElement[bool]:
+    """An offer the courier can still accept: open, not timed out, its job still searching.
+
+    ``still_wanted`` says whether the offer's job still searches (``jobs.Dispatcher``
+    builds it from every kind of job).
+    """
     return (
         (DeliveryOffer.status == OfferStatus.OFFERED)
         & (DeliveryOffer.expires_at > now)
-        & exists().where(
-            Order.id == DeliveryOffer.order_id,
-            Order.dispatch_status == DispatchStatus.SEARCHING,
-            Order.status.in_(DISPATCHABLE_STATUSES),
-        )
+        & still_wanted
     )
 
 
@@ -117,11 +136,11 @@ async def lock_offer(session: AsyncSession, offer_id: uuid.UUID) -> DeliveryOffe
 
 
 async def live_offer_of_courier(
-    session: AsyncSession, courier_id: uuid.UUID, now: datetime
+    session: AsyncSession, courier_id: uuid.UUID, live: ColumnElement[bool]
 ) -> DeliveryOffer | None:
     offer: DeliveryOffer | None = await session.scalar(
         select(DeliveryOffer)
-        .where(DeliveryOffer.courier_id == courier_id, _live_offer(now))
+        .where(DeliveryOffer.courier_id == courier_id, live)
         .order_by(DeliveryOffer.id)
         .limit(1)
         .execution_options(populate_existing=True)
@@ -142,7 +161,7 @@ async def lock_open_offers_of_courier(
 
 
 async def expire_dead_offers_of_courier(
-    session: AsyncSession, courier_id: uuid.UUID, now: datetime
+    session: AsyncSession, courier_id: uuid.UUID, live: ColumnElement[bool]
 ) -> None:
     """Close the courier's ``offered`` rows nobody can accept any more, freeing the unique index."""
     await session.execute(
@@ -150,23 +169,23 @@ async def expire_dead_offers_of_courier(
         .where(
             DeliveryOffer.courier_id == courier_id,
             DeliveryOffer.status == OfferStatus.OFFERED,
-            ~_live_offer(now),
+            ~live,
         )
         .values(status=OfferStatus.EXPIRED)
         .execution_options(synchronize_session=False)
     )
 
 
-async def withdraw_offers_of_order(
-    session: AsyncSession, order_id: uuid.UUID
+async def withdraw_offers(
+    session: AsyncSession, offer_column: OfferColumn, job_id: uuid.UUID
 ) -> list[tuple[uuid.UUID, uuid.UUID]]:
-    """Expire the order's open offers (it was reassigned, cancelled or failed).
+    """Expire the job's open offers (it was reassigned, cancelled or failed).
 
     Returns the (offer id, courier id) of each offer withdrawn.
     """
     result = await session.execute(
         update(DeliveryOffer)
-        .where(DeliveryOffer.order_id == order_id, DeliveryOffer.status == OfferStatus.OFFERED)
+        .where(offer_column == job_id, DeliveryOffer.status == OfferStatus.OFFERED)
         .values(status=OfferStatus.EXPIRED)
         .returning(DeliveryOffer.id, DeliveryOffer.courier_id)
         .execution_options(synchronize_session="fetch")
@@ -174,11 +193,18 @@ async def withdraw_offers_of_order(
     return [(row[0], row[1]) for row in result.all()]
 
 
-async def offered_courier_ids(session: AsyncSession, order_id: uuid.UUID) -> set[uuid.UUID]:
-    """Every courier this order was ever offered to; none of them is asked again."""
-    result = await session.scalars(
-        select(DeliveryOffer.courier_id).where(DeliveryOffer.order_id == order_id)
-    )
+async def withdraw_offers_of_order(
+    session: AsyncSession, order_id: uuid.UUID
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """``withdraw_offers`` for an order."""
+    return await withdraw_offers(session, DeliveryOffer.order_id, order_id)
+
+
+async def offered_courier_ids(
+    session: AsyncSession, offer_column: OfferColumn, job_id: uuid.UUID
+) -> set[uuid.UUID]:
+    """Every courier this job was ever offered to; none of them is asked again."""
+    result = await session.scalars(select(DeliveryOffer.courier_id).where(offer_column == job_id))
     return set(result)
 
 
@@ -195,6 +221,57 @@ async def add_offer(session: AsyncSession, offer: DeliveryOffer) -> DeliveryOffe
             return None
         raise
     return offer
+
+
+async def jobs_with_expired_offers(
+    session: AsyncSession, offer_column: OfferColumn, now: datetime, limit: int
+) -> list[uuid.UUID]:
+    """Jobs (of the column's kind) with an offer still ``offered`` after its ``expires_at``."""
+    result = await session.scalars(
+        select(offer_column)
+        .where(
+            offer_column.is_not(None),
+            DeliveryOffer.status == OfferStatus.OFFERED,
+            DeliveryOffer.expires_at <= now,
+        )
+        .group_by(offer_column)
+        .order_by(func.min(DeliveryOffer.expires_at))
+        .limit(limit)
+    )
+    return list(result)
+
+
+def _expired_of(offer_column: OfferColumn, job_id: uuid.UUID, now: datetime) -> list[Any]:
+    return [
+        offer_column == job_id,
+        DeliveryOffer.status == OfferStatus.OFFERED,
+        DeliveryOffer.expires_at <= now,
+    ]
+
+
+async def expire_offers_of_job(
+    session: AsyncSession, offer_column: OfferColumn, job_id: uuid.UUID, now: datetime
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """Expire the job's ``offered`` rows past ``expires_at``; returns (offer id, courier id)."""
+    result = await session.execute(
+        update(DeliveryOffer)
+        .where(*_expired_of(offer_column, job_id, now))
+        .values(status=OfferStatus.EXPIRED)
+        .returning(DeliveryOffer.id, DeliveryOffer.courier_id)
+        .execution_options(synchronize_session="fetch")
+    )
+    return [(row[0], row[1]) for row in result.all()]
+
+
+async def expired_offer_count(
+    session: AsyncSession, offer_column: OfferColumn, job_id: uuid.UUID, now: datetime
+) -> int:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(DeliveryOffer)
+        .where(*_expired_of(offer_column, job_id, now))
+    )
+    return int(count or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -218,40 +295,27 @@ async def active_order_id(session: AsyncSession, courier_id: uuid.UUID) -> uuid.
     return order_id
 
 
-def _dispatchable(fresh_after: datetime, now: datetime) -> list[ColumnElement[bool]]:
-    """Approved, online, a location newer than ``fresh_after``, free, no open offer."""
-    return [
-        Courier.status == CourierStatus.APPROVED,
-        Courier.is_online.is_(True),
-        Courier.last_location_at >= fresh_after,
-        ~has_active_order(Courier.id),
-        ~exists().where(DeliveryOffer.courier_id == Courier.id, _live_offer(now)),
-    ]
-
-
 async def dispatchable_ids(
-    session: AsyncSession, ids: Collection[uuid.UUID], fresh_after: datetime, now: datetime
+    session: AsyncSession, ids: Collection[uuid.UUID], conditions: Sequence[ColumnElement[bool]]
 ) -> set[uuid.UUID]:
-    """Which of ``ids`` can take an offer right now (no locks)."""
+    """Which of ``ids`` meet ``conditions`` (from ``jobs.Dispatcher``); no locks."""
     if not ids:
         return set()
-    result = await session.scalars(
-        select(Courier.id).where(Courier.id.in_(ids), *_dispatchable(fresh_after, now))
-    )
+    result = await session.scalars(select(Courier.id).where(Courier.id.in_(ids), *conditions))
     return set(result)
 
 
 async def lock_if_dispatchable(
-    session: AsyncSession, courier_id: uuid.UUID, fresh_after: datetime, now: datetime
+    session: AsyncSession, courier_id: uuid.UUID, conditions: Sequence[ColumnElement[bool]]
 ) -> Courier | None:
-    """Lock the courier if still dispatchable; None if not, or if another transaction holds it.
+    """Lock the courier if it still meets ``conditions``; None if not or if it is locked elsewhere.
 
     ``SKIP LOCKED``: a courier in the middle of accepting another offer or
     going offline is skipped instead of waited for.
     """
     courier: Courier | None = await session.scalar(
         select(Courier)
-        .where(Courier.id == courier_id, *_dispatchable(fresh_after, now))
+        .where(Courier.id == courier_id, *conditions)
         .with_for_update(skip_locked=True, of=Courier)
         .execution_options(populate_existing=True)
     )
@@ -272,51 +336,6 @@ async def offline_ids(session: AsyncSession, ids: Collection[uuid.UUID]) -> set[
         )
     )
     return set(ids) - online
-
-
-async def orders_with_expired_offers(
-    session: AsyncSession, now: datetime, limit: int
-) -> list[uuid.UUID]:
-    """Orders that have an offer still ``offered`` after its ``expires_at``."""
-    result = await session.scalars(
-        select(DeliveryOffer.order_id)
-        .where(DeliveryOffer.status == OfferStatus.OFFERED, DeliveryOffer.expires_at <= now)
-        .group_by(DeliveryOffer.order_id)
-        .order_by(func.min(DeliveryOffer.expires_at))
-        .limit(limit)
-    )
-    return list(result)
-
-
-async def expire_offers_of_order(
-    session: AsyncSession, order_id: uuid.UUID, now: datetime
-) -> list[tuple[uuid.UUID, uuid.UUID]]:
-    """Expire the order's ``offered`` rows past ``expires_at``; returns (offer id, courier id)."""
-    result = await session.execute(
-        update(DeliveryOffer)
-        .where(
-            DeliveryOffer.order_id == order_id,
-            DeliveryOffer.status == OfferStatus.OFFERED,
-            DeliveryOffer.expires_at <= now,
-        )
-        .values(status=OfferStatus.EXPIRED)
-        .returning(DeliveryOffer.id, DeliveryOffer.courier_id)
-        .execution_options(synchronize_session="fetch")
-    )
-    return [(row[0], row[1]) for row in result.all()]
-
-
-async def expired_offer_count(session: AsyncSession, order_id: uuid.UUID, now: datetime) -> int:
-    count = await session.scalar(
-        select(func.count())
-        .select_from(DeliveryOffer)
-        .where(
-            DeliveryOffer.order_id == order_id,
-            DeliveryOffer.status == OfferStatus.OFFERED,
-            DeliveryOffer.expires_at <= now,
-        )
-    )
-    return int(count or 0)
 
 
 # ---------------------------------------------------------------------------

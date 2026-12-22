@@ -43,6 +43,9 @@ class LedgerEntryType(StrEnum):
     REFUND = "refund"
     PAYOUT = "payout"
     ADJUSTMENT = "adjustment"
+    # AdamaGo Send: a parcel's price, and the fee a late cancel or refusal leaves the courier.
+    PARCEL_PAYMENT = "parcel_payment"
+    CANCELLATION_FEE = "cancellation_fee"
 
 
 class LedgerEntry(IdTimestampMixin, Base):
@@ -79,6 +82,7 @@ class LedgerEntry(IdTimestampMixin, Base):
         Index("ix_ledger_entries_account_created_at", "account", "created_at"),
         Index("ix_ledger_entries_order_id", "order_id"),
         Index("ix_ledger_entries_payout_id", "payout_id"),
+        Index("ix_ledger_entries_parcel_id", "parcel_id"),
     )
 
     event_key: Mapped[str] = mapped_column(String(EVENT_KEY_MAX_LENGTH))
@@ -90,6 +94,9 @@ class LedgerEntry(IdTimestampMixin, Base):
     amount_santim: Mapped[int] = mapped_column(BigInteger)
     # RESTRICT everywhere: money records never disappear with what they describe.
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
+    parcel_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("parcel_orders.id", ondelete="RESTRICT")
+    )
     # Set only on entries written while the payment is locked (capture, refund).
     payment_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("payments.id", ondelete="RESTRICT")

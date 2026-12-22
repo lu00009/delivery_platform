@@ -91,6 +91,8 @@ pnpm e2e                              # E2E_CUSTOMER_WEB_URL (default http://loc
 
 The test picks a seeded merchant that is open now and skips when none is (seed opening hours, Africa/Addis_Ababa). The dev phone may request 5 codes an hour; the test waits out the 60 s resend cooldown but not the hourly limit.
 
+`admin-parcel-return.spec.ts` (project `admin-desktop-chromium`) sends a picked-up parcel back to its sender from the admin dashboard. It sets the parcel up through the API: the dev customer pays with the fake provider, a seeded courier accepts the offer and picks the parcel up (photo to MinIO, pickup code). It also needs the admin app running (`E2E_ADMIN_URL`, default http://localhost:3001), the Celery worker (dispatch), `OTP_SHOW_CODE=true` (the couriers' codes), and an admin with `orders.manage` in `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` (`python -m app.cli create-admin`). Without these it skips.
+
 ## Design tokens
 
 `packages/ui` copies `design/tokens/build/{tokens.css,tailwind-preset.js}` and `design/fonts` into `src/design/` (git-ignored) on `pnpm install` and before every build. Each app loads the preset through `@adamago/ui/tailwind` and imports `@adamago/ui/styles.css`. Light or dark follows the OS; the theme toggle stores an override in the `ag_theme` cookie, and the server renders `<html data-theme>`. See `design/README.md` for the token rules.

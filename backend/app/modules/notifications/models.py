@@ -30,6 +30,17 @@ class NotificationKind(StrEnum):
     NEW_ORDER = "new_order"
     # Courier
     NEW_OFFER = "new_offer"
+    # Parcels (AdamaGo Send): the sender
+    PARCEL_COURIER_ASSIGNED = "parcel_courier_assigned"
+    PARCEL_PICKED_UP = "parcel_picked_up"
+    PARCEL_DELIVERED = "parcel_delivered"
+    PARCEL_REFUSED = "parcel_refused"
+    PARCEL_RETURNING = "parcel_returning"
+    PARCEL_RETURNED = "parcel_returned"
+    PARCEL_REFUND = "parcel_refund"
+    # Parcels: the courier
+    PARCEL_NEW_OFFER = "parcel_new_offer"
+    JOB_REASSIGNED = "job_reassigned"
 
 
 class Notification(IdTimestampMixin, Base):

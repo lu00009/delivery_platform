@@ -43,6 +43,28 @@ class SalesRowOut(BaseModel):
     courier_earning_santim: int
 
 
+class ParcelsRowOut(BaseModel):
+    period_start: date = Field(description="First local day of the bucket.")
+    paid_parcels: int = Field(description="Parcels created in the period whose payment succeeded.")
+    delivered_parcels: int
+    returned_parcels: int = Field(description="Brought back to the sender.")
+    cancelled_parcels: int = Field(description="Paid, then cancelled by the sender.")
+    refused_parcels: int = Field(description="Refused by the courier at pickup.")
+    failed_parcels: int = Field(description="Paid, then failed by an admin.")
+    revenue_santim: int = Field(description="What senders paid for delivered and returned ones.")
+    commission_santim: int = Field(description="The platform's share of that revenue.")
+    courier_earning_santim: int = Field(description="The couriers' share of that revenue.")
+    cancellation_fee_santim: int = Field(
+        description="Kept by couriers after late cancels and refusals."
+    )
+
+
+class ParcelsReportOut(ReportRange):
+    granularity: Granularity
+    rows: list[ParcelsRowOut] = Field(description="One per bucket, oldest first, empty ones too.")
+    totals: ParcelsRowOut = Field(description="period_start is from_date.")
+
+
 class SalesReportOut(ReportRange):
     granularity: Granularity
     rows: list[SalesRowOut] = Field(description="One per bucket, oldest first, empty ones too.")

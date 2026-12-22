@@ -8,12 +8,14 @@ String vehicleLabel(CoreLocalizations l, VehicleType v) => switch (v) {
   VehicleType.bicycle => l.courierVehicleBicycle,
   VehicleType.motorbike => l.courierVehicleMotorbike,
   VehicleType.car => l.courierVehicleCar,
+  VehicleType.bajaj => l.courierVehicleBajaj,
   VehicleType.onFoot || VehicleType.unknown => l.courierVehicleOnFoot,
 };
 
 IconData vehicleIcon(VehicleType v) => switch (v) {
   VehicleType.bicycle => AgIcons.bicycle,
-  VehicleType.motorbike => AgIcons.motorcycle,
+  // Phosphor has no auto rickshaw: a bajaj gets the motorcycle.
+  VehicleType.motorbike || VehicleType.bajaj => AgIcons.motorcycle,
   VehicleType.car => AgIcons.car,
   VehicleType.onFoot || VehicleType.unknown => AgIcons.personSimpleWalk,
 };
@@ -22,6 +24,7 @@ String documentLabel(CoreLocalizations l, CourierDocumentType t) => switch (t) {
   CourierDocumentType.idCard => l.courierDocIdCard,
   CourierDocumentType.drivingLicense => l.courierDocDrivingLicense,
   CourierDocumentType.vehicleRegistration => l.courierDocVehicleRegistration,
+  CourierDocumentType.insurance => l.courierDocInsurance,
   CourierDocumentType.photo || CourierDocumentType.unknown => l.courierDocPhoto,
 };
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../cart/cart_providers.dart';
+import '../parcels/parcel_paths.dart';
 import '../providers.dart';
 import 'pending_payment.dart';
 
@@ -172,15 +173,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   void _onSettled(_Phase outcome) {
     ref.read(pendingPaymentProvider.notifier).clear(_paymentId);
-    if (outcome == _Phase.succeeded) {
+    if (outcome == _Phase.succeeded && _status?.parcelId == null) {
       ref.invalidate(cartProvider);
     }
   }
 
-  /// A new attempt for the same checkout after a failed payment.
+  /// A new attempt for the same checkout (or package) after a failed
+  /// payment.
   Future<void> _payAgain() async {
     final group = _status?.checkoutGroupId;
-    if (group == null || _paying) {
+    final parcel = _status?.parcelId;
+    if ((group == null && parcel == null) || _paying) {
       return;
     }
     final key = _retryKey ??= const Uuid().v4();
@@ -189,9 +192,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       _failure = null;
     });
     try {
-      final session = await ref
-          .read(paymentApiProvider)
-          .initiate(checkoutGroupId: group, idempotencyKey: key);
+      final payments = ref.read(paymentApiProvider);
+      final session = group != null
+          ? await payments.initiate(checkoutGroupId: group, idempotencyKey: key)
+          : await payments.initiateParcel(
+              parcelId: parcel!,
+              idempotencyKey: key,
+            );
       await ref
           .read(pendingPaymentProvider.notifier)
           .save(session, ref.read(clockProvider)());
@@ -340,7 +347,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   label: l.orderTrack,
                   icon: AgIcons.receipt,
                   expand: true,
-                  onPressed: () => context.go('/orders'),
+                  onPressed: () {
+                    final parcel = status?.parcelId;
+                    if (parcel == null) {
+                      context.go('/orders');
+                    } else {
+                      // Home underneath, so Back leaves the tracking screen.
+                      context
+                        ..go('/')
+                        ..push(parcelPath(parcel));
+                    }
+                  },
                 ),
                 const SizedBox(height: AdamaGoSpace.s8),
               ],

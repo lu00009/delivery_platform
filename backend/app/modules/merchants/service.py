@@ -50,6 +50,7 @@ from app.modules.merchants.errors import (
     DocumentAlreadyAttached,
     InvalidMerchantStatus,
     LicenseDocumentRequired,
+    MerchantCategoryDisabled,
     MerchantIdRequired,
     MerchantIncomplete,
     MerchantNotFound,
@@ -78,6 +79,9 @@ from app.modules.merchants.schemas import (
     HoursIn,
     HoursOut,
     MerchantAdminOut,
+    MerchantCategoriesOut,
+    MerchantCategoryStateIn,
+    MerchantCategoryStateOut,
     MerchantCreateIn,
     MerchantOut,
     MerchantOwnerMeOut,
@@ -90,6 +94,8 @@ from app.modules.merchants.schemas import (
     StaffOut,
     StoreStatusOut,
 )
+from app.modules.payouts import repository as payouts_repository
+from app.modules.payouts.models import PayoutPartyType
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
 from app.modules.users import repository as users_repository
@@ -318,9 +324,15 @@ async def _new_slug(session: AsyncSession, merchant: Merchant) -> str:
 # Owner
 
 
+async def _require_category_enabled(session: AsyncSession, category: MerchantCategory) -> None:
+    if category in await repository.disabled_categories(session):
+        raise MerchantCategoryDisabled(details={"category": category.value})
+
+
 async def create_merchant(
     session: AsyncSession, storage: Storage, user: User, data: MerchantCreateIn
 ) -> MerchantOut:
+    await _require_category_enabled(session, data.category)
     fields = data.model_dump(exclude_unset=True, exclude={"hours"})
     merchant = Merchant(
         id=uuid7(),
@@ -357,6 +369,8 @@ async def update_merchant(
         and merchant.status not in REVIEWABLE_STATUSES
     ):
         raise CategoryLocked()
+    if category is not None and category is not merchant.category:
+        await _require_category_enabled(session, category)
     await _apply_fields(session, user, merchant, fields)
     merchant = await repository.save(session, merchant)
     if data.hours is not None:
@@ -395,13 +409,15 @@ def _missing_license_types(
 async def submit_merchant(
     session: AsyncSession, storage: Storage, user: User, merchant_id: uuid.UUID
 ) -> MerchantOut:
-    """draft | rejected -> submitted. Needs a phone, a location, an address and a licence.
+    """draft | rejected -> submitted. Needs a phone, a location, an address, a payout
+    account (``PUT /merchants/{id}/payout-account``) and a licence.
 
     A pharmacy needs a ``pharmacy_license``; any other merchant a
     ``business_license`` or ``pharmacy_license``.
     """
     merchant = await _get_owned(session, user, merchant_id, for_update=True)
     _require_status(merchant, REVIEWABLE_STATUSES)
+    await _require_category_enabled(session, merchant.category)
 
     missing = [
         name
@@ -412,6 +428,8 @@ async def submit_merchant(
         )
         if value is None
     ]
+    if await payouts_repository.get_account(session, PayoutPartyType.MERCHANT, merchant.id) is None:
+        missing.append("payout_account")
     if missing:
         raise MerchantIncomplete(details={"missing": missing})
     documents = await repository.list_documents(session, merchant.id)
@@ -635,3 +653,63 @@ async def remove_staff(
     if staff.role is MerchantStaffRole.OWNER:
         raise CannotRemoveOwner()
     await repository.remove_staff(session, staff)
+
+
+# ---------------------------------------------------------------------------
+# Merchant categories switched on or off
+
+CATEGORY_AUDIT_ENTITY_TYPE = "merchant_category"
+# Audit rows need a UUID: a fixed one per category, so its history is one entity.
+CATEGORY_AUDIT_IDS = {
+    category: uuid.uuid5(uuid.NAMESPACE_URL, f"adamago:merchant_category:{category.value}")
+    for category in MerchantCategory
+}
+
+
+async def active_categories(session: AsyncSession) -> MerchantCategoriesOut:
+    disabled = await repository.disabled_categories(session)
+    return MerchantCategoriesOut(categories=[c for c in MerchantCategory if c not in disabled])
+
+
+async def category_states(session: AsyncSession) -> list[MerchantCategoryStateOut]:
+    settings = await repository.category_settings(session)
+    counts = await repository.merchant_counts_by_category(session)
+    return [
+        MerchantCategoryStateOut(
+            category=category,
+            is_active=settings[category].is_active if category in settings else True,
+            merchant_count=counts.get(category, 0),
+            updated_at=settings[category].updated_at if category in settings else None,
+        )
+        for category in MerchantCategory
+    ]
+
+
+async def set_category_active(
+    session: AsyncSession,
+    actor: AdminActor,
+    category: MerchantCategory,
+    data: MerchantCategoryStateIn,
+) -> MerchantCategoryStateOut:
+    """Switch a category on or off. Audited when it changes."""
+    before = category not in await repository.disabled_categories(session)
+    row = await repository.put_category_setting(session, category, is_active=data.is_active)
+    if before != row.is_active:
+        await record_admin_action(
+            session,
+            actor,
+            action="merchant_category.activate"
+            if row.is_active
+            else "merchant_category.deactivate",
+            entity_type=CATEGORY_AUDIT_ENTITY_TYPE,
+            entity_id=CATEGORY_AUDIT_IDS[category],
+            before={"category": category.value, "is_active": before},
+            after={"category": category.value, "is_active": row.is_active},
+        )
+    counts = await repository.merchant_counts_by_category(session)
+    return MerchantCategoryStateOut(
+        category=category,
+        is_active=row.is_active,
+        merchant_count=counts.get(category, 0),
+        updated_at=row.updated_at,
+    )

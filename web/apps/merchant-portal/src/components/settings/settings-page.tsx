@@ -10,6 +10,7 @@ import { Field, textareaClass } from "@/components/field";
 import { type DayHours, HoursEditor, toDayHours, toHoursIn } from "@/components/hours-editor";
 import { type LatLng, LocationPicker } from "@/components/location-picker";
 import { PageHeader } from "@/components/page-header";
+import { PayoutAccountForm } from "@/components/payout-account-form";
 import { usePortalConfig } from "@/components/portal-shell";
 import { useUpdateMerchant } from "@/components/register/register-wizard";
 import { StoreSwitch } from "@/components/store-switch";
@@ -39,8 +40,32 @@ export function SettingsPage() {
       <ProfileSection key={`profile-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
       <ImagesSection merchant={owner} refresh={refresh} locked={locked} />
       <HoursSection key={`hours-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
+      <PayoutSection merchant={owner} />
       <StaffSection merchantId={owner.id} />
     </div>
+  );
+}
+
+/** Where payouts go. Changeable in any status, even during the review. */
+function PayoutSection({ merchant }: { merchant: OwnerMerchant }) {
+  const t = useTranslations("payoutAccount");
+  return (
+    <Section title={t("title")}>
+      <PayoutAccountForm
+        merchantId={merchant.id}
+        defaultHolder={merchant.name}
+        onSaved={() => {
+          toast.success(t("saved"));
+        }}
+        actions={(pending) => (
+          <div className="flex justify-end">
+            <Button type="submit" disabled={pending}>
+              {t("save")}
+            </Button>
+          </div>
+        )}
+      />
+    </Section>
   );
 }
 

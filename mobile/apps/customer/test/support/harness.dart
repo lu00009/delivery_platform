@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'parcel_harness.dart';
+
 /// [BrowseApi] that serves one merchant, a list of merchant cards and fixed
 /// search results.
 class FakeBrowseApi implements BrowseApi {
@@ -13,11 +15,22 @@ class FakeBrowseApi implements BrowseApi {
     this.merchantDetail, {
     this.cards = const [],
     this.searchResult = const SearchResult(merchants: [], products: []),
+    this.categories = const [
+      MerchantCategory.food,
+      MerchantCategory.groceryShop,
+      MerchantCategory.pharmacy,
+    ],
   });
 
   MerchantDetail merchantDetail;
   List<MerchantCard> cards;
   SearchResult searchResult;
+
+  /// What [activeCategories] serves: the types that are switched on.
+  List<MerchantCategory> categories;
+
+  @override
+  Future<List<MerchantCategory>> activeCategories() async => categories;
 
   @override
   Future<MerchantDetail> merchant(
@@ -393,11 +406,13 @@ Future<void> pumpCustomer(
   FakeBrowseApi? browse,
   FakeCartApi? cart,
   FakeAddressApi? addresses,
+  FakeParcelApi? parcels,
   DateTime? now,
   String language = 'en',
   double textScale = 1,
   bool withLocation = false,
   bool settle = true,
+  List<Override> extraOverrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues({
     'settings.language': language,
@@ -417,7 +432,9 @@ Future<void> pumpCustomer(
     ),
     cartApiProvider.overrideWithValue(cart ?? FakeCartApi()),
     addressApiProvider.overrideWithValue(addresses ?? FakeAddressApi()),
+    parcelApiProvider.overrideWithValue(parcels ?? FakeParcelApi()),
     if (now != null) clockProvider.overrideWithValue(() => now),
+    ...extraOverrides,
   ];
   await tester.pumpWidget(
     ProviderScope(

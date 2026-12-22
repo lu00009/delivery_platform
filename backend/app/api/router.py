@@ -27,7 +27,9 @@ from app.modules.dispatch.router import router as dispatch_router
 from app.modules.ledger.router import admin_router as admin_ledger_router
 from app.modules.ledger.router import courier_router as courier_earnings_router
 from app.modules.ledger.router import merchant_router as merchant_earnings_router
+from app.modules.merchants.router import admin_category_router as admin_merchant_categories_router
 from app.modules.merchants.router import admin_router as admin_merchants_router
+from app.modules.merchants.router import public_category_router as merchant_categories_router
 from app.modules.merchants.router import router as merchants_router
 from app.modules.merchants.router import store_router as merchant_store_router
 from app.modules.notifications.router import router as notifications_router
@@ -39,8 +41,10 @@ from app.modules.payments.router import admin_router as admin_refunds_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payouts.router import admin_bonus_router as admin_courier_bonuses_router
 from app.modules.payouts.router import admin_router as admin_payouts_router
+from app.modules.payouts.router import courier_account_router as courier_payout_account_router
 from app.modules.payouts.router import courier_bonus_router as courier_bonuses_router
 from app.modules.payouts.router import courier_router as courier_payouts_router
+from app.modules.payouts.router import merchant_account_router as merchant_payout_account_router
 from app.modules.payouts.router import merchant_router as merchant_payouts_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
@@ -68,6 +72,8 @@ api_router.include_router(realtime_ticket_router)
 api_router.include_router(uploads_router)
 api_router.include_router(merchants_router)
 api_router.include_router(admin_merchants_router)
+api_router.include_router(admin_merchant_categories_router)
+api_router.include_router(merchant_categories_router)
 api_router.include_router(merchant_store_router)
 api_router.include_router(couriers_router)
 api_router.include_router(admin_couriers_router)
@@ -106,5 +112,7 @@ api_router.include_router(admin_customers_router)
 api_router.include_router(admin_audit_router)
 api_router.include_router(admin_reports_router)
 api_router.include_router(merchant_payouts_router)
+api_router.include_router(courier_payout_account_router)
+api_router.include_router(merchant_payout_account_router)
 api_router.include_router(admin_courier_bonuses_router)
 api_router.include_router(courier_bonuses_router)

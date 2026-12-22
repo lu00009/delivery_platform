@@ -16,6 +16,12 @@ abstract class CourierProfile with _$CourierProfile {
     @JsonKey(unknownEnumValue: VehicleType.unknown)
     required VehicleType vehicleType,
     required String? plateNumber,
+
+    /// The vehicle insurance, motor vehicles only.
+    String? insurancePolicyNumber,
+
+    /// The last day the insurance is valid (a date, no time).
+    DateTime? insuranceExpiresOn,
     @JsonKey(unknownEnumValue: CourierStatus.unknown)
     required CourierStatus status,
 

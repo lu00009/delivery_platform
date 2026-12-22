@@ -15,6 +15,9 @@ import 'merchant/merchant_screen.dart';
 import 'onboarding/language_screen.dart';
 import 'orders/order_screen.dart';
 import 'orders/orders_screen.dart';
+import 'parcels/parcel_paths.dart';
+import 'parcels/parcel_screen.dart';
+import 'parcels/send/send_screen.dart';
 import 'payment/payment_screen.dart';
 import 'payment/pending_payment.dart';
 import 'profile/profile_screen.dart';
@@ -36,6 +39,9 @@ import 'search/search_screen.dart';
 /// - `/orders`: active and past orders; `/orders/:id`: one order (tracking,
 ///   receipt, cancel, rating); `/orders/:id/complaint`: report a problem
 ///   (`extra` is the order's short code, if known);
+/// - `/send`: send a package (AdamaGo Send); `/send/map` picks a point and
+///   returns a [GeoPoint];
+/// - `/parcels/:id`: one package (tracking, receipt, photos, cancel);
 /// - `/profile`.
 final List<RouteBase> customerRoutes = [
   GoRoute(path: '/welcome', builder: (_, _) => const LanguageScreen()),
@@ -97,6 +103,26 @@ final List<RouteBase> customerRoutes = [
         ],
       ),
     ],
+  ),
+  GoRoute(
+    path: '/send',
+    builder: (_, _) => const SendScreen(),
+    routes: [
+      GoRoute(
+        path: 'map',
+        builder: (_, state) {
+          final request = state.extra as SendMapRequest?;
+          return MapPickerScreen(
+            initial: request?.initial,
+            title: request?.title,
+          );
+        },
+      ),
+    ],
+  ),
+  GoRoute(
+    path: '/parcels/:id',
+    builder: (_, state) => ParcelScreen(parcelId: state.pathParameters['id']!),
   ),
   GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
 ];

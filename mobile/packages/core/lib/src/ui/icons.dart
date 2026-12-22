@@ -306,6 +306,51 @@ abstract final class AgIcons {
     fontFamily: _regular,
     fontPackage: _package,
   );
+  static const addressBook = IconData(
+    0xe6f8,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const arrowUUpLeft = IconData(
+    0xe08a,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const backpack = IconData(
+    0xe922,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const envelopeSimple = IconData(
+    0xe218,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const prohibit = IconData(
+    0xe3de,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const share = IconData(
+    0xe406,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const suitcaseRolling = IconData(
+    0xe9b0,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const user = IconData(
+    0xe4c2,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const scales = IconData(
+    0xe750,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
 }
 
 /// Fill-weight Phosphor icons, for active and selected states.

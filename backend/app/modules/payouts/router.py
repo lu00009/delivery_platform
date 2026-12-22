@@ -20,6 +20,8 @@ from app.modules.payouts.schemas import (
     CourierPayoutOut,
     MerchantPayoutOut,
     PartyBalanceOut,
+    PayoutAccountIn,
+    PayoutAccountOut,
     PayoutCreateIn,
     PayoutMarkPaidIn,
     PayoutOut,
@@ -31,6 +33,10 @@ courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
 merchant_router = APIRouter(prefix="/merchant/payouts", tags=["merchant earnings"])
 admin_bonus_router = APIRouter(prefix="/admin/couriers", tags=["admin: payouts"])
 courier_bonus_router = APIRouter(prefix="/courier/bonuses", tags=["courier earnings"])
+courier_account_router = APIRouter(prefix="/couriers/me/payout-account", tags=["couriers"])
+merchant_account_router = APIRouter(
+    prefix="/merchants/{merchant_id}/payout-account", tags=["merchants"]
+)
 
 CourierUser = Annotated[User, Depends(require_roles(UserRole.COURIER))]
 # Payouts are the owner's business, like earnings: staff get 403 FORBIDDEN.
@@ -220,3 +226,72 @@ async def list_my_bonuses(
     """The calling courier's bonuses, newest first. They are in the earnings'
     ``adjustments_santim`` too. 404 ``COURIER_NOT_FOUND`` before registering."""
     return await service.list_my_bonuses(session, user, page)
+
+
+# ---------------------------------------------------------------------------
+# Payout accounts
+
+
+@courier_account_router.get(
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 422)
+)
+async def get_courier_payout_account(user: CourierUser, session: SessionDep) -> PayoutAccountOut:
+    """Where the calling courier's payouts are sent.
+
+    404 ``COURIER_NOT_FOUND`` without a courier profile; 404
+    ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+    """
+    return await service.get_courier_account(session, user)
+
+
+@courier_account_router.put(
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 422)
+)
+async def put_courier_payout_account(
+    body: PayoutAccountIn, user: CourierUser, session: SessionDep
+) -> PayoutAccountOut:
+    """Enter or replace the account the courier is paid to. Required to submit for review.
+
+    404 ``COURIER_NOT_FOUND`` without a courier profile.
+
+    ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+    ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+    ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+    is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+    payouts to the new account.
+    """
+    return await service.put_courier_account(session, user, body)
+
+
+@merchant_account_router.get(
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 422)
+)
+async def get_merchant_payout_account(
+    merchant_id: uuid.UUID, user: MerchantOwner, session: SessionDep
+) -> PayoutAccountOut:
+    """Where the merchant's payouts are sent. Owner only (staff get 403 ``FORBIDDEN``).
+
+    404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 404
+    ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+    """
+    return await service.get_merchant_account(session, user, merchant_id)
+
+
+@merchant_account_router.put(
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 422)
+)
+async def put_merchant_payout_account(
+    merchant_id: uuid.UUID, body: PayoutAccountIn, user: MerchantOwner, session: SessionDep
+) -> PayoutAccountOut:
+    """Enter or replace the account the merchant is paid to. Required to submit for review.
+
+    Owner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a
+    merchant the caller does not own.
+
+    ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+    ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+    ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+    is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+    payouts to the new account.
+    """
+    return await service.put_merchant_account(session, user, merchant_id, body)

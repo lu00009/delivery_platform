@@ -538,6 +538,8 @@ export interface paths {
         /**
          * Create Merchant
          * @description Create a merchant in ``draft``; the caller becomes its owner.
+         *
+         *     422 ``MERCHANT_CATEGORY_DISABLED`` for a category an admin switched off.
          */
         post: operations["create_merchant_api_v1_merchants_post"];
         delete?: never;
@@ -564,7 +566,8 @@ export interface paths {
          * @description Change the merchant; only the fields sent change. ``hours`` replaces the whole week.
          *
          *     409 ``INVALID_MERCHANT_STATUS`` while ``submitted``; 409 ``CATEGORY_LOCKED``
-         *     for a category change after approval.
+         *     for a category change after approval; 422 ``MERCHANT_CATEGORY_DISABLED``
+         *     for a change to a category an admin switched off.
          */
         patch: operations["update_merchant_api_v1_merchants__merchant_id__patch"];
         trace?: never;
@@ -603,9 +606,11 @@ export interface paths {
          * @description Send the merchant for review (``draft`` or ``rejected`` -> ``submitted``).
          *
          *     403 ``PHONE_REQUIRED`` until the owner verifies a phone; 422
-         *     ``MERCHANT_INCOMPLETE`` without phone, location or address; 422
-         *     ``LICENSE_DOCUMENT_REQUIRED`` without a licence (a pharmacy needs a
-         *     ``pharmacy_license``); 409 ``INVALID_MERCHANT_STATUS`` if already submitted.
+         *     ``MERCHANT_INCOMPLETE`` without phone, location, address or payout account
+         *     (``details.missing``); 422 ``LICENSE_DOCUMENT_REQUIRED`` without a licence
+         *     (a pharmacy needs a ``pharmacy_license``); 422 ``MERCHANT_CATEGORY_DISABLED``
+         *     while its category is switched off; 409 ``INVALID_MERCHANT_STATUS`` if
+         *     already submitted.
          */
         post: operations["submit_merchant_api_v1_merchants__merchant_id__submit_post"];
         delete?: never;
@@ -809,6 +814,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/merchant-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Merchant Categories
+         * @description Every merchant category, on or off, with its number of merchants.
+         */
+        get: operations["admin_list_merchant_categories_api_v1_admin_merchant_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/merchant-categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Set Merchant Category
+         * @description Switch a category on or off. Audited.
+         *
+         *     Off hides its merchants from customers (browse, search, cart and checkout
+         *     refuse them) and refuses new stores in it (422
+         *     ``MERCHANT_CATEGORY_DISABLED`` on create, category change and submit).
+         *     Nothing is deleted: switching it back on restores everything.
+         */
+        patch: operations["admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch"];
+        trace?: never;
+    };
+    "/api/v1/merchant-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Merchant Categories
+         * @description The merchant categories AdamaGo offers now. No authentication.
+         *
+         *     Customer apps show only these; store registration offers only these.
+         */
+        get: operations["list_active_merchant_categories_api_v1_merchant_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/store/open": {
         parameters: {
             query?: never;
@@ -871,7 +943,8 @@ export interface paths {
          * @description Create the caller's courier profile in ``draft``.
          *
          *     409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422
-         *     ``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle or on foot.
+         *     ``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or
+         *     insurance on a bicycle or on foot.
          */
         post: operations["create_my_courier_api_v1_couriers_me_post"];
         delete?: never;
@@ -882,7 +955,7 @@ export interface paths {
          * @description Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.
          *
          *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot
-         *     clears the plate number.
+         *     clears the plate number and the insurance.
          */
         patch: operations["update_my_courier_api_v1_couriers_me_patch"];
         trace?: never;
@@ -921,10 +994,13 @@ export interface paths {
          * @description Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).
          *
          *     403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422
-         *     ``COURIER_INCOMPLETE`` without a national ID number, or a plate number for
-         *     a motorbike or car; 422 ``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``)
-         *     without ``id_card`` and ``photo``, plus ``driving_license`` for a motorbike
-         *     or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+         *     ``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,
+         *     or, for a motorbike, bajaj or car, a plate number and the insurance policy
+         *     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
+         *     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
+         *     (``details.missing``) without ``id_card`` and ``photo``, plus
+         *     ``driving_license``, ``vehicle_registration`` and ``insurance`` for a
+         *     motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
          */
         post: operations["submit_my_courier_api_v1_couriers_me_submit_post"];
         delete?: never;
@@ -3523,6 +3599,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/couriers/me/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Courier Payout Account
+         * @description Where the calling courier's payouts are sent.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile; 404
+         *     ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+         */
+        get: operations["get_courier_payout_account_api_v1_couriers_me_payout_account_get"];
+        /**
+         * Put Courier Payout Account
+         * @description Enter or replace the account the courier is paid to. Required to submit for review.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile.
+         *
+         *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+         *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+         *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+         *     payouts to the new account.
+         */
+        put: operations["put_courier_payout_account_api_v1_couriers_me_payout_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Merchant Payout Account
+         * @description Where the merchant's payouts are sent. Owner only (staff get 403 ``FORBIDDEN``).
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 404
+         *     ``PAYOUT_ACCOUNT_NOT_FOUND`` until one is entered.
+         */
+        get: operations["get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get"];
+        /**
+         * Put Merchant Payout Account
+         * @description Enter or replace the account the merchant is paid to. Required to submit for review.
+         *
+         *     Owner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a
+         *     merchant the caller does not own.
+         *
+         *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
+         *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
+         *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
+         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
+         *     payouts to the new account.
+         */
+        put: operations["put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/couriers/{courier_id}/bonuses": {
         parameters: {
             query?: never;
@@ -5086,6 +5233,10 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
+            /** Insurance Policy Number */
+            insurance_policy_number: string | null;
+            /** Insurance Expires On */
+            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -5173,9 +5324,19 @@ export interface components {
             national_id_number?: string | null;
             /**
              * Plate Number
-             * @description Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
+             * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
+            /**
+             * Insurance Policy Number
+             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
+             */
+            insurance_policy_number?: string | null;
+            /**
+             * Insurance Expires On
+             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
+             */
+            insurance_expires_on?: string | null;
             /** Full Name */
             full_name: string;
             vehicle_type: components["schemas"]["VehicleType"];
@@ -5189,7 +5350,7 @@ export interface components {
          * CourierDocumentType
          * @enum {string}
          */
-        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo";
+        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "insurance";
         /** CourierEarningsOut */
         CourierEarningsOut: {
             /**
@@ -5238,6 +5399,10 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
+            /** Insurance Policy Number */
+            insurance_policy_number: string | null;
+            /** Insurance Expires On */
+            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -5392,6 +5557,11 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
+            /**
+             * Insurance Expires On
+             * @description Motor vehicles only; null until the courier enters it.
+             */
+            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Is Online */
             is_online: boolean;
@@ -5418,9 +5588,19 @@ export interface components {
             national_id_number?: string | null;
             /**
              * Plate Number
-             * @description Motorbike and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
+             * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
+            /**
+             * Insurance Policy Number
+             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
+             */
+            insurance_policy_number?: string | null;
+            /**
+             * Insurance Expires On
+             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
+             */
+            insurance_expires_on?: string | null;
             /** Full Name */
             full_name?: string | null;
             vehicle_type?: components["schemas"]["VehicleType"] | null;
@@ -6417,11 +6597,43 @@ export interface components {
             /** Prep Time Default Min */
             prep_time_default_min: number;
         };
+        /** MerchantCategoriesOut */
+        MerchantCategoriesOut: {
+            /**
+             * Categories
+             * @description The categories on, in display order (food, grocery_shop, pharmacy).
+             */
+            categories: components["schemas"]["MerchantCategory"][];
+        };
         /**
          * MerchantCategory
          * @enum {string}
          */
         MerchantCategory: "food" | "grocery_shop" | "pharmacy";
+        /** MerchantCategoryStateIn */
+        MerchantCategoryStateIn: {
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** MerchantCategoryStateOut */
+        MerchantCategoryStateOut: {
+            category: components["schemas"]["MerchantCategory"];
+            /**
+             * Is Active
+             * @description Off: hidden from customers, and no new store can register in it.
+             */
+            is_active: boolean;
+            /**
+             * Merchant Count
+             * @description Merchants of this category, in any status.
+             */
+            merchant_count: number;
+            /**
+             * Updated At
+             * @description Last switched; null if never.
+             */
+            updated_at: string | null;
+        };
         /** MerchantCreateIn */
         MerchantCreateIn: {
             /**
@@ -8200,6 +8412,8 @@ export interface components {
              * @description balance - requested: what a new payout may take.
              */
             available_santim: number;
+            /** @description Where to send the money; null if the party has not entered one. */
+            payout_account: components["schemas"]["PayoutAccountOut"] | null;
         };
         /** PaymentInitiateIn */
         PaymentInitiateIn: {
@@ -8286,6 +8500,52 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * PayoutAccountIn
+         * @description Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one.
+         */
+        PayoutAccountIn: {
+            method: components["schemas"]["PayoutMethod"];
+            /**
+             * Account Holder Name
+             * @description The name the bank account or Telebirr wallet is registered to.
+             */
+            account_holder_name: string;
+            /**
+             * Bank Name
+             * @description bank_transfer only, required for it.
+             * @example Commercial Bank of Ethiopia
+             */
+            bank_name?: string | null;
+            /**
+             * Account Number
+             * @description bank_transfer only, required for it: 6 to 30 digits, no spaces.
+             */
+            account_number?: string | null;
+            /**
+             * Telebirr Phone
+             * @description telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise).
+             */
+            telebirr_phone?: string | null;
+        };
+        /** PayoutAccountOut */
+        PayoutAccountOut: {
+            method: components["schemas"]["PayoutMethod"];
+            /** Account Holder Name */
+            account_holder_name: string;
+            /** Bank Name */
+            bank_name: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Telebirr Phone */
+            telebirr_phone: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description When it was last entered or changed.
+             */
+            updated_at: string;
+        };
         /** PayoutCreateIn */
         PayoutCreateIn: {
             party_type: components["schemas"]["PayoutPartyType"];
@@ -8343,6 +8603,8 @@ export interface components {
              * @description The merchant's or courier's name; set in lists.
              */
             party_name?: string | null;
+            /** @description Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one. */
+            payout_account?: components["schemas"]["PayoutAccountOut"] | null;
             /** Amount Santim */
             amount_santim: number;
             /**
@@ -9732,7 +9994,7 @@ export interface components {
          * VehicleType
          * @enum {string}
          */
-        VehicleType: "bicycle" | "motorbike" | "car" | "on_foot";
+        VehicleType: "bicycle" | "motorbike" | "car" | "on_foot" | "bajaj";
         /** WebhookAckOut */
         WebhookAckOut: {
             /**
@@ -12350,6 +12612,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_list_merchant_categories_api_v1_admin_merchant_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoryStateOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_set_merchant_category_api_v1_admin_merchant_categories__category__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: components["schemas"]["MerchantCategory"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantCategoryStateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoryStateOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_active_merchant_categories_api_v1_merchant_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCategoriesOut"];
                 };
             };
         };
@@ -20982,6 +21355,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_MerchantPayoutOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_courier_payout_account_api_v1_couriers_me_payout_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_courier_payout_account_api_v1_couriers_me_payout_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
                 };
             };
             /** @description Unauthorized */

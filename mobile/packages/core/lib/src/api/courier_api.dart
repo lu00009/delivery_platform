@@ -29,12 +29,15 @@ class CourierApi {
   }
 
   /// `POST /couriers/me`: creates the profile in `draft`. 409
-  /// `COURIER_ALREADY_EXISTS`; 422 `PLATE_NUMBER_NOT_ALLOWED`.
+  /// `COURIER_ALREADY_EXISTS`; 422 `PLATE_NUMBER_NOT_ALLOWED` /
+  /// `INSURANCE_NOT_ALLOWED`.
   Future<CourierProfile> create({
     required String fullName,
     required VehicleType vehicleType,
     String? nationalIdNumber,
     String? plateNumber,
+    String? insurancePolicyNumber,
+    DateTime? insuranceExpiresOn,
   }) => callApi(
     () => _dio.post<Map<String, Object?>>(
       'couriers/me',
@@ -43,18 +46,22 @@ class CourierApi {
         'vehicle_type': vehicleValue(vehicleType),
         'national_id_number': ?nationalIdNumber,
         'plate_number': ?plateNumber,
+        'insurance_policy_number': ?insurancePolicyNumber,
+        'insurance_expires_on': ?dateValue(insuranceExpiresOn),
       },
     ),
     CourierProfile.fromJson,
   );
 
-  /// `PATCH /couriers/me` (draft or rejected only). A null [plateNumber] or
-  /// [nationalIdNumber] removes it.
+  /// `PATCH /couriers/me` (draft or rejected only). A null
+  /// [nationalIdNumber], [plateNumber] or insurance field removes it.
   Future<CourierProfile> update({
     required String fullName,
     required VehicleType vehicleType,
     required String? nationalIdNumber,
     required String? plateNumber,
+    String? insurancePolicyNumber,
+    DateTime? insuranceExpiresOn,
   }) => callApi(
     () => _dio.patch<Map<String, Object?>>(
       'couriers/me',
@@ -62,8 +69,13 @@ class CourierApi {
         'full_name': fullName,
         'vehicle_type': vehicleValue(vehicleType),
         'national_id_number': nationalIdNumber,
-        // The server refuses a plate without a motor vehicle, even null.
-        if (vehicleType.isMotor) 'plate_number': plateNumber,
+        // The server refuses a plate or insurance without a motor vehicle,
+        // even null.
+        if (vehicleType.isMotor) ...{
+          'plate_number': plateNumber,
+          'insurance_policy_number': insurancePolicyNumber,
+          'insurance_expires_on': dateValue(insuranceExpiresOn),
+        },
       },
     ),
     CourierProfile.fromJson,
@@ -149,10 +161,14 @@ class CourierApi {
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
+  /// A day as `YYYY-MM-DD`, or null.
+  static String? dateValue(DateTime? d) => d == null ? null : _date(d);
+
   static String vehicleValue(VehicleType v) => switch (v) {
     VehicleType.bicycle => 'bicycle',
     VehicleType.motorbike => 'motorbike',
     VehicleType.car => 'car',
+    VehicleType.bajaj => 'bajaj',
     VehicleType.onFoot || VehicleType.unknown => 'on_foot',
   };
 
@@ -160,6 +176,7 @@ class CourierApi {
     CourierDocumentType.idCard => 'id_card',
     CourierDocumentType.drivingLicense => 'driving_license',
     CourierDocumentType.vehicleRegistration => 'vehicle_registration',
+    CourierDocumentType.insurance => 'insurance',
     CourierDocumentType.photo || CourierDocumentType.unknown => 'photo',
   };
 }
@@ -167,7 +184,13 @@ class CourierApi {
 /// What an upload is for (`purpose` of `POST /uploads/presign`).
 enum UploadPurpose {
   courierDoc('courier_doc'),
-  deliveryIssuePhoto('delivery_issue_photo');
+  deliveryIssuePhoto('delivery_issue_photo'),
+
+  /// A sender's photo of their parcel (AdamaGo Send).
+  parcelPhoto('parcel_photo'),
+
+  /// The courier's photo of a parcel at pickup, refusal or an issue.
+  parcelCourierPhoto('parcel_courier_photo');
 
   const UploadPurpose(this.apiValue);
   final String apiValue;

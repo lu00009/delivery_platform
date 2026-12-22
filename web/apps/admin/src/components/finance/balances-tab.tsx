@@ -14,6 +14,7 @@ import { compact } from "@/lib/query";
 import { oneOf, useUrlState } from "@/lib/url-state";
 
 import { CreatePayoutDialog, PARTY_TYPES } from "./create-payout-dialog";
+import { PayoutAccountInfo } from "./payout-account-info";
 
 type Balance = Schemas["PartyBalanceOut"];
 
@@ -46,6 +47,7 @@ export function BalancesTab() {
         </Link>
       ),
     },
+    { key: "payTo", header: t("payTo"), cell: (b) => <PayoutAccountInfo account={b.payout_account} /> },
     { key: "balance", header: t("balance"), className: "text-right", cell: (b) => formatSantim(b.balance_santim) },
     {
       key: "requested",

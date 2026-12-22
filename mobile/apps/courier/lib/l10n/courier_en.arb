@@ -119,5 +119,23 @@
   "homeActiveDelivery": "Delivery {code} in progress",
   "@homeActiveDelivery": {"placeholders": {"code": {"type": "String"}}},
   "homeOpenDelivery": "Open",
-  "homeSeeEarnings": "See earnings"
+  "homeSeeEarnings": "See earnings",
+
+  "payoutAccountTitle": "Payout account",
+  "payoutAccountIntro": "We send your earnings here. The name must match the bank account or Telebirr wallet.",
+  "payoutMethodBank": "Bank account",
+  "payoutMethodTelebirr": "Telebirr",
+  "payoutHolderName": "Account holder's name",
+  "payoutHolderNameInvalid": "Enter the name on the account.",
+  "payoutBankName": "Bank",
+  "payoutBankNameHint": "e.g. Commercial Bank of Ethiopia",
+  "payoutBankNameInvalid": "Enter the bank's name.",
+  "payoutAccountNumber": "Account number",
+  "payoutAccountNumberInvalid": "Use 6 to 30 digits.",
+  "payoutTelebirrPhone": "Telebirr phone number",
+  "payoutTelebirrPhoneInvalid": "Enter an Ethiopian mobile number, e.g. 0911234567.",
+  "payoutAccountSaved": "Payout account saved.",
+  "payoutAccountMissing": "Not added yet. You need it to submit.",
+  "payoutAccountAdd": "Add",
+  "payoutAccountChange": "Change"
 }

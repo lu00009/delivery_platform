@@ -221,6 +221,10 @@
     "vehicleInfo": "Vehicle",
     "plate": "Plate number",
     "noPlate": "None (no motor vehicle)",
+    "insurancePolicy": "Insurance policy number",
+    "noInsurance": "None",
+    "insuranceUntil": "Insurance valid until",
+    "insuranceExpired": "Expired on {date}",
     "activeOrders": "Orders in hand",
     "lastLocation": "Last location update",
     "documents": "Documents",
@@ -237,12 +241,14 @@
     "bicycle": "Bicycle",
     "motorbike": "Motorbike",
     "car": "Car",
+    "bajaj": "Bajaj",
     "on_foot": "On foot"
   },
   "courierDocument": {
     "id_card": "ID card",
     "driving_license": "Driving licence",
     "vehicle_registration": "Vehicle registration",
+    "insurance": "Vehicle insurance",
     "photo": "Photo"
   },
   "customers": {
@@ -678,6 +684,9 @@
     "markPaidTitle": "Mark {amount} to {name} as paid?",
     "markPaidBody": "Send the money first, then record how and the reference.",
     "markPaid": "Mark paid",
+    "payTo": "Pay to",
+    "noPayoutAccount": "No payout account yet: ask them to add one",
+    "accountChanged": "changed {date}",
     "method": "Method",
     "paymentReference": "Payment reference",
     "paymentReferenceHint": "The bank or telebirr transaction reference.",
@@ -1034,5 +1043,22 @@
     "reasonHint": "Shown to the courier, e.g. \"Top courier of the week\".",
     "reasonRequired": "Enter a reason.",
     "granted": "{amount} bonus given to {name}."
+  },
+  "merchantTypes": {
+    "label": "{name} for customers",
+    "loading": "Loading merchant types",
+    "merchants": "{count, plural, =0 {no merchants} one {# merchant} other {# merchants}}",
+    "on": "{name} is on",
+    "off": "{name} is switched off",
+    "onHint": "Customers can order from it; {merchants}.",
+    "offHint": "Hidden from customers and closed to new merchants; {merchants} kept as they are.",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "offTitle": "Switch off {name}?",
+    "offBody": "Customers will no longer see these stores or be able to order from them, and no new merchant can register as this type. Its {merchants}, their menus and orders are kept; switch it on again at any time.",
+    "onTitle": "Switch on {name}?",
+    "onBody": "Its approved stores show to customers again and merchants can register as this type.",
+    "switchedOn": "{name} is on.",
+    "switchedOff": "{name} is switched off."
   }
 }

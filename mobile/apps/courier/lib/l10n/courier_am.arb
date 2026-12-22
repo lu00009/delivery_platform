@@ -100,5 +100,23 @@
 
   "homeActiveDelivery": "ማድረስ {code} በሂደት ላይ ነው",
   "homeOpenDelivery": "ክፈት",
-  "homeSeeEarnings": "ገቢን ይመልከቱ"
+  "homeSeeEarnings": "ገቢን ይመልከቱ",
+
+  "payoutAccountTitle": "የክፍያ መቀበያ ሂሳብ",
+  "payoutAccountIntro": "ገቢዎን ወደዚህ እንልካለን። ስሙ ከባንክ ሂሳቡ ወይም ከቴሌብር ቦርሳው ጋር መመሳሰል አለበት።",
+  "payoutMethodBank": "የባንክ ሂሳብ",
+  "payoutMethodTelebirr": "ቴሌብር",
+  "payoutHolderName": "የሂሳቡ ባለቤት ስም",
+  "payoutHolderNameInvalid": "በሂሳቡ ላይ ያለውን ስም ያስገቡ።",
+  "payoutBankName": "ባንክ",
+  "payoutBankNameHint": "ለምሳሌ የኢትዮጵያ ንግድ ባንክ",
+  "payoutBankNameInvalid": "የባንኩን ስም ያስገቡ።",
+  "payoutAccountNumber": "የሂሳብ ቁጥር",
+  "payoutAccountNumberInvalid": "ከ6 እስከ 30 አሃዞች ይጠቀሙ።",
+  "payoutTelebirrPhone": "የቴሌብር ስልክ ቁጥር",
+  "payoutTelebirrPhoneInvalid": "የኢትዮጵያ ሞባይል ቁጥር ያስገቡ፤ ለምሳሌ 0911234567።",
+  "payoutAccountSaved": "የክፍያ መቀበያ ሂሳቡ ተቀምጧል።",
+  "payoutAccountMissing": "ገና አልተጨመረም። ለማስገባት ያስፈልጋል።",
+  "payoutAccountAdd": "ጨምር",
+  "payoutAccountChange": "ቀይር"
 }

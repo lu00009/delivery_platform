@@ -27,6 +27,7 @@ from app.modules.merchants.models import (
     MerchantHours,
     MerchantStatus,
 )
+from app.modules.merchants.repository import category_enabled
 
 # pg_trgm word similarity a query needs to match a name. One-letter typos score
 # around 0.6 ("burgr" vs "Classic Beef Burger" 0.67, "piza" vs "Margherita
@@ -83,7 +84,12 @@ def is_open_now(now: LocalNow) -> ColumnElement[bool]:
 
 
 def _merchant_listed() -> ColumnElement[bool]:
-    return and_(Merchant.status == MerchantStatus.APPROVED, Merchant.location.is_not(None))
+    return and_(
+        Merchant.status == MerchantStatus.APPROVED,
+        Merchant.location.is_not(None),
+        # An admin can switch a whole category (e.g. pharmacy) off.
+        category_enabled(),
+    )
 
 
 def product_listed(*, include_prescription: bool) -> ColumnElement[bool]:

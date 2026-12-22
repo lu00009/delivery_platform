@@ -125,6 +125,49 @@ class DeliveryApi {
     (json) => ListPage.parse(json, Payout.fromJson),
   );
 
+  /// `GET /couriers/me/payout-account`; null until the courier enters one
+  /// (404 `PAYOUT_ACCOUNT_NOT_FOUND`).
+  Future<PayoutAccount?> payoutAccount() async {
+    try {
+      return await _call(
+        () => _dio.get<Map<String, Object?>>('couriers/me/payout-account'),
+        PayoutAccount.fromJson,
+      );
+    } on ServerFailure catch (f) {
+      if (f.code == 'PAYOUT_ACCOUNT_NOT_FOUND') {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// `PUT /couriers/me/payout-account`: enters or replaces it. A bank
+  /// account sends [bankName] and [accountNumber], Telebirr
+  /// [telebirrPhone]. 422 `INVALID_PHONE`.
+  Future<PayoutAccount> putPayoutAccount({
+    required PayoutMethod method,
+    required String accountHolderName,
+    String? bankName,
+    String? accountNumber,
+    String? telebirrPhone,
+  }) => _call(
+    () => _dio.put<Map<String, Object?>>(
+      'couriers/me/payout-account',
+      data: {
+        'account_holder_name': accountHolderName,
+        if (method == PayoutMethod.telebirr) ...{
+          'method': 'telebirr',
+          'telebirr_phone': telebirrPhone,
+        } else ...{
+          'method': 'bank_transfer',
+          'bank_name': bankName,
+          'account_number': accountNumber,
+        },
+      },
+    ),
+    PayoutAccount.fromJson,
+  );
+
   /// `YYYY-MM-DD` of a day at midnight UTC.
   static String apiDate(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'

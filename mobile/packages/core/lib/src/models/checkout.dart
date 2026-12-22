@@ -85,7 +85,12 @@ abstract class PlacedCheckout with _$PlacedCheckout {
 abstract class PaymentSession with _$PaymentSession {
   const factory PaymentSession({
     required String paymentId,
-    required String checkoutGroupId,
+
+    /// Null for a parcel payment.
+    String? checkoutGroupId,
+
+    /// Null for a checkout payment.
+    String? parcelId,
     @JsonKey(unknownEnumValue: PaymentProviderName.unknown)
     required PaymentProviderName provider,
     @JsonKey(unknownEnumValue: PaymentStatus.unknown)
@@ -108,7 +113,12 @@ abstract class PaymentState with _$PaymentState {
 
   const factory PaymentState({
     required String paymentId,
-    required String checkoutGroupId,
+
+    /// Null for a parcel payment.
+    String? checkoutGroupId,
+
+    /// Null for a checkout payment.
+    String? parcelId,
     @JsonKey(unknownEnumValue: PaymentStatus.unknown)
     required PaymentStatus status,
 

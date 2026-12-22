@@ -132,13 +132,24 @@ class FakeCourierApi implements CourierApi {
     required VehicleType vehicleType,
     String? nationalIdNumber,
     String? plateNumber,
+    String? insurancePolicyNumber,
+    DateTime? insuranceExpiresOn,
   }) async {
-    calls.add('create:$fullName:${vehicleType.name}:$plateNumber');
+    calls.add(
+      'create:$fullName:${vehicleType.name}:$plateNumber'
+      ':$insurancePolicyNumber:${CourierApi.dateValue(insuranceExpiresOn)}',
+    );
     _maybeFail();
-    return profile = courierProfile(
-      status: CourierStatus.draft,
-      vehicle: vehicleType,
-    ).copyWith(fullName: fullName, plateNumber: plateNumber);
+    return profile =
+        courierProfile(
+          status: CourierStatus.draft,
+          vehicle: vehicleType,
+        ).copyWith(
+          fullName: fullName,
+          plateNumber: plateNumber,
+          insurancePolicyNumber: insurancePolicyNumber,
+          insuranceExpiresOn: insuranceExpiresOn,
+        );
   }
 
   @override
@@ -147,6 +158,8 @@ class FakeCourierApi implements CourierApi {
     required VehicleType vehicleType,
     required String? nationalIdNumber,
     required String? plateNumber,
+    String? insurancePolicyNumber,
+    DateTime? insuranceExpiresOn,
   }) async {
     calls.add('update:$fullName');
     _maybeFail();

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../orders/order_providers.dart';
+import '../parcels/parcel_paths.dart';
+import '../parcels/parcel_providers.dart';
 
 /// A push notification as the app sees it.
 @immutable
@@ -17,13 +19,24 @@ class PushNotification {
   final String? title;
   final String? body;
 
-  /// The API's data payload: `type`, `event_id`, `order_id`, `short_code`.
+  /// The API's data payload: `type`, `event_id`, `order_id` or
+  /// `parcel_id`, `short_code`.
   final Map<String, Object?> data;
 
-  /// Where tapping it leads: the order it is about, if any.
+  /// The package it is about, if any.
+  String? get parcelId {
+    final id = data['parcel_id'];
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
+  /// Where tapping it leads: the order or package it is about, if any.
   String? get location {
     final orderId = data['order_id'];
-    return orderId is String && orderId.isNotEmpty ? orderPath(orderId) : null;
+    if (orderId is String && orderId.isNotEmpty) {
+      return orderPath(orderId);
+    }
+    final parcel = parcelId;
+    return parcel == null ? null : parcelPath(parcel);
   }
 }
 
@@ -195,9 +208,19 @@ class PushService {
           }
         }),
       )
-      ..add(_messaging.onForegroundMessage.listen(_showInApp))
+      ..add(_messaging.onForegroundMessage.listen(_onForeground))
       ..add(_messaging.onOpenedApp.listen(_open));
     unawaited(_openInitial());
+  }
+
+  /// A package's push is also the cue to reload it (parcels have no
+  /// realtime events).
+  void _onForeground(PushNotification n) {
+    final parcel = n.parcelId;
+    if (parcel != null) {
+      _ref.read(parcelPushProvider.notifier).received(parcel);
+    }
+    _showInApp(n);
   }
 
   void dispose() {

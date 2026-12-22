@@ -201,7 +201,7 @@
     "polling": "Irra deebi'ee walqunnamaa jira… sekondii muraasa keessatti haaromfama",
     "deliveryCode": "Koodii kana geessaaf kennaa:",
     "mapLabel": "Kaartaa geejjiba keessanii",
-    "vehicle": { "bicycle": "Saayikilii", "motorbike": "Motora", "car": "Konkolaataa", "on_foot": "Miillaan" },
+    "vehicle": { "bicycle": "Saayikilii", "motorbike": "Motora", "car": "Konkolaataa", "bajaj": "Baajaajii", "on_foot": "Miillaan" },
     "callCourier": "Bilbili",
     "findingCourier": "Geessaa barbaadaa jira…",
     "subtotal": "Ida'ama xiqqaa",

@@ -103,6 +103,7 @@
       "category": "ዓይነት",
       "location": "አድራሻ",
       "hours": "የሥራ ሰዓት",
+      "payout": "የክፍያ ሂሳብ",
       "documents": "ሰነዶች",
       "review": "ይገምግሙና ይላኩ"
     },
@@ -153,6 +154,27 @@
     "upload": "ስቀል",
     "uploadAnother": "ሌላ ስቀል",
     "licenceNeeded": "ለመቀጠል የሚያስፈልገውን ፈቃድ ይስቀሉ።"
+  },
+  "payoutAccount": {
+    "title": "የክፍያ መቀበያ ሂሳብ",
+    "hint": "የአዳማጎ ፋይናንስ ገቢዎን ወደዚህ ይልካል። ስሙ ከባንክ ሂሳቡ ወይም ከቴሌብር ቦርሳው ጋር መመሳሰል አለበት።",
+    "method": "የሚከፈልበት",
+    "bank": "የባንክ ሂሳብ",
+    "telebirr": "ቴሌብር",
+    "holder": "የሂሳቡ ባለቤት ስም",
+    "holderHint": "ባንኩ ወይም ቴሌብር እንደመዘገበው።",
+    "holderInvalid": "በሂሳቡ ላይ ያለውን ስም ያስገቡ።",
+    "bankName": "ባንክ",
+    "bankNameHint": "ለምሳሌ የኢትዮጵያ ንግድ ባንክ",
+    "bankInvalid": "የባንኩን ስም ያስገቡ።",
+    "number": "የሂሳብ ቁጥር",
+    "numberInvalid": "ከ6 እስከ 30 አሃዞች ይጠቀሙ።",
+    "phone": "የቴሌብር ስልክ ቁጥር",
+    "phoneInvalid": "የኢትዮጵያ ሞባይል ቁጥር ያስገቡ፤ ለምሳሌ 0911234567።",
+    "save": "የክፍያ ሂሳቡን አስቀምጥ",
+    "saved": "የክፍያ መቀበያ ሂሳቡ ተቀምጧል።",
+    "loadError": "የክፍያ መቀበያ ሂሳቡን መጫን አልተቻለም።",
+    "retry": "እንደገና ይሞክሩ"
   },
   "status": {
     "title": "የምዝገባ ሁኔታ",
@@ -538,6 +560,7 @@
   "merchantErrors": {
     "invalidMerchantStatus": "ሱቅዎ አሁን ባለበት ሁኔታ ይህ ሊደረግ አይችልም።",
     "categoryLocked": "ከጸደቀ በኋላ ዓይነቱ መቀየር አይችልም።",
+    "categoryDisabled": "ይህ የንግድ ዓይነት አሁን ለአዲስ መደብሮች ክፍት አይደለም። ሌላ ዓይነት ይምረጡ ወይም ድጋፍን ያግኙ።",
     "merchantIncomplete": "ከመላክዎ በፊት ስልክ፣ ቦታና አድራሻ ይሙሉ።",
     "licenseRequired": "ከመላክዎ በፊት የሚያስፈልገውን ፈቃድ ይስቀሉ።",
     "documentAttached": "ይህ ፋይል አስቀድሞ ተያይዟል።",

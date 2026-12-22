@@ -820,6 +820,8 @@
   "@vehicleMotorbike": {},
   "vehicleCar": "Car",
   "@vehicleCar": {},
+  "vehicleBajaj": "Bajaj",
+  "@vehicleBajaj": {},
   "vehicleOnFoot": "On foot",
   "@vehicleOnFoot": {},
   "orderOtpTitle": "Delivery code",
@@ -1002,6 +1004,8 @@
   "@courierVehicleMotorbike": {},
   "courierVehicleCar": "Car",
   "@courierVehicleCar": {},
+  "courierVehicleBajaj": "Bajaj",
+  "@courierVehicleBajaj": {},
   "courierVehicleOnFoot": "On foot",
   "@courierVehicleOnFoot": {},
   "courierNationalId": "National ID number",
@@ -1012,6 +1016,16 @@
   "@courierPlate": {},
   "courierPlateInvalid": "Use 2 to 20 letters, digits, spaces or -.",
   "@courierPlateInvalid": {},
+  "courierInsurancePolicy": "Insurance policy number",
+  "@courierInsurancePolicy": {},
+  "courierInsurancePolicyInvalid": "Use 2 to 50 letters, digits, spaces, /, . or -.",
+  "@courierInsurancePolicyInvalid": {},
+  "courierInsuranceExpiry": "Insurance valid until",
+  "@courierInsuranceExpiry": {},
+  "courierInsuranceExpiryPick": "Choose the date",
+  "@courierInsuranceExpiryPick": {},
+  "courierInsuranceExpired": "This insurance has expired. Renew it first.",
+  "@courierInsuranceExpired": {},
   "courierApplicationTitle": "Your application",
   "@courierApplicationTitle": {},
   "courierDetails": "Your details",
@@ -1028,6 +1042,8 @@
   "@courierDocDrivingLicense": {},
   "courierDocVehicleRegistration": "Vehicle registration (libre)",
   "@courierDocVehicleRegistration": {},
+  "courierDocInsurance": "Vehicle insurance certificate",
+  "@courierDocInsurance": {},
   "courierDocPhoto": "Photo of you",
   "@courierDocPhoto": {},
   "courierDocUploaded": "Uploaded",
@@ -1179,6 +1195,10 @@
   "@errorCourierIncomplete": {},
   "errorPlateNotAllowed": "Bicycles and couriers on foot have no plate number.",
   "@errorPlateNotAllowed": {},
+  "errorInsuranceNotAllowed": "Bicycles and couriers on foot have no vehicle insurance.",
+  "@errorInsuranceNotAllowed": {},
+  "errorInsuranceExpired": "Your vehicle insurance has expired. Renew it and update the date in your details.",
+  "@errorInsuranceExpired": {},
   "errorUploadFailed": "The upload didn't finish. Try again.",
   "@errorUploadFailed": {},
   "errorCourierExists": "You've already registered.",
@@ -1479,5 +1499,512 @@
   "storeWebPortalHint": "Registration, menu, prices and photos",
   "@storeWebPortalHint": {},
   "storeSignOutBody": "New orders will stop ringing on this device.",
-  "@storeSignOutBody": {}
+  "@storeSignOutBody": {},
+  "parcelSizeEnvelope": "Envelope",
+  "@parcelSizeEnvelope": {},
+  "parcelSizeSmall": "Small",
+  "@parcelSizeSmall": {},
+  "parcelSizeMedium": "Medium",
+  "@parcelSizeMedium": {},
+  "parcelSizeLarge": "Large",
+  "@parcelSizeLarge": {},
+  "parcelSizeUnknown": "Package",
+  "@parcelSizeUnknown": {},
+  "parcelSizeEnvelopeExamples": "Documents, cards, keys",
+  "@parcelSizeEnvelopeExamples": {},
+  "parcelSizeSmallExamples": "Phone, shoes, a few books",
+  "@parcelSizeSmallExamples": {},
+  "parcelSizeMediumExamples": "Clothes, a small appliance",
+  "@parcelSizeMediumExamples": {},
+  "parcelSizeLargeExamples": "A suitcase, a box of groceries",
+  "@parcelSizeLargeExamples": {},
+  "parcelSizeEnvelopeLimits": "Up to 0.5 kg · fits an A4 envelope (35 × 25 × 3 cm)",
+  "@parcelSizeEnvelopeLimits": {},
+  "parcelSizeSmallLimits": "Up to 5 kg · shoebox size (35 × 25 × 15 cm)",
+  "@parcelSizeSmallLimits": {},
+  "parcelSizeMediumLimits": "Up to 10 kg · backpack size (50 × 40 × 30 cm)",
+  "@parcelSizeMediumLimits": {},
+  "parcelSizeLargeLimits": "Up to 20 kg · up to 70 × 50 × 50 cm",
+  "@parcelSizeLargeLimits": {},
+  "parcelStatusPendingPayment": "Awaiting payment",
+  "@parcelStatusPendingPayment": {},
+  "parcelStatusSearchingCourier": "Finding a courier",
+  "@parcelStatusSearchingCourier": {},
+  "parcelStatusCourierAssigned": "Courier on the way to pick up",
+  "@parcelStatusCourierAssigned": {},
+  "parcelStatusCourierAtPickup": "Courier at pickup",
+  "@parcelStatusCourierAtPickup": {},
+  "parcelStatusPickedUp": "Picked up",
+  "@parcelStatusPickedUp": {},
+  "parcelStatusOnTheWay": "On the way",
+  "@parcelStatusOnTheWay": {},
+  "parcelStatusAtDropoff": "Courier at drop-off",
+  "@parcelStatusAtDropoff": {},
+  "parcelStatusDelivered": "Delivered",
+  "@parcelStatusDelivered": {},
+  "parcelStatusReturning": "Coming back to you",
+  "@parcelStatusReturning": {},
+  "parcelStatusReturned": "Returned to you",
+  "@parcelStatusReturned": {},
+  "parcelStatusRefusedAtPickup": "Refused at pickup",
+  "@parcelStatusRefusedAtPickup": {},
+  "parcelStatusCancelled": "Cancelled",
+  "@parcelStatusCancelled": {},
+  "parcelStatusFailed": "Delivery failed",
+  "@parcelStatusFailed": {},
+  "parcelStatusUnknown": "Updating",
+  "@parcelStatusUnknown": {},
+  "parcelRefusalProhibited": "It holds an item that can't be sent",
+  "@parcelRefusalProhibited": {},
+  "parcelRefusalTooLarge": "It was bigger or heavier than the size chosen",
+  "@parcelRefusalTooLarge": {},
+  "parcelRefusalNotAsDescribed": "It wasn't what the description said",
+  "@parcelRefusalNotAsDescribed": {},
+  "parcelRefusalSenderAbsent": "Nobody was there to hand it over",
+  "@parcelRefusalSenderAbsent": {},
+  "parcelRefusalUnknown": "The courier couldn't take it",
+  "@parcelRefusalUnknown": {},
+  "errorParcelsDisabled": "Sending packages is not available right now.",
+  "@errorParcelsDisabled": {},
+  "errorPickupNotServed": "We don't pick up from this place yet. Choose a point inside Adama.",
+  "@errorPickupNotServed": {},
+  "errorDropoffNotServed": "We don't deliver to this place yet. Choose a point inside Adama.",
+  "@errorDropoffNotServed": {},
+  "errorParcelTooFar": "The drop-off is too far from the pickup.",
+  "@errorParcelTooFar": {},
+  "errorRecipientIsSender": "The recipient's phone can't be your own number.",
+  "@errorRecipientIsSender": {},
+  "errorDeclaredValueTooHigh": "The declared value is higher than we allow.",
+  "@errorDeclaredValueTooHigh": {},
+  "errorProhibitedNotConfirmed": "Confirm that your package has no prohibited items.",
+  "@errorProhibitedNotConfirmed": {},
+  "errorParcelNotCancellable": "This package can't be cancelled any more: the courier has it.",
+  "@errorParcelNotCancellable": {},
+  "errorParcelNotFound": "We couldn't find this package.",
+  "@errorParcelNotFound": {},
+  "parcelSendTitle": "Send a package",
+  "@parcelSendTitle": {},
+  "parcelSendCardBody": "A courier picks it up and delivers it across Adama today.",
+  "@parcelSendCardBody": {},
+  "parcelPackageLabel": "Package",
+  "@parcelPackageLabel": {},
+  "parcelTo": "To {name}",
+  "@parcelTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelStepOf": "Step {step} of {total}",
+  "@parcelStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "parcelStepPickup": "Pickup",
+  "@parcelStepPickup": {},
+  "parcelStepDropoff": "Drop-off",
+  "@parcelStepDropoff": {},
+  "parcelStepItem": "What you're sending",
+  "@parcelStepItem": {},
+  "parcelStepReview": "Review and pay",
+  "@parcelStepReview": {},
+  "parcelNext": "Next",
+  "@parcelNext": {},
+  "parcelLeaveTitle": "Leave without sending?",
+  "@parcelLeaveTitle": {},
+  "parcelLeaveBody": "What you entered will be lost.",
+  "@parcelLeaveBody": {},
+  "parcelLeave": "Leave",
+  "@parcelLeave": {},
+  "parcelStay": "Keep going",
+  "@parcelStay": {},
+  "parcelPickupFrom": "Pick up from",
+  "@parcelPickupFrom": {},
+  "parcelPickupCurrent": "Where I am now",
+  "@parcelPickupCurrent": {},
+  "parcelPickupOnMap": "Choose on the map",
+  "@parcelPickupOnMap": {},
+  "parcelPickupChooseAddress": "Choose where the courier picks it up.",
+  "@parcelPickupChooseAddress": {},
+  "parcelAddressText": "Address or area",
+  "@parcelAddressText": {},
+  "parcelAddressHint": "e.g. Kebele 04, behind the bus station",
+  "@parcelAddressHint": {},
+  "parcelAddressRequired": "Enter the address or area.",
+  "@parcelAddressRequired": {},
+  "parcelLandmark": "Landmark",
+  "@parcelLandmark": {},
+  "parcelLandmarkHint": "e.g. Opposite the Total fuel station",
+  "@parcelLandmarkHint": {},
+  "parcelLandmarkRequired": "Enter a landmark the courier can find.",
+  "@parcelLandmarkRequired": {},
+  "parcelInstructions": "Note for the courier (optional)",
+  "@parcelInstructions": {},
+  "parcelPickupContact": "Who hands it over",
+  "@parcelPickupContact": {},
+  "parcelContactName": "Name",
+  "@parcelContactName": {},
+  "parcelContactNameRequired": "Enter a name.",
+  "@parcelContactNameRequired": {},
+  "parcelContactPhone": "Phone",
+  "@parcelContactPhone": {},
+  "parcelPhoneRequired": "Enter a phone number.",
+  "@parcelPhoneRequired": {},
+  "parcelDropoffPin": "Drop-off point",
+  "@parcelDropoffPin": {},
+  "parcelDropoffSetPin": "Set the pin on the map",
+  "@parcelDropoffSetPin": {},
+  "parcelDropoffChangePin": "Change the pin",
+  "@parcelDropoffChangePin": {},
+  "parcelDropoffPinSet": "Pin set on the map",
+  "@parcelDropoffPinSet": {},
+  "parcelDropoffPinRequired": "Set the drop-off point on the map.",
+  "@parcelDropoffPinRequired": {},
+  "parcelRecipient": "Recipient",
+  "@parcelRecipient": {},
+  "parcelRecipientName": "Recipient's name",
+  "@parcelRecipientName": {},
+  "parcelRecipientPhone": "Recipient's phone",
+  "@parcelRecipientPhone": {},
+  "parcelRecipientPhoneHelper": "They get a delivery code by SMS.",
+  "@parcelRecipientPhoneHelper": {},
+  "parcelPickContact": "Choose from contacts",
+  "@parcelPickContact": {},
+  "parcelContactsDenied": "Allow access to contacts in Settings, or type the number.",
+  "@parcelContactsDenied": {},
+  "parcelContactsNoPhone": "That contact has no Ethiopian mobile number.",
+  "@parcelContactsNoPhone": {},
+  "parcelOpenSettings": "Open Settings",
+  "@parcelOpenSettings": {},
+  "parcelSizeTitle": "Size",
+  "@parcelSizeTitle": {},
+  "parcelSizeRequired": "Choose a size.",
+  "@parcelSizeRequired": {},
+  "parcelSizeFrom": "From {amount}",
+  "@parcelSizeFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelDescription": "What's inside",
+  "@parcelDescription": {},
+  "parcelDescriptionHint": "e.g. Two books and a charger",
+  "@parcelDescriptionHint": {},
+  "parcelDescriptionRequired": "Say what's inside.",
+  "@parcelDescriptionRequired": {},
+  "parcelPhotos": "Photos (optional)",
+  "@parcelPhotos": {},
+  "parcelPhotosHelper": "Up to {count} photos. They help if something goes wrong.",
+  "@parcelPhotosHelper": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "parcelAddPhoto": "Add photo",
+  "@parcelAddPhoto": {},
+  "parcelTakePhoto": "Take a photo",
+  "@parcelTakePhoto": {},
+  "parcelChoosePhoto": "Choose from gallery",
+  "@parcelChoosePhoto": {},
+  "parcelRemovePhoto": "Remove photo",
+  "@parcelRemovePhoto": {},
+  "parcelPhotoUploading": "Uploading photo",
+  "@parcelPhotoUploading": {},
+  "parcelPhotoFailed": "Couldn't upload. Tap to try again.",
+  "@parcelPhotoFailed": {},
+  "parcelPhotoUnreadable": "That photo couldn't be used. Choose another.",
+  "@parcelPhotoUnreadable": {},
+  "parcelPhotosUploading": "Wait for the photos to finish uploading.",
+  "@parcelPhotosUploading": {},
+  "parcelDeclaredValue": "Value of the contents (ETB)",
+  "@parcelDeclaredValue": {},
+  "parcelDeclaredValueHelper": "At most {amount}. Enter 0 if it has no resale value.",
+  "@parcelDeclaredValueHelper": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelDeclaredValueHelperNoMax": "Enter 0 if it has no resale value.",
+  "@parcelDeclaredValueHelperNoMax": {},
+  "parcelDeclaredValueRequired": "Enter the value in birr (0 or more).",
+  "@parcelDeclaredValueRequired": {},
+  "parcelDeclaredValueTooHigh": "The most you can declare is {amount}.",
+  "@parcelDeclaredValueTooHigh": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelProhibitedTitle": "Items we can't carry",
+  "@parcelProhibitedTitle": {},
+  "parcelProhibitedMoney": "Cash, gold, jewellery",
+  "@parcelProhibitedMoney": {},
+  "parcelProhibitedWeapons": "Weapons, ammunition, explosives",
+  "@parcelProhibitedWeapons": {},
+  "parcelProhibitedDrugs": "Drugs, khat, alcohol, tobacco",
+  "@parcelProhibitedDrugs": {},
+  "parcelProhibitedDangerous": "Fuel, gas cylinders, chemicals",
+  "@parcelProhibitedDangerous": {},
+  "parcelProhibitedLive": "Live animals, raw meat, food that spoils",
+  "@parcelProhibitedLive": {},
+  "parcelProhibitedIllegal": "Anything illegal or stolen",
+  "@parcelProhibitedIllegal": {},
+  "parcelProhibitedConfirm": "My package has none of these items",
+  "@parcelProhibitedConfirm": {},
+  "parcelProhibitedRequired": "Tick the box to confirm.",
+  "@parcelProhibitedRequired": {},
+  "parcelProhibitedWarning": "If the courier finds one, they refuse the package and the cancellation fee is kept.",
+  "@parcelProhibitedWarning": {},
+  "parcelQuoting": "Working out the price",
+  "@parcelQuoting": {},
+  "parcelPriceTitle": "Price",
+  "@parcelPriceTitle": {},
+  "parcelBaseFee": "{size} package",
+  "@parcelBaseFee": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelDistanceFee": "Distance ({km} km)",
+  "@parcelDistanceFee": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelTotal": "Total",
+  "@parcelTotal": {},
+  "parcelVehicleTitle": "Carried by",
+  "@parcelVehicleTitle": {},
+  "parcelCancelPolicyTitle": "If you cancel",
+  "@parcelCancelPolicyTitle": {},
+  "parcelCancelPolicyFree": "Free, with a full refund, until a courier accepts.",
+  "@parcelCancelPolicyFree": {},
+  "parcelCancelPolicyFee": "After a courier accepts: {fee} is kept for the courier and you get the rest back.",
+  "@parcelCancelPolicyFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelCancelPolicyFeeGeneric": "After a courier accepts: a cancellation fee is kept for the courier and you get the rest back.",
+  "@parcelCancelPolicyFeeGeneric": {},
+  "parcelCancelPolicyPickedUp": "Once the courier has your package, you can't cancel.",
+  "@parcelCancelPolicyPickedUp": {},
+  "parcelCancelPolicyRefused": "If the courier refuses it at pickup (see the list above, or nobody is there), the same fee is kept.",
+  "@parcelCancelPolicyRefused": {},
+  "parcelSummaryTitle": "Summary",
+  "@parcelSummaryTitle": {},
+  "parcelEdit": "Edit",
+  "@parcelEdit": {},
+  "parcelPayWith": "You pay with Chapa: telebirr, CBE Birr or card.",
+  "@parcelPayWith": {},
+  "parcelPayChapa": "Pay {amount} with Chapa",
+  "@parcelPayChapa": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelPriceChanged": "The price changed. Check the new total, then pay.",
+  "@parcelPriceChanged": {},
+  "parcelTitle": "Package {code}",
+  "@parcelTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelPickupCodeTitle": "Pickup code",
+  "@parcelPickupCodeTitle": {},
+  "parcelPickupCodeBody": "Tell this code to the courier when they collect the package. Never share it before.",
+  "@parcelPickupCodeBody": {},
+  "parcelPickupCodeSemantics": "Pickup code {digits}",
+  "@parcelPickupCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelReturnCodeTitle": "Return code",
+  "@parcelReturnCodeTitle": {},
+  "parcelReturnCodeBody": "Tell this code to the courier when they bring your package back.",
+  "@parcelReturnCodeBody": {},
+  "parcelReturnCodeSemantics": "Return code {digits}",
+  "@parcelReturnCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelWaiting": "The courier is waiting: {time}",
+  "@parcelWaiting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelWaitingFree": "Free waiting time: {minutes} min. Please be ready.",
+  "@parcelWaitingFree": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "parcelWaitingOver": "The free waiting time is over. Please hand the package over now.",
+  "@parcelWaitingOver": {},
+  "parcelWaitingDropoff": "The courier is at the drop-off. Ask the recipient to meet them.",
+  "@parcelWaitingDropoff": {},
+  "parcelNoCourierYet": "We're still looking for a courier. You can cancel for free while we search.",
+  "@parcelNoCourierYet": {},
+  "parcelSearching": "Usually a few minutes. We'll notify you when a courier accepts.",
+  "@parcelSearching": {},
+  "parcelUnpaid": "Payment isn't finished. Pay to send your package.",
+  "@parcelUnpaid": {},
+  "parcelPayNow": "Pay now",
+  "@parcelPayNow": {},
+  "parcelRefusedBody": "The courier refused the package: {reason}.",
+  "@parcelRefusedBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelRefundAmount": "Refund: {amount}. It reaches your account within a few days.",
+  "@parcelRefundAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelFeeKept": "{amount} was kept for the courier.",
+  "@parcelFeeKept": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelReturningBody": "The package couldn't be delivered, so the courier is bringing it back to the pickup point.",
+  "@parcelReturningBody": {},
+  "parcelReturnedBody": "Your package was brought back to you.",
+  "@parcelReturnedBody": {},
+  "parcelFailedBody": "We couldn't complete this delivery. You get a full refund.",
+  "@parcelFailedBody": {},
+  "parcelCancelledBody": "This package was cancelled.",
+  "@parcelCancelledBody": {},
+  "parcelDeliveredBody": "Delivered to {name}.",
+  "@parcelDeliveredBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelShareTracking": "Share tracking link",
+  "@parcelShareTracking": {},
+  "parcelShareText": "Your AdamaGo package {code} is on its way. Track it here: {url}",
+  "@parcelShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelShareFailed": "Couldn't open the share menu.",
+  "@parcelShareFailed": {},
+  "parcelCancel": "Cancel package",
+  "@parcelCancel": {},
+  "parcelCancelTitle": "Cancel this package?",
+  "@parcelCancelTitle": {},
+  "parcelCancelFree": "It's free: you get the full {amount} back.",
+  "@parcelCancelFree": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelCancelFreeUnpaid": "You haven't paid, so nothing is charged.",
+  "@parcelCancelFreeUnpaid": {},
+  "parcelCancelFee": "A courier has accepted it. {fee} is kept for the courier, and you get {refund} back.",
+  "@parcelCancelFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      },
+      "refund": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelCancelFeeUnknown": "A courier has accepted it, so a cancellation fee is kept for the courier.",
+  "@parcelCancelFeeUnknown": {},
+  "parcelCancelReason": "Why are you cancelling? (optional)",
+  "@parcelCancelReason": {},
+  "parcelCancelConfirmFee": "Cancel and pay {fee}",
+  "@parcelCancelConfirmFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelCancelKeep": "Keep package",
+  "@parcelCancelKeep": {},
+  "parcelCancelled": "Package cancelled.",
+  "@parcelCancelled": {},
+  "parcelDetails": "Package",
+  "@parcelDetails": {},
+  "parcelDeclaredValueShown": "Declared value",
+  "@parcelDeclaredValueShown": {},
+  "parcelYourPhotos": "Your photos",
+  "@parcelYourPhotos": {},
+  "parcelPickupPhoto": "Photo taken at pickup",
+  "@parcelPickupPhoto": {},
+  "parcelPhotoSemantics": "Photo {index} of the package",
+  "@parcelPhotoSemantics": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "parcelPaidAt": "Paid",
+  "@parcelPaidAt": {},
+  "parcelPickedUpAt": "Picked up",
+  "@parcelPickedUpAt": {},
+  "parcelListFailed": "Couldn't load your packages.",
+  "@parcelListFailed": {},
+  "parcelOrdersEmptyBody": "Your orders and packages will show up here.",
+  "@parcelOrdersEmptyBody": {}
 }

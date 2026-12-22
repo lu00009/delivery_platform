@@ -39,4 +39,31 @@ void main() {
 
     expect(find.byType(AgChip), findsNWidgets(3));
   });
+
+  testWidgets('pull to refresh picks up a type switched off meanwhile', (
+    tester,
+  ) async {
+    final browse = FakeBrowseApi(merchant(isOpenNow: true), cards: [card('a')]);
+    await pumpCustomer(
+      tester,
+      home: const HomeScreen(),
+      browse: browse,
+      withLocation: true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AgChip), findsNWidgets(3));
+
+    browse.categories = const [
+      MerchantCategory.food,
+      MerchantCategory.groceryShop,
+    ];
+    await tester.fling(
+      find.byType(AgMerchantCard).first,
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AgChip), findsNWidgets(2));
+  });
 }

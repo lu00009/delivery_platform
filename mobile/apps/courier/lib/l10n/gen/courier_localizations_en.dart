@@ -408,4 +408,246 @@ class CourierLocalizationsEn extends CourierLocalizations {
 
   @override
   String get payoutAccountChange => 'Change';
+
+  @override
+  String get parcelLabel => 'Package';
+
+  @override
+  String parcelTitle(String code) {
+    return 'Package $code';
+  }
+
+  @override
+  String get parcelNone => 'No active package';
+
+  @override
+  String get parcelCodeLabel => 'Code';
+
+  @override
+  String get parcelAreaUnknown => 'Outside a named area';
+
+  @override
+  String get parcelOfferAddressesLater =>
+      'You see the full addresses and phone numbers after you accept.';
+
+  @override
+  String homeActiveParcel(String code) {
+    return 'You are carrying package $code.';
+  }
+
+  @override
+  String get parcelBackToSender => 'Back to the sender';
+
+  @override
+  String parcelSenderLine(String name) {
+    return 'Sender: $name';
+  }
+
+  @override
+  String parcelRecipientLine(String name) {
+    return 'Recipient: $name';
+  }
+
+  @override
+  String parcelContactLine(String name, String phone) {
+    return 'Hand it to: $name, $phone';
+  }
+
+  @override
+  String get parcelStepGoToPickup => 'Go to pickup';
+
+  @override
+  String get parcelStepCheckItem => 'Check the item';
+
+  @override
+  String get parcelStepPickupCode => 'Pickup code';
+
+  @override
+  String get parcelStepGoToDropoff => 'Go to drop-off';
+
+  @override
+  String get parcelStepDeliveryCode => 'Delivery code';
+
+  @override
+  String get parcelArrivedAtPickup => 'Arrived at pickup';
+
+  @override
+  String get parcelArrivedAtDropoff => 'Arrived at drop-off';
+
+  @override
+  String parcelWaiting(String time) {
+    return 'Waiting $time';
+  }
+
+  @override
+  String parcelWaitFreeLeft(String time) {
+    return 'Free wait left: $time';
+  }
+
+  @override
+  String parcelWaitOver(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0 over the free wait. Support can see it.';
+  }
+
+  @override
+  String get parcelWaitNoFree => 'Support can see how long you waited.';
+
+  @override
+  String get parcelCheckTitle => 'Check the item';
+
+  @override
+  String get parcelCheckHint =>
+      'Compare the package with what the sender declared before you take it.';
+
+  @override
+  String get parcelDescriptionLabel => 'What\'s inside';
+
+  @override
+  String get parcelCheckPhotoPrompt => 'Take a photo of the package';
+
+  @override
+  String get parcelCheckPhotoRequired => 'A photo is required before pickup.';
+
+  @override
+  String get parcelCheckOk => 'Item matches, continue';
+
+  @override
+  String get parcelRefuse => 'Refuse';
+
+  @override
+  String get parcelRefuseTitle => 'Why are you refusing this package?';
+
+  @override
+  String get parcelRefuseBody =>
+      'The sender is refunded minus the cancellation fee, which you receive.';
+
+  @override
+  String get parcelPickupCodeLabel => 'Sender\'s pickup code';
+
+  @override
+  String get parcelPickupCodeHint => 'Ask the sender for the 4-digit code.';
+
+  @override
+  String get parcelPickupConfirm => 'Confirm pickup';
+
+  @override
+  String get parcelRetakePhoto => 'Check the item again';
+
+  @override
+  String get parcelDeliveryCodeLabel => 'Recipient\'s delivery code';
+
+  @override
+  String get parcelDeliveryCodeHint =>
+      'The recipient got the 4-digit code by SMS.';
+
+  @override
+  String get parcelCodeLocked =>
+      'Too many wrong codes. Contact support to continue with this package.';
+
+  @override
+  String get parcelReturnTitle => 'Bring the package back';
+
+  @override
+  String get parcelReturnBody =>
+      'Support asked you to return this package to the sender. The sender has a new code for you.';
+
+  @override
+  String get parcelReturnStart => 'Go back to the sender';
+
+  @override
+  String get parcelReturningBanner => 'Returning to the sender';
+
+  @override
+  String get parcelArrivedAtSender => 'Arrived at the sender';
+
+  @override
+  String get parcelStepBackToSender => 'Back at the sender';
+
+  @override
+  String get parcelStepReturnCode => 'Return code';
+
+  @override
+  String get parcelReturnCodeLabel => 'Sender\'s return code';
+
+  @override
+  String get parcelReturnCodeHint => 'The sender got the 4-digit code by SMS.';
+
+  @override
+  String get parcelReturnConfirm => 'Confirm return';
+
+  @override
+  String get parcelReturnedTitle => 'Returned';
+
+  @override
+  String parcelReturnedBody(String amount) {
+    return 'The package is back with the sender. You earned $amount.';
+  }
+
+  @override
+  String get parcelRefusedTitle => 'Package refused';
+
+  @override
+  String get parcelRefusedBody =>
+      'Support has been told. You receive the cancellation fee.';
+
+  @override
+  String get parcelEnded => 'This package is no longer assigned to you.';
+
+  @override
+  String get parcelIssueSenderUnreachable => 'Sender can\'t be reached';
+
+  @override
+  String get parcelIssueRecipientUnreachable => 'Recipient can\'t be reached';
+
+  @override
+  String get parcelIssueWrongLocation => 'Wrong location';
+
+  @override
+  String get parcelIssueDamaged => 'Package damaged';
+
+  @override
+  String get earningsTabParcels => 'Packages';
+
+  @override
+  String get parcelEarningsEmpty => 'No package earnings yet';
+
+  @override
+  String earningsParcelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String earningsMonthSplit(String parcels, String fees) {
+    return 'This month: packages $parcels · cancellation fees $fees';
+  }
+
+  @override
+  String get parcelCancellationFee => 'Cancellation fee';
+
+  @override
+  String get parcelOutcomeDelivered => 'Delivered';
+
+  @override
+  String get parcelOutcomeReturned => 'Returned to sender';
+
+  @override
+  String get parcelOutcomeFailed => 'Closed by support';
+
+  @override
+  String get parcelOutcomeRefused => 'Refused at pickup';
+
+  @override
+  String get parcelOutcomeCancelled => 'Cancelled by the sender';
 }

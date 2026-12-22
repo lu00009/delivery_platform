@@ -16,6 +16,13 @@ import 'offer_alert.dart';
 /// `type` of the FCM data message for a new offer (`NotificationKind.NEW_OFFER`).
 const newOfferPushType = 'new_offer';
 
+/// `type` of the FCM data message for a new parcel offer
+/// (`NotificationKind.PARCEL_NEW_OFFER`).
+const newParcelOfferPushType = 'parcel_new_offer';
+
+bool _isOfferPush(Map<String, Object?> data) =>
+    data['type'] == newOfferPushType || data['type'] == newParcelOfferPushType;
+
 /// The parts of FCM the courier app uses (a fake in tests).
 abstract interface class CourierPushMessaging {
   Future<void> requestPermission();
@@ -130,7 +137,7 @@ abstract final class OfferAlertSetup {
 @pragma('vm:entry-point')
 Future<void> courierBackgroundMessage(RemoteMessage message) async {
   final data = message.data;
-  if (data['type'] != newOfferPushType) {
+  if (!_isOfferPush(data)) {
     return;
   }
   final expiresAt = DateTime.tryParse('${data['expires_at']}');
@@ -217,7 +224,7 @@ class CourierPushService {
   }
 
   void _onMessage(Map<String, Object?> data) {
-    if (data['type'] == newOfferPushType) {
+    if (_isOfferPush(data)) {
       unawaited(_ref.read(offerControllerProvider.notifier).refresh());
     }
   }

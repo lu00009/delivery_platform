@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
+import '../parcels/parcel_models.dart';
 import '../payout_account/payout_account_screen.dart';
 import 'earnings_providers.dart';
 
-/// `/earnings`: today, this week and this month, then the delivery list and
-/// the payouts history in two tabs.
+/// `/earnings`: today, this week and this month (parcels and cancellation
+/// fees apart), then the delivery list, the parcel earnings and the payouts
+/// history in three tabs.
 class EarningsScreen extends ConsumerWidget {
   const EarningsScreen({super.key});
 
@@ -19,7 +21,7 @@ class EarningsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(courierStringsProvider);
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.earningsTitle),
@@ -38,6 +40,7 @@ class EarningsScreen extends ConsumerWidget {
               TabBar(
                 tabs: [
                   Tab(text: s.earningsTabDeliveries),
+                  Tab(text: s.earningsTabParcels),
                   Tab(text: s.earningsTabPayouts),
                 ],
               ),
@@ -55,6 +58,18 @@ class EarningsScreen extends ConsumerWidget {
                             .reload();
                       },
                       item: (d) => _DeliveryRow(delivery: d),
+                    ),
+                    _PagedList<ParcelEarning>(
+                      provider: parcelEarningsProvider,
+                      emptyTitle: s.parcelEarningsEmpty,
+                      emptyIcon: AgIcons.package,
+                      onRefresh: () async {
+                        ref.invalidate(earningsSummaryProvider);
+                        await ref
+                            .read(parcelEarningsProvider.notifier)
+                            .reload();
+                      },
+                      item: (e) => _ParcelEarningRow(earning: e),
                     ),
                     _PagedList<Payout>(
                       provider: payoutsProvider,
@@ -109,13 +124,25 @@ class _Summary extends ConsumerWidget {
                       key: ValueKey('earnings-$key'),
                       label: label,
                       net: moneyText(ref, total.net),
-                      orders: s.earningsDeliveryCount(total.orders),
+                      orders: [
+                        s.earningsDeliveryCount(total.orders),
+                        if (total.parcels > 0)
+                          s.earningsParcelCount(total.parcels),
+                      ].join(' · '),
                     ),
                   ),
                 ],
               ],
             ),
             const SizedBox(height: AdamaGoSpace.s8),
+            Text(
+              s.earningsMonthSplit(
+                moneyText(ref, e.month.parcelNet),
+                moneyText(ref, e.month.cancellationFees),
+              ),
+              key: const ValueKey('earnings-split'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             Text(
               s.earningsPending(
                 moneyText(ref, Money(e.range.pendingPayoutSantim)),
@@ -256,6 +283,39 @@ class _DeliveryRow extends ConsumerWidget {
         '${s.distanceKm(kmText(delivery.deliveryDistanceM))}',
       ),
       trailing: Text(moneyText(ref, Money(delivery.courierEarningSantim))),
+    );
+  }
+}
+
+/// A parcel's earning, or a cancellation fee: each is its own line.
+class _ParcelEarningRow extends ConsumerWidget {
+  const _ParcelEarningRow({required this.earning});
+
+  final ParcelEarning earning;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(courierStringsProvider);
+    final l = context.l10n;
+    final fee = earning.kind == ParcelEarningKind.cancellationFee;
+    final outcome = switch (earning.outcome) {
+      ParcelStatus.returned => s.parcelOutcomeReturned,
+      ParcelStatus.failed => s.parcelOutcomeFailed,
+      ParcelStatus.refusedAtPickup => s.parcelOutcomeRefused,
+      ParcelStatus.cancelled => s.parcelOutcomeCancelled,
+      _ => s.parcelOutcomeDelivered,
+    };
+    return ListTile(
+      key: ValueKey('parcel-earning-${earning.id}'),
+      leading: Icon(fee ? AgIcons.xCircle : parcelSizeIcon(earning.size)),
+      title: Text(
+        '${earning.shortCode} · '
+        '${fee ? s.parcelCancellationFee : parcelSizeLabel(l, earning.size)}',
+      ),
+      subtitle: Text(
+        '${formatAddisDateTime(context, earning.earnedAt)} · $outcome',
+      ),
+      trailing: Text(moneyText(ref, Money(earning.amountSantim))),
     );
   }
 }

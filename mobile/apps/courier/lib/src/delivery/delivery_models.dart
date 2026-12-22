@@ -245,12 +245,33 @@ abstract class EarningsDay with _$EarningsDay {
     /// The Addis Ababa day, at midnight UTC.
     required DateTime date,
     required int orderCount,
+
+    /// Everything earned that day: orders, parcels and cancellation fees.
     required int netSantim,
+
+    /// Parcels delivered, returned or paid although failed, and what they
+    /// earned (part of [netSantim]). Older servers do not send them.
+    @Default(0) int parcelCount,
+    @Default(0) int parcelSantim,
+
+    /// Cancellation fees (late sender cancels, refusals at pickup), part of
+    /// [netSantim].
+    @Default(0) int cancellationFeeSantim,
   }) = _EarningsDay;
 
   factory EarningsDay.fromJson(Map<String, Object?> json) =>
       _$EarningsDayFromJson(json);
 }
+
+/// What a period earned: [net] in all, of which [parcelNet] for [parcels]
+/// parcels and [cancellationFees].
+typedef EarningsTotal = ({
+  Money net,
+  int orders,
+  int parcels,
+  Money parcelNet,
+  Money cancellationFees,
+});
 
 /// `GET /courier/earnings` with its days (`CourierEarningsOut`).
 @freezed
@@ -268,16 +289,28 @@ abstract class EarningsRange with _$EarningsRange {
       _$EarningsRangeFromJson(json);
 
   /// Totals of the days from [from] (inclusive, a day at midnight UTC).
-  ({Money net, int orders}) since(DateTime from) {
+  EarningsTotal since(DateTime from) {
     var net = 0;
     var orders = 0;
+    var parcels = 0;
+    var parcelNet = 0;
+    var fees = 0;
     for (final d in days) {
       if (!d.date.isBefore(from)) {
         net += d.netSantim;
         orders += d.orderCount;
+        parcels += d.parcelCount;
+        parcelNet += d.parcelSantim;
+        fees += d.cancellationFeeSantim;
       }
     }
-    return (net: Money(net), orders: orders);
+    return (
+      net: Money(net),
+      orders: orders,
+      parcels: parcels,
+      parcelNet: Money(parcelNet),
+      cancellationFees: Money(fees),
+    );
   }
 }
 

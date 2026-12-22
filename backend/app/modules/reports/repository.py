@@ -32,6 +32,9 @@ from app.modules.parcels.models import ParcelOrder, ParcelStatus, ParcelStatusHi
 from app.modules.payouts.models import PayoutPartyType
 from app.modules.reports.models import ReportExport
 
+# A result row of any width: Row is variadic over its column types.
+AnyRow = Row[*tuple[Any, ...]]
+
 LOCAL_TIMEZONE_NAME = "Africa/Addis_Ababa"
 ENDED_STATUSES = (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.FAILED)
 EARNED_TYPES = (
@@ -71,7 +74,7 @@ _DELIVERED = Order.status == OrderStatus.DELIVERED
 
 async def sales(
     session: AsyncSession, start: datetime, end: datetime, granularity: str
-) -> Sequence[Row[Any]]:
+) -> Sequence[AnyRow]:
     """Per bucket (local date of its first day): order counts and delivered money."""
     local = func.timezone(LOCAL_TIMEZONE_NAME, Order.created_at)
     bucket = cast(func.date_trunc(granularity, local), Date).label("period_start")
@@ -102,7 +105,7 @@ _SETTLED_PARCEL = ParcelOrder.status.in_((ParcelStatus.DELIVERED, ParcelStatus.R
 
 async def parcels(
     session: AsyncSession, start: datetime, end: datetime, granularity: str
-) -> Sequence[Row[Any]]:
+) -> Sequence[AnyRow]:
     """Per bucket (local date of its first day) of creation: parcel counts and money."""
     local = func.timezone(LOCAL_TIMEZONE_NAME, ParcelOrder.created_at)
     bucket = cast(func.date_trunc(granularity, local), Date).label("period_start")
@@ -137,7 +140,7 @@ async def parcels(
     return result.all()
 
 
-async def merchants(session: AsyncSession, start: datetime, end: datetime) -> Sequence[Row[Any]]:
+async def merchants(session: AsyncSession, start: datetime, end: datetime) -> Sequence[AnyRow]:
     paid = _paid()
     gmv = _sum_if(_DELIVERED, Order.subtotal_santim)
     result = await session.execute(
@@ -172,7 +175,7 @@ def _first_reached(status: OrderStatus) -> Any:
 
 async def courier_deliveries(
     session: AsyncSession, start: datetime, end: datetime
-) -> Sequence[Row[Any]]:
+) -> Sequence[AnyRow]:
     """Per courier, orders placed in the range that they carried."""
     minutes = func.extract(
         "epoch", _first_reached(OrderStatus.DELIVERED) - _first_reached(OrderStatus.PICKED_UP)
@@ -191,9 +194,7 @@ async def courier_deliveries(
     return result.all()
 
 
-async def courier_offers(
-    session: AsyncSession, start: datetime, end: datetime
-) -> Sequence[Row[Any]]:
+async def courier_offers(session: AsyncSession, start: datetime, end: datetime) -> Sequence[AnyRow]:
     result = await session.execute(
         select(
             DeliveryOffer.courier_id,
@@ -281,7 +282,7 @@ async def commission(
 
 async def settlement(
     session: AsyncSession, party_type: PayoutPartyType, start: datetime, end: datetime
-) -> Sequence[Row[Any]]:
+) -> Sequence[AnyRow]:
     """Per account of the party type with any balance or movement by ``end``."""
     in_range = _in_range(LedgerEntry.created_at, start, end)
     opening = _sum_if(LedgerEntry.created_at < start, LedgerEntry.amount_santim)

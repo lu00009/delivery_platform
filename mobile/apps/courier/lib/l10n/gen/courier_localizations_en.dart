@@ -509,6 +509,12 @@ class CourierLocalizationsEn extends CourierLocalizations {
   String get parcelDescriptionLabel => 'What\'s inside';
 
   @override
+  String get parcelDeclaredValueLabel => 'Declared value';
+
+  @override
+  String get parcelSenderPhotosLabel => 'Sender\'s photos';
+
+  @override
   String get parcelCheckPhotoPrompt => 'Take a photo of the package';
 
   @override

@@ -505,6 +505,12 @@ class CourierLocalizationsOm extends CourierLocalizations {
   String get parcelDescriptionLabel => 'Keessa isaa';
 
   @override
+  String get parcelDeclaredValueLabel => 'Gatii ibsame';
+
+  @override
+  String get parcelSenderPhotosLabel => 'Suuraalee ergaa';
+
+  @override
   String get parcelCheckPhotoPrompt => 'Suuraa paakeejii kaasi';
 
   @override

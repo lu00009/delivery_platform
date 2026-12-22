@@ -203,4 +203,41 @@ void main() {
     expect(fakes.uploads.confirmed, hasLength(1));
     expect(enabled(tester, const ValueKey('check-ok')), isTrue);
   });
+
+  part2Test('shows the sender\'s declared value and photos to compare', (
+    tester,
+  ) async {
+    final parcels = FakeCourierParcelApi()
+      ..active = () => atPickup().copyWith(
+        declaredValueSantim: 150000,
+        photoUrls: const [
+          'https://img.example/a.jpg',
+          'https://img.example/b.jpg',
+        ],
+      );
+    await pumpPart2(
+      tester,
+      parcelPath,
+      await part2Overrides(api: FakeDeliveryApi(), parcels: parcels),
+    );
+    await settle(tester);
+
+    expect(find.text('Declared value'), findsOneWidget);
+    expect(find.text('ETB 1,500.00'), findsOneWidget);
+    expect(find.text("Sender's photos"), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('check-sender-photos')),
+        matching: find.byType(AgImage),
+      ),
+      findsNWidgets(2),
+    );
+  });
+
+  part2Test('without photos or a value, neither is shown', (tester) async {
+    await pumpCheckItem(tester);
+
+    expect(find.text('Declared value'), findsNothing);
+    expect(find.text("Sender's photos"), findsNothing);
+  });
 }

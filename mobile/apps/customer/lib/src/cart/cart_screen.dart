@@ -209,9 +209,16 @@ class _ItemRow extends StatelessWidget {
                     if (note != null) Text(note, style: secondary),
                     const SizedBox(height: AdamaGoSpace.s4),
                     AmountLine(
-                      label: Text(
-                        l.cartItemQuantity(item.quantity),
-                        style: secondary,
+                      // − at 1 removes the line.
+                      label: AgQuantityStepper(
+                        key: ValueKey('qty-${item.id}'),
+                        value: item.quantity,
+                        min: 0,
+                        onChanged: busy
+                            ? null
+                            : (q) => onFix(
+                                q == 0 ? const RemoveItem() : ReduceQuantity(q),
+                              ),
                       ),
                       amount: MoneyText(item.lineTotal, style: text.bodyLarge),
                     ),

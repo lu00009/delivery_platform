@@ -91,13 +91,22 @@ void main() {
     await openSend(tester, OrderFakes());
 
     expect(find.text('Step 1 of 4 · Pickup'), findsOneWidget);
-    // Defaults: the saved delivery address and the sender's own details.
-    expect(textOf(tester, 'pickup-name'), 'Hana Tesfaye');
-    expect(textOf(tester, 'pickup-phone'), '09 11 22 33 44');
+    // Defaults: the saved delivery address, and the sender hands it over:
+    // their own details, without fields to fill.
+    expect(
+      find.text('You hand it over yourself: Hana Tesfaye · 09 11 22 33 44'),
+      findsOneWidget,
+    );
+    expect(field('pickup-name'), findsNothing);
     expect(find.text('Near Adama University main gate'), findsWidgets);
 
+    // Someone else: their name and phone, both checked.
+    await tester.tap(find.byKey(const ValueKey('pickup-someone-else')));
+    await pumpABit(tester);
+    expect(textOf(tester, 'pickup-name'), '');
+    expect(textOf(tester, 'pickup-phone'), '');
+
     await tester.enterText(field('pickup-address'), '');
-    await tester.enterText(field('pickup-name'), '');
     await tester.enterText(field('pickup-phone'), '0912');
     await tapNext(tester);
 
@@ -113,9 +122,16 @@ void main() {
     await pumpABit(tester);
     expect(find.text('Enter a phone number.'), findsOneWidget);
 
+    // Back to the sender: their details again, valid.
+    await tester.tap(find.byKey(const ValueKey('pickup-someone-else')));
+    await pumpABit(tester);
+    expect(field('pickup-name'), findsNothing);
+    expect(
+      find.text('You hand it over yourself: Hana Tesfaye · 09 11 22 33 44'),
+      findsOneWidget,
+    );
+
     await tester.enterText(field('pickup-address'), 'Kebele 04');
-    await tester.enterText(field('pickup-name'), 'Hana');
-    await tester.enterText(field('pickup-phone'), '0911223344');
     await tapNext(tester);
     expect(find.text('Step 2 of 4 · Drop-off'), findsOneWidget);
   });

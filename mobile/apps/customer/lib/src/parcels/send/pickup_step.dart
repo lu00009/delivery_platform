@@ -33,6 +33,38 @@ class _PickupStepState extends ConsumerState<PickupStep> {
 
   SendController get _send => ref.read(sendControllerProvider.notifier);
 
+  /// Someone other than the sender hands the parcel over: their name and
+  /// phone are typed. Off by default: the sender's own are used.
+  late bool _someoneElse = () {
+    final me = _me;
+    return me != null &&
+        (_initial.pickupName.isNotEmpty || _initial.pickupPhone.isNotEmpty) &&
+        (_initial.pickupName != me.name || _initial.pickupPhone != me.phone);
+  }();
+
+  /// The signed-in sender's name and formatted phone.
+  ({String name, String phone})? get _me {
+    final session = ref.read(sessionProvider);
+    if (session is! SignedIn) {
+      return null;
+    }
+    final phone = session.user.phone;
+    return (
+      name: session.user.fullName ?? '',
+      phone: phone == null ? '' : EthiopianPhone.format(phone),
+    );
+  }
+
+  void _setSomeoneElse(bool value) {
+    setState(() => _someoneElse = value);
+    final me = _me;
+    // Back to the sender: their own name and phone again; else start empty.
+    _send.setPickup(
+      name: value ? '' : (me?.name ?? ''),
+      phone: value ? '' : (me?.phone ?? ''),
+    );
+  }
+
   @override
   void dispose() {
     for (final c in [_address, _landmark, _instructions, _name, _phone]) {
@@ -80,6 +112,12 @@ class _PickupStepState extends ConsumerState<PickupStep> {
     final show = s.attempted.contains(SendStep.pickup);
     final errors = show ? pickupErrors(s) : const <String, FieldError>{};
     final chosen = s.pickupPoint;
+    // The sender's own details are used unless someone else hands it over;
+    // the fields still open when those details are missing or invalid.
+    final showContactFields =
+        _someoneElse ||
+        errors.containsKey('name') ||
+        errors.containsKey('phone');
 
     return ListView(
       padding: const EdgeInsets.all(AdamaGoSpace.s16),
@@ -149,25 +187,41 @@ class _PickupStepState extends ConsumerState<PickupStep> {
         SendSection(
           title: l.parcelPickupContact,
           children: [
-            AgTextField(
-              key: const ValueKey('pickup-name'),
-              label: l.parcelContactName,
-              controller: _name,
-              maxLength: ParcelLimits.name,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.name],
-              error: errors.containsKey('name')
-                  ? l.parcelContactNameRequired
-                  : null,
-              onChanged: (v) => _send.setPickup(name: v),
+            if (!showContactFields)
+              Text(
+                l.parcelPickupBySender(s.pickupName, s.pickupPhone),
+                key: const ValueKey('pickup-by-sender'),
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            CheckboxListTile(
+              key: const ValueKey('pickup-someone-else'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _someoneElse,
+              title: Text(l.parcelPickupSomeoneElse),
+              onChanged: (v) => _setSomeoneElse(v ?? false),
             ),
-            SendPhoneField(
-              key: const ValueKey('pickup-phone'),
-              label: l.parcelContactPhone,
-              controller: _phone,
-              error: phoneErrorText(l, errors['phone']),
-              onChanged: (v) => _send.setPickup(phone: v),
-            ),
+            if (showContactFields) ...[
+              AgTextField(
+                key: const ValueKey('pickup-name'),
+                label: l.parcelContactName,
+                controller: _name,
+                maxLength: ParcelLimits.name,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                error: errors.containsKey('name')
+                    ? l.parcelContactNameRequired
+                    : null,
+                onChanged: (v) => _send.setPickup(name: v),
+              ),
+              SendPhoneField(
+                key: const ValueKey('pickup-phone'),
+                label: l.parcelContactPhone,
+                controller: _phone,
+                error: phoneErrorText(l, errors['phone']),
+                onChanged: (v) => _send.setPickup(phone: v),
+              ),
+            ],
           ],
         ),
       ],

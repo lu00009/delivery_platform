@@ -124,6 +124,13 @@ abstract class CourierParcel with _$CourierParcel {
 
     /// Minutes of waiting that are free (`free_wait_min`).
     @Default(0) int freeWaitMin,
+
+    /// What the sender says the item is worth.
+    @Default(0) int declaredValueSantim,
+
+    /// The sender's photos of the item (presigned, short-lived), to compare
+    /// at pickup.
+    @Default(<String>[]) List<String> photoUrls,
   }) = _CourierParcel;
 
   const CourierParcel._();

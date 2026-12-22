@@ -109,6 +109,35 @@ class _CheckItemStepState extends ConsumerState<CheckItemStep> {
                 key: const ValueKey('check-description'),
                 style: theme.bodyLarge,
               ),
+              if (parcel.declaredValueSantim > 0) ...[
+                const SizedBox(height: AdamaGoSpace.s8),
+                Text(s.parcelDeclaredValueLabel, style: theme.bodySmall),
+                MoneyText(
+                  Money(parcel.declaredValueSantim),
+                  key: const ValueKey('check-declared-value'),
+                  style: theme.bodyLarge,
+                ),
+              ],
+              if (parcel.photoUrls.isNotEmpty) ...[
+                const SizedBox(height: AdamaGoSpace.s8),
+                Text(s.parcelSenderPhotosLabel, style: theme.bodySmall),
+                const SizedBox(height: AdamaGoSpace.s4),
+                SizedBox(
+                  height: 96,
+                  child: ListView.separated(
+                    key: const ValueKey('check-sender-photos'),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: parcel.photoUrls.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AdamaGoSpace.s8),
+                    itemBuilder: (context, i) => AgImage(
+                      url: parcel.photoUrls[i],
+                      placeholderIcon: AgIcons.package,
+                      size: 96,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

@@ -497,6 +497,12 @@ class CourierLocalizationsAm extends CourierLocalizations {
   String get parcelDescriptionLabel => 'ውስጡ ያለው';
 
   @override
+  String get parcelDeclaredValueLabel => 'የተገለጸ ዋጋ';
+
+  @override
+  String get parcelSenderPhotosLabel => 'የላኪው ፎቶዎች';
+
+  @override
   String get parcelCheckPhotoPrompt => 'የጥቅሉን ፎቶ ያንሱ';
 
   @override

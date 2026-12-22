@@ -925,6 +925,18 @@ abstract class CourierLocalizations {
   /// **'What\'s inside'**
   String get parcelDescriptionLabel;
 
+  /// No description provided for @parcelDeclaredValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Declared value'**
+  String get parcelDeclaredValueLabel;
+
+  /// No description provided for @parcelSenderPhotosLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s photos'**
+  String get parcelSenderPhotosLabel;
+
   /// No description provided for @parcelCheckPhotoPrompt.
   ///
   /// In en, this message translates to:

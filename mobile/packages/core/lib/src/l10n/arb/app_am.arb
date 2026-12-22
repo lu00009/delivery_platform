@@ -616,6 +616,8 @@
   "parcelLandmarkRequired": "አድራሹ የሚያገኘው መለያ ምልክት ያስገቡ።",
   "parcelInstructions": "ለአድራሹ ማስታወሻ (አማራጭ)",
   "parcelPickupContact": "የሚያስረክበው ሰው",
+  "parcelPickupBySender": "እርስዎ ራስዎ ያስረክባሉ፦ {name} · {phone}",
+  "parcelPickupSomeoneElse": "ሌላ ሰው ያስረክባል",
   "parcelContactName": "ስም",
   "parcelContactNameRequired": "ስም ያስገቡ።",
   "parcelContactPhone": "ስልክ",

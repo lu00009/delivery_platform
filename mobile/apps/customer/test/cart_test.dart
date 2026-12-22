@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/checkout_harness.dart';
@@ -23,7 +24,13 @@ void main() {
     expect(find.text('Abebe Burgers'), findsOneWidget);
     expect(find.text('Kebede Pharmacy'), findsOneWidget);
     expect(find.text('Each shop is delivered separately.'), findsOneWidget);
-    expect(find.text('Qty 2'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('qty-i1')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
     // 2 × 120 + 45
     expect(find.text('ETB 285.00'), findsOneWidget);
     expect(filledEnabled(tester, 'Go to checkout'), isTrue);
@@ -168,5 +175,35 @@ void main() {
     await pumpRoutes(tester, CheckoutFakes(), location: '/cart');
     expect(find.text('Your cart is empty'), findsOneWidget);
     expect(find.text('Go to checkout'), findsNothing);
+  });
+
+  testWidgets('+ and − change the quantity; − at 1 removes the line', (
+    tester,
+  ) async {
+    final fakes = CheckoutFakes(
+      cart: FakeCartApi(
+        cartOf({
+          'Abebe Burgers': [
+            cartItem('i1', quantity: 1),
+            cartItem('i2', name: 'Fries', quantity: 1),
+          ],
+        }),
+      ),
+    );
+    await pumpRoutes(tester, fakes, location: '/cart');
+
+    Finder button(String item, String tooltip) => find.descendant(
+      of: find.byKey(ValueKey('qty-$item')),
+      matching: find.byTooltip(tooltip),
+    );
+
+    await tester.tap(button('i1', 'Increase quantity'));
+    await tester.pumpAndSettle();
+    expect(fakes.cart.updates, [(itemId: 'i1', quantity: 2)]);
+
+    await tester.tap(button('i2', 'Decrease quantity'));
+    await tester.pumpAndSettle();
+    expect(fakes.cart.deletes, ['i2']);
+    expect(find.text('Fries'), findsNothing);
   });
 }

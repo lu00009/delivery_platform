@@ -27,16 +27,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _loadMoreExtent = 800.0;
 
   final _scroll = ScrollController();
+  late final AppLifecycleListener _lifecycle;
   MerchantCategory? _category;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_maybeLoadMore);
+    // An admin may have switched a merchant type on or off while the app was
+    // in the background.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(activeMerchantCategoriesProvider),
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -66,6 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref
       ..invalidate(promoBannersProvider)
       ..invalidate(parcelConfigProvider)
+      ..invalidate(activeMerchantCategoriesProvider)
       ..invalidate(merchantFeedProvider(query));
     try {
       await ref.read(merchantFeedProvider(query).future);

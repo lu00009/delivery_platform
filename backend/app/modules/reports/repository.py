@@ -153,9 +153,7 @@ async def courier_deliveries(
     return result.all()
 
 
-async def courier_offers(
-    session: AsyncSession, start: datetime, end: datetime
-) -> Sequence[AnyRow]:
+async def courier_offers(session: AsyncSession, start: datetime, end: datetime) -> Sequence[AnyRow]:
     result = await session.execute(
         select(
             DeliveryOffer.courier_id,

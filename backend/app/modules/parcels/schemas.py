@@ -225,6 +225,13 @@ class ParcelOut(BaseModel):
         default=None,
         description="While the parcel comes back: give it to the courier to take it back.",
     )
+    test_delivery_code: str | None = Field(
+        default=None,
+        description=(
+            "Test servers only (OTP_SHOW_CODE): the recipient's delivery code, from pickup "
+            "until delivery, since test servers send no real SMS. Always null in production."
+        ),
+    )
     cancellation_fee_santim: int | None = Field(
         default=None, description="Kept for the courier after a late cancel or a refusal."
     )

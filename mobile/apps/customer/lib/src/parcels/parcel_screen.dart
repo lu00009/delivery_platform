@@ -163,6 +163,7 @@ class _ParcelBodyState extends ConsumerState<_ParcelBody> {
     final waitingSince = parcel.waitingSince;
     final pickupCode = parcel.pickupCode;
     final returnCode = parcel.returnCode;
+    final testDeliveryCode = parcel.testDeliveryCode;
     final searchingSince = _searchingSince;
     final payFailure = _payFailure;
     const gap = SizedBox(height: AdamaGoSpace.s12);
@@ -214,6 +215,16 @@ class _ParcelBodyState extends ConsumerState<_ParcelBody> {
             title: l.parcelReturnCodeTitle,
             body: l.parcelReturnCodeBody,
             semantics: l.parcelReturnCodeSemantics,
+          ),
+        ],
+        if (testDeliveryCode != null) ...[
+          gap,
+          DeliveryCodeCard(
+            code: testDeliveryCode,
+            codeKey: const ValueKey('test-delivery-code'),
+            title: l.parcelTestDeliveryCodeTitle,
+            body: l.parcelTestDeliveryCodeBody,
+            semantics: l.parcelTestDeliveryCodeSemantics,
           ),
         ],
         if (waitingSince != null &&

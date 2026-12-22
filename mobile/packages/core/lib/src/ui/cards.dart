@@ -438,3 +438,45 @@ class AgOrderCard extends StatelessWidget {
     );
   }
 }
+
+/// Opens [url] full screen: the whole photo, pinch to zoom, a close button.
+Future<void> showAgPhoto(BuildContext context, String url) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => AgPhotoView(url: url),
+      ),
+    );
+
+/// One photo on its own screen, uncropped, zoomable up to 5×.
+class AgPhotoView extends StatelessWidget {
+  const AgPhotoView({super.key, required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    return Scaffold(
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        backgroundColor: c.bg,
+        leading: const CloseButton(key: ValueKey('photo-view-close')),
+      ),
+      body: InteractiveViewer(
+        key: const ValueKey('photo-view'),
+        maxScale: 5,
+        child: Center(
+          child: CachedNetworkImage(
+            imageUrl: url,
+            fit: BoxFit.contain,
+            placeholder: (_, _) =>
+                const Center(child: CircularProgressIndicator()),
+            errorWidget: (_, _, _) =>
+                Icon(AgIcons.imageBroken, color: c.textSecondary, size: 48),
+          ),
+        ),
+      ),
+    );
+  }
+}

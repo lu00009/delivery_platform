@@ -365,8 +365,7 @@ class _SearchEntry extends StatelessWidget {
 }
 
 /// The merchant types an admin has not switched off. Until it loads, or if
-/// it fails, every type is offered: the feed itself leaves out switched-off
-/// merchants.
+/// it fails, no type is offered, so a switched-off type never shows.
 final activeMerchantCategoriesProvider =
     FutureProvider.autoDispose<List<MerchantCategory>>(
       (ref) => ref.watch(browseApiProvider).activeCategories(),
@@ -389,11 +388,13 @@ class _CategoryChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final active = ref.watch(activeMerchantCategoriesProvider).value;
+    final active =
+        ref.watch(activeMerchantCategoriesProvider).value ??
+        const <MerchantCategory>[];
     // The selected chip stays so it can still be cleared.
     final categories = [
       for (final c in _all)
-        if (active == null || active.contains(c) || c == selected) c,
+        if (active.contains(c) || c == selected) c,
     ];
     return SizedBox(
       height: 56,

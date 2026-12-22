@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:customer/src/home/home_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,5 +67,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AgChip), findsNWidgets(2));
+  });
+
+  testWidgets('no type shows until the active types have loaded', (
+    tester,
+  ) async {
+    final browse = FakeBrowseApi(
+      merchant(isOpenNow: true),
+      cards: [card('a')],
+      categories: const [MerchantCategory.food, MerchantCategory.groceryShop],
+    )..categoriesGate = Completer<void>();
+    await pumpCustomer(
+      tester,
+      home: const HomeScreen(),
+      browse: browse,
+      withLocation: true,
+    );
+    await tester.pump();
+
+    expect(find.byType(AgChip), findsNothing);
+
+    browse.categoriesGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AgChip), findsNWidgets(2));
+    expect(
+      tester.widgetList<AgChip>(find.byType(AgChip)).map((c) => c.label),
+      isNot(contains('Pharmacy')),
+    );
   });
 }

@@ -145,6 +145,8 @@
   "parcelCheckTitle": "ዕቃውን ያረጋግጡ",
   "parcelCheckHint": "ጥቅሉን ከመውሰድዎ በፊት ላኪው ከገለጸው ጋር ያወዳድሩ።",
   "parcelDescriptionLabel": "ውስጡ ያለው",
+  "parcelDeclaredValueLabel": "የተገለጸ ዋጋ",
+  "parcelSenderPhotosLabel": "የላኪው ፎቶዎች",
   "parcelCheckPhotoPrompt": "የጥቅሉን ፎቶ ያንሱ",
   "parcelCheckPhotoRequired": "ከመውሰድዎ በፊት ፎቶ ያስፈልጋል።",
   "parcelCheckOk": "ዕቃው ይዛመዳል፣ ይቀጥሉ",

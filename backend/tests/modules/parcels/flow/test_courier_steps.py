@@ -431,3 +431,30 @@ async def test_the_photo_must_be_the_couriers_own(
 
     assert response.status_code == 404
     assert error_code(response) == "UPLOAD_NOT_FOUND"
+
+
+async def test_courier_sees_the_senders_photos_and_declared_value(
+    client: AsyncClient, db_session: AsyncSession, assigned: Assigned
+) -> None:
+    a = assigned
+    parcel = await fresh_parcel(db_session, a.parcel_id)
+    parcel.photo_keys = ["parcel-photos/one.jpg", "parcel-photos/two.jpg"]
+    await db_session.flush()
+
+    current = await client.get(CURRENT_PARCEL_URL, headers=a.headers)
+    arrived = await client.post(courier_url(a.parcel_id, "arrived-at-pickup"), headers=a.headers)
+
+    for response in (current, arrived):
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["declared_value_santim"] == parcel.declared_value_santim
+        assert len(body["photo_urls"]) == 2
+        assert all("one.jpg" in u or "two.jpg" in u for u in body["photo_urls"])
+        assert body["photo_url_expires_in"] > 0
+
+
+async def test_no_sender_photos_is_an_empty_list(client: AsyncClient, assigned: Assigned) -> None:
+    response = await client.get(CURRENT_PARCEL_URL, headers=assigned.headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["photo_urls"] == []

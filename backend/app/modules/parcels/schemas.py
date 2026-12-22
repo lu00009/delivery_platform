@@ -356,6 +356,13 @@ class CourierParcelOut(BaseModel):
         description="When the courier arrived at the current stop (its wait), null while driving."
     )
     free_wait_min: int = Field(description="Minutes of waiting that are free.")
+    declared_value_santim: int = Field(description="What the sender says the item is worth.")
+    photo_urls: list[str] = Field(
+        default_factory=list,
+        description="The sender's photos of the item, presigned (valid photo_url_expires_in "
+        "seconds), for comparing at pickup.",
+    )
+    photo_url_expires_in: int = Field(default=0, description="Seconds the photo URLs stay valid.")
 
 
 class ParcelWaitOut(BaseModel):

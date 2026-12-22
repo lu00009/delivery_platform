@@ -233,11 +233,13 @@ async def current_parcel_offer(
     "/parcel-offers/{offer_id}/accept", response_model=CourierParcelOut, responses=_COURIER_ERRORS
 )
 async def accept_parcel_offer(
-    offer_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+    offer_id: uuid.UUID, user: CourierUser, session: SessionDep, storage: StorageDep, now: NowDep
 ) -> CourierParcelOut:
     """Take the offered parcel: full addresses and phones from now on. 409 ``OFFER_EXPIRED``,
     ``ALREADY_ASSIGNED``, ``COURIER_BUSY``, ``COURIER_NOT_AVAILABLE``."""
-    return await flow.accept_offer(session, user, offer_id, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.accept_offer(session, user, offer_id, now)
+    )
 
 
 @courier_router.post(
@@ -254,9 +256,13 @@ async def decline_parcel_offer(
     response_model=CourierParcelOut,
     responses={**_errors(401, 403, 404), 204: {"description": "No active parcel."}},
 )
-async def current_parcel(user: CourierUser, session: SessionDep) -> CourierParcelOut | Response:
+async def current_parcel(
+    user: CourierUser, session: SessionDep, storage: StorageDep
+) -> CourierParcelOut | Response:
     """The courier's parcel in progress, with its ``current_step``; 204 when none."""
     out = await flow.current_parcel(session, user)
+    if out is not None:
+        out = await flow.with_sender_photos(session, storage, out)
     return out if out is not None else Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -266,22 +272,31 @@ async def current_parcel(user: CourierUser, session: SessionDep) -> CourierParce
     responses=_COURIER_ERRORS,
 )
 async def arrived_at_pickup(
-    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, storage: StorageDep, now: NowDep
 ) -> CourierParcelOut:
     """``courier_assigned`` -> ``courier_at_pickup``; the wait timer starts."""
-    return await flow.arrived_at_pickup(session, user, parcel_id, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.arrived_at_pickup(session, user, parcel_id, now)
+    )
 
 
 @courier_router.post(
     "/parcels/{parcel_id}/picked-up", response_model=CourierParcelOut, responses=_COURIER_ERRORS
 )
 async def picked_up(
-    parcel_id: uuid.UUID, body: PickedUpIn, user: CourierUser, session: SessionDep, now: NowDep
+    parcel_id: uuid.UUID,
+    body: PickedUpIn,
+    user: CourierUser,
+    session: SessionDep,
+    storage: StorageDep,
+    now: NowDep,
 ) -> CourierParcelOut:
     """With the sender's pickup code and a photo: ``picked_up``, then ``on_the_way``. The
     recipient gets the delivery code by SMS. 422 ``INVALID_PARCEL_CODE``
     (``details.attempts_left``); 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes."""
-    return await flow.picked_up(session, user, parcel_id, body, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.picked_up(session, user, parcel_id, body, now)
+    )
 
 
 @courier_router.post(
@@ -292,12 +307,15 @@ async def refuse_parcel(
     body: RefuseIn,
     user: CourierUser,
     session: SessionDep,
+    storage: StorageDep,
     provider: ProviderDep,
     now: NowDep,
 ) -> CourierParcelOut:
     """At the pickup point: ``refused_at_pickup``. The sender is refunded minus the
     cancellation fee, which the courier keeps."""
-    return await flow.refuse(session, provider, user, parcel_id, body, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.refuse(session, provider, user, parcel_id, body, now)
+    )
 
 
 @courier_router.post(
@@ -306,11 +324,13 @@ async def refuse_parcel(
     responses=_COURIER_ERRORS,
 )
 async def arrived_at_dropoff(
-    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, now: NowDep
+    parcel_id: uuid.UUID, user: CourierUser, session: SessionDep, storage: StorageDep, now: NowDep
 ) -> CourierParcelOut:
     """``on_the_way`` -> ``at_dropoff`` (while returning: back at the sender); the wait
     timer starts."""
-    return await flow.arrived_at_dropoff(session, user, parcel_id, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.arrived_at_dropoff(session, user, parcel_id, now)
+    )
 
 
 @courier_router.post(
@@ -321,11 +341,14 @@ async def deliver_parcel(
     body: ParcelDeliverIn,
     user: CourierUser,
     session: SessionDep,
+    storage: StorageDep,
     now: NowDep,
 ) -> CourierParcelOut:
     """With the code: ``delivered`` (or ``returned`` while returning). 422
     ``INVALID_PARCEL_CODE``; 409 ``PARCEL_CODE_LOCKED`` after 5 wrong codes."""
-    return await flow.deliver(session, user, parcel_id, body, now)
+    return await flow.with_sender_photos(
+        session, storage, await flow.deliver(session, user, parcel_id, body, now)
+    )
 
 
 @courier_router.post(

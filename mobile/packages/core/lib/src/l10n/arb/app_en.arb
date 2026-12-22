@@ -1649,6 +1649,19 @@
   "@parcelInstructions": {},
   "parcelPickupContact": "Who hands it over",
   "@parcelPickupContact": {},
+  "parcelPickupBySender": "You hand it over yourself: {name} · {phone}",
+  "@parcelPickupBySender": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelPickupSomeoneElse": "Someone else hands it over",
+  "@parcelPickupSomeoneElse": {},
   "parcelContactName": "Name",
   "@parcelContactName": {},
   "parcelContactNameRequired": "Enter a name.",

@@ -215,6 +215,19 @@ async def courier_parcel_out(session: AsyncSession, parcel_id: uuid.UUID) -> Cou
         updated_at=parcel.updated_at,
         wait_started_at=wait.arrived_at if wait is not None else None,
         free_wait_min=settings.free_wait_min,
+        declared_value_santim=parcel.declared_value_santim,
+    )
+
+
+async def with_sender_photos(
+    session: AsyncSession, storage: Storage, out: CourierParcelOut
+) -> CourierParcelOut:
+    """``out`` with the sender's photos presigned, so the courier can compare at pickup."""
+    parcel = await repository.get(session, out.id)
+    keys = list(parcel.photo_keys) if parcel is not None else []
+    urls = [url for key in keys if (url := _presign(storage, UploadPurpose.PARCEL_PHOTO, key))]
+    return out.model_copy(
+        update={"photo_urls": urls, "photo_url_expires_in": PHOTO_URL_EXPIRES_SECONDS}
     )
 
 

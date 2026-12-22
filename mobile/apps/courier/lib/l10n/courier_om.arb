@@ -145,6 +145,8 @@
   "parcelCheckTitle": "Meeshaa mirkaneessi",
   "parcelCheckHint": "Paakeejii osoo hin fudhatin dura waan ergaan ibse waliin wal bira qabi.",
   "parcelDescriptionLabel": "Keessa isaa",
+  "parcelDeclaredValueLabel": "Gatii ibsame",
+  "parcelSenderPhotosLabel": "Suuraalee ergaa",
   "parcelCheckPhotoPrompt": "Suuraa paakeejii kaasi",
   "parcelCheckPhotoRequired": "Osoo hin fudhatin dura suuraan barbaachisa.",
   "parcelCheckOk": "Meeshaan wal simata, itti fufi",

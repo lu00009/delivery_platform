@@ -616,6 +616,8 @@
   "parcelLandmarkRequired": "Mallattoo geessaan argatu galchaa.",
   "parcelInstructions": "Yaadannoo geessaaf (dirqama miti)",
   "parcelPickupContact": "Nama kennu",
+  "parcelPickupBySender": "Ofii keessan kennitu: {name} · {phone}",
+  "parcelPickupSomeoneElse": "Namni biraa kenna",
   "parcelContactName": "Maqaa",
   "parcelContactNameRequired": "Maqaa galchaa.",
   "parcelContactPhone": "Bilbila",

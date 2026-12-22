@@ -6444,6 +6444,22 @@ export interface components {
              * @description Minutes of waiting that are free.
              */
             free_wait_min: number;
+            /**
+             * Declared Value Santim
+             * @description What the sender says the item is worth.
+             */
+            declared_value_santim: number;
+            /**
+             * Photo Urls
+             * @description The sender's photos of the item, presigned (valid photo_url_expires_in seconds), for comparing at pickup.
+             */
+            photo_urls?: string[];
+            /**
+             * Photo Url Expires In
+             * @description Seconds the photo URLs stay valid.
+             * @default 0
+             */
+            photo_url_expires_in: number;
         };
         /**
          * CourierPayoutOut

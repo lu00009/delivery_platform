@@ -172,6 +172,8 @@
   "parcelCheckTitle": "Check the item",
   "parcelCheckHint": "Compare the package with what the sender declared before you take it.",
   "parcelDescriptionLabel": "What's inside",
+  "parcelDeclaredValueLabel": "Declared value",
+  "parcelSenderPhotosLabel": "Sender's photos",
   "parcelCheckPhotoPrompt": "Take a photo of the package",
   "parcelCheckPhotoRequired": "A photo is required before pickup.",
   "parcelCheckOk": "Item matches, continue",

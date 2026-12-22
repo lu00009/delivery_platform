@@ -25060,6 +25060,25 @@
             "type": "integer",
             "title": "Free Wait Min",
             "description": "Minutes of waiting that are free."
+          },
+          "declared_value_santim": {
+            "type": "integer",
+            "title": "Declared Value Santim",
+            "description": "What the sender says the item is worth."
+          },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Urls",
+            "description": "The sender's photos of the item, presigned (valid photo_url_expires_in seconds), for comparing at pickup."
+          },
+          "photo_url_expires_in": {
+            "type": "integer",
+            "title": "Photo Url Expires In",
+            "description": "Seconds the photo URLs stay valid.",
+            "default": 0
           }
         },
         "type": "object",
@@ -25078,7 +25097,8 @@
           "delivery_code_attempts_left",
           "updated_at",
           "wait_started_at",
-          "free_wait_min"
+          "free_wait_min",
+          "declared_value_santim"
         ],
         "title": "CourierParcelOut",
         "description": "The courier's parcel: full addresses, names and phones (shown after accepting)."

@@ -67,7 +67,7 @@ gitleaks git --redact .
 
 ### `.github/workflows/ci.yml`: every pull request and every push to `main`
 
-A new push to the same branch cancels the run still in progress for it. Every job has a timeout (backend 30 min, mobile 30, others 15). The workflow token has `contents: read` only. `changes` also gets `pull-requests: read`, which it needs to list a PR's files.
+A new push to the same branch cancels the run still in progress for it. Every job has a timeout (backend 45 min, mobile 30, others 15). The workflow token has `contents: read` only. `changes` also gets `pull-requests: read`, which it needs to list a PR's files.
 
 | Job | Runs when | What it does |
 | --- | --- | --- |

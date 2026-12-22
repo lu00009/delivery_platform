@@ -8,9 +8,12 @@ import 'delivery/delivery_screen.dart';
 import 'earnings/earnings_screen.dart';
 import 'offers/offer_controller.dart';
 import 'offers/offer_screen.dart';
+import 'parcels/parcel_controller.dart';
+import 'parcels/parcel_screen.dart';
 import 'push/courier_push.dart';
 
 export 'offers/offer_screen.dart' show deliveryPath;
+export 'parcels/parcel_screen.dart' show parcelPath;
 export 'push/courier_push.dart' show initCourierPush;
 
 const earningsPath = '/earnings';
@@ -20,6 +23,7 @@ final List<RouteBase> part2Routes = [
   GoRoute(path: offerPath, builder: (_, _) => const OfferScreen()),
   GoRoute(path: deliveryPath, builder: (_, _) => const DeliveryScreen()),
   GoRoute(path: earningsPath, builder: (_, _) => const EarningsScreen()),
+  GoRoute(path: parcelPath, builder: (_, _) => const ParcelScreen()),
 ];
 
 /// Keeps [OfferController] running while signed in (WebSocket, push, poll).
@@ -45,9 +49,26 @@ final resumeDeliveryProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
+/// [resumeDeliveryProvider] for parcels: the first answer of
+/// `GET /courier/parcels/current` opens the parcel.
+final resumeParcelProvider = Provider<void>((ref) {
+  ref.watch(sessionProvider.select((s) => s is SignedIn ? s.user.id : null));
+  var decided = false;
+  ref.listen(parcelControllerProvider.select((s) => s.parcel), (_, p) {
+    if (decided || p.isLoading || p.hasError) {
+      return;
+    }
+    decided = true;
+    if (p.value != null) {
+      ref.read(deepLinkProvider.notifier).open(parcelPath);
+    }
+  }, fireImmediately: true);
+});
+
 /// The `services` of courier part 2: append to the app's `services`.
 final List<ProviderListenable<Object?>> part2Services = [
   offerServiceProvider,
   resumeDeliveryProvider,
+  resumeParcelProvider,
   courierPushServiceProvider,
 ];

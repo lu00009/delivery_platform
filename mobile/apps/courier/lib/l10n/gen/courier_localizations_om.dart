@@ -410,4 +410,237 @@ class CourierLocalizationsOm extends CourierLocalizations {
 
   @override
   String get payoutAccountChange => 'Jijjiiri';
+
+  @override
+  String get parcelLabel => 'Paakeejii';
+
+  @override
+  String parcelTitle(String code) {
+    return 'Paakeejii $code';
+  }
+
+  @override
+  String get parcelNone => 'Paakeejiin hojii irra jiru hin jiru';
+
+  @override
+  String get parcelCodeLabel => 'Koodii';
+
+  @override
+  String get parcelAreaUnknown => 'Naannoo maqaa hin qabne';
+
+  @override
+  String get parcelOfferAddressesLater =>
+      'Teessoo guutuu fi lakkoofsa bilbilaa erga fudhattee booda argita.';
+
+  @override
+  String homeActiveParcel(String code) {
+    return 'Paakeejii $code geessaa jirta.';
+  }
+
+  @override
+  String get parcelBackToSender => 'Gara erguutti deebi\'i';
+
+  @override
+  String parcelSenderLine(String name) {
+    return 'Ergaa: $name';
+  }
+
+  @override
+  String parcelRecipientLine(String name) {
+    return 'Fudhataa: $name';
+  }
+
+  @override
+  String parcelContactLine(String name, String phone) {
+    return 'Kanaaf kenni: $name, $phone';
+  }
+
+  @override
+  String get parcelStepGoToPickup => 'Gara iddoo fudhannaa deemi';
+
+  @override
+  String get parcelStepCheckItem => 'Meeshaa mirkaneessi';
+
+  @override
+  String get parcelStepPickupCode => 'Koodii fudhannaa';
+
+  @override
+  String get parcelStepGoToDropoff => 'Gara iddoo geessaa deemi';
+
+  @override
+  String get parcelStepDeliveryCode => 'Koodii geessaa';
+
+  @override
+  String get parcelArrivedAtPickup => 'Iddoo fudhannaa ga\'eera';
+
+  @override
+  String get parcelArrivedAtDropoff => 'Iddoo geessaa ga\'eera';
+
+  @override
+  String parcelWaiting(String time) {
+    return 'Eeggachaa $time';
+  }
+
+  @override
+  String parcelWaitFreeLeft(String time) {
+    return 'Eeggannoo bilisaa hafe: $time';
+  }
+
+  @override
+  String parcelWaitOver(int minutes) {
+    return 'Eeggannoo bilisaa irra daqiiqaa $minutes darbeera. Deeggarsi ni arga.';
+  }
+
+  @override
+  String get parcelWaitNoFree => 'Hammam akka eegde deeggarsi ni arga.';
+
+  @override
+  String get parcelCheckTitle => 'Meeshaa mirkaneessi';
+
+  @override
+  String get parcelCheckHint =>
+      'Paakeejii osoo hin fudhatin dura waan ergaan ibse waliin wal bira qabi.';
+
+  @override
+  String get parcelDescriptionLabel => 'Keessa isaa';
+
+  @override
+  String get parcelCheckPhotoPrompt => 'Suuraa paakeejii kaasi';
+
+  @override
+  String get parcelCheckPhotoRequired =>
+      'Osoo hin fudhatin dura suuraan barbaachisa.';
+
+  @override
+  String get parcelCheckOk => 'Meeshaan wal simata, itti fufi';
+
+  @override
+  String get parcelRefuse => 'Didi';
+
+  @override
+  String get parcelRefuseTitle => 'Paakeejii kana maaliif didda?';
+
+  @override
+  String get parcelRefuseBody =>
+      'Ergaaf kaffaltiin haquu hir\'atee deebi\'a; kaffaltii sana ati argatta.';
+
+  @override
+  String get parcelPickupCodeLabel => 'Koodii fudhannaa ergaa';
+
+  @override
+  String get parcelPickupCodeHint => 'Koodii lakkoofsa 4 ergaa gaafadhu.';
+
+  @override
+  String get parcelPickupConfirm => 'Fudhannaa mirkaneessi';
+
+  @override
+  String get parcelRetakePhoto => 'Meeshaa irra deebi\'ii mirkaneessi';
+
+  @override
+  String get parcelDeliveryCodeLabel => 'Koodii geessaa fudhataa';
+
+  @override
+  String get parcelDeliveryCodeHint =>
+      'Fudhataan koodii lakkoofsa 4 SMS\'n argateera.';
+
+  @override
+  String get parcelCodeLocked =>
+      'Koodiiwwan dogoggoraa baay\'ee. Paakeejii kanaan itti fufuuf deeggarsa qunnamaa.';
+
+  @override
+  String get parcelReturnTitle => 'Paakeejii deebisi';
+
+  @override
+  String get parcelReturnBody =>
+      'Deeggarsi paakeejii kana ergaatti akka deebiftu si gaafateera. Ergaan koodii haaraa qaba.';
+
+  @override
+  String get parcelReturnStart => 'Gara ergaatti deebi\'i';
+
+  @override
+  String get parcelReturningBanner => 'Gara ergaatti deebi\'aa jira';
+
+  @override
+  String get parcelArrivedAtSender => 'Ergaa bira ga\'eera';
+
+  @override
+  String get parcelStepBackToSender => 'Ergaa bira deebi\'eera';
+
+  @override
+  String get parcelStepReturnCode => 'Koodii deebisaa';
+
+  @override
+  String get parcelReturnCodeLabel => 'Koodii deebisaa ergaa';
+
+  @override
+  String get parcelReturnCodeHint =>
+      'Ergaan koodii lakkoofsa 4 SMS\'n argateera.';
+
+  @override
+  String get parcelReturnConfirm => 'Deebisuu mirkaneessi';
+
+  @override
+  String get parcelReturnedTitle => 'Deebi\'eera';
+
+  @override
+  String parcelReturnedBody(String amount) {
+    return 'Paakeejiin ergaatti deebi\'eera. $amount argatteetta.';
+  }
+
+  @override
+  String get parcelRefusedTitle => 'Paakeejiin didame';
+
+  @override
+  String get parcelRefusedBody =>
+      'Deeggarsaaf himameera. Kaffaltii haquu ni argatta.';
+
+  @override
+  String get parcelEnded => 'Paakeejiin kun siif hin ramadamne.';
+
+  @override
+  String get parcelIssueSenderUnreachable => 'Ergaa argachuun hin danda\'amne';
+
+  @override
+  String get parcelIssueRecipientUnreachable =>
+      'Fudhataa argachuun hin danda\'amne';
+
+  @override
+  String get parcelIssueWrongLocation => 'Bakka dogoggoraa';
+
+  @override
+  String get parcelIssueDamaged => 'Paakeejiin miidhameera';
+
+  @override
+  String get earningsTabParcels => 'Paakeejiiwwan';
+
+  @override
+  String get parcelEarningsEmpty => 'Ammaaf galiin paakeejii hin jiru';
+
+  @override
+  String earningsParcelCount(int count) {
+    return 'Paakeejii $count';
+  }
+
+  @override
+  String earningsMonthSplit(String parcels, String fees) {
+    return 'Ji\'a kana: paakeejiiwwan $parcels · kaffaltii haquu $fees';
+  }
+
+  @override
+  String get parcelCancellationFee => 'Kaffaltii haquu';
+
+  @override
+  String get parcelOutcomeDelivered => 'Geessameera';
+
+  @override
+  String get parcelOutcomeReturned => 'Ergaatti deebi\'eera';
+
+  @override
+  String get parcelOutcomeFailed => 'Deeggarsaan cufameera';
+
+  @override
+  String get parcelOutcomeRefused => 'Iddoo fudhannaatti didame';
+
+  @override
+  String get parcelOutcomeCancelled => 'Ergaan haqeera';
 }

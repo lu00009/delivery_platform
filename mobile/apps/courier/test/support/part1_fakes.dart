@@ -5,6 +5,7 @@ import 'package:core/core.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permissions.dart';
 import 'package:courier/src/onboarding/image_pipeline.dart';
+import 'package:courier/src/parcels/parcel_api.dart';
 import 'package:courier/src/part2_api.dart';
 import 'package:courier/src/part2_routes.dart';
 import 'package:courier/src/providers.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'parcel_fakes.dart' show FakeCourierParcelApi;
 import 'part2_fakes.dart' show FakeDeliveryApi;
 
 const courierUser = AuthUser(
@@ -390,6 +392,7 @@ Future<List<Override>> courierOverrides({
     ),
     courierApiProvider.overrideWithValue(api),
     deliveryApiProvider.overrideWithValue(deliveries ?? FakeDeliveryApi()),
+    courierParcelApiProvider.overrideWithValue(FakeCourierParcelApi()),
     uploadApiProvider.overrideWithValue(uploads ?? FakeUploadApi()),
     permissionGatewayProvider.overrideWithValue(
       permissions ?? FakePermissionGateway(),

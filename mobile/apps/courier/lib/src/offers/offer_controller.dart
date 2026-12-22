@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
+import '../parcels/parcel_api.dart';
+import '../parcels/parcel_models.dart';
 import '../part2_api.dart';
 import '../providers.dart';
 import '../push/offer_alert.dart';
@@ -31,16 +33,21 @@ enum OfferOutcome {
 class OfferState {
   const OfferState({
     this.offer,
+    this.parcelOffer,
     this.deadline,
     this.accepting = false,
     this.declining = false,
     this.outcome,
     this.error,
     this.accepted,
+    this.acceptedParcel,
   });
 
-  /// The offer waiting for an answer, as the server last sent it.
+  /// The order offer waiting for an answer, as the server last sent it.
   final Offer? offer;
+
+  /// The parcel offer waiting for an answer (only when no order offer is).
+  final ParcelOffer? parcelOffer;
 
   /// When [offer] expires, on the device clock: the server's `expires_at`
   /// moved by the difference between the two clocks (from `seconds_left`),
@@ -59,7 +66,30 @@ class OfferState {
   /// Set once an accept succeeded: the screen opens the delivery.
   final Delivery? accepted;
 
+  /// Set once a parcel accept succeeded: the screen opens the parcel.
+  final CourierParcel? acceptedParcel;
+
   bool get busy => accepting || declining;
+
+  /// Whether an order or a parcel offer waits.
+  bool get hasOffer => offer != null || parcelOffer != null;
+
+  /// The waiting offer's id, either kind.
+  String? get offerId => offer?.id ?? parcelOffer?.id;
+
+  /// The same offer(s) with another flag set: the deadline keeps counting.
+  OfferState _waiting({
+    bool accepting = false,
+    bool declining = false,
+    AppFailure? error,
+  }) => OfferState(
+    offer: offer,
+    parcelOffer: parcelOffer,
+    deadline: deadline,
+    accepting: accepting,
+    declining: declining,
+    error: error,
+  );
 
   /// Seconds left at [now], never negative.
   int secondsLeft(DateTime now) {
@@ -161,39 +191,69 @@ class OfferController extends Notifier<OfferState> {
     if (state.busy || ref.read(sessionProvider) is! SignedIn) {
       return;
     }
-    final Offer? offer;
+    Offer? offer;
+    ParcelOffer? parcel;
     try {
       offer = await ref.read(deliveryApiProvider).currentOffer();
     } on AppFailure {
       // The next poll, event or resume tries again.
       return;
     }
+    if (!ref.mounted) {
+      return;
+    }
+    if (!_open(offer?.status, offer?.secondsLeft)) {
+      offer = null;
+      // A courier gets one offer at a time: a parcel only when no order
+      // waits.
+      try {
+        parcel = await ref.read(courierParcelApiProvider).currentOffer();
+        if (!_open(parcel?.status, parcel?.secondsLeft)) {
+          parcel = null;
+        }
+      } on AppFailure {
+        if (state.parcelOffer != null) {
+          // Keep the parcel offer on screen until the server says.
+          return;
+        }
+      }
+    }
     if (!ref.mounted || state.busy) {
       return;
     }
-    final shown = state.offer;
-    if (offer == null || offer.status != 'offered' || offer.secondsLeft <= 0) {
-      if (shown != null) {
+    final shownId = state.offerId;
+    final nextId = offer?.id ?? parcel?.id;
+    if (nextId == null) {
+      if (shownId != null) {
         _gone(OfferOutcome.expired);
       }
       return;
     }
-    if (shown?.id == offer.id) {
+    if (shownId == nextId) {
       // Same offer: keep the deadline already counting, take fresh details.
-      state = OfferState(offer: offer, deadline: state.deadline);
+      state = OfferState(
+        offer: offer,
+        parcelOffer: parcel,
+        deadline: state.deadline,
+      );
       return;
     }
-    _show(offer);
+    _show(offer: offer, parcel: parcel);
   }
 
-  void _show(Offer offer) {
-    final deadline = _now().add(Duration(seconds: offer.secondsLeft));
-    state = OfferState(offer: offer, deadline: deadline);
+  static bool _open(String? status, int? secondsLeft) =>
+      status == 'offered' && (secondsLeft ?? 0) > 0;
+
+  void _show({Offer? offer, ParcelOffer? parcel}) {
+    final id = offer?.id ?? parcel!.id;
+    final seconds = offer?.secondsLeft ?? parcel!.secondsLeft;
+    final deadline = _now().add(Duration(seconds: seconds));
+    state = OfferState(offer: offer, parcelOffer: parcel, deadline: deadline);
     _expiry?.cancel();
-    _expiry = Timer(deadline.difference(_now()), () => _expired(offer.id));
+    _expiry = Timer(deadline.difference(_now()), () => _expired(id));
     unawaited(
       _alert.ring(
-        shortCode: offer.shortCode,
+        shortCode: offer?.shortCode ?? parcel!.shortCode,
         // The notification counts on the device clock too.
         until: DateTime.now().add(deadline.difference(_now())),
         strings: ref.read(courierStringsProvider),
@@ -203,7 +263,7 @@ class OfferController extends Notifier<OfferState> {
   }
 
   void _expired(String offerId) {
-    if (!ref.mounted || state.offer?.id != offerId || state.busy) {
+    if (!ref.mounted || state.offerId != offerId || state.busy) {
       return;
     }
     _gone(OfferOutcome.expired);
@@ -223,23 +283,22 @@ class OfferController extends Notifier<OfferState> {
   /// `GET /courier/deliveries/current`, since the accept may have gone
   /// through: accepting is never sent twice blindly.
   Future<void> accept() async {
+    final parcel = state.parcelOffer;
+    if (parcel != null && !state.busy) {
+      return _acceptParcel(parcel);
+    }
     final offer = state.offer;
     if (offer == null || state.busy) {
       return;
     }
     unawaited(_alert.stop());
-    state = OfferState(offer: offer, deadline: state.deadline, accepting: true);
+    state = state._waiting(accepting: true);
     final api = ref.read(deliveryApiProvider);
     try {
       final delivery = await api.acceptOffer(offer.id);
       _accepted(delivery);
     } on ServerFailure catch (f) {
-      final outcome = switch (f.code) {
-        'ALREADY_ASSIGNED' => OfferOutcome.taken,
-        'COURIER_BUSY' => OfferOutcome.busy,
-        'COURIER_NOT_AVAILABLE' => OfferOutcome.notAvailable,
-        _ => OfferOutcome.expired,
-      };
+      final outcome = _outcomeOf(f);
       // OFFER_EXPIRED / COURIER_BUSY also answer a repeat of an accept that
       // went through: the delivery then shows that this courier has it.
       final mine = await _myDelivery(offer.orderId);
@@ -254,9 +313,62 @@ class OfferController extends Notifier<OfferState> {
       if (mine != null) {
         _accepted(mine);
       } else if (ref.mounted) {
-        state = OfferState(offer: offer, deadline: state.deadline, error: f);
+        state = state._waiting(error: f);
       }
     }
+  }
+
+  /// [accept] for a parcel offer: the same answers, checked against
+  /// `GET /courier/parcels/current` when the answer is lost.
+  Future<void> _acceptParcel(ParcelOffer offer) async {
+    unawaited(_alert.stop());
+    state = state._waiting(accepting: true);
+    final api = ref.read(courierParcelApiProvider);
+    try {
+      _acceptedParcel(await api.acceptOffer(offer.id));
+    } on ServerFailure catch (f) {
+      final mine = await _myParcel(offer.parcelId);
+      if (mine != null) {
+        _acceptedParcel(mine);
+      } else if (ref.mounted) {
+        _gone(_outcomeOf(f));
+        unawaited(refresh());
+      }
+    } on AppFailure catch (f) {
+      final mine = await _myParcel(offer.parcelId);
+      if (mine != null) {
+        _acceptedParcel(mine);
+      } else if (ref.mounted) {
+        state = state._waiting(error: f);
+      }
+    }
+  }
+
+  static OfferOutcome _outcomeOf(ServerFailure f) => switch (f.code) {
+    'ALREADY_ASSIGNED' => OfferOutcome.taken,
+    'COURIER_BUSY' => OfferOutcome.busy,
+    'COURIER_NOT_AVAILABLE' => OfferOutcome.notAvailable,
+    _ => OfferOutcome.expired,
+  };
+
+  Future<CourierParcel?> _myParcel(String parcelId) async {
+    try {
+      final current = await ref.read(courierParcelApiProvider).current();
+      return current?.id == parcelId ? current : null;
+    } on AppFailure {
+      return null;
+    }
+  }
+
+  void _acceptedParcel(CourierParcel parcel) {
+    if (!ref.mounted) {
+      return;
+    }
+    _expiry?.cancel();
+    _expiry = null;
+    unawaited(_alert.stop());
+    state = OfferState(acceptedParcel: parcel);
+    unawaited(ref.read(shiftProvider.notifier).refresh());
   }
 
   Future<Delivery?> _myDelivery(String orderId) async {
@@ -283,14 +395,19 @@ class OfferController extends Notifier<OfferState> {
   /// `POST /courier/offers/{id}/decline` with [reason]. An offer that is
   /// already gone on the server counts as declined.
   Future<void> decline(String reason) async {
-    final offer = state.offer;
-    if (offer == null || state.busy) {
+    final id = state.offerId;
+    if (id == null || state.busy) {
       return;
     }
+    final isParcel = state.parcelOffer != null;
     unawaited(_alert.stop());
-    state = OfferState(offer: offer, deadline: state.deadline, declining: true);
+    state = state._waiting(declining: true);
     try {
-      await ref.read(deliveryApiProvider).declineOffer(offer.id, reason);
+      if (isParcel) {
+        await ref.read(courierParcelApiProvider).declineOffer(id, reason);
+      } else {
+        await ref.read(deliveryApiProvider).declineOffer(id, reason);
+      }
       if (ref.mounted) {
         _gone(null);
       }
@@ -300,7 +417,7 @@ class OfferController extends Notifier<OfferState> {
       }
     } on AppFailure catch (f) {
       if (ref.mounted) {
-        state = OfferState(offer: offer, deadline: state.deadline, error: f);
+        state = state._waiting(error: f);
       }
       return;
     }
@@ -309,7 +426,7 @@ class OfferController extends Notifier<OfferState> {
 
   /// The screen showed [OfferState.outcome] or opened the accepted delivery.
   void clearOutcome() {
-    if (!state.busy && state.offer == null) {
+    if (!state.busy && !state.hasOffer) {
       state = const OfferState();
     }
   }

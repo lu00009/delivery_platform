@@ -403,4 +403,231 @@ class CourierLocalizationsAm extends CourierLocalizations {
 
   @override
   String get payoutAccountChange => 'ቀይር';
+
+  @override
+  String get parcelLabel => 'ጥቅል';
+
+  @override
+  String parcelTitle(String code) {
+    return 'ጥቅል $code';
+  }
+
+  @override
+  String get parcelNone => 'ንቁ ጥቅል የለም';
+
+  @override
+  String get parcelCodeLabel => 'ኮድ';
+
+  @override
+  String get parcelAreaUnknown => 'ስም ከሌለው አካባቢ ውጭ';
+
+  @override
+  String get parcelOfferAddressesLater =>
+      'ሙሉ አድራሻዎችንና ስልክ ቁጥሮችን ከተቀበሉ በኋላ ያያሉ።';
+
+  @override
+  String homeActiveParcel(String code) {
+    return 'ጥቅል $code እያደረሱ ነው።';
+  }
+
+  @override
+  String get parcelBackToSender => 'ወደ ላኪው ይመለሱ';
+
+  @override
+  String parcelSenderLine(String name) {
+    return 'ላኪ፦ $name';
+  }
+
+  @override
+  String parcelRecipientLine(String name) {
+    return 'ተቀባይ፦ $name';
+  }
+
+  @override
+  String parcelContactLine(String name, String phone) {
+    return 'ለ $name ያስረክቡ፣ $phone';
+  }
+
+  @override
+  String get parcelStepGoToPickup => 'ወደ መቀበያው ይሂዱ';
+
+  @override
+  String get parcelStepCheckItem => 'ዕቃውን ያረጋግጡ';
+
+  @override
+  String get parcelStepPickupCode => 'የመቀበያ ኮድ';
+
+  @override
+  String get parcelStepGoToDropoff => 'ወደ ማድረሻው ይሂዱ';
+
+  @override
+  String get parcelStepDeliveryCode => 'የማድረሻ ኮድ';
+
+  @override
+  String get parcelArrivedAtPickup => 'መቀበያው ደርሻለሁ';
+
+  @override
+  String get parcelArrivedAtDropoff => 'ማድረሻው ደርሻለሁ';
+
+  @override
+  String parcelWaiting(String time) {
+    return 'በመጠበቅ ላይ $time';
+  }
+
+  @override
+  String parcelWaitFreeLeft(String time) {
+    return 'የቀረው ነፃ መጠበቂያ፦ $time';
+  }
+
+  @override
+  String parcelWaitOver(int minutes) {
+    return 'ከነፃ መጠበቂያው $minutes ደቂቃ አልፏል። ድጋፍ ሰጪዎች ያዩታል።';
+  }
+
+  @override
+  String get parcelWaitNoFree => 'ምን ያህል እንደጠበቁ ድጋፍ ሰጪዎች ያያሉ።';
+
+  @override
+  String get parcelCheckTitle => 'ዕቃውን ያረጋግጡ';
+
+  @override
+  String get parcelCheckHint => 'ጥቅሉን ከመውሰድዎ በፊት ላኪው ከገለጸው ጋር ያወዳድሩ።';
+
+  @override
+  String get parcelDescriptionLabel => 'ውስጡ ያለው';
+
+  @override
+  String get parcelCheckPhotoPrompt => 'የጥቅሉን ፎቶ ያንሱ';
+
+  @override
+  String get parcelCheckPhotoRequired => 'ከመውሰድዎ በፊት ፎቶ ያስፈልጋል።';
+
+  @override
+  String get parcelCheckOk => 'ዕቃው ይዛመዳል፣ ይቀጥሉ';
+
+  @override
+  String get parcelRefuse => 'እምቢ ይበሉ';
+
+  @override
+  String get parcelRefuseTitle => 'ይህን ጥቅል ለምን እምቢ ይላሉ?';
+
+  @override
+  String get parcelRefuseBody =>
+      'ለላኪው የስረዛ ክፍያው ተቀንሶ ይመለስለታል፤ ክፍያውን እርስዎ ያገኛሉ።';
+
+  @override
+  String get parcelPickupCodeLabel => 'የላኪው የመቀበያ ኮድ';
+
+  @override
+  String get parcelPickupCodeHint => 'ባለ 4 አሃዝ ኮዱን ላኪውን ይጠይቁ።';
+
+  @override
+  String get parcelPickupConfirm => 'መቀበሉን ያረጋግጡ';
+
+  @override
+  String get parcelRetakePhoto => 'ዕቃውን እንደገና ያረጋግጡ';
+
+  @override
+  String get parcelDeliveryCodeLabel => 'የተቀባዩ የማድረሻ ኮድ';
+
+  @override
+  String get parcelDeliveryCodeHint => 'ተቀባዩ ባለ 4 አሃዝ ኮዱን በኤስኤምኤስ አግኝቷል።';
+
+  @override
+  String get parcelCodeLocked =>
+      'በጣም ብዙ የተሳሳቱ ኮዶች። በዚህ ጥቅል ለመቀጠል ድጋፍ ሰጪዎችን ያግኙ።';
+
+  @override
+  String get parcelReturnTitle => 'ጥቅሉን ይመልሱ';
+
+  @override
+  String get parcelReturnBody =>
+      'ድጋፍ ሰጪዎች ይህን ጥቅል ለላኪው እንዲመልሱ ጠይቀዋል። ላኪው አዲስ ኮድ አለው።';
+
+  @override
+  String get parcelReturnStart => 'ወደ ላኪው ይመለሱ';
+
+  @override
+  String get parcelReturningBanner => 'ወደ ላኪው በመመለስ ላይ';
+
+  @override
+  String get parcelArrivedAtSender => 'ላኪው ጋር ደርሻለሁ';
+
+  @override
+  String get parcelStepBackToSender => 'ላኪው ጋር ተመልሻለሁ';
+
+  @override
+  String get parcelStepReturnCode => 'የመመለሻ ኮድ';
+
+  @override
+  String get parcelReturnCodeLabel => 'የላኪው የመመለሻ ኮድ';
+
+  @override
+  String get parcelReturnCodeHint => 'ላኪው ባለ 4 አሃዝ ኮዱን በኤስኤምኤስ አግኝቷል።';
+
+  @override
+  String get parcelReturnConfirm => 'መመለሱን ያረጋግጡ';
+
+  @override
+  String get parcelReturnedTitle => 'ተመልሷል';
+
+  @override
+  String parcelReturnedBody(String amount) {
+    return 'ጥቅሉ ለላኪው ተመልሷል። $amount አግኝተዋል።';
+  }
+
+  @override
+  String get parcelRefusedTitle => 'ጥቅሉ ተቀባይነት አላገኘም';
+
+  @override
+  String get parcelRefusedBody => 'ድጋፍ ሰጪዎች ተነግሯቸዋል። የስረዛ ክፍያውን ያገኛሉ።';
+
+  @override
+  String get parcelEnded => 'ይህ ጥቅል ከእንግዲህ ለእርስዎ አልተመደበም።';
+
+  @override
+  String get parcelIssueSenderUnreachable => 'ላኪውን ማግኘት አልተቻለም';
+
+  @override
+  String get parcelIssueRecipientUnreachable => 'ተቀባዩን ማግኘት አልተቻለም';
+
+  @override
+  String get parcelIssueWrongLocation => 'የተሳሳተ ቦታ';
+
+  @override
+  String get parcelIssueDamaged => 'ጥቅሉ ተጎድቷል';
+
+  @override
+  String get earningsTabParcels => 'ጥቅሎች';
+
+  @override
+  String get parcelEarningsEmpty => 'እስካሁን የጥቅል ገቢ የለም';
+
+  @override
+  String earningsParcelCount(int count) {
+    return '$count ጥቅሎች';
+  }
+
+  @override
+  String earningsMonthSplit(String parcels, String fees) {
+    return 'በዚህ ወር፦ ጥቅሎች $parcels · የስረዛ ክፍያዎች $fees';
+  }
+
+  @override
+  String get parcelCancellationFee => 'የስረዛ ክፍያ';
+
+  @override
+  String get parcelOutcomeDelivered => 'ደርሷል';
+
+  @override
+  String get parcelOutcomeReturned => 'ለላኪው ተመልሷል';
+
+  @override
+  String get parcelOutcomeFailed => 'በድጋፍ ሰጪዎች ተዘግቷል';
+
+  @override
+  String get parcelOutcomeRefused => 'በመቀበያው ተቀባይነት አላገኘም';
+
+  @override
+  String get parcelOutcomeCancelled => 'በላኪው ተሰርዟል';
 }

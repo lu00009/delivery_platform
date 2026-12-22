@@ -3763,6 +3763,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcel Config
+         * @description Whether AdamaGo Send is on, and the fees and limits to show before sending.
+         *
+         *     Answers even when parcels are off (``enabled`` false), so the app can hide
+         *     every way in.
+         */
+        get: operations["parcel_config_api_v1_parcels_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/quote": {
         parameters: {
             query?: never;
@@ -9520,6 +9543,41 @@ export interface components {
         ParcelCancelIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * ParcelConfigOut
+         * @description What the sender app needs before sending: whether parcels are on, and fees and limits.
+         */
+        ParcelConfigOut: {
+            /**
+             * Enabled
+             * @description Off: hide AdamaGo Send; quote and create are 403.
+             */
+            enabled: boolean;
+            /**
+             * Cancellation Fee Santim
+             * @description Kept for the courier when the sender cancels after assignment, or the courier refuses the parcel.
+             */
+            cancellation_fee_santim: number;
+            /** Max Declared Value Santim */
+            max_declared_value_santim: number;
+            /**
+             * Free Wait Min
+             * @description Minutes a courier waits for free at a stop.
+             */
+            free_wait_min: number;
+            /** Sizes */
+            sizes: {
+                [key: string]: components["schemas"]["ParcelConfigSizeOut"];
+            };
+        };
+        /** ParcelConfigSizeOut */
+        ParcelConfigSizeOut: {
+            /**
+             * Base Fee Santim
+             * @description The size's price up to its base distance.
+             */
+            base_fee_santim: number;
         };
         /**
          * ParcelCreateIn
@@ -23763,6 +23821,44 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    parcel_config_api_v1_parcels_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelConfigOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

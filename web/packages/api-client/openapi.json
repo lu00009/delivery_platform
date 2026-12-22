@@ -17344,6 +17344,53 @@
         }
       }
     },
+    "/api/v1/parcels/config": {
+      "get": {
+        "tags": [
+          "parcels"
+        ],
+        "summary": "Parcel Config",
+        "description": "Whether AdamaGo Send is on, and the fees and limits to show before sending.\n\nAnswers even when parcels are off (``enabled`` false), so the app can hide\nevery way in.",
+        "operationId": "parcel_config_api_v1_parcels_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelConfigOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/parcels/quote": {
       "post": {
         "tags": [
@@ -32237,6 +32284,63 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ParcelCancelIn"
+      },
+      "ParcelConfigOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Off: hide AdamaGo Send; quote and create are 403."
+          },
+          "cancellation_fee_santim": {
+            "type": "integer",
+            "title": "Cancellation Fee Santim",
+            "description": "Kept for the courier when the sender cancels after assignment, or the courier refuses the parcel."
+          },
+          "max_declared_value_santim": {
+            "type": "integer",
+            "title": "Max Declared Value Santim"
+          },
+          "free_wait_min": {
+            "type": "integer",
+            "title": "Free Wait Min",
+            "description": "Minutes a courier waits for free at a stop."
+          },
+          "sizes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParcelConfigSizeOut"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/ParcelSize"
+            },
+            "type": "object",
+            "title": "Sizes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "cancellation_fee_santim",
+          "max_declared_value_santim",
+          "free_wait_min",
+          "sizes"
+        ],
+        "title": "ParcelConfigOut",
+        "description": "What the sender app needs before sending: whether parcels are on, and fees and limits."
+      },
+      "ParcelConfigSizeOut": {
+        "properties": {
+          "base_fee_santim": {
+            "type": "integer",
+            "title": "Base Fee Santim",
+            "description": "The size's price up to its base distance."
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_fee_santim"
+        ],
+        "title": "ParcelConfigSizeOut"
       },
       "ParcelCreateIn": {
         "properties": {

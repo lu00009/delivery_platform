@@ -53,10 +53,12 @@ from app.modules.parcels.models import (
     ParcelStatus,
     ParcelStatusHistory,
 )
-from app.modules.parcels.pricing import eligible_vehicle_types, price_parcel
+from app.modules.parcels.pricing import eligible_vehicle_types, price_parcel, size_pricing
 from app.modules.parcels.quote_store import QUOTE_TTL_SECONDS, QuotedPoint, StoredParcelQuote
 from app.modules.parcels.schemas import (
     AdminParcelSummaryOut,
+    ParcelConfigOut,
+    ParcelConfigSizeOut,
     ParcelCreateIn,
     ParcelDetailOut,
     ParcelDropoffOut,
@@ -95,6 +97,21 @@ async def _enabled_settings(session: AsyncSession, redis: Redis) -> PlatformSett
     if not settings.parcels.enabled:
         raise ParcelsDisabled()
     return settings
+
+
+async def config(session: AsyncSession, redis: Redis) -> ParcelConfigOut:
+    """Whether parcels are on, with the fees and limits the sender sees before sending."""
+    parcels = (await get_current_settings(session, redis)).parcels
+    return ParcelConfigOut(
+        enabled=parcels.enabled,
+        cancellation_fee_santim=parcels.cancellation_fee_santim,
+        max_declared_value_santim=parcels.max_declared_value_santim,
+        free_wait_min=parcels.free_wait_min,
+        sizes={
+            size: ParcelConfigSizeOut(base_fee_santim=size_pricing(size, parcels).base_fee_santim)
+            for size in ParcelSize
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

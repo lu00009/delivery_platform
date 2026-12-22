@@ -72,6 +72,23 @@ class ParcelQuoteIn(BaseModel):
     size: ParcelSize
 
 
+class ParcelConfigSizeOut(BaseModel):
+    base_fee_santim: int = Field(description="The size's price up to its base distance.")
+
+
+class ParcelConfigOut(BaseModel):
+    """What the sender app needs before sending: whether parcels are on, and fees and limits."""
+
+    enabled: bool = Field(description="Off: hide AdamaGo Send; quote and create are 403.")
+    cancellation_fee_santim: int = Field(
+        description="Kept for the courier when the sender cancels after assignment, "
+        "or the courier refuses the parcel."
+    )
+    max_declared_value_santim: int
+    free_wait_min: int = Field(description="Minutes a courier waits for free at a stop.")
+    sizes: dict[ParcelSize, ParcelConfigSizeOut]
+
+
 class ParcelQuoteOut(BaseModel):
     quote_id: uuid.UUID
     expires_at: datetime = Field(description="Create the parcel before this, or quote again.")

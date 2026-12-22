@@ -2,6 +2,7 @@
 
 import { postAuth } from "@adamago/api-client/next/browser";
 import { safeNextPath } from "@adamago/api-client/next/config";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useId, useState } from "react";
@@ -39,6 +40,7 @@ export function PhoneLoginForm({
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const errorText = useApiErrorText();
   const phoneId = useId();
   const codeId = useId();
@@ -63,6 +65,9 @@ export function PhoneLoginForm({
   }, [resendIn]);
 
   function signedIn() {
+    // Nothing fetched before signing in (another account's, or a guest's) may
+    // show for this account: drop it all and refetch what is on screen.
+    void queryClient.resetQueries();
     if (onSignedIn) {
       onSignedIn();
       return;

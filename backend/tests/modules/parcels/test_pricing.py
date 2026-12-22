@@ -165,9 +165,15 @@ def test_the_defaults_price_every_size() -> None:
 # ---------------------------------------------------------------------------
 # Eligible vehicles
 
-ALL = [VehicleType.BICYCLE, VehicleType.MOTORBIKE, VehicleType.CAR, VehicleType.ON_FOOT]
-NO_FOOT = [VehicleType.BICYCLE, VehicleType.MOTORBIKE, VehicleType.CAR]
-MOTOR = [VehicleType.MOTORBIKE, VehicleType.CAR]
+ALL = [
+    VehicleType.BICYCLE,
+    VehicleType.MOTORBIKE,
+    VehicleType.CAR,
+    VehicleType.ON_FOOT,
+    VehicleType.BAJAJ,
+]
+NO_FOOT = [VehicleType.BICYCLE, VehicleType.MOTORBIKE, VehicleType.CAR, VehicleType.BAJAJ]
+MOTOR = [VehicleType.MOTORBIKE, VehicleType.CAR, VehicleType.BAJAJ]
 
 
 @pytest.mark.parametrize(

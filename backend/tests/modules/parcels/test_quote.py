@@ -58,7 +58,7 @@ async def test_quote_within_the_base_distance(
     assert body["distance_fee_santim"] == 0
     assert body["total_santim"] == 5_000
     assert body["settings_version"] == platform.version
-    assert body["eligible_vehicle_types"] == ["bicycle", "motorbike", "car", "on_foot"]
+    assert body["eligible_vehicle_types"] == ["bicycle", "motorbike", "car", "on_foot", "bajaj"]
     assert body["expires_at"] == (
         (WEDNESDAY_10_00 + timedelta(seconds=QUOTE_TTL_SECONDS)).isoformat().replace("+00:00", "Z")
     )
@@ -88,7 +88,11 @@ async def test_quote_beyond_the_base_distance_matches_the_pricing_function(
     assert body["distance_fee_santim"] == price.distance_fee_santim > 0
     assert body["total_santim"] == price.total_santim
     # Beyond the 3 km on-foot limit; large parcels only by motor vehicle.
-    expected = ["motorbike", "car"] if size is ParcelSize.LARGE else ["bicycle", "motorbike", "car"]
+    expected = (
+        ["motorbike", "car", "bajaj"]
+        if size is ParcelSize.LARGE
+        else ["bicycle", "motorbike", "car", "bajaj"]
+    )
     assert body["eligible_vehicle_types"] == expected
 
 

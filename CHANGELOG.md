@@ -107,4 +107,5 @@
   - **Pickup contact:** the customer app's send flow uses the sender's own name and phone as the pickup contact without showing a form. "Someone else hands it over" opens the name and phone fields.
   - **Cart:** each cart line has − / + buttons; − at 1 removes the line. The bin icon stays.
   - No migration. en/am/om strings; the Amharic and Afaan Oromo ones need a native-speaker review.
+- fix(customer): the home screen shows no merchant type chip until the active types have loaded (or if loading fails), so a type an admin switched off, such as Pharmacy, no longer flashes while the app starts.
 - feat(parcels): on test servers (`OTP_SHOW_CODE=true`), where SMS only goes to the log, the sender's parcel view returns `test_delivery_code` (the recipient's code, from pickup until delivery) and the customer app shows it as "Recipient's code (test only)"; it is always null in production. The courier can tap a sender's photo on "Check the item" to see it full screen and zoom in.

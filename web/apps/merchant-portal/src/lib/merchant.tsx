@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
 import { api } from "./api";
+import { merchantStateOf } from "./merchant-state";
 import { readStoreCookie, writeStoreCookie } from "./store-cookie";
 
 export type OwnerMerchant = Schemas["MerchantOwnerMeOut"];
@@ -34,12 +35,6 @@ interface MerchantContextValue {
 
 const MerchantContext = createContext<MerchantContextValue | null>(null);
 
-function merchantIdsOf(error: unknown): string[] | null {
-  if (!(error instanceof ApiError) || error.code !== "MERCHANT_ID_REQUIRED") return null;
-  const ids = error.details.merchant_ids;
-  return Array.isArray(ids) ? ids.map(String) : [];
-}
-
 export function MerchantProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [chosen, setChosen] = useState<string | null>(() =>
@@ -62,28 +57,24 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
   }, [client]);
 
   const state = useMemo<MerchantState>(() => {
-    if (query.data) return { kind: "ready", merchant: query.data };
-    if (query.isPending) return { kind: "loading" };
-    const error = query.error;
-    const ids = merchantIdsOf(error);
-    if (ids) return { kind: "choose", merchantIds: ids };
-    if (error instanceof ApiError && error.code === "MERCHANT_NOT_FOUND") {
+    const decided = merchantStateOf({ data: query.data, isPending: query.isPending, error: query.error, chosen });
+    if (decided === "forget-choice") {
       // A chosen store they no longer work for: forget it and ask again.
-      if (chosen) {
-        queueMicrotask(() => {
-          choose(null);
-        });
-        return { kind: "loading" };
-      }
-      return { kind: "none" };
+      queueMicrotask(() => {
+        choose(null);
+      });
+      return { kind: "loading" };
     }
-    return {
-      kind: "error",
-      error,
-      retry: () => {
-        void query.refetch();
-      },
-    };
+    if (decided === "error") {
+      return {
+        kind: "error",
+        error: query.error,
+        retry: () => {
+          void query.refetch();
+        },
+      };
+    }
+    return decided;
   }, [query, chosen, choose]);
 
   const value = useMemo(() => ({ state, choose, refresh }), [state, choose, refresh]);

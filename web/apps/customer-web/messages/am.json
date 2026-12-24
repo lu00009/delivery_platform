@@ -1,7 +1,7 @@
 {
   "customer": {
     "title": "AdamaGo",
-    "tagline": "ምግብ፣ ሸቀጣ ሸቀጥ እና መድኃኒት በአዳማ ውስጥ እናደርሳለን።",
+    "tagline": "ምግብ እና ሸቀጣ ሸቀጥ በአዳማ ውስጥ እናደርሳለን።",
     "signIn": "ግባ",
     "myAccount": "የእኔ መለያ",
     "myOrders": "የእኔ ትዕዛዞች",
@@ -64,7 +64,7 @@
     "decrease": "አንድ ቀንስ",
     "increase": "አንድ ጨምር",
     "emptyTitle": "ጋሪዎ ባዶ ነው",
-    "emptyBody": "በአቅራቢያዎ ካለ ምግብ ቤት፣ ሱቅ ወይም ፋርማሲ የሆነ ነገር ይጨምሩ።",
+    "emptyBody": "በአቅራቢያዎ ካለ ምግብ ቤት ወይም ሱቅ የሆነ ነገር ይጨምሩ።",
     "browse": "ግብይት ጀምር",
     "quantityOf": "የ{name} ብዛት",
     "remove": "አስወግድ",

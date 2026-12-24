@@ -32,7 +32,27 @@ export const IMPORT_COLUMNS = [
 export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
 const REQUIRED_COLUMNS: readonly ImportColumn[] = ["section", "name", "price"];
 
-export const IMPORT_TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nBurgers,Cheese Burger,"Beef, cheddar and onions",250.00,,yes,no,,0\n`;
+/** The columns to tell a store about: `prescription` only concerns pharmacies. */
+export function importColumns(category: Schemas["MerchantCategory"]): ImportColumn[] {
+  return IMPORT_COLUMNS.filter((column) => column !== "prescription" || category === "pharmacy");
+}
+
+const TEMPLATE_ROW: Record<ImportColumn, string> = {
+  section: "Burgers",
+  name: "Cheese Burger",
+  description: '"Beef, cheddar and onions"',
+  price: "250.00",
+  stock: "",
+  available: "yes",
+  prescription: "no",
+  category: "",
+  sort_order: "0",
+};
+
+export function importTemplate(category: Schemas["MerchantCategory"]): string {
+  const columns = importColumns(category);
+  return `${columns.join(",")}\n${columns.map((column) => TEMPLATE_ROW[column]).join(",")}\n`;
+}
 
 export type RowErrorCode =
   | "required"

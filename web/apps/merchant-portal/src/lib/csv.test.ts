@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiRowErrors, IMPORT_TEMPLATE, parseCsv, parseProductCsv } from "./csv";
+import { apiRowErrors, importTemplate, parseCsv, parseProductCsv } from "./csv";
 
 describe("parseCsv", () => {
   it("handles quotes, escaped quotes, CRLF and newlines inside quotes", () => {
@@ -26,8 +26,14 @@ describe("parseCsv", () => {
 });
 
 describe("parseProductCsv", () => {
-  it("parses the template", () => {
-    const result = parseProductCsv(IMPORT_TEMPLATE);
+  it("mentions prescriptions only to pharmacies", () => {
+    expect(importTemplate("food")).not.toContain("prescription");
+    expect(importTemplate("grocery_shop")).not.toContain("prescription");
+    expect(importTemplate("pharmacy")).toContain("prescription");
+  });
+
+  it.each(["food", "pharmacy"] as const)("parses the %s template", (category) => {
+    const result = parseProductCsv(importTemplate(category));
     expect(result.errors).toEqual([]);
     expect(result.fileErrors).toEqual([]);
     expect(result.rows).toEqual([

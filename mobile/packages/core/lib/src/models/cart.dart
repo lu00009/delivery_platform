@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../theme/adamago_item_icons.dart';
 import 'enums.dart';
 import 'money.dart';
 
@@ -69,6 +70,7 @@ abstract class CartItem with _$CartItem {
     required List<CartItemProblem> problems,
     required DateTime createdAt,
     required DateTime updatedAt,
+    String? iconKey,
   }) = _CartItem;
 
   factory CartItem.fromJson(Map<String, Object?> json) =>
@@ -76,6 +78,9 @@ abstract class CartItem with _$CartItem {
 
   Money get unitPrice => Money(unitPriceSantim);
   Money get lineTotal => Money(lineTotalSantim);
+
+  /// Shown when there is no photo.
+  ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
 }
 
 /// `CartOptionOut`.

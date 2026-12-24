@@ -97,18 +97,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               const SizedBox(height: AdamaGoSpace.s12),
             ],
             const SizedBox(height: AdamaGoSpace.s4),
-            _PromoField(
-              controller: _promo,
-              applied: q.promoCode,
-              failure: s.promoFailure,
-              busy: s.quoting || s.placed || s.paying,
-              onApply: () => unawaited(_applyPromo()),
-              onRemove: () => unawaited(_controller.removePromo()),
+            AgCard(
+              child: _PromoField(
+                controller: _promo,
+                applied: q.promoCode,
+                failure: s.promoFailure,
+                busy: s.quoting || s.placed || s.paying,
+                onApply: () => unawaited(_applyPromo()),
+                onRemove: () => unawaited(_controller.removePromo()),
+              ),
             ),
             const SizedBox(height: AdamaGoSpace.s16),
-            _MethodPicker(
-              value: s.method,
-              onChanged: s.placed || s.paying ? null : _controller.setMethod,
+            AgCard(
+              child: _MethodPicker(
+                value: s.method,
+                onChanged: s.placed || s.paying ? null : _controller.setMethod,
+              ),
             ),
             const SizedBox(height: AdamaGoSpace.s16),
             _Totals(quote: q),
@@ -123,7 +127,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final quote = s.quote;
     final payFailure = s.payFailure;
     return Scaffold(
-      appBar: AppBar(title: Text(l.checkoutTitle)),
+      appBar: AppBar(centerTitle: true, title: Text(l.checkoutTitle)),
       body: ConnectivityBanner(child: body),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -150,6 +154,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     : l.checkoutPay(formatMoney(context, quote.total)),
                 icon: AgIcons.creditCard,
                 size: AgButtonSize.pay,
+                pill: true,
                 expand: true,
                 loading: s.paying,
                 onPressed: s.canPay ? () => unawaited(_pay()) : null,
@@ -262,7 +267,15 @@ class _GroupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(group.merchantName, style: text.titleMedium),
+          Row(
+            children: [
+              const Icon(AgIcons.storefront),
+              const SizedBox(width: AdamaGoSpace.s8),
+              Expanded(
+                child: Text(group.merchantName, style: text.titleMedium),
+              ),
+            ],
+          ),
           const SizedBox(height: AdamaGoSpace.s8),
           _AmountRow(label: l.cartSubtotal, amount: group.subtotal),
           _AmountRow(label: l.checkoutDeliveryFee, amount: group.deliveryFee),

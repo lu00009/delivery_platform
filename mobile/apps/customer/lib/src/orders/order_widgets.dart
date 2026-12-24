@@ -90,17 +90,19 @@ class OrderTimeline extends StatelessWidget {
                   child: Column(
                     children: [
                       Icon(
-                        orderStatusStyle(l, change.toStatus).$2,
+                        i < history.length - 1
+                            ? AgIconsFill.checkCircle
+                            : orderStatusStyle(l, change.toStatus).$2,
                         size: 20,
                         color: i == history.length - 1
                             ? toneColor(
                                 c,
                                 orderStatusStyle(l, change.toStatus).$3,
                               )
-                            : c.textSecondary,
+                            : c.success,
                       ),
                       if (i < history.length - 1)
-                        Expanded(child: Container(width: 2, color: c.border)),
+                        Expanded(child: Container(width: 2, color: c.success)),
                     ],
                   ),
                 ),
@@ -164,7 +166,6 @@ class DeliveryCodeCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final spaced = code.split('').join(' ');
     return AgCard(
-      highlighted: true,
       child: Column(
         children: [
           Text(title ?? l.orderOtpTitle, style: text.titleMedium),
@@ -186,8 +187,7 @@ class DeliveryCodeCard extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: c.surface2,
-                      borderRadius: AdamaGoRadius.chipAll,
-                      border: Border.all(color: c.brand, width: 2),
+                      borderRadius: AdamaGoRadius.cardAll,
                     ),
                     child: Text(
                       digit,
@@ -279,10 +279,10 @@ class CourierCard extends StatelessWidget {
             ),
           ),
           if (onCall != null)
-            IconButton.filledTonal(
+            IconButton.filled(
               tooltip: l.orderCallCourier,
               onPressed: onCall,
-              icon: const Icon(AgIcons.phone),
+              icon: const Icon(AgIconsFill.phone),
             ),
         ],
       ),
@@ -311,6 +311,8 @@ class OrderItemsCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  ItemIcon(item.icon),
+                  const SizedBox(width: AdamaGoSpace.s12),
                   Text(
                     '${item.quantity}×',
                     style: AdamaGoText.tabular(text.bodyMedium!),

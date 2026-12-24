@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../errors/app_failure.dart';
 import '../errors/failure_messages.dart';
 import '../l10n/localization.dart';
+import '../theme/adamago_item_icons.dart';
 import '../theme/adamago_tokens.dart';
 import 'buttons.dart';
 import 'icons.dart';
@@ -18,9 +19,11 @@ class _StateLayout extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.footnote,
+    this.itemIcon,
   });
 
   final IconData icon;
+  final ItemIconKey? itemIcon;
   final String title;
   final String? body;
   final String? actionLabel;
@@ -34,22 +37,26 @@ class _StateLayout extends StatelessWidget {
     final b = body;
     final label = actionLabel;
     final note = footnote;
+    final item = itemIcon;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AdamaGoSpace.s24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: c.surface2,
-                shape: BoxShape.circle,
+            if (item != null)
+              ItemIcon(item, size: 128)
+            else
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: c.brandSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 44, color: c.iconLine),
               ),
-              child: Icon(icon, size: 44, color: c.brand),
-            ),
-            const SizedBox(height: AdamaGoSpace.s16),
+            const SizedBox(height: AdamaGoSpace.s24),
             Text(title, style: text.titleLarge, textAlign: TextAlign.center),
             if (b != null) ...[
               const SizedBox(height: AdamaGoSpace.s8),
@@ -61,11 +68,7 @@ class _StateLayout extends StatelessWidget {
             ],
             if (label != null) ...[
               const SizedBox(height: AdamaGoSpace.s24),
-              AgButton(
-                label: label,
-                onPressed: onAction,
-                variant: AgButtonVariant.secondary,
-              ),
+              AgButton(label: label, onPressed: onAction),
             ],
             if (note != null) ...[
               const SizedBox(height: AdamaGoSpace.s16),
@@ -103,6 +106,7 @@ class AgEmptyState extends StatelessWidget {
     this.title,
     this.message,
     this.icon = AgIcons.package,
+    this.itemIcon,
     this.actionLabel,
     this.onAction,
   });
@@ -110,12 +114,16 @@ class AgEmptyState extends StatelessWidget {
   final String? title;
   final String? message;
   final IconData icon;
+
+  /// Drawn large instead of [icon].
+  final ItemIconKey? itemIcon;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => _StateLayout(
     icon: icon,
+    itemIcon: itemIcon,
     title: title ?? context.l10n.stateEmptyTitle,
     body: message,
     actionLabel: actionLabel,

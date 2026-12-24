@@ -12,6 +12,7 @@ class AgQuantityStepper extends StatelessWidget {
     required this.onChanged,
     this.min = 1,
     this.max = 50,
+    this.removeLabel,
   });
 
   final int value;
@@ -19,11 +20,16 @@ class AgQuantityStepper extends StatelessWidget {
   final int min;
   final int max;
 
+  /// Set when going below 1 removes the item: at 1, "−" is then a bin with
+  /// this label.
+  final String? removeLabel;
+
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
     final l = context.l10n;
     final change = onChanged;
+    final removes = removeLabel != null && value <= 1;
     return Semantics(
       container: true,
       label: l.quantityLabel,
@@ -31,17 +37,18 @@ class AgQuantityStepper extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: c.border),
-          borderRadius: AdamaGoRadius.inputAll,
+          color: c.surface,
+          borderRadius: AdamaGoRadius.chipAll,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: l.quantityDecrease,
+              tooltip: removes ? removeLabel : l.quantityDecrease,
               onPressed: change == null || value <= min
                   ? null
                   : () => change(value - 1),
-              icon: const Icon(AgIcons.minus),
+              icon: Icon(removes ? AgIcons.trash : AgIcons.minus),
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 28),

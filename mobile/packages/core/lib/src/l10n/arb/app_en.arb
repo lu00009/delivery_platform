@@ -2037,5 +2037,33 @@
   "parcelListFailed": "Couldn't load your packages.",
   "@parcelListFailed": {},
   "parcelOrdersEmptyBody": "Your orders and packages will show up here.",
-  "@parcelOrdersEmptyBody": {}
+  "@parcelOrdersEmptyBody": {},
+  "homeNearby": "Near you",
+  "@homeNearby": {
+    "description": "Home: heading above the list of nearby shops."
+  },
+  "cartView": "View cart",
+  "@cartView": {
+    "description": "Floating cart bar: opens the cart."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation."
+  },
+  "navSearch": "Search",
+  "@navSearch": {
+    "description": "Bottom navigation."
+  },
+  "navOrders": "Orders",
+  "@navOrders": {
+    "description": "Bottom navigation: orders and packages."
+  },
+  "merchantPrepLabel": "Preparation time",
+  "@merchantPrepLabel": {
+    "description": "Store page: label under e.g. \"25 min\"."
+  },
+  "merchantDistanceLabel": "Distance",
+  "@merchantDistanceLabel": {
+    "description": "Store page: label under e.g. \"1.2 km\"."
+  }
 }

@@ -7,10 +7,12 @@ import '../l10n/localization.dart';
 import '../models/merchant.dart';
 import '../models/money.dart';
 import '../models/order.dart';
+import '../theme/adamago_item_icons.dart';
 import '../theme/adamago_tokens.dart';
 import 'buttons.dart';
 import 'chips_and_pills.dart';
 import 'icons.dart';
+import 'item_visuals.dart';
 import 'money_text.dart';
 import 'skeleton.dart';
 
@@ -63,7 +65,8 @@ class AgImage extends StatelessWidget {
   const AgImage({
     super.key,
     required this.url,
-    required this.placeholderIcon,
+    this.placeholderIcon = AgIcons.image,
+    this.placeholder,
     this.aspectRatio = 4 / 3,
     this.size,
     this.borderRadius = AdamaGoRadius.cardAll,
@@ -73,13 +76,17 @@ class AgImage extends StatelessWidget {
   const AgImage.fill({
     super.key,
     required this.url,
-    required this.placeholderIcon,
+    this.placeholderIcon = AgIcons.image,
+    this.placeholder,
     this.borderRadius = BorderRadius.zero,
   }) : aspectRatio = null,
        size = null;
 
   final String? url;
   final IconData placeholderIcon;
+
+  /// Shown instead of [placeholderIcon], e.g. an `AgIconCover`.
+  final Widget? placeholder;
 
   /// Width / height when neither [size] nor [AgImage.fill] is used.
   final double? aspectRatio;
@@ -92,7 +99,8 @@ class AgImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
     final src = url;
-    final placeholder = _Tile(icon: placeholderIcon, color: c.brand);
+    final placeholder =
+        this.placeholder ?? _Tile(icon: placeholderIcon, color: c.brand);
     final Widget image = src == null || src.isEmpty
         ? placeholder
         : LayoutBuilder(
@@ -188,13 +196,23 @@ class AgMerchantCard extends StatelessWidget {
             children: [
               AgImage(
                 url: m.coverUrl,
-                placeholderIcon: categoryIcon(m.category),
-                aspectRatio: 16 / 9,
+                placeholder: AgIconCover(icons: [categoryItemIcon(m.category)]),
+                aspectRatio: 2,
+                borderRadius: BorderRadius.zero,
               ),
               if (!m.isOpenNow)
                 Positioned.fill(
                   child: ColoredBox(color: c.surface.withValues(alpha: 0.4)),
                 ),
+              PositionedDirectional(
+                top: AdamaGoSpace.s8,
+                start: AdamaGoSpace.s8,
+                child: AgStatusPill(
+                  label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
+                  icon: AgIcons.clock,
+                  tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
+                ),
+              ),
             ],
           ),
           Padding(
@@ -206,27 +224,8 @@ class AgMerchantCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: Text(m.name, style: text.titleMedium)),
-                    const SizedBox(width: AdamaGoSpace.s8),
-                    m.isOpenNow
-                        ? AgStatusPill(
-                            label: l.merchantOpen,
-                            icon: AgIcons.clock,
-                            tone: StatusTone.success,
-                          )
-                        : AgStatusPill(
-                            label: l.merchantClosed,
-                            icon: AgIcons.clock,
-                            tone: StatusTone.neutral,
-                          ),
-                  ],
-                ),
-                const SizedBox(height: AdamaGoSpace.s4),
-                Wrap(
-                  spacing: AdamaGoSpace.s12,
-                  runSpacing: AdamaGoSpace.s4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (rating != null)
+                    if (rating != null) ...[
+                      const SizedBox(width: AdamaGoSpace.s8),
                       Semantics(
                         label: l.merchantRatingLabel(
                           rating.toStringAsFixed(1),
@@ -246,12 +245,14 @@ class AgMerchantCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    Text(l.merchantDistanceKm(km), style: meta),
-                    Text(
-                      l.merchantPrepMinutes(m.prepTimeDefaultMin),
-                      style: meta,
-                    ),
+                    ],
                   ],
+                ),
+                const SizedBox(height: AdamaGoSpace.s4),
+                Text(
+                  '${l.merchantPrepMinutes(m.prepTimeDefaultMin)} · '
+                  '${l.merchantDistanceKm(km)}',
+                  style: meta,
                 ),
               ],
             ),
@@ -275,7 +276,7 @@ class _MerchantCardSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(aspectRatio: 16 / 9, child: AgSkeleton()),
+          AspectRatio(aspectRatio: 2, child: AgSkeleton(radius: 0)),
           Padding(
             padding: EdgeInsets.all(AdamaGoSpace.s12),
             child: Column(
@@ -293,8 +294,8 @@ class _MerchantCardSkeleton extends StatelessWidget {
   }
 }
 
-/// Product row: image, name, short description, price, "Add" (or sold out,
-/// or the quantity already in the cart).
+/// Product row: photo (or item icon), name, short description, price and a
+/// round "+" (or sold out, or the quantity already in the cart).
 class AgProductRow extends StatelessWidget {
   const AgProductRow({
     super.key,
@@ -306,7 +307,7 @@ class AgProductRow extends StatelessWidget {
     this.quantityInCart = 0,
     this.onAdd,
     this.onTap,
-    this.placeholderIcon = AgIcons.bowlFood,
+    this.icon = ItemIconKey.itemDefault,
   });
 
   final String name;
@@ -318,8 +319,8 @@ class AgProductRow extends StatelessWidget {
   final VoidCallback? onAdd;
   final VoidCallback? onTap;
 
-  /// Shown while the image loads or when there is none, e.g. [categoryIcon].
-  final IconData placeholderIcon;
+  /// Shown while the photo loads or when there is none.
+  final ItemIconKey icon;
 
   @override
   Widget build(BuildContext context) {
@@ -334,54 +335,49 @@ class AgProductRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AdamaGoSpace.s12),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AgItemImage(url: imageUrl, icon: icon),
+              const SizedBox(width: AdamaGoSpace.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(name, style: text.titleMedium),
-                    if (desc != null) ...[
-                      const SizedBox(height: AdamaGoSpace.s4),
+                    if (desc != null && desc.isNotEmpty)
                       Text(
                         desc,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: text.bodySmall!.copyWith(color: c.textSecondary),
                       ),
-                    ],
-                    const SizedBox(height: AdamaGoSpace.s8),
+                    const SizedBox(height: AdamaGoSpace.s4),
                     MoneyText(price, style: text.titleMedium),
-                    // Under the price rather than under the image, so long
-                    // labels and large text wrap instead of overflowing.
-                    const SizedBox(height: AdamaGoSpace.s8),
-                    if (!available)
+                    if (!available) ...[
+                      const SizedBox(height: AdamaGoSpace.s8),
                       AgStatusPill(
                         label: l.productSoldOut,
                         icon: AgIcons.xCircle,
                         tone: StatusTone.neutral,
-                      )
-                    else if (quantityInCart > 0)
+                      ),
+                    ] else if (quantityInCart > 0) ...[
+                      const SizedBox(height: AdamaGoSpace.s8),
                       AgStatusPill(
                         label: l.productInCart(quantityInCart),
                         icon: AgIcons.shoppingCart,
                         tone: StatusTone.success,
-                      )
-                    else
-                      AgButton(
-                        label: l.productAdd,
-                        onPressed: onAdd,
-                        variant: AgButtonVariant.secondary,
                       ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(width: AdamaGoSpace.s12),
-              AgImage(
-                url: imageUrl,
-                placeholderIcon: placeholderIcon,
-                size: 88,
-              ),
+              if (available) ...[
+                const SizedBox(width: AdamaGoSpace.s12),
+                AgRoundButton(
+                  icon: AgIcons.plus,
+                  tooltip: l.productAdd,
+                  onPressed: onAdd,
+                ),
+              ],
             ],
           ),
         ),
@@ -408,31 +404,44 @@ class AgOrderCard extends StatelessWidget {
         .formatShortDate(order.createdAt.toLocal());
     return AgCard(
       onTap: onTap,
-      highlighted: !order.status.isFinal,
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(order.merchantName, style: text.titleMedium),
-              ),
-              const SizedBox(width: AdamaGoSpace.s8),
-              Flexible(child: AgStatusPill.order(context, order.status)),
-            ],
+          const ItemIcon(ItemIconKey.itemDefault, size: 48),
+          const SizedBox(width: AdamaGoSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // A Wrap: with large text the amount goes under the name.
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: AdamaGoSpace.s8,
+                    children: [
+                      Text(order.merchantName, style: text.titleMedium),
+                      MoneyText(order.total, style: text.titleMedium),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AdamaGoSpace.s4),
+                Wrap(
+                  spacing: AdamaGoSpace.s12,
+                  children: [
+                    Text(
+                      '#${order.shortCode}',
+                      style: AdamaGoText.tabular(meta),
+                    ),
+                    Text(l.orderItemCount(order.itemCount), style: meta),
+                    Text(time, style: meta, locale: locale),
+                  ],
+                ),
+                const SizedBox(height: AdamaGoSpace.s8),
+                AgStatusPill.order(context, order.status),
+              ],
+            ),
           ),
-          const SizedBox(height: AdamaGoSpace.s8),
-          Wrap(
-            spacing: AdamaGoSpace.s12,
-            runSpacing: AdamaGoSpace.s4,
-            children: [
-              Text('#${order.shortCode}', style: AdamaGoText.tabular(meta)),
-              Text(l.orderItemCount(order.itemCount), style: meta),
-              Text(time, style: meta, locale: locale),
-            ],
-          ),
-          const SizedBox(height: AdamaGoSpace.s8),
-          MoneyText(order.total, style: text.titleMedium),
         ],
       ),
     );

@@ -9,6 +9,7 @@ import '../parcels/parcel_paths.dart';
 import '../parcels/parcel_providers.dart';
 import '../parcels/parcel_widgets.dart';
 import '../widgets/list_footer.dart';
+import '../widgets/nav_bar.dart';
 import 'order_providers.dart';
 
 /// The customer's orders and packages: active ones first, then past ones,
@@ -73,7 +74,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       }
     });
     return Scaffold(
-      appBar: AppBar(title: Text(l.ordersTitle)),
+      bottomNavigationBar: const CustomerNavBar(current: CustomerTab.orders),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(
+          l.ordersTitle,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
       body: ConnectivityBanner(
         child: AsyncValueView<OrderHistoryState>(
           value: history,

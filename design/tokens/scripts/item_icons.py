@@ -235,6 +235,7 @@ class ItemIcon extends StatelessWidget {
     this.size = 40,
     this.selected = false,
     this.enabled = true,
+    this.circle = true,
     this.semanticLabel,
   });
 
@@ -244,6 +245,9 @@ class ItemIcon extends StatelessWidget {
   final double size;
   final bool selected;
   final bool enabled;
+
+  /// False leaves the circle out, on a surface that is already a tile or cover.
+  final bool circle;
 
   /// Leave null when the item's name is beside the icon.
   final String? semanticLabel;
@@ -257,7 +261,9 @@ class ItemIcon extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: c.iconBg, shape: BoxShape.circle),
+        decoration: circle
+            ? BoxDecoration(color: c.iconBg, shape: BoxShape.circle)
+            : null,
         foregroundDecoration: selected
             ? BoxDecoration(
                 shape: BoxShape.circle,

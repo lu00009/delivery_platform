@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
@@ -61,7 +62,10 @@ final List<RouteBase> customerRoutes = [
       ),
     ],
   ),
-  GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+  GoRoute(
+    path: '/search',
+    pageBuilder: (_, state) => _tab(state, const SearchScreen()),
+  ),
   GoRoute(
     path: '/m/:idOrSlug',
     builder: (_, state) =>
@@ -91,7 +95,7 @@ final List<RouteBase> customerRoutes = [
   ),
   GoRoute(
     path: '/orders',
-    builder: (_, _) => const OrdersScreen(),
+    pageBuilder: (_, state) => _tab(state, const OrdersScreen()),
     routes: [
       GoRoute(
         path: ':id',
@@ -131,7 +135,7 @@ final List<RouteBase> customerRoutes = [
   ),
   GoRoute(
     path: '/profile',
-    builder: (_, _) => const ProfileScreen(),
+    pageBuilder: (_, state) => _tab(state, const ProfileScreen()),
     routes: [
       GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(
@@ -146,6 +150,10 @@ final List<RouteBase> customerRoutes = [
     ],
   ),
 ];
+
+/// Bottom bar screens change without a slide.
+Page<void> _tab(GoRouterState state, Widget child) =>
+    NoTransitionPage(key: state.pageKey, child: child);
 
 /// A tapped notification opens its order once the customer is past the
 /// onboarding steps (language, sign-in, delivery location).

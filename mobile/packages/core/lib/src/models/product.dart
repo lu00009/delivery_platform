@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../theme/adamago_item_icons.dart';
 import 'money.dart';
 
 part 'product.freezed.dart';
@@ -20,12 +21,16 @@ abstract class Product with _$Product {
     required List<String> imageUrls,
     required bool requiresPrescription,
     required List<OptionGroup> optionGroups,
+    String? iconKey,
   }) = _Product;
 
   factory Product.fromJson(Map<String, Object?> json) =>
       _$ProductFromJson(json);
 
   Money get price => Money(priceSantim);
+
+  /// Shown when there is no photo.
+  ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
 }
 
 /// `OptionGroupOut`, e.g. "Size", choose 1.

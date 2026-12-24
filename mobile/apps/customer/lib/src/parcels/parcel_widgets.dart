@@ -99,11 +99,7 @@ class SendPackageCard extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: c.surface2,
-              child: Icon(AgIcons.package, color: c.brand),
-            ),
+            const ItemIcon(ItemIconKey.boxMedium, size: 56),
             const SizedBox(width: AdamaGoSpace.s12),
             Expanded(
               child: Column(

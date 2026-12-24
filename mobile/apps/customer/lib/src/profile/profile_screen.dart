@@ -168,14 +168,14 @@ class _Header extends StatelessWidget {
         ExcludeSemantics(
           child: CircleAvatar(
             radius: 40,
-            backgroundColor: c.brandSoft,
+            backgroundColor: c.surface2,
             child: name.isEmpty
-                ? Icon(AgIcons.user, size: 36, color: c.brand)
+                ? Icon(AgIcons.user, size: 36, color: c.text)
                 : Text(
                     name.characters.first.toUpperCase(),
                     // The circle does not grow with the text size.
                     textScaler: TextScaler.noScaling,
-                    style: text.headlineMedium!.copyWith(color: c.brandPressed),
+                    style: text.headlineMedium!.copyWith(color: c.text),
                   ),
           ),
         ),
@@ -241,7 +241,7 @@ class _MenuRow extends StatelessWidget {
     final c = AdamaGoColors.of(context);
     final value = this.value;
     return ListTile(
-      leading: Icon(icon, color: destructive ? c.error : c.brand),
+      leading: Icon(icon, color: destructive ? c.error : c.text),
       title: Text(label, style: destructive ? TextStyle(color: c.error) : null),
       subtitle: value == null ? null : Text(value),
       trailing: opensPage

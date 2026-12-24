@@ -84,7 +84,7 @@ export function RegisterWizard() {
                 }}
                 className={cn(
                   "flex items-center gap-2 rounded-full border px-3 py-1 text-caption disabled:opacity-40",
-                  s === step ? "border-brand bg-brand-soft font-semibold" : "border-border",
+                  s === step ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
                 )}
               >
                 {i < index ? <Check aria-hidden className="size-3" /> : <span aria-hidden>{i + 1}</span>}
@@ -94,7 +94,7 @@ export function RegisterWizard() {
           );
         })}
       </ol>
-      <section className="rounded-card border border-border bg-surface p-6">
+      <section className="rounded-card border border-border bg-surface shadow-card p-6">
         {step === "business" ? (
           <BusinessStep value={business} merchant={merchant} onChange={setBusiness} onDone={next} />
         ) : null}
@@ -329,7 +329,7 @@ function CategoryStep({
             key={value}
             className={cn(
               "flex cursor-pointer items-start gap-3 rounded-card border p-4",
-              category === value ? "border-brand bg-brand-soft" : "border-border",
+              category === value ? "border-action bg-primary-soft text-on-primary-soft" : "border-border",
             )}
           >
             <input

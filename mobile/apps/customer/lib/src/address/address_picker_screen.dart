@@ -120,7 +120,7 @@ class _AddressPickerScreenState extends ConsumerState<AddressPickerScreen> {
                     AddressLabel.home => AgIcons.house,
                     AddressLabel.work => AgIcons.briefcase,
                     _ => AgIcons.mapPin,
-                  }, color: a.id == _outside ? c.error : c.brand),
+                  }, color: a.id == _outside ? c.error : c.text),
                   title: Text(addressLabel(l, a.label)),
                   subtitle: Text(
                     [a.landmark, a.addressText].whereType<String>().join('\n'),

@@ -230,7 +230,7 @@ class _RatingSheetState extends ConsumerState<_RatingSheet> {
                             _showRequired = false;
                           }),
                     icon: Icon(AgIcons.star, color: c.textSecondary),
-                    selectedIcon: Icon(AgIconsFill.star, color: c.warning),
+                    selectedIcon: Icon(AgIconsFill.star, color: c.text),
                   ),
               ],
             ),

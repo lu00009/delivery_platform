@@ -77,7 +77,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
             onClick={() => {
               setLabel(value);
             }}
-            className={`min-h-10 rounded-chip border px-3 text-body-sm ${label === value ? "border-brand-pressed bg-brand-soft" : "border-border"}`}
+            className={`min-h-10 rounded-chip border px-3 text-body-sm ${label === value ? "border-action bg-primary-soft text-on-primary-soft" : "border-border"}`}
           >
             {t(`labels.${value}`)}
           </button>

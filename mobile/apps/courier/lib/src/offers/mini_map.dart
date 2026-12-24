@@ -54,8 +54,8 @@ class MiniMap extends ConsumerWidget {
                   height: 36,
                   child: _Pin(
                     icon: AgIcons.storefront,
-                    color: c.brand,
-                    onColor: c.onAction,
+                    color: c.text,
+                    onColor: c.surface,
                     label: pickupLabel,
                   ),
                 ),
@@ -65,7 +65,7 @@ class MiniMap extends ConsumerWidget {
                   height: 36,
                   child: _Pin(
                     icon: AgIcons.mapPin,
-                    color: c.success,
+                    color: c.primary,
                     onColor: c.onAction,
                     label: dropOffLabel,
                   ),

@@ -4,16 +4,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Chart bars: the brand orange, checked for both surfaces (light: brand; dark:
-   brand-pressed, since the dark brand is too light for a fill on #1A1A1A). */
+/* Chart bars: emerald, at least 3:1 on the card in both themes. */
 .chart-bar {
-  background: rgb(var(--ag-color-brand-rgb));
-}
-[data-theme="dark"] .chart-bar {
-  background: rgb(var(--ag-color-brand-pressed-rgb));
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .chart-bar {
-    background: rgb(var(--ag-color-brand-pressed-rgb));
-  }
+  background: rgb(var(--ag-color-primary-rgb));
 }

@@ -73,7 +73,7 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
           {tileHost ? (
             <MapView tileHost={tileHost} data={data} />
           ) : (
-            <p className="rounded-card border border-border bg-surface p-6 text-body-sm">{t("noTiles")}</p>
+            <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm">{t("noTiles")}</p>
           )}
           <Legend />
         </div>

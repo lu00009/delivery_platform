@@ -238,7 +238,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final (icon, color, title, body) = switch (_phase) {
       _Phase.checking || _Phase.waiting => (
         AgIcons.hourglass,
-        c.brand,
+        c.primary,
         l.paymentWaitingTitle,
         l.paymentWaitingBody,
       ),

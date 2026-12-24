@@ -113,7 +113,7 @@ export function OverviewPage() {
                     <span>{tStatus(item.status)}</span>
                     <span className="h-2 rounded-chip bg-surface-2" aria-hidden>
                       <span
-                        className="block h-2 rounded-chip bg-brand"
+                        className="block h-2 rounded-chip bg-primary"
                         style={{ width: `${Math.max(2, (item.count / Math.max(1, data.orders_today)) * 100)}%` }}
                       />
                     </span>

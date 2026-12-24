@@ -22,7 +22,7 @@ class AlarmOverlay extends ConsumerWidget {
     final ringing = ref.watch(newOrderAlarmProvider).ringing;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Material(
-      color: c.action,
+      color: c.accent,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -32,14 +32,14 @@ class AlarmOverlay extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Bell(color: c.onAction, animate: !reduceMotion),
+                  _Bell(color: c.onAccent, animate: !reduceMotion),
                   const SizedBox(height: AdamaGoSpace.s16),
                   Semantics(
                     liveRegion: true,
                     child: Text(
                       l.storeAlarmTitle(ringing.length),
                       textAlign: TextAlign.center,
-                      style: AdamaGoText.display.copyWith(color: c.onAction),
+                      style: AdamaGoText.display.copyWith(color: c.onAccent),
                     ),
                   ),
                   const SizedBox(height: AdamaGoSpace.s24),

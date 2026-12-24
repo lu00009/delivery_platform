@@ -155,7 +155,7 @@ class OrderItemsList extends StatelessWidget {
                 child: Text(
                   '${item.quantity}×',
                   style: AdamaGoText.tabular(
-                    AdamaGoText.heading2.copyWith(color: c.brand),
+                    AdamaGoText.heading2.copyWith(color: c.text),
                   ),
                 ),
               ),

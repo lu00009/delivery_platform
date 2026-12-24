@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 1.0.0.
+// AdamaGo tokens 2.0.0.
 
 import 'package:flutter/material.dart';
 
@@ -10,11 +10,15 @@ import 'package:flutter/material.dart';
 @immutable
 class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   const AdamaGoColors({
-    required this.brand,
+    required this.primary,
     required this.action,
     required this.onAction,
-    required this.brandPressed,
-    required this.brandSoft,
+    required this.actionPressed,
+    required this.primarySoft,
+    required this.onPrimarySoft,
+    required this.accent,
+    required this.onAccent,
+    required this.accentText,
     required this.bg,
     required this.surface,
     required this.surface2,
@@ -27,26 +31,39 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     required this.info,
     required this.iconLine,
     required this.iconAccent,
+    required this.iconAccentMuted,
     required this.iconBg,
     required this.iconSelectedRing,
   });
 
-  /// Icons, active tab icon, cart badge, progress, map route, illustrations; as text only at 24 px and larger.
-  final Color brand;
+  /// Active tab icon, live tracking line, progress, map route, app icon; as text only at 24 px and larger. Never small white text on it.
+  final Color primary;
 
-  /// Primary button fill.
+  /// Primary button fill; links, focus ring and the selected state of controls.
   final Color action;
 
-  /// Label and icon on an action fill.
+  /// Label and icon on an action or error fill.
   final Color onAction;
 
-  /// Pressed state; orange text and links at any size.
-  final Color brandPressed;
+  /// Pressed and hovered primary button.
+  final Color actionPressed;
 
-  /// Selected chips. Background only.
-  final Color brandSoft;
+  /// Selected chips and rows. Background only.
+  final Color primarySoft;
 
-  /// App and page background.
+  /// Label and check icon on primary-soft.
+  final Color onPrimarySoft;
+
+  /// Fill of deal and urgent badges, hot-food icon accents. Never for buttons or other decoration.
+  final Color accent;
+
+  /// Text and icons on an accent fill, in both themes. Never white.
+  final Color onAccent;
+
+  /// Tangerine text at any size, e.g. a deal price.
+  final Color accentText;
+
+  /// App and page background (the gray canvas).
   final Color bg;
 
   /// Cards, sheets, inputs.
@@ -58,13 +75,13 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Dividers and input outlines. Decorative only, never the only sign of focus or state.
   final Color border;
 
-  /// Headings and body text.
+  /// Headings, body text, prices and everyday icons.
   final Color text;
 
-  /// Captions, meta, placeholders, inactive tab labels.
+  /// Captions, meta, placeholders, inactive tab labels. On bg and surface only.
   final Color textSecondary;
 
-  /// Delivered, paid, open now. Always with an icon and text.
+  /// Delivered, paid, open now. Always with a check icon and text.
   final Color success;
 
   /// Pending, closing soon, price changed. Always with an icon and text.
@@ -79,8 +96,11 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Item icons: the strokes that carry the shape.
   final Color iconLine;
 
-  /// Item icons: decorative fill only, never the only thing that shows the shape.
+  /// Item icons of hot food: decorative fill only, never the only thing that shows the shape.
   final Color iconAccent;
+
+  /// Item icons of everything else: the same decorative fill in slate.
+  final Color iconAccentMuted;
 
   /// Item icons: the circle or tile behind the icon.
   final Color iconBg;
@@ -89,47 +109,57 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   final Color iconSelectedRing;
 
   static const AdamaGoColors light = AdamaGoColors(
-    brand: Color(0xFFE85D04),
-    action: Color(0xFFC44D00),
+    primary: Color(0xFF059669),
+    action: Color(0xFF047857),
     onAction: Color(0xFFFFFFFF),
-    brandPressed: Color(0xFFB34700),
-    brandSoft: Color(0xFFFFE0C2),
-    bg: Color(0xFFFFF8F1),
+    actionPressed: Color(0xFF065F46),
+    primarySoft: Color(0xFFECFDF5),
+    onPrimarySoft: Color(0xFF065F46),
+    accent: Color(0xFFF97316),
+    onAccent: Color(0xFF0F172A),
+    accentText: Color(0xFFC2410C),
+    bg: Color(0xFFF8FAFC),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFF6ECE2),
-    border: Color(0xFFE5D4C5),
-    text: Color(0xFF26150F),
-    textSecondary: Color(0xFF705F55),
-    success: Color(0xFF237A45),
-    warning: Color(0xFFA15C07),
-    error: Color(0xFFB42318),
-    info: Color(0xFF2563A6),
-    iconLine: Color(0xFF26150F),
-    iconAccent: Color(0xFFE85D04),
-    iconBg: Color(0xFFFFE0C2),
-    iconSelectedRing: Color(0xFFC44D00),
+    surface2: Color(0xFFF1F5F9),
+    border: Color(0xFFE2E8F0),
+    text: Color(0xFF0F172A),
+    textSecondary: Color(0xFF475569),
+    success: Color(0xFF047857),
+    warning: Color(0xFFB45309),
+    error: Color(0xFFB91C1C),
+    info: Color(0xFF1D4ED8),
+    iconLine: Color(0xFF0F172A),
+    iconAccent: Color(0xFFF97316),
+    iconAccentMuted: Color(0xFFCBD5E1),
+    iconBg: Color(0xFFF1F5F9),
+    iconSelectedRing: Color(0xFF047857),
   );
 
   static const AdamaGoColors dark = AdamaGoColors(
-    brand: Color(0xFFF57C2C),
-    action: Color(0xFFF57C2C),
-    onAction: Color(0xFF0F0F0F),
-    brandPressed: Color(0xFFE85D04),
-    brandSoft: Color(0xFF29211D),
-    bg: Color(0xFF0F0F0F),
-    surface: Color(0xFF1A1A1A),
-    surface2: Color(0xFF29211D),
-    border: Color(0xFF40342E),
-    text: Color(0xFFF8FAFC),
-    textSecondary: Color(0xFFB9AAA1),
-    success: Color(0xFF6CC572),
-    warning: Color(0xFFF0B357),
-    error: Color(0xFFF2766B),
-    info: Color(0xFF7DB2F5),
-    iconLine: Color(0xFFF8FAFC),
-    iconAccent: Color(0xFFF57C2C),
-    iconBg: Color(0xFF29211D),
-    iconSelectedRing: Color(0xFFF57C2C),
+    primary: Color(0xFF10B981),
+    action: Color(0xFF10B981),
+    onAction: Color(0xFF0F172A),
+    actionPressed: Color(0xFF34D399),
+    primarySoft: Color(0xFF064E3B),
+    onPrimarySoft: Color(0xFFF1F5F9),
+    accent: Color(0xFFFB923C),
+    onAccent: Color(0xFF0F172A),
+    accentText: Color(0xFFFB923C),
+    bg: Color(0xFF0F172A),
+    surface: Color(0xFF1E293B),
+    surface2: Color(0xFF334155),
+    border: Color(0xFF334155),
+    text: Color(0xFFF1F5F9),
+    textSecondary: Color(0xFF94A3B8),
+    success: Color(0xFF34D399),
+    warning: Color(0xFFFBBF24),
+    error: Color(0xFFF87171),
+    info: Color(0xFF60A5FA),
+    iconLine: Color(0xFFF1F5F9),
+    iconAccent: Color(0xFFFB923C),
+    iconAccentMuted: Color(0xFF64748B),
+    iconBg: Color(0xFF334155),
+    iconSelectedRing: Color(0xFF10B981),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]
@@ -142,11 +172,15 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
 
   @override
   AdamaGoColors copyWith({
-    Color? brand,
+    Color? primary,
     Color? action,
     Color? onAction,
-    Color? brandPressed,
-    Color? brandSoft,
+    Color? actionPressed,
+    Color? primarySoft,
+    Color? onPrimarySoft,
+    Color? accent,
+    Color? onAccent,
+    Color? accentText,
     Color? bg,
     Color? surface,
     Color? surface2,
@@ -159,15 +193,20 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     Color? info,
     Color? iconLine,
     Color? iconAccent,
+    Color? iconAccentMuted,
     Color? iconBg,
     Color? iconSelectedRing,
   }) {
     return AdamaGoColors(
-      brand: brand ?? this.brand,
+      primary: primary ?? this.primary,
       action: action ?? this.action,
       onAction: onAction ?? this.onAction,
-      brandPressed: brandPressed ?? this.brandPressed,
-      brandSoft: brandSoft ?? this.brandSoft,
+      actionPressed: actionPressed ?? this.actionPressed,
+      primarySoft: primarySoft ?? this.primarySoft,
+      onPrimarySoft: onPrimarySoft ?? this.onPrimarySoft,
+      accent: accent ?? this.accent,
+      onAccent: onAccent ?? this.onAccent,
+      accentText: accentText ?? this.accentText,
       bg: bg ?? this.bg,
       surface: surface ?? this.surface,
       surface2: surface2 ?? this.surface2,
@@ -180,6 +219,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       info: info ?? this.info,
       iconLine: iconLine ?? this.iconLine,
       iconAccent: iconAccent ?? this.iconAccent,
+      iconAccentMuted: iconAccentMuted ?? this.iconAccentMuted,
       iconBg: iconBg ?? this.iconBg,
       iconSelectedRing: iconSelectedRing ?? this.iconSelectedRing,
     );
@@ -191,11 +231,15 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       return this;
     }
     return AdamaGoColors(
-      brand: Color.lerp(brand, other.brand, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
       action: Color.lerp(action, other.action, t)!,
       onAction: Color.lerp(onAction, other.onAction, t)!,
-      brandPressed: Color.lerp(brandPressed, other.brandPressed, t)!,
-      brandSoft: Color.lerp(brandSoft, other.brandSoft, t)!,
+      actionPressed: Color.lerp(actionPressed, other.actionPressed, t)!,
+      primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
+      onPrimarySoft: Color.lerp(onPrimarySoft, other.onPrimarySoft, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
       bg: Color.lerp(bg, other.bg, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surface2: Color.lerp(surface2, other.surface2, t)!,
@@ -208,6 +252,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       info: Color.lerp(info, other.info, t)!,
       iconLine: Color.lerp(iconLine, other.iconLine, t)!,
       iconAccent: Color.lerp(iconAccent, other.iconAccent, t)!,
+      iconAccentMuted: Color.lerp(iconAccentMuted, other.iconAccentMuted, t)!,
       iconBg: Color.lerp(iconBg, other.iconBg, t)!,
       iconSelectedRing: Color.lerp(iconSelectedRing, other.iconSelectedRing, t)!,
     );
@@ -413,10 +458,19 @@ abstract final class AdamaGoRadius {
 
 /// Shadows. Light theme only; in dark mode use a lighter surface instead.
 abstract final class AdamaGoShadow {
-  /// The only shadow level: floating elements (cart bar, bottom sheets).
+  /// Cards on the gray canvas.
+  static const List<BoxShadow> card = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x140F172A),
+      offset: Offset(0, 2),
+      blurRadius: 8,
+      spreadRadius: 0,
+    ),
+  ];
+  /// Floating elements (cart bar, bottom sheets).
   static const List<BoxShadow> float = <BoxShadow>[
     BoxShadow(
-      color: Color(0x1F26150F),
+      color: Color(0x1F0F172A),
       offset: Offset(0, 4),
       blurRadius: 16,
       spreadRadius: 0,
@@ -433,6 +487,14 @@ abstract final class AdamaGoShadow {
 /// )
 /// ```
 abstract final class AdamaGoTheme {
+  /// Chip label color: on-primary-soft while selected.
+  static WidgetStateColor chipLabel(AdamaGoColors c) =>
+      WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.onPrimarySoft
+            : c.text,
+      );
+
   static ThemeData light({bool ethiopic = false}) =>
       _build(AdamaGoColors.light, Brightness.light, ethiopic: ethiopic);
 
@@ -444,19 +506,18 @@ abstract final class AdamaGoTheme {
     Brightness brightness, {
     required bool ethiopic,
   }) {
-    final bool isLight = brightness == Brightness.light;
     final ColorScheme scheme = ColorScheme(
       brightness: brightness,
       primary: c.action,
       onPrimary: c.onAction,
-      primaryContainer: c.brandSoft,
-      onPrimaryContainer: c.text,
-      secondary: c.brandPressed,
+      primaryContainer: c.primarySoft,
+      onPrimaryContainer: c.onPrimarySoft,
+      secondary: c.action,
       onSecondary: c.onAction,
       secondaryContainer: c.surface2,
       onSecondaryContainer: c.text,
-      tertiary: c.info,
-      onTertiary: c.onAction,
+      tertiary: c.accent,
+      onTertiary: c.onAccent,
       error: c.error,
       onError: c.onAction,
       surface: c.surface,
@@ -472,7 +533,7 @@ abstract final class AdamaGoTheme {
       outlineVariant: c.border,
       inverseSurface: c.text,
       onInverseSurface: c.surface,
-      inversePrimary: c.brandSoft,
+      inversePrimary: c.primarySoft,
       shadow: AdamaGoShadow.float.first.color,
       scrim: const Color(0x99000000),
     );
@@ -517,7 +578,7 @@ abstract final class AdamaGoTheme {
               return c.action.withValues(alpha: 0.4);
             }
             if (states.contains(WidgetState.pressed)) {
-              return c.brandPressed;
+              return c.actionPressed;
             }
             return c.action;
           }),
@@ -528,8 +589,8 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.brandPressed,
-          side: BorderSide(color: c.brandPressed),
+          foregroundColor: c.action,
+          side: BorderSide(color: c.action),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -537,7 +598,7 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.brandPressed,
+          foregroundColor: c.action,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -558,9 +619,9 @@ abstract final class AdamaGoTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surface,
-        selectedColor: c.brandSoft,
-        checkmarkColor: c.text,
-        labelStyle: AdamaGoText.bodySmall.copyWith(color: c.text),
+        selectedColor: c.primarySoft,
+        checkmarkColor: c.onPrimarySoft,
+        labelStyle: AdamaGoText.bodySmall.copyWith(color: chipLabel(c)),
         side: BorderSide(color: c.border),
         shape: const StadiumBorder(),
       ),
@@ -591,28 +652,38 @@ abstract final class AdamaGoTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
-        // No indicator pill: brand on brand-soft is below 3:1 in light.
+        // No indicator pill: the emerald icon and label are enough.
         indicatorColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
           return IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? c.brand
+                ? c.primary
                 : c.textSecondary,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
           return AdamaGoText.caption.copyWith(
+            // Not primary: it is too light for text this small.
             color: states.contains(WidgetState.selected)
-                ? c.text
+                ? c.action
                 : c.textSecondary,
           );
         }),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.brand),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: c.surface,
+        indicatorColor: Colors.transparent,
+        selectedIconTheme: IconThemeData(color: c.primary),
+        unselectedIconTheme: IconThemeData(color: c.textSecondary),
+        selectedLabelTextStyle: AdamaGoText.caption.copyWith(color: c.action),
+        unselectedLabelTextStyle: AdamaGoText.caption.copyWith(
+          color: c.textSecondary,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
       badgeTheme: BadgeThemeData(
-        backgroundColor: c.brand,
-        // White on brand is 3.5:1 in light; espresso text passes (5.0:1).
-        textColor: isLight ? c.text : c.onAction,
+        backgroundColor: c.text,
+        textColor: c.surface,
       ),
     );
   }

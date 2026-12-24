@@ -285,6 +285,7 @@ Future<GoRouter> pumpRoutes(
       overrides: overrides,
       child: MaterialApp.router(
         theme: adamaGoThemes(AppLanguage.values.byName(language)).light,
+        darkTheme: adamaGoThemes(AppLanguage.values.byName(language)).dark,
         locale: localeOf(AppLanguage.values.byName(language)),
         supportedLocales: supportedLocales,
         localizationsDelegates: localizationsDelegates,

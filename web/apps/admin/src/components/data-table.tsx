@@ -131,7 +131,7 @@ export function DataTable<Row>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-card border border-border bg-surface">
+      <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-2">
@@ -141,7 +141,7 @@ export function DataTable<Row>({
                   key={column.key}
                   scope="col"
                   aria-sort={ariaSort(column)}
-                  className="px-3 py-2 text-caption font-semibold text-text-secondary"
+                  className="px-3 py-2 text-caption font-semibold text-text"
                 >
                   {column.sort ? (
                     <button

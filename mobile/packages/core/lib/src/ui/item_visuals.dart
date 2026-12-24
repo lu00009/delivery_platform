@@ -46,7 +46,7 @@ class AgItemImage extends StatelessWidget {
 }
 
 /// A cover for a shop or product without a photo: its item icons, the first
-/// one large in the middle, on the soft brand color.
+/// one large in the middle, on the icon background.
 class AgIconCover extends StatelessWidget {
   const AgIconCover({super.key, required this.icons, this.iconSize = 104})
     : assert(icons.length > 0, 'a cover needs an icon');

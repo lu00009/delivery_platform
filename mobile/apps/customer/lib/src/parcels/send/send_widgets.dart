@@ -63,7 +63,7 @@ class ChoiceCard extends StatelessWidget {
         padding: const EdgeInsets.all(AdamaGoSpace.s12),
         child: Row(
           children: [
-            Icon(icon, size: 28, color: selected ? c.action : c.brand),
+            Icon(icon, size: 28, color: selected ? c.action : c.text),
             const SizedBox(width: AdamaGoSpace.s12),
             Expanded(
               child: Column(

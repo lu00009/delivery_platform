@@ -26,7 +26,7 @@ export function SidebarNav() {
               aria-current={item === active ? "page" : undefined}
               className={cn(
                 "block whitespace-nowrap rounded-input px-3 py-2 text-body-sm",
-                item === active ? "bg-brand-soft font-semibold text-text" : "text-text-secondary hover:bg-surface-2",
+                item === active ? "bg-primary-soft font-semibold text-on-primary-soft" : "text-text-secondary hover:bg-surface-2 hover:text-text",
               )}
             >
               {t(item.label)}

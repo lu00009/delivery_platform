@@ -270,7 +270,7 @@ class _OfferCard extends ConsumerWidget {
               const SizedBox(height: AdamaGoSpace.s16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(AgIcons.storefront, color: c.brand),
+                leading: Icon(AgIcons.storefront, color: c.text),
                 title: Text(offer.merchant.name),
                 subtitle: Text(offer.merchant.addressText),
               ),
@@ -339,7 +339,7 @@ class _ParcelOfferCard extends ConsumerWidget {
                       parcelSizeIcon(offer.size),
                       key: const ValueKey('parcel-offer-size-icon'),
                       size: 40,
-                      color: c.brand,
+                      color: c.text,
                     ),
                     const SizedBox(width: AdamaGoSpace.s12),
                     Expanded(
@@ -398,13 +398,13 @@ class _ParcelOfferCard extends ConsumerWidget {
               const SizedBox(height: AdamaGoSpace.s16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(AgIcons.mapPin, color: c.brand),
+                leading: Icon(AgIcons.mapPin, color: c.text),
                 title: Text(s.pickupLabel),
                 subtitle: Text(offer.pickup.areaName ?? s.parcelAreaUnknown),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(AgIcons.mapPin, color: c.success),
+                leading: Icon(AgIcons.mapPin, color: c.text),
                 title: Text(s.dropOffLabel),
                 subtitle: Text(offer.dropoff.areaName ?? s.parcelAreaUnknown),
               ),
@@ -503,7 +503,7 @@ class _CountdownState extends ConsumerState<_Countdown> {
             const SizedBox(height: AdamaGoSpace.s8),
             LinearProgressIndicator(
               value: fraction,
-              color: urgent ? c.error : c.brand,
+              color: urgent ? c.error : c.primary,
               backgroundColor: c.surface2,
               minHeight: 6,
             ),

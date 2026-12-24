@@ -36,7 +36,7 @@ export function UrlTabs<T extends string>({
           aria-selected={current === value}
           className={cn(
             "-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-body-sm",
-            current === value ? "border-brand-pressed font-semibold" : "border-transparent text-text-secondary",
+            current === value ? "border-action font-semibold" : "border-transparent text-text-secondary",
           )}
           onClick={() => {
             if (value === current) return;

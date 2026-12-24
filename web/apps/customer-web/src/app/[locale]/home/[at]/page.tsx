@@ -62,9 +62,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                 <li key={category}>
                   <a
                     href={`/search?category=${category}`}
-                    className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface p-3 text-center hover:border-brand-pressed sm:items-start sm:text-left"
+                    className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface shadow-card p-3 text-center hover:border-action sm:items-start sm:text-left"
                   >
-                    <CategoryIcon category={category} className="size-7 text-brand-pressed" />
+                    <CategoryIcon category={category} className={`size-7 ${category === "food" ? "text-accent-text" : "text-text"}`} />
                     <span className="text-body-sm font-medium sm:text-title">{t(`category.${category}`)}</span>
                     <span className="hidden text-caption text-text-secondary sm:line-clamp-2">
                       {children.map((c) => categoryName(c, locale)).join(", ")}

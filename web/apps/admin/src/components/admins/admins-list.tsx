@@ -196,7 +196,7 @@ export function AdminsList() {
           </h2>
           <ul className="grid gap-4 md:grid-cols-2">
             {roleList.map((role) => (
-              <li key={role.id} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+              <li key={role.id} className="flex flex-col gap-2 rounded-card border border-border bg-surface shadow-card p-4">
                 <span className="text-title">
                   {tAdmin("roleName", { name: role.name })}{" "}
                   <span className="text-caption text-text-secondary">{t("adminCount", { count: role.admin_count })}</span>

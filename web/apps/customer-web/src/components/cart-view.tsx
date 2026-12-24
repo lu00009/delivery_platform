@@ -69,9 +69,9 @@ export function CartView() {
   return (
     <div className="flex flex-col gap-6">
       {view.groups.map((group) => (
-        <section key={group.merchantId} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3 sm:p-4">
+        <section key={group.merchantId} className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-3 sm:p-4">
           <header className="flex flex-wrap items-center justify-between gap-2">
-            <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="text-title hover:text-brand-pressed">
+            <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="text-title hover:text-action">
               {group.merchantName}
             </Link>
             {group.isOpenNow !== null ? <OpenBadge open={group.isOpenNow} /> : null}

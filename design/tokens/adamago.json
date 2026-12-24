@@ -1,101 +1,126 @@
 {
   "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
   "name": "AdamaGo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "color": {
-    "brand": {
-      "light": "#E85D04",
-      "dark": "#F57C2C",
-      "usage": "Icons, active tab icon, cart badge, progress, map route, illustrations; as text only at 24 px and larger."
+    "primary": {
+      "light": "#059669",
+      "dark": "#10B981",
+      "usage": "Active tab icon, live tracking line, progress, map route, app icon; as text only at 24 px and larger. Never small white text on it."
     },
     "action": {
-      "light": "#C44D00",
-      "dark": "#F57C2C",
-      "usage": "Primary button fill."
+      "light": "#047857",
+      "dark": "#10B981",
+      "usage": "Primary button fill; links, focus ring and the selected state of controls."
     },
     "on-action": {
       "light": "#FFFFFF",
-      "dark": "#0F0F0F",
-      "usage": "Label and icon on an action fill."
+      "dark": "#0F172A",
+      "usage": "Label and icon on an action or error fill."
     },
-    "brand-pressed": {
-      "light": "#B34700",
-      "dark": "#E85D04",
-      "usage": "Pressed state; orange text and links at any size."
+    "action-pressed": {
+      "light": "#065F46",
+      "dark": "#34D399",
+      "usage": "Pressed and hovered primary button."
     },
-    "brand-soft": {
-      "light": "#FFE0C2",
-      "dark": "#29211D",
-      "usage": "Selected chips. Background only."
+    "primary-soft": {
+      "light": "#ECFDF5",
+      "dark": "#064E3B",
+      "usage": "Selected chips and rows. Background only."
+    },
+    "on-primary-soft": {
+      "light": "#065F46",
+      "dark": "#F1F5F9",
+      "usage": "Label and check icon on primary-soft."
+    },
+    "accent": {
+      "light": "#F97316",
+      "dark": "#FB923C",
+      "usage": "Fill of deal and urgent badges, hot-food icon accents. Never for buttons or other decoration."
+    },
+    "on-accent": {
+      "light": "#0F172A",
+      "dark": "#0F172A",
+      "usage": "Text and icons on an accent fill, in both themes. Never white."
+    },
+    "accent-text": {
+      "light": "#C2410C",
+      "dark": "#FB923C",
+      "usage": "Tangerine text at any size, e.g. a deal price."
     },
     "bg": {
-      "light": "#FFF8F1",
-      "dark": "#0F0F0F",
-      "usage": "App and page background."
+      "light": "#F8FAFC",
+      "dark": "#0F172A",
+      "usage": "App and page background (the gray canvas)."
     },
     "surface": {
       "light": "#FFFFFF",
-      "dark": "#1A1A1A",
+      "dark": "#1E293B",
       "usage": "Cards, sheets, inputs."
     },
     "surface-2": {
-      "light": "#F6ECE2",
-      "dark": "#29211D",
+      "light": "#F1F5F9",
+      "dark": "#334155",
       "usage": "Grouped sections, raised sections, skeletons."
     },
     "border": {
-      "light": "#E5D4C5",
-      "dark": "#40342E",
+      "light": "#E2E8F0",
+      "dark": "#334155",
       "usage": "Dividers and input outlines. Decorative only, never the only sign of focus or state."
     },
     "text": {
-      "light": "#26150F",
-      "dark": "#F8FAFC",
-      "usage": "Headings and body text."
+      "light": "#0F172A",
+      "dark": "#F1F5F9",
+      "usage": "Headings, body text, prices and everyday icons."
     },
     "text-secondary": {
-      "light": "#705F55",
-      "dark": "#B9AAA1",
-      "usage": "Captions, meta, placeholders, inactive tab labels."
+      "light": "#475569",
+      "dark": "#94A3B8",
+      "usage": "Captions, meta, placeholders, inactive tab labels. On bg and surface only."
     },
     "success": {
-      "light": "#237A45",
-      "dark": "#6CC572",
-      "usage": "Delivered, paid, open now. Always with an icon and text."
+      "light": "#047857",
+      "dark": "#34D399",
+      "usage": "Delivered, paid, open now. Always with a check icon and text."
     },
     "warning": {
-      "light": "#A15C07",
-      "dark": "#F0B357",
+      "light": "#B45309",
+      "dark": "#FBBF24",
       "usage": "Pending, closing soon, price changed. Always with an icon and text."
     },
     "error": {
-      "light": "#B42318",
-      "dark": "#F2766B",
+      "light": "#B91C1C",
+      "dark": "#F87171",
       "usage": "Failed, rejected, validation errors, destructive button fill. Always with an icon and text."
     },
     "info": {
-      "light": "#2563A6",
-      "dark": "#7DB2F5",
+      "light": "#1D4ED8",
+      "dark": "#60A5FA",
       "usage": "Neutral notices. Always with an icon and text."
     },
     "icon-line": {
-      "light": "#26150F",
-      "dark": "#F8FAFC",
+      "light": "#0F172A",
+      "dark": "#F1F5F9",
       "usage": "Item icons: the strokes that carry the shape."
     },
     "icon-accent": {
-      "light": "#E85D04",
-      "dark": "#F57C2C",
-      "usage": "Item icons: decorative fill only, never the only thing that shows the shape."
+      "light": "#F97316",
+      "dark": "#FB923C",
+      "usage": "Item icons of hot food: decorative fill only, never the only thing that shows the shape."
+    },
+    "icon-accent-muted": {
+      "light": "#CBD5E1",
+      "dark": "#64748B",
+      "usage": "Item icons of everything else: the same decorative fill in slate."
     },
     "icon-bg": {
-      "light": "#FFE0C2",
-      "dark": "#29211D",
+      "light": "#F1F5F9",
+      "dark": "#334155",
       "usage": "Item icons: the circle or tile behind the icon."
     },
     "icon-selected-ring": {
-      "light": "#C44D00",
-      "dark": "#F57C2C",
+      "light": "#047857",
+      "dark": "#10B981",
       "usage": "Item icons: 2 px ring around a selected icon, with a bold label."
     }
   },
@@ -184,13 +209,21 @@
     "chip": 999
   },
   "shadow": {
+    "card": {
+      "x": 0,
+      "y": 2,
+      "blur": 8,
+      "spread": 0,
+      "color": "rgba(15, 23, 42, 0.08)",
+      "usage": "Cards on the gray canvas."
+    },
     "float": {
       "x": 0,
       "y": 4,
       "blur": 16,
       "spread": 0,
-      "color": "rgba(38, 21, 15, 0.12)",
-      "usage": "The only shadow level: floating elements (cart bar, bottom sheets)."
+      "color": "rgba(15, 23, 42, 0.12)",
+      "usage": "Floating elements (cart bar, bottom sheets)."
     }
   }
 }

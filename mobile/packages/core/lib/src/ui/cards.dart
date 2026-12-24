@@ -16,7 +16,8 @@ import 'item_visuals.dart';
 import 'money_text.dart';
 import 'skeleton.dart';
 
-/// Card surface: `surface`, `border` outline, radius 12, ripple.
+/// Card surface: `surface`, `border` outline, radius 12, ripple, and in light
+/// mode the soft card shadow that lifts it off the gray canvas.
 class AgCard extends StatelessWidget {
   const AgCard({
     super.key,
@@ -36,7 +37,7 @@ class AgCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
-    return Card(
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AdamaGoRadius.cardAll,
@@ -50,10 +51,19 @@ class AgCard extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AdamaGoRadius.cardAll,
+        boxShadow: Theme.of(context).brightness == Brightness.light
+            ? AdamaGoShadow.card
+            : null,
+      ),
+      child: card,
+    );
   }
 }
 
-/// Network image with the branded placeholder (cream with [placeholderIcon])
+/// Network image with the branded placeholder ([placeholderIcon])
 /// while loading and when there is no URL, and a broken-image tile when it
 /// fails. Cached on disk and in memory (`cached_network_image`).
 ///
@@ -100,7 +110,8 @@ class AgImage extends StatelessWidget {
     final c = AdamaGoColors.of(context);
     final src = url;
     final placeholder =
-        this.placeholder ?? _Tile(icon: placeholderIcon, color: c.brand);
+        this.placeholder ??
+        _Tile(icon: placeholderIcon, color: c.textSecondary);
     final Widget image = src == null || src.isEmpty
         ? placeholder
         : LayoutBuilder(
@@ -209,7 +220,7 @@ class AgMerchantCard extends StatelessWidget {
                 start: AdamaGoSpace.s8,
                 child: AgStatusPill(
                   label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
-                  icon: AgIcons.clock,
+                  icon: m.isOpenNow ? AgIcons.checkCircle : AgIcons.clock,
                   tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
                 ),
               ),
@@ -235,7 +246,7 @@ class AgMerchantCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(AgIconsFill.star, size: 16, color: c.brand),
+                              Icon(AgIconsFill.star, size: 16, color: c.text),
                               const SizedBox(width: AdamaGoSpace.s4),
                               Text(
                                 '${rating.toStringAsFixed(1)} (${m.ratingCount})',
@@ -363,7 +374,7 @@ class AgProductRow extends StatelessWidget {
                       const SizedBox(height: AdamaGoSpace.s8),
                       AgStatusPill(
                         label: l.productInCart(quantityInCart),
-                        icon: AgIcons.shoppingCart,
+                        icon: AgIcons.checkCircle,
                         tone: StatusTone.success,
                       ),
                     ],

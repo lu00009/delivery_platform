@@ -6,8 +6,8 @@ import '../models/enums.dart';
 import '../theme/adamago_tokens.dart';
 import 'icons.dart';
 
-/// Filter / choice / category chip. Selected: `brand-soft` fill, `text`
-/// label and a check (orange on `brand-soft` fails contrast in light mode).
+/// Filter / choice / category chip. Selected: `primary-soft` fill with an
+/// `on-primary-soft` label and check.
 class AgChip extends StatelessWidget {
   const AgChip({
     super.key,
@@ -34,7 +34,7 @@ class AgChip extends StatelessWidget {
       showCheckmark: icon == null,
       avatar: icon == null
           ? null
-          : Icon(icon, size: 18, color: selected ? c.text : c.brand),
+          : Icon(icon, size: 18, color: selected ? c.onPrimarySoft : c.text),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       padding: const EdgeInsets.symmetric(horizontal: AdamaGoSpace.s8),
     );
@@ -123,7 +123,7 @@ Color toneColor(AdamaGoColors c, StatusTone tone) => switch (tone) {
   ),
   OrderStatus.paymentConfirmed => (
     l.orderStatusPaymentConfirmed,
-    AgIcons.creditCard,
+    AgIcons.checkCircle,
     StatusTone.success,
   ),
   OrderStatus.accepted => (

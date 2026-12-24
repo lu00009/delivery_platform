@@ -193,7 +193,7 @@ class _AddressCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(AgIcons.mapPin, color: c.brand),
+          Icon(AgIcons.mapPin, color: c.text),
           const SizedBox(width: AdamaGoSpace.s12),
           Expanded(
             child: Column(

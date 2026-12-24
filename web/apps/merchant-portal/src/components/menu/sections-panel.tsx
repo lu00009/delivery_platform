@@ -142,7 +142,7 @@ function SectionButton({ active, label, onClick }: { active: boolean; label: str
       onClick={onClick}
       className={cn(
         "flex-1 truncate rounded-input px-3 py-2 text-left text-body-sm",
-        active ? "bg-brand-soft font-semibold" : "text-text-secondary hover:bg-surface-2",
+        active ? "bg-primary-soft text-on-primary-soft font-semibold" : "text-text-secondary hover:bg-surface-2 hover:text-text",
       )}
     >
       {label}

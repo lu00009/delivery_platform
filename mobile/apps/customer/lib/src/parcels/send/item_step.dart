@@ -206,7 +206,7 @@ class _SizeCard extends StatelessWidget {
             Icon(
               parcelSizeIcon(size),
               size: 36,
-              color: selected ? c.action : c.brand,
+              color: selected ? c.action : c.text,
             ),
             const SizedBox(width: AdamaGoSpace.s12),
             Expanded(

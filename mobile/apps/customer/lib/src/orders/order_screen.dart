@@ -264,7 +264,7 @@ class _RatingCard extends ConsumerWidget {
             if (order.reviewedTargets.contains(target))
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(AgIconsFill.star, color: c.warning),
+                leading: Icon(AgIconsFill.star, color: c.text),
                 title: Text(title),
                 subtitle: Text(l.orderRated),
               )

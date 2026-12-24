@@ -1,5 +1,5 @@
 import type { Schemas } from "@adamago/api-client";
-import { Pill, Star, Store, UtensilsCrossed, ShoppingBasket } from "lucide-react";
+import { CircleCheck, Pill, Star, Store, UtensilsCrossed, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -34,7 +34,7 @@ export function Thumb({
 }) {
   if (!src) {
     return (
-      <div className={`flex items-center justify-center bg-brand-soft text-brand-pressed ${className}`} aria-hidden>
+      <div className={`flex items-center justify-center bg-icon-bg text-text-secondary ${className}`} aria-hidden>
         <Store className="size-1/3" />
       </div>
     );
@@ -65,12 +65,12 @@ export function MerchantCard({
   return (
     <Link
       href={merchantHref(merchant)}
-      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface hover:border-brand-pressed"
+      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card hover:border-action"
     >
       <Thumb src={merchant.cover_url ?? merchant.logo_url} alt="" className="aspect-[16/9] w-full" priority={priority} />
       <div className="flex flex-col gap-1 p-3">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-title group-hover:text-brand-pressed">{merchant.name}</h3>
+          <h3 className="text-title group-hover:text-action">{merchant.name}</h3>
           <OpenBadge open={merchant.is_open_now} />
         </div>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-secondary">
@@ -96,10 +96,11 @@ export function OpenBadge({ open }: { open: boolean }) {
   const t = useTranslations("shop");
   return (
     <span
-      className={`shrink-0 rounded-chip px-2 py-0.5 text-caption font-medium ${
-        open ? "bg-success/15 text-success" : "bg-surface-2 text-text-secondary"
+      className={`inline-flex shrink-0 items-center gap-1 rounded-chip bg-surface px-2 py-0.5 text-caption font-medium ring-1 ring-inset ring-current ${
+        open ? "text-success" : "text-text-secondary"
       }`}
     >
+      {open ? <CircleCheck className="size-3" aria-hidden /> : null}
       {open ? t("open") : t("closed")}
     </span>
   );

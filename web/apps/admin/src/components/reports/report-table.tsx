@@ -26,7 +26,7 @@ export function ReportTable<Row>({
   totalLabel?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
+    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
       <table className="w-full border-collapse text-left text-body-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface-2">
@@ -35,7 +35,7 @@ export function ReportTable<Row>({
               <th
                 key={column.key}
                 scope="col"
-                className={`px-3 py-2 text-caption font-semibold text-text-secondary ${column.numeric ? "text-right" : ""}`}
+                className={`px-3 py-2 text-caption font-semibold text-text ${column.numeric ? "text-right" : ""}`}
               >
                 {column.header}
               </th>

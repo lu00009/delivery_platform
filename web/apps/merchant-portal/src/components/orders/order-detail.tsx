@@ -49,7 +49,7 @@ export function OrderDetail({ orderId, onClose }: { orderId: string; onClose: ()
   const order = query.data;
 
   return (
-    <article className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
+    <article className="flex flex-col gap-4 rounded-card border border-border bg-surface shadow-card p-6">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-h2">#{order.short_code}</h2>
@@ -251,7 +251,7 @@ function AcceptDialog({
             onClick={() => { setMinutes(String(choice)); }}
             className={cn(
               "rounded-full border px-4 py-2 text-body-sm",
-              value === choice ? "border-brand bg-brand-soft font-semibold" : "border-border",
+              value === choice ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
             )}
           >
             {t("minutes", { minutes: choice })}

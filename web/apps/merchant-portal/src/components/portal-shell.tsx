@@ -114,7 +114,7 @@ function Nav({ merchant }: { merchant: MyMerchant | null }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "block whitespace-nowrap rounded-input px-3 py-2 text-body-sm",
-                  active ? "bg-brand-soft font-semibold text-text" : "text-text-secondary hover:bg-surface-2",
+                  active ? "bg-primary-soft font-semibold text-on-primary-soft" : "text-text-secondary hover:bg-surface-2 hover:text-text",
                 )}
               >
                 {t(item.key)}
@@ -131,7 +131,7 @@ function Toolbar() {
   const t = useTranslations("realtime");
   const { status } = useRealtime();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface shadow-card px-4 py-3">
       <StoreSwitch />
       <span className="flex items-center gap-2 text-caption text-text-secondary" aria-live="polite">
         <span

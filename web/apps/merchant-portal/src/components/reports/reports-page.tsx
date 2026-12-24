@@ -98,7 +98,7 @@ function Tiles({ totals, pending, requested }: { totals: Totals; pending: number
   return (
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-col gap-1 rounded-card border border-border bg-surface p-4">
+        <div key={tile.label} className="flex flex-col gap-1 rounded-card border border-border bg-surface shadow-card p-4">
           <dt className="text-caption text-text-secondary">{tile.label}</dt>
           <dd className="font-display text-h2">{tile.value}</dd>
           {tile.hint ? <dd className="text-caption text-text-secondary">{tile.hint}</dd> : null}

@@ -38,10 +38,10 @@ class ContrastMathTest(unittest.TestCase):
         self.assertAlmostEqual(contrast_ratio("#000000", "#FFFFFF"), 21.0, places=6)
 
     def test_same_color_is_1(self) -> None:
-        self.assertAlmostEqual(contrast_ratio("#E85D04", "#E85D04"), 1.0, places=6)
+        self.assertAlmostEqual(contrast_ratio("#059669", "#059669"), 1.0, places=6)
 
     def test_symmetric(self) -> None:
-        self.assertEqual(contrast_ratio("#26150F", "#FFF8F1"), contrast_ratio("#FFF8F1", "#26150F"))
+        self.assertEqual(contrast_ratio("#0F172A", "#F8FAFC"), contrast_ratio("#F8FAFC", "#0F172A"))
 
     def test_not_rounded_up(self) -> None:
         # #777777 on white is 4.478:1; rounding to one decimal would wrongly pass 4.5.
@@ -63,8 +63,8 @@ class ValidationTest(unittest.TestCase):
 
     def test_missing_dark_value(self) -> None:
         bad = copy.deepcopy(self.tokens)
-        del bad["color"]["brand"]["dark"]
-        with self.assertRaisesRegex(TokenError, r"color\.brand\.dark"):
+        del bad["color"]["primary"]["dark"]
+        with self.assertRaisesRegex(TokenError, r"color\.primary\.dark"):
             validate(bad)
 
     def test_bad_hex(self) -> None:
@@ -110,12 +110,15 @@ class CheckContrastTest(unittest.TestCase):
             ("text", "surface", 4.5),
             ("text-secondary", "bg", 4.5),
             ("on-action", "action", 4.5),
-            ("brand-pressed", "bg", 4.5),
+            ("action", "surface", 4.5),
+            ("on-primary-soft", "primary-soft", 4.5),
+            ("on-accent", "accent", 4.5),
+            ("accent-text", "surface", 4.5),
             ("success", "surface", 4.5),
             ("warning", "surface", 4.5),
             ("error", "surface", 4.5),
             ("info", "surface", 4.5),
-            ("brand", "surface", 3),
+            ("primary", "surface", 3),
             ("icon-line", "icon-bg", 3),
         }
         self.assertLessEqual(required, listed)
@@ -129,7 +132,7 @@ class CheckContrastTest(unittest.TestCase):
         self.assertEqual(quiet(check_contrast.main, args), 1)
 
     def test_failing_only_in_one_theme_is_reported(self) -> None:
-        pairs = [{"fg": "brand", "bg": "brand-soft", "min": 3}]  # 2.78:1 in light only
+        pairs = [{"fg": "accent", "bg": "surface", "min": 3}]  # 2.80:1 in light only
         _, failures = check_contrast.check(self.tokens, pairs)
         self.assertEqual(len(failures), 1)
         self.assertIn("light", failures[0])
@@ -177,16 +180,16 @@ class BuildTest(unittest.TestCase):
         self.assertIn("height: 22 / 14,", dart)
 
     def test_dart_shadow_alpha(self) -> None:
-        # 0.12 * 255 = 30.6 -> 0x1F
-        self.assertIn("color: Color(0x1F26150F),", build_tokens.build_dart(self.tokens))
+        # 0.08 * 255 = 20.4 -> 0x14
+        self.assertIn("color: Color(0x140F172A),", build_tokens.build_dart(self.tokens))
 
     def test_css_has_light_dark_and_system_dark(self) -> None:
         css = build_tokens.build_css(self.tokens)
-        self.assertIn("--ag-color-brand: #E85D04;", css)
+        self.assertIn("--ag-color-primary: #059669;", css)
         self.assertIn('[data-theme="dark"] {', css)
         self.assertIn("@media (prefers-color-scheme: dark)", css)
         self.assertIn(':root:not([data-theme="light"])', css)
-        self.assertEqual(css.count("--ag-color-brand: #F57C2C;"), 2)
+        self.assertEqual(css.count("--ag-color-primary: #10B981;"), 2)
         self.assertIn(":lang(am)", css)
         # Set in every theme block, so a nested data-theme changes the icons too.
         self.assertEqual(css.count("--icon-line: var(--ag-color-icon-line);"), 3)
@@ -194,7 +197,7 @@ class BuildTest(unittest.TestCase):
 
     def test_tailwind_uses_css_variables(self) -> None:
         preset = build_tokens.build_tailwind(self.tokens)
-        self.assertIn('"brand": \'rgb(var(--ag-color-brand-rgb) / <alpha-value>)\'', preset)
+        self.assertIn('"primary": \'rgb(var(--ag-color-primary-rgb) / <alpha-value>)\'', preset)
         self.assertIn('"4": \'var(--ag-space-16)\'', preset)
         self.assertIn("module.exports", preset)
 
@@ -221,7 +224,7 @@ class ItemIconsTest(unittest.TestCase):
 
     def test_refuses_anything_else(self) -> None:
         for old, new in (
-            ("var(--icon-line)", "#26150F"),
+            ("var(--icon-line)", "#0F172A"),
             ("var(--icon-line)", "black"),
             ("var(--icon-line)", "var(--icon-accent)"),
             ("var(--icon-accent)", "none"),
@@ -247,6 +250,9 @@ class ItemIconsTest(unittest.TestCase):
             self.assertIn(f'  "{key}": (', tsx)
         self.assertNotIn("var(--", dart)
         self.assertIn('strokeWidth="2"', tsx)
+        self.assertEqual(dart.count("hotFood: true,"), len(item_icons.HOT_FOOD))
+        self.assertIn('  "burger",\n', tsx)
+        self.assertNotIn('  "vitamins",\n', tsx)
         self.assertNotIn("stroke-width", tsx)
 
 

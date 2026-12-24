@@ -5,17 +5,17 @@ import type * as React from "react";
 import { cn } from "../lib/cn";
 
 // Variants follow design/README.md: one primary (action) button per screen,
-// secondary = brand-pressed outline, destructive = error fill.
+// secondary = action outline, destructive = error fill.
 export const buttonVariants = cva(
   "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-button px-4 text-title transition-colors disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-action text-on-action shadow-none hover:bg-brand-pressed active:bg-brand-pressed",
+        primary: "bg-action text-on-action shadow-none hover:bg-action-pressed active:bg-action-pressed",
         secondary:
-          "border border-brand-pressed bg-surface text-brand-pressed hover:bg-brand-soft hover:text-text",
+          "border border-action bg-surface text-action hover:bg-primary-soft hover:text-on-primary-soft",
         ghost: "text-text hover:bg-surface-2",
-        link: "min-h-0 px-0 text-brand-pressed underline-offset-4 hover:underline",
+        link: "min-h-0 px-0 text-action underline-offset-4 hover:underline",
         destructive: "bg-error text-on-action hover:bg-error/90",
       },
       size: {

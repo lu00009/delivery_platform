@@ -98,7 +98,7 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
       <div className="flex flex-col gap-4">
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-h2">{data.merchant_name}</h2>
             <span data-testid="order-status" data-status={data.status}>
@@ -116,7 +116,7 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
           ) : null}
           {data.cancel_reason ? <p className="text-body-sm text-error">{data.cancel_reason}</p> : null}
           {data.delivery_otp && !terminal ? (
-            <p className="rounded-card bg-brand-soft px-3 py-2 text-body">
+            <p className="rounded-card bg-surface-2 px-3 py-2 text-body">
               {t("deliveryCode")} <strong className="font-display tracking-widest">{data.delivery_otp}</strong>
             </p>
           ) : null}
@@ -128,9 +128,9 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
         ) : null}
 
         {courier ? (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface shadow-card p-4">
             <span className="flex items-center gap-3">
-              <Bike className="size-6 text-brand-pressed" aria-hidden />
+              <Bike className="size-6 text-text" aria-hidden />
               <span className="flex flex-col">
                 <span className="text-title">{courier.full_name}</span>
                 <span className="text-body-sm text-text-secondary">{t(`vehicle.${courier.vehicle_type}`)}</span>
@@ -151,7 +151,7 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
       </div>
 
       <aside className="flex flex-col gap-4 self-start">
-        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 text-body-sm">
+        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface shadow-card p-4 text-body-sm">
           <h2 className="text-title">{t("items", { count: data.items.reduce((n, i) => n + i.quantity, 0) })}</h2>
           <ul className="flex flex-col gap-1">
             {data.items.map((item) => (

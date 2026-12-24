@@ -9,7 +9,7 @@ enum AgButtonVariant {
   /// Filled `action`: the single most important action on a screen.
   primary,
 
-  /// Outlined `brand-pressed`.
+  /// Outlined `action`.
   secondary,
 
   /// Text only.
@@ -74,7 +74,7 @@ class AgButton extends StatelessWidget {
 
     final spinnerColor = switch (variant) {
       AgButtonVariant.primary || AgButtonVariant.destructive => c.onAction,
-      _ => c.brandPressed,
+      _ => c.action,
     };
     final content = Stack(
       alignment: Alignment.center,

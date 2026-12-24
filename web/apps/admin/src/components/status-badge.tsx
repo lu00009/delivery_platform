@@ -1,13 +1,14 @@
 import { cn } from "@adamago/ui/lib/cn";
+import { CircleCheck } from "lucide-react";
 
 type Tone = "neutral" | "info" | "success" | "warning" | "error";
 
 const TONES: Record<Tone, string> = {
-  neutral: "bg-surface-2 text-text-secondary",
-  info: "bg-info/15 text-info",
-  success: "bg-success/15 text-success",
+  neutral: "bg-surface text-text-secondary ring-1 ring-inset ring-current",
+  info: "bg-surface text-info ring-1 ring-inset ring-current",
+  success: "bg-surface text-success ring-1 ring-inset ring-current",
   warning: "bg-warning/20 text-text",
-  error: "bg-error/15 text-error",
+  error: "bg-surface text-error ring-1 ring-inset ring-current",
 };
 
 const STATUS_TONES: Record<string, Tone> = {
@@ -25,13 +26,15 @@ const STATUS_TONES: Record<string, Tone> = {
 
 /** A status chip; `label` is the human text, `status` picks the colour. */
 export function StatusBadge({ status, label }: { status: string; label: string }) {
+  const tone = STATUS_TONES[status] ?? "neutral";
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-chip px-2 py-1 text-caption font-semibold",
-        TONES[STATUS_TONES[status] ?? "neutral"],
+        "inline-flex items-center gap-1 rounded-chip px-2 py-1 text-caption font-semibold",
+        TONES[tone],
       )}
     >
+      {tone === "success" ? <CircleCheck className="size-3" aria-hidden /> : null}
       {label}
     </span>
   );

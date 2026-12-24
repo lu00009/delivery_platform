@@ -101,7 +101,7 @@ export function MenuPage() {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {selected.size > 0 ? (
-            <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-brand bg-brand-soft px-4 py-3">
+            <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-action bg-primary-soft text-on-primary-soft px-4 py-3">
               <span className="flex-1 text-body-sm font-semibold">{t("selected", { count: selected.size })}</span>
               <Button size="sm" variant="secondary" disabled={bulk.isPending} onClick={() => { bulk.mutate(true); }}>
                 {t("markAvailable")}
@@ -123,7 +123,7 @@ export function MenuPage() {
             />
           ) : null}
           {items.length > 0 ? (
-            <div className="overflow-x-auto rounded-card border border-border bg-surface">
+            <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
               <table className="w-full text-left text-body-sm">
                 <thead className="border-b border-border text-caption text-text-secondary">
                   <tr>
@@ -223,7 +223,7 @@ function ProductRow({
 
   const soldOut = !product.is_available || product.stock_qty === 0;
   return (
-    <tr className={cn("border-b border-border last:border-0", selected && "bg-brand-soft/40")}>
+    <tr className={cn("border-b border-border last:border-0", selected && "bg-primary-soft")}>
       <td className="px-3 py-2">
         <input type="checkbox" aria-label={t("selectProduct", { name: product.name })} checked={selected} onChange={onSelect} />
       </td>

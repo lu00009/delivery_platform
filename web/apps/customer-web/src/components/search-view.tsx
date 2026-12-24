@@ -120,7 +120,7 @@ export function SearchView() {
   const chip = (active: boolean) =>
     cn(
       "min-h-10 rounded-chip border px-3 text-body-sm",
-      active ? "border-brand-pressed bg-brand-soft font-medium text-text" : "border-border bg-surface text-text-secondary",
+      active ? "border-action bg-primary-soft font-medium text-on-primary-soft" : "border-border bg-surface text-text-secondary",
     );
 
   return (
@@ -176,7 +176,7 @@ export function SearchView() {
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {productHits.map((p) => (
                 <li key={p.id}>
-                  <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface p-3 hover:border-brand-pressed">
+                  <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3 hover:border-action">
                     <Thumb src={p.image_urls[0]} alt="" className="size-16 shrink-0 rounded-input" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-title">{p.name}</span>

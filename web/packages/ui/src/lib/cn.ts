@@ -9,7 +9,7 @@ const twMerge = extendTailwindMerge({
       "font-size": [{ text: ["display", "h1", "h2", "title", "body", "body-sm", "caption"] }],
       rounded: [{ rounded: ["input", "button", "card", "sheet", "chip"] }],
       "rounded-t": [{ "rounded-t": ["input", "button", "card", "sheet", "chip"] }],
-      shadow: [{ shadow: ["float"] }],
+      shadow: [{ shadow: ["card", "float"] }],
       "font-family": [{ font: ["display", "sans", "ethiopic"] }],
     },
   },

@@ -4,7 +4,7 @@
 //
 // Tailwind CSS preset. Import design/tokens/build/tokens.css once (it defines
 // the CSS variables used here), then add this file to `presets`.
-// Colors support opacity modifiers, e.g. `bg-brand/10`.
+// Colors support opacity modifiers, e.g. `bg-primary/10`.
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -13,11 +13,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        "brand": 'rgb(var(--ag-color-brand-rgb) / <alpha-value>)',
+        "primary": 'rgb(var(--ag-color-primary-rgb) / <alpha-value>)',
         "action": 'rgb(var(--ag-color-action-rgb) / <alpha-value>)',
         "on-action": 'rgb(var(--ag-color-on-action-rgb) / <alpha-value>)',
-        "brand-pressed": 'rgb(var(--ag-color-brand-pressed-rgb) / <alpha-value>)',
-        "brand-soft": 'rgb(var(--ag-color-brand-soft-rgb) / <alpha-value>)',
+        "action-pressed": 'rgb(var(--ag-color-action-pressed-rgb) / <alpha-value>)',
+        "primary-soft": 'rgb(var(--ag-color-primary-soft-rgb) / <alpha-value>)',
+        "on-primary-soft": 'rgb(var(--ag-color-on-primary-soft-rgb) / <alpha-value>)',
+        "accent": 'rgb(var(--ag-color-accent-rgb) / <alpha-value>)',
+        "on-accent": 'rgb(var(--ag-color-on-accent-rgb) / <alpha-value>)',
+        "accent-text": 'rgb(var(--ag-color-accent-text-rgb) / <alpha-value>)',
         "bg": 'rgb(var(--ag-color-bg-rgb) / <alpha-value>)',
         "surface": 'rgb(var(--ag-color-surface-rgb) / <alpha-value>)',
         "surface-2": 'rgb(var(--ag-color-surface-2-rgb) / <alpha-value>)',
@@ -30,6 +34,7 @@ module.exports = {
         "info": 'rgb(var(--ag-color-info-rgb) / <alpha-value>)',
         "icon-line": 'rgb(var(--ag-color-icon-line-rgb) / <alpha-value>)',
         "icon-accent": 'rgb(var(--ag-color-icon-accent-rgb) / <alpha-value>)',
+        "icon-accent-muted": 'rgb(var(--ag-color-icon-accent-muted-rgb) / <alpha-value>)',
         "icon-bg": 'rgb(var(--ag-color-icon-bg-rgb) / <alpha-value>)',
         "icon-selected-ring": 'rgb(var(--ag-color-icon-selected-ring-rgb) / <alpha-value>)',
       },
@@ -88,6 +93,7 @@ module.exports = {
         "chip": 'var(--ag-radius-chip)',
       },
       boxShadow: {
+        "card": 'var(--ag-shadow-card)',
         "float": 'var(--ag-shadow-float)',
       },
     },

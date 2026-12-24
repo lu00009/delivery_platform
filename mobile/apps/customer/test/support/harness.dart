@@ -449,6 +449,7 @@ Future<void> pumpCustomer(
       overrides: overrides,
       child: MaterialApp(
         theme: adamaGoThemes(lang).light,
+        darkTheme: adamaGoThemes(lang).dark,
         locale: localeOf(lang),
         supportedLocales: supportedLocales,
         localizationsDelegates: localizationsDelegates,

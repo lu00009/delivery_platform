@@ -256,7 +256,7 @@ class _WaitTimerState extends ConsumerState<WaitTimer> {
             size: 32,
             color: over
                 ? AdamaGoColors.of(context).warning
-                : AdamaGoColors.of(context).brand,
+                : AdamaGoColors.of(context).primary,
           ),
           const SizedBox(width: AdamaGoSpace.s12),
           Expanded(

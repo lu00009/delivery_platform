@@ -11,6 +11,11 @@ const _package = 'core';
 
 /// Regular-weight Phosphor icons.
 abstract final class AgIcons {
+  static const arrowLeft = IconData(
+    0xe058,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
   static const arrowClockwise = IconData(
     0xe036,
     fontFamily: _regular,
@@ -355,6 +360,41 @@ abstract final class AgIcons {
 
 /// Fill-weight Phosphor icons, for active and selected states.
 abstract final class AgIconsFill {
+  static const checkCircle = IconData(
+    0xe184,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const handbagSimple = IconData(
+    0xe62e,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const house = IconData(
+    0xe2c2,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const magnifyingGlass = IconData(
+    0xe30c,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const phone = IconData(
+    0xe3b8,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const receipt = IconData(
+    0xe3ec,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+  static const user = IconData(
+    0xe4c2,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
   static const star = IconData(
     0xe46a,
     fontFamily: _fill,

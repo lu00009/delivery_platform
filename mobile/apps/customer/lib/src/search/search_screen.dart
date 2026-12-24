@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../location/delivery_location.dart';
 import '../merchant/merchant_screen.dart';
+import '../widgets/nav_bar.dart';
 import 'search_providers.dart';
 
 /// Search merchants and products near the delivery location. Searches 300 ms
@@ -68,6 +69,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final c = AdamaGoColors.of(context);
     final location = ref.watch(deliveryLocationProvider);
     return Scaffold(
+      bottomNavigationBar: const CustomerNavBar(current: CustomerTab.search),
       appBar: AppBar(
         titleSpacing: 0,
         title: TextField(
@@ -264,9 +266,9 @@ class _MerchantHit extends StatelessWidget {
     final km = (m.distanceM / 1000).toStringAsFixed(1);
     return ListTile(
       onTap: onTap,
-      leading: AgImage(
+      leading: AgItemImage(
         url: m.logoUrl,
-        placeholderIcon: categoryIcon(m.category),
+        icon: categoryItemIcon(m.category),
         size: 48,
       ),
       title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -294,9 +296,9 @@ class _ProductHit extends StatelessWidget {
     final images = p.imageUrls;
     return ListTile(
       onTap: onTap,
-      leading: AgImage(
+      leading: AgItemImage(
         url: images.isEmpty ? null : images.first,
-        placeholderIcon: AgIcons.package,
+        icon: p.icon,
         size: 48,
       ),
       title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),

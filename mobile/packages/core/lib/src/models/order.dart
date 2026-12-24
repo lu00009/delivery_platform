@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../location/location_service.dart' show GeoPoint;
+import '../theme/adamago_item_icons.dart';
 import 'address.dart';
 import 'enums.dart';
 import 'money.dart';
@@ -179,12 +180,15 @@ abstract class OrderItem with _$OrderItem {
     required int quantity,
     required int lineTotalSantim,
     required String? note,
+    String? iconKey,
   }) = _OrderItem;
 
   factory OrderItem.fromJson(Map<String, Object?> json) =>
       _$OrderItemFromJson(json);
 
   Money get lineTotal => Money(lineTotalSantim);
+
+  ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
 }
 
 /// `OrderItemOptionOut`.

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/app_config.dart';
 import '../../errors/app_failure.dart';
 import '../../errors/failure_messages.dart';
 import '../../l10n/localization.dart';
 import '../../providers.dart';
+import '../../theme/adamago_item_icons.dart';
 import '../../theme/adamago_tokens.dart';
 import '../../ui/banners.dart';
 import '../../ui/buttons.dart';
@@ -131,6 +133,8 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final c = AdamaGoColors.of(context);
     final text = Theme.of(context).textTheme;
     final signIn = widget.flow == PhoneFlow.signIn;
+    final customer =
+        signIn && ref.watch(appConfigProvider).roleHint == RoleHint.customer;
     final session = ref.watch(sessionProvider);
     final expired = session is SignedOut ? session.reason : null;
     final banner = _bannerFailure ?? expired;
@@ -153,6 +157,10 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AdamaGoSpace.s16),
             children: [
+              if (customer) ...[
+                const _ItemRow(),
+                const SizedBox(height: AdamaGoSpace.s24),
+              ],
               Text(
                 signIn ? l.authSignInTitle : l.authAddPhoneTitle,
                 style: text.headlineMedium,
@@ -220,4 +228,21 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
       ),
     );
   }
+}
+
+/// What the customer app delivers, above its sign-in form.
+class _ItemRow extends StatelessWidget {
+  const _ItemRow();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      ItemIcon(ItemIconKey.injeraCombo, size: 72),
+      SizedBox(width: AdamaGoSpace.s12),
+      ItemIcon(ItemIconKey.groceryDefault, size: 96),
+      SizedBox(width: AdamaGoSpace.s12),
+      ItemIcon(ItemIconKey.pharmacyDefault, size: 72),
+    ],
+  );
 }

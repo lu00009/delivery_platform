@@ -22,10 +22,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final chips = find.byType(AgChip);
+    final chips = find.byType(AgCategoryButton);
     expect(chips, findsNWidgets(2));
     expect(
-      tester.widgetList<AgChip>(chips).map((c) => c.label),
+      tester.widgetList<AgCategoryButton>(chips).map((c) => c.label),
       isNot(contains('Pharmacy')),
     );
   });
@@ -39,7 +39,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(AgChip), findsNWidgets(3));
+    expect(find.byType(AgCategoryButton), findsNWidgets(3));
   });
 
   testWidgets('pull to refresh picks up a type switched off meanwhile', (
@@ -53,7 +53,7 @@ void main() {
       withLocation: true,
     );
     await tester.pumpAndSettle();
-    expect(find.byType(AgChip), findsNWidgets(3));
+    expect(find.byType(AgCategoryButton), findsNWidgets(3));
 
     browse.categories = const [
       MerchantCategory.food,
@@ -66,7 +66,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(AgChip), findsNWidgets(2));
+    expect(find.byType(AgCategoryButton), findsNWidgets(2));
   });
 
   testWidgets('no type shows until the active types have loaded', (
@@ -85,14 +85,16 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(AgChip), findsNothing);
+    expect(find.byType(AgCategoryButton), findsNothing);
 
     browse.categoriesGate!.complete();
     await tester.pumpAndSettle();
 
-    expect(find.byType(AgChip), findsNWidgets(2));
+    expect(find.byType(AgCategoryButton), findsNWidgets(2));
     expect(
-      tester.widgetList<AgChip>(find.byType(AgChip)).map((c) => c.label),
+      tester
+          .widgetList<AgCategoryButton>(find.byType(AgCategoryButton))
+          .map((c) => c.label),
       isNot(contains('Pharmacy')),
     );
   });

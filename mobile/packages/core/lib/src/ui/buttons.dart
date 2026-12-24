@@ -47,6 +47,7 @@ class AgButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = false,
+    this.pill = false,
   });
 
   final String label;
@@ -58,6 +59,9 @@ class AgButton extends StatelessWidget {
 
   /// Full width. Always true for [AgButtonSize.large].
   final bool expand;
+
+  /// Fully rounded ends: the floating action at the bottom of a screen.
+  final bool pill;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +107,12 @@ class AgButton extends StatelessWidget {
     final style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(minimum),
       textStyle: WidgetStatePropertyAll(textStyle),
+      shape: pill ? const WidgetStatePropertyAll(StadiumBorder()) : null,
+      padding: pill
+          ? const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: AdamaGoSpace.s12),
+            )
+          : null,
     );
     final Widget button = switch (variant) {
       AgButtonVariant.primary => FilledButton(
@@ -138,6 +148,107 @@ class AgButton extends StatelessWidget {
       enabled: pressed != null,
       label: loading ? context.l10n.commonLoading : null,
       child: button,
+    );
+  }
+}
+
+/// The floating bar at the bottom of a screen: what it does on one side, the
+/// amount (or the next step) on the other, e.g. "Checkout … ETB 1,000.00".
+class AgActionBar extends StatelessWidget {
+  const AgActionBar({
+    super.key,
+    required this.label,
+    required this.trailing,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final String trailing;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = icon;
+    final style = AdamaGoText.tabular(AdamaGoText.title);
+    // A pill at the normal height that stays readable when large text makes
+    // it taller.
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(28)),
+    );
+    final floats =
+        onPressed != null && Theme.of(context).brightness == Brightness.light;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: shape,
+        shadows: floats ? AdamaGoShadow.float : null,
+      ),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: const ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(double.infinity, 56)),
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(
+              horizontal: AdamaGoSpace.s16,
+              vertical: AdamaGoSpace.s12,
+            ),
+          ),
+          shape: WidgetStatePropertyAll(shape),
+        ),
+        child: Row(
+          children: [
+            if (i != null) ...[
+              Icon(i, size: 24),
+              const SizedBox(width: AdamaGoSpace.s8),
+            ],
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: AdamaGoSpace.s12,
+                children: [
+                  Text(label, style: style),
+                  Text(trailing, style: style),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round 48 dp icon button on the card color, e.g. Back over a cover or
+/// "+" on a product.
+class AgRoundButton extends StatelessWidget {
+  const AgRoundButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(48),
+        foregroundColor: c.text,
+        backgroundColor: c.surface,
+        disabledForegroundColor: c.text.withValues(alpha: 0.4),
+        disabledBackgroundColor: c.surface,
+        side: BorderSide(color: c.border),
+        shape: const CircleBorder(),
+      ),
     );
   }
 }

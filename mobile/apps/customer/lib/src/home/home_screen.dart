@@ -5,16 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../cart/cart_providers.dart';
 import '../location/delivery_location.dart';
 import '../merchant/merchant_screen.dart';
 import '../parcels/parcel_paths.dart';
 import '../parcels/parcel_providers.dart';
 import '../parcels/parcel_widgets.dart';
 import '../widgets/list_footer.dart';
+import '../widgets/nav_bar.dart';
 import 'merchant_feed.dart';
 
-/// Home: delivery address bar, search, category chips, promo banners and
-/// nearby merchants (infinite scroll, pull to refresh).
+/// Home: delivery address, search, categories, promo banners, sending a
+/// package and nearby merchants (infinite scroll, pull to refresh). The cart
+/// floats above the bottom bar once it has something in it.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -74,6 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(promoBannersProvider)
       ..invalidate(parcelConfigProvider)
       ..invalidate(activeMerchantCategoriesProvider)
+      ..invalidate(cartProvider)
       ..invalidate(merchantFeedProvider(query));
     try {
       await ref.read(merchantFeedProvider(query).future);
@@ -105,75 +109,77 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
 
     return Scaffold(
+      bottomNavigationBar: const CustomerNavBar(current: CustomerTab.home),
       body: ConnectivityBanner(
         child: SafeArea(
           bottom: false,
-          child: RefreshIndicator(
-            onRefresh: () => _refresh(query),
-            child: CustomScrollView(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _AddressBar(
-                          location: location,
-                          onTap: () => context.push('/location'),
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                onRefresh: () => _refresh(query),
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AdamaGoSpace.s8,
+                          vertical: AdamaGoSpace.s8,
+                        ),
+                        child: Row(
+                          children: [
+                            AgRoundButton(
+                              icon: AgIcons.user,
+                              tooltip: context.l10n.profileTitle,
+                              onPressed: () => context.push('/profile'),
+                            ),
+                            Expanded(
+                              child: _AddressBar(
+                                location: location,
+                                onTap: () => context.push('/location'),
+                              ),
+                            ),
+                            const _CartButton(),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: context.l10n.cartOpen,
-                        onPressed: () => context.push('/cart'),
-                        icon: const Icon(AgIcons.shoppingCart),
-                      ),
-                      IconButton(
-                        tooltip: context.l10n.ordersTitle,
-                        onPressed: () => context.push('/orders'),
-                        icon: const Icon(AgIcons.receipt),
-                      ),
-                      IconButton(
-                        tooltip: context.l10n.profileTitle,
-                        onPressed: () => context.push('/profile'),
-                        icon: const Icon(AgIcons.userCircle),
-                      ),
-                      const SizedBox(width: AdamaGoSpace.s8),
-                    ],
-                  ),
-                ),
-                const SliverToBoxAdapter(child: _SearchEntry()),
-                if (canSend)
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AdamaGoSpace.s16,
-                      vertical: AdamaGoSpace.s4,
                     ),
-                    sliver: SliverToBoxAdapter(
-                      child: SendPackageCard(
-                        onTap: () => context.push(sendPath),
+                    const SliverToBoxAdapter(child: _SearchEntry()),
+                    SliverToBoxAdapter(
+                      child: _Categories(
+                        selected: _category,
+                        onChanged: (c) {
+                          setState(() => _category = c);
+                          if (_scroll.hasClients) {
+                            _scroll.jumpTo(0);
+                          }
+                        },
                       ),
                     ),
-                  ),
-                SliverToBoxAdapter(
-                  child: _CategoryChips(
-                    selected: _category,
-                    onChanged: (c) {
-                      setState(() => _category = c);
-                      if (_scroll.hasClients) {
-                        _scroll.jumpTo(0);
-                      }
-                    },
-                  ),
+                    if (banners.isNotEmpty)
+                      SliverToBoxAdapter(child: _PromoStrip(banners: banners)),
+                    if (canSend)
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AdamaGoSpace.s16,
+                          vertical: AdamaGoSpace.s8,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: SendPackageCard(
+                            onTap: () => context.push(sendPath),
+                          ),
+                        ),
+                      ),
+                    ..._feedSlivers(feed, query),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: CartBar.clearance),
+                    ),
+                  ],
                 ),
-                if (banners.isNotEmpty)
-                  SliverToBoxAdapter(child: _PromoStrip(banners: banners)),
-                ..._feedSlivers(feed, query),
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: AdamaGoSpace.s24),
-                ),
-              ],
-            ),
+              ),
+              const Align(alignment: Alignment.bottomCenter, child: CartBar()),
+            ],
           ),
         ),
       ),
@@ -192,7 +198,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           SliverFillRemaining(
             hasScrollBody: false,
             child: AgEmptyState(
-              icon: AgIcons.storefront,
+              itemIcon: ItemIconKey.itemDefault,
               title: context.l10n.homeNoMerchantsTitle,
               message: context.l10n.homeNoMerchantsBody,
             ),
@@ -201,6 +207,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       final footer = state.loadingMore || state.loadMoreError != null;
       return [
+        const SliverToBoxAdapter(child: _NearbyHeading()),
         SliverPadding(
           padding: padding,
           sliver: SliverList.builder(
@@ -218,7 +225,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               }
               final m = state.items[i];
               return Padding(
-                padding: const EdgeInsets.only(bottom: AdamaGoSpace.s12),
+                padding: const EdgeInsets.only(bottom: AdamaGoSpace.s16),
                 child: AgMerchantCard(
                   key: ValueKey(m.id),
                   merchant: m,
@@ -242,12 +249,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ];
     }
     return [
+      const SliverToBoxAdapter(child: _NearbyHeading()),
       SliverPadding(
         padding: padding,
         sliver: SliverList.builder(
           itemCount: 3,
           itemBuilder: (_, _) => Padding(
-            padding: const EdgeInsets.only(bottom: AdamaGoSpace.s12),
+            padding: const EdgeInsets.only(bottom: AdamaGoSpace.s16),
             child: AgMerchantCard.skeleton(),
           ),
         ),
@@ -256,7 +264,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// "Deliver to · Home, Bole road ▾". Opens the location screen.
+class _NearbyHeading extends StatelessWidget {
+  const _NearbyHeading();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AdamaGoSpace.s16,
+      AdamaGoSpace.s16,
+      AdamaGoSpace.s16,
+      AdamaGoSpace.s12,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        context.l10n.homeNearby,
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+    ),
+  );
+}
+
+/// Opens the cart, with the number of items in it.
+class _CartButton extends ConsumerWidget {
+  const _CartButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(cartProvider).value?.itemCount ?? 0;
+    return Badge.count(
+      count: count,
+      isLabelVisible: count > 0,
+      offset: const Offset(-2, 2),
+      child: AgRoundButton(
+        icon: AgIcons.shoppingCart,
+        tooltip: context.l10n.cartOpen,
+        onPressed: () => openCart(context, ref),
+      ),
+    );
+  }
+}
+
+/// "Deliver to / Home · Bole road ▾". Opens the location screen.
 class _AddressBar extends StatelessWidget {
   const _AddressBar({required this.location, required this.onTap});
 
@@ -281,35 +330,30 @@ class _AddressBar extends StatelessWidget {
       label: l.locationChange,
       child: InkWell(
         onTap: onTap,
+        borderRadius: AdamaGoRadius.cardAll,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AdamaGoSpace.s16,
-            AdamaGoSpace.s12,
-            AdamaGoSpace.s16,
-            AdamaGoSpace.s8,
-          ),
-          child: Row(
+          padding: const EdgeInsets.all(AdamaGoSpace.s4),
+          child: Column(
             children: [
-              Icon(AgIcons.mapPin, color: c.brand),
-              const SizedBox(width: AdamaGoSpace.s8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.deliverTo,
-                      style: text.labelSmall!.copyWith(color: c.textSecondary),
-                    ),
-                    Text(
+              Text(
+                l.deliverTo,
+                style: text.labelSmall!.copyWith(color: c.textSecondary),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
                       detail == null ? title : '$title · $detail',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: AdamaGoSpace.s4),
+                  const Icon(AgIcons.caretDown, size: 20),
+                ],
               ),
-              Icon(AgIcons.caretDown, color: c.textSecondary),
             ],
           ),
         ),
@@ -334,16 +378,16 @@ class _SearchEntry extends StatelessWidget {
       child: Semantics(
         button: true,
         child: Material(
-          color: c.surface2,
-          borderRadius: AdamaGoRadius.inputAll,
+          color: c.surface,
+          shape: StadiumBorder(side: BorderSide(color: c.border)),
           child: InkWell(
-            borderRadius: AdamaGoRadius.inputAll,
+            customBorder: const StadiumBorder(),
             onTap: () => context.push('/search'),
             child: Padding(
-              padding: const EdgeInsets.all(AdamaGoSpace.s12),
+              padding: const EdgeInsets.all(AdamaGoSpace.s16),
               child: Row(
                 children: [
-                  Icon(AgIcons.magnifyingGlass, color: c.textSecondary),
+                  const Icon(AgIcons.magnifyingGlass),
                   const SizedBox(width: AdamaGoSpace.s8),
                   Expanded(
                     child: Text(
@@ -371,10 +415,10 @@ final activeMerchantCategoriesProvider =
       (ref) => ref.watch(browseApiProvider).activeCategories(),
     );
 
-/// Food, Groceries, Pharmacy (those switched on). Tapping the selected chip
+/// Food, Groceries, Pharmacy (those switched on). Tapping the selected one
 /// shows all again.
-class _CategoryChips extends ConsumerWidget {
-  const _CategoryChips({required this.selected, required this.onChanged});
+class _Categories extends ConsumerWidget {
+  const _Categories({required this.selected, required this.onChanged});
 
   final MerchantCategory? selected;
   final ValueChanged<MerchantCategory?> onChanged;
@@ -391,29 +435,29 @@ class _CategoryChips extends ConsumerWidget {
     final active =
         ref.watch(activeMerchantCategoriesProvider).value ??
         const <MerchantCategory>[];
-    // The selected chip stays so it can still be cleared.
+    // The selected one stays so it can still be cleared.
     final categories = [
       for (final c in _all)
         if (active.contains(c) || c == selected) c,
     ];
-    return SizedBox(
-      height: 56,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AdamaGoSpace.s16),
-        itemCount: categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AdamaGoSpace.s8),
-        itemBuilder: (context, i) {
-          final category = categories[i];
-          return Center(
-            child: AgChip(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AdamaGoSpace.s8,
+        vertical: AdamaGoSpace.s8,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final category in categories)
+            AgCategoryButton(
+              key: ValueKey(category),
               label: categoryLabel(l, category),
-              icon: categoryIcon(category),
+              icon: categoryItemIcon(category),
               selected: selected == category,
               onSelected: (on) => onChanged(on ? category : null),
             ),
-          );
-        },
+        ],
       ),
     );
   }

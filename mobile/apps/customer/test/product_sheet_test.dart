@@ -24,11 +24,7 @@ class _HostState extends State<_Host> {
         children: [
           TextButton(
             onPressed: () async {
-              final added = await showProductSheet(
-                context,
-                product: burger(),
-                placeholderIcon: AgIcons.bowlFood,
-              );
+              final added = await showProductSheet(context, product: burger());
               setState(() => _added = added);
             },
             child: const Text('open'),
@@ -43,6 +39,13 @@ class _HostState extends State<_Host> {
 Future<void> openSheet(WidgetTester tester) async {
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+/// Options may be below the fold: scroll to them like a customer would.
+Future<void> tapOption(WidgetTester tester, String name) async {
+  await tester.ensureVisible(find.text(name));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name));
 }
 
 Future<void> tapAdd(WidgetTester tester) async {
@@ -67,7 +70,7 @@ void main() {
     expect(find.text('Choose at least 1.'), findsOneWidget);
     expect(find.text('Complete the choices marked above.'), findsOneWidget);
 
-    await tester.tap(find.text('Large'));
+    await tapOption(tester, 'Large');
     await tester.pumpAndSettle();
     expect(find.text('Choose at least 1.'), findsNothing);
     expect(find.text('Add to cart · ETB 150.00'), findsOneWidget);
@@ -98,24 +101,24 @@ void main() {
       find.widgetWithText(CheckboxListTile, name),
     );
 
-    await tester.tap(find.text('Large'));
-    await tester.tap(find.text('Cheese'));
+    await tapOption(tester, 'Large');
+    await tapOption(tester, 'Cheese');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Egg'));
+    await tapOption(tester, 'Egg');
     await tester.pumpAndSettle();
 
     expect(tile('Cheese').value, isTrue);
     expect(tile('Egg').value, isTrue);
     expect(tile('Avocado').onChanged, isNull, reason: 'max 2 reached');
 
-    await tester.tap(find.text('Avocado'));
+    await tapOption(tester, 'Avocado');
     await tester.pumpAndSettle();
     expect(tile('Avocado').value, isFalse);
     // 120 + 30 + 10 + 5
     expect(find.text('Add to cart · ETB 165.00'), findsOneWidget);
 
     // Un-choosing one frees a slot.
-    await tester.tap(find.text('Egg'));
+    await tapOption(tester, 'Egg');
     await tester.pumpAndSettle();
     expect(tile('Avocado').onChanged, isNotNull);
   });
@@ -127,7 +130,7 @@ void main() {
           throw const ServerFailure(statusCode: 409, code: 'OUT_OF_STOCK');
     await pumpCustomer(tester, home: const _Host(), cart: cart);
     await openSheet(tester);
-    await tester.tap(find.text('Small'));
+    await tapOption(tester, 'Small');
     await tester.pumpAndSettle();
 
     await tapAdd(tester);
@@ -149,11 +152,11 @@ void main() {
       ..respond = () async => throw const TimeoutFailure();
     await pumpCustomer(tester, home: const _Host(), cart: cart);
     await openSheet(tester);
-    await tester.tap(find.text('Small'));
+    await tapOption(tester, 'Small');
     await tester.pumpAndSettle();
     await tapAdd(tester);
 
-    await tester.tap(find.text('Large'));
+    await tapOption(tester, 'Large');
     await tester.pumpAndSettle();
     await tapAdd(tester);
 

@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../theme/adamago_item_icons.dart';
 import 'merchant.dart';
 import 'money.dart';
 
@@ -35,12 +36,16 @@ abstract class ProductHit with _$ProductHit {
     required List<String> imageUrls,
     required bool requiresPrescription,
     required MerchantRef merchant,
+    String? iconKey,
   }) = _ProductHit;
 
   factory ProductHit.fromJson(Map<String, Object?> json) =>
       _$ProductHitFromJson(json);
 
   Money get price => Money(priceSantim);
+
+  /// Shown when there is no photo.
+  ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
 }
 
 /// `MerchantRefOut`.

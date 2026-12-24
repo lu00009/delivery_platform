@@ -733,5 +733,12 @@
   "parcelPaidAt": "Kan kaffalame",
   "parcelPickedUpAt": "Kan fudhatame",
   "parcelListFailed": "Paakeejiiwwan keessan fe'uun hin danda'amne.",
-  "parcelOrdersEmptyBody": "Ajajni fi paakeejiin keessan asitti mul'atu."
+  "parcelOrdersEmptyBody": "Ajajni fi paakeejiin keessan asitti mul'atu.",
+  "homeNearby": "Naannoo keessan",
+  "cartView": "Gaarii ilaali",
+  "navHome": "Mana",
+  "navSearch": "Barbaadi",
+  "navOrders": "Ajajawwan",
+  "merchantPrepLabel": "Yeroo qophii",
+  "merchantDistanceLabel": "Fageenya"
 }

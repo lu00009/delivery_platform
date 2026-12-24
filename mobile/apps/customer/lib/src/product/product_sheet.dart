@@ -12,7 +12,6 @@ import 'package:uuid/uuid.dart';
 Future<bool> showProductSheet(
   BuildContext context, {
   required Product product,
-  required IconData placeholderIcon,
   String? closedMessage,
 }) async {
   final selection = ProductSelection(product);
@@ -21,10 +20,10 @@ Future<bool> showProductSheet(
     final added = await showAgBottomSheet<bool>(
       context: context,
       full: product.optionGroups.isNotEmpty,
+      hero: _Hero(product: product),
       body: ProductSheetBody(
         selection: selection,
         groupKeys: groupKeys,
-        placeholderIcon: placeholderIcon,
         closedMessage: closedMessage,
       ),
       stickyAction: AddToCartBar(
@@ -44,13 +43,11 @@ class ProductSheetBody extends StatelessWidget {
     super.key,
     required this.selection,
     required this.groupKeys,
-    required this.placeholderIcon,
     this.closedMessage,
   });
 
   final ProductSelection selection;
   final Map<String, GlobalKey> groupKeys;
-  final IconData placeholderIcon;
   final String? closedMessage;
 
   @override
@@ -67,13 +64,16 @@ class ProductSheetBody extends StatelessWidget {
           AgBanner(message: closed, tone: StatusTone.warning),
           const SizedBox(height: AdamaGoSpace.s16),
         ],
-        if (p.imageUrls.isNotEmpty) ...[
-          _Photos(urls: p.imageUrls, placeholderIcon: placeholderIcon),
-          const SizedBox(height: AdamaGoSpace.s16),
-        ],
-        Text(p.name, style: text.titleLarge),
-        const SizedBox(height: AdamaGoSpace.s4),
-        MoneyText(p.price, style: text.titleMedium),
+        // A Wrap: with large text the price goes under the name.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AdamaGoSpace.s12,
+          children: [
+            Text(p.name, style: text.headlineMedium),
+            MoneyText(p.price, style: text.titleLarge),
+          ],
+        ),
         if (description != null && description.isNotEmpty) ...[
           const SizedBox(height: AdamaGoSpace.s8),
           Text(
@@ -95,12 +95,27 @@ class ProductSheetBody extends StatelessWidget {
   }
 }
 
+/// The photos, or the item's icon when it has none.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = AgIconCover(icons: [product.icon], iconSize: 128);
+    return product.imageUrls.isEmpty
+        ? SizedBox(height: 176, child: cover)
+        : _Photos(urls: product.imageUrls, placeholder: cover);
+  }
+}
+
 /// Swipeable photos with "1 / 3".
 class _Photos extends StatefulWidget {
-  const _Photos({required this.urls, required this.placeholderIcon});
+  const _Photos({required this.urls, required this.placeholder});
 
   final List<String> urls;
-  final IconData placeholderIcon;
+  final Widget placeholder;
 
   @override
   State<_Photos> createState() => _PhotosState();
@@ -126,8 +141,7 @@ class _PhotosState extends State<_Photos> {
               label: l.productPhotoLabel(i + 1, count),
               child: AgImage.fill(
                 url: widget.urls[i],
-                placeholderIcon: widget.placeholderIcon,
-                borderRadius: AdamaGoRadius.cardAll,
+                placeholder: widget.placeholder,
               ),
             ),
           ),
@@ -208,13 +222,22 @@ class _OptionGroupView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                header: true,
-                child: Text(group.name, style: text.titleMedium),
-              ),
-              Text(
-                rule(l, group),
-                style: text.bodySmall!.copyWith(color: c.textSecondary),
+              const Divider(height: 1),
+              const SizedBox(height: AdamaGoSpace.s16),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AdamaGoSpace.s12,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(group.name, style: text.titleMedium),
+                  ),
+                  Text(
+                    rule(l, group),
+                    style: text.bodySmall!.copyWith(color: c.textSecondary),
+                  ),
+                ],
               ),
               if (error != null)
                 Padding(
@@ -455,6 +478,8 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
                     label: l.productAddToCart(formatMoney(context, _s.total)),
                     onPressed: widget.enabled ? _add : null,
                     loading: _adding,
+                    size: AgButtonSize.pay,
+                    pill: true,
                     expand: true,
                   ),
                 ),

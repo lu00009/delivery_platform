@@ -73,6 +73,22 @@ class _OrderBody extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AdamaGoSpace.s16),
       children: [
+        if (delivering) ...[
+          ClipRRect(
+            borderRadius: AdamaGoRadius.cardAll,
+            child: SizedBox(
+              height: 260,
+              child: TrackingMap(
+                dropOff: GeoPoint(
+                  order.deliveryAddress.latitude,
+                  order.deliveryAddress.longitude,
+                ),
+                courier: courier?.position,
+              ),
+            ),
+          ),
+          gap,
+        ],
         _StatusHeader(order: order),
         if (active && !live) ...[
           gap,
@@ -85,23 +101,6 @@ class _OrderBody extends ConsumerWidget {
             message: l.orderCancelReasonShown(cancelReason),
           ),
         ],
-        if (otp != null) ...[gap, DeliveryCodeCard(code: otp)],
-        if (delivering) ...[
-          gap,
-          ClipRRect(
-            borderRadius: AdamaGoRadius.cardAll,
-            child: SizedBox(
-              height: 220,
-              child: TrackingMap(
-                dropOff: GeoPoint(
-                  order.deliveryAddress.latitude,
-                  order.deliveryAddress.longitude,
-                ),
-                courier: courier?.position,
-              ),
-            ),
-          ),
-        ],
         if (courier != null) ...[
           gap,
           CourierCard(
@@ -111,6 +110,7 @@ class _OrderBody extends ConsumerWidget {
                 : () => unawaited(_call(context, ref, courier.phone!)),
           ),
         ],
+        if (otp != null) ...[gap, DeliveryCodeCard(code: otp)],
         if (order.status == OrderStatus.delivered) ...[
           gap,
           _RatingCard(order: order),

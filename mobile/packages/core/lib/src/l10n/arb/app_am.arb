@@ -733,5 +733,12 @@
   "parcelPaidAt": "የተከፈለበት",
   "parcelPickedUpAt": "የተወሰደበት",
   "parcelListFailed": "እሽጎችዎን መጫን አልተቻለም።",
-  "parcelOrdersEmptyBody": "ትዕዛዞችዎ እና እሽጎችዎ እዚህ ይታያሉ።"
+  "parcelOrdersEmptyBody": "ትዕዛዞችዎ እና እሽጎችዎ እዚህ ይታያሉ።",
+  "homeNearby": "በአቅራቢያዎ",
+  "cartView": "ጋሪውን ይመልከቱ",
+  "navHome": "መነሻ",
+  "navSearch": "ፈልግ",
+  "navOrders": "ትዕዛዞች",
+  "merchantPrepLabel": "የዝግጅት ጊዜ",
+  "merchantDistanceLabel": "ርቀት"
 }

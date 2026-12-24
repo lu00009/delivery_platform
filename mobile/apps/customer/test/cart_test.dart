@@ -201,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fakes.cart.updates, [(itemId: 'i1', quantity: 2)]);
 
-    await tester.tap(button('i2', 'Decrease quantity'));
+    await tester.tap(button('i2', 'Remove Fries'));
     await tester.pumpAndSettle();
     expect(fakes.cart.deletes, ['i2']);
     expect(find.text('Fries'), findsNothing);

@@ -249,7 +249,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         l.paymentStillPendingBody,
       ),
       _Phase.succeeded => (
-        AgIcons.checkCircle,
+        AgIconsFill.checkCircle,
         c.success,
         l.paymentSucceededTitle,
         l.paymentSucceededBody,
@@ -270,6 +270,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
+        centerTitle: true,
         title: Text(l.paymentTitle),
         automaticallyImplyLeading: false,
       ),
@@ -278,9 +279,24 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           padding: const EdgeInsets.all(AdamaGoSpace.s24),
           children: [
             const SizedBox(height: AdamaGoSpace.s24),
-            Icon(icon, size: 64, color: color),
-            const SizedBox(height: AdamaGoSpace.s16),
-            Text(title, style: text.titleLarge, textAlign: TextAlign.center),
+            Center(
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.border),
+                ),
+                child: Icon(icon, size: 56, color: color),
+              ),
+            ),
+            const SizedBox(height: AdamaGoSpace.s24),
+            Text(
+              title,
+              style: text.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: AdamaGoSpace.s8),
             Text(
               body,
@@ -288,8 +304,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               textAlign: TextAlign.center,
             ),
             if (status != null) ...[
-              const SizedBox(height: AdamaGoSpace.s16),
-              Center(child: MoneyText(status.amount, style: text.titleLarge)),
+              const SizedBox(height: AdamaGoSpace.s24),
+              AgCard(
+                child: Center(
+                  child: MoneyText(status.amount, style: text.titleLarge),
+                ),
+              ),
             ],
             if (_phase == _Phase.checking || _phase == _Phase.waiting) ...[
               const SizedBox(height: AdamaGoSpace.s24),

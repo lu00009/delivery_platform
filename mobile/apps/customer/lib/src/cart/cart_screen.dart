@@ -52,14 +52,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final cart = ref.watch(cartProvider);
     final data = cart.value;
     return Scaffold(
-      appBar: AppBar(title: Text(l.cartTitle)),
+      appBar: AppBar(centerTitle: true, title: Text(l.cartTitle)),
       body: ConnectivityBanner(
         child: AsyncValueView(
           value: cart,
           onRetry: () => ref.invalidate(cartProvider),
           isEmpty: (c) => c.isEmpty,
           empty: AgEmptyState(
-            icon: AgIcons.shoppingCart,
+            itemIcon: ItemIconKey.groceryDefault,
             title: l.cartEmptyTitle,
             message: l.cartEmptyBody,
             actionLabel: l.cartBrowse,
@@ -72,9 +72,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               padding: const EdgeInsets.all(AdamaGoSpace.s16),
               children: [
                 if (c.merchants.length > 1) ...[
-                  Text(
-                    l.cartSeparateDeliveries,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Row(
+                    children: [
+                      const Icon(AgIcons.motorcycle, size: 20),
+                      const SizedBox(width: AdamaGoSpace.s8),
+                      Expanded(
+                        child: Text(
+                          l.cartSeparateDeliveries,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AdamaGoSpace.s12),
                 ],
@@ -112,6 +120,7 @@ class _MerchantGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final c = AdamaGoColors.of(context);
     final text = Theme.of(context).textTheme;
     return AgCard(
       padding: EdgeInsets.zero,
@@ -122,21 +131,9 @@ class _MerchantGroup extends StatelessWidget {
             padding: const EdgeInsets.all(AdamaGoSpace.s12),
             child: Row(
               children: [
-                AgImage(
-                  url: merchant.logoUrl,
-                  placeholderIcon: AgIcons.storefront,
-                  size: 40,
-                ),
-                const SizedBox(width: AdamaGoSpace.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(merchant.name, style: text.titleMedium),
-                      MoneyText(merchant.subtotal, style: text.titleSmall),
-                    ],
-                  ),
-                ),
+                const Icon(AgIcons.storefront),
+                const SizedBox(width: AdamaGoSpace.s8),
+                Expanded(child: Text(merchant.name, style: text.titleMedium)),
               ],
             ),
           ),
@@ -153,7 +150,6 @@ class _MerchantGroup extends StatelessWidget {
                 message: l.cartMerchantClosed,
               ),
             ),
-          const Divider(height: 1),
           for (final item in merchant.items)
             _ItemRow(
               key: ValueKey(item.id),
@@ -161,6 +157,21 @@ class _MerchantGroup extends StatelessWidget {
               busy: busy.contains(item.id),
               onFix: (fix) => onFix(item, fix),
             ),
+          const Divider(
+            height: 1,
+            indent: AdamaGoSpace.s12,
+            endIndent: AdamaGoSpace.s12,
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AdamaGoSpace.s12),
+            child: AmountLine(
+              label: Text(
+                l.cartSubtotal,
+                style: text.bodyMedium!.copyWith(color: c.textSecondary),
+              ),
+              amount: MoneyText(merchant.subtotal, style: text.titleMedium),
+            ),
+          ),
         ],
       ),
     );
@@ -190,9 +201,9 @@ class _ItemRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AdamaGoSpace.s12,
+        0,
         AdamaGoSpace.s12,
-        AdamaGoSpace.s4,
-        AdamaGoSpace.s12,
+        AdamaGoSpace.s16,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,44 +211,42 @@ class _ItemRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AgItemImage(url: item.imageUrl, icon: item.icon, size: 56),
+              const SizedBox(width: AdamaGoSpace.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.productName, style: text.bodyLarge),
+                    AmountLine(
+                      label: Text(item.productName, style: text.titleMedium),
+                      amount: MoneyText(
+                        item.lineTotal,
+                        style: text.titleMedium,
+                      ),
+                    ),
                     if (options.isNotEmpty) Text(options, style: secondary),
                     if (note != null) Text(note, style: secondary),
-                    const SizedBox(height: AdamaGoSpace.s4),
-                    AmountLine(
-                      // − at 1 removes the line.
-                      label: AgQuantityStepper(
-                        key: ValueKey('qty-${item.id}'),
-                        value: item.quantity,
-                        min: 0,
-                        onChanged: busy
-                            ? null
-                            : (q) => onFix(
-                                q == 0 ? const RemoveItem() : ReduceQuantity(q),
-                              ),
-                      ),
-                      amount: MoneyText(item.lineTotal, style: text.bodyLarge),
+                    const SizedBox(height: AdamaGoSpace.s8),
+                    // At 1, − is a bin that removes the line.
+                    AgQuantityStepper(
+                      key: ValueKey('qty-${item.id}'),
+                      value: item.quantity,
+                      min: 0,
+                      removeLabel: l.cartRemoveItem(item.productName),
+                      onChanged: busy
+                          ? null
+                          : (q) => onFix(
+                              q == 0 ? const RemoveItem() : ReduceQuantity(q),
+                            ),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: l.cartRemoveItem(item.productName),
-                onPressed: busy ? null : () => onFix(const RemoveItem()),
-                icon: Icon(AgIcons.trash, color: c.textSecondary),
               ),
             ],
           ),
           for (final p in item.problems)
             Padding(
-              padding: const EdgeInsets.only(
-                top: AdamaGoSpace.s8,
-                right: AdamaGoSpace.s8,
-              ),
+              padding: const EdgeInsets.only(top: AdamaGoSpace.s8),
               child: _ProblemBox(
                 problem: p,
                 busy: busy,
@@ -322,14 +331,9 @@ class _CheckoutBar extends StatelessWidget {
               ),
               const SizedBox(height: AdamaGoSpace.s8),
             ],
-            AmountLine(
-              label: Text(l.cartSubtotal, style: text.titleMedium),
-              amount: MoneyText(cart.subtotal, style: text.titleMedium),
-            ),
-            const SizedBox(height: AdamaGoSpace.s12),
-            AgButton(
+            AgActionBar(
               label: l.cartCheckout,
-              expand: true,
+              trailing: formatMoney(context, cart.subtotal),
               onPressed: cart.hasProblems || busy
                   ? null
                   : () => context.push('/checkout'),

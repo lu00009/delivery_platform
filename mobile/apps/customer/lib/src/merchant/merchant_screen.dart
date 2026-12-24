@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../cart/cart_providers.dart';
 import '../product/product_sheet.dart';
 import '../providers.dart';
 import '../widgets/list_footer.dart';
+import '../widgets/nav_bar.dart';
 import 'menu_providers.dart';
 
 /// A merchant: cover, logo, rating, hours, then its menu with sticky
-/// section tabs. A closed merchant shows when it opens next, and adding to
+/// section chips. A closed merchant shows when it opens next, and adding to
 /// the cart is off (the menu stays browsable).
 class MerchantScreen extends ConsumerWidget {
   const MerchantScreen({super.key, required this.idOrSlug});
@@ -50,7 +52,8 @@ class _MerchantView extends ConsumerStatefulWidget {
 
 class _MerchantViewState extends ConsumerState<_MerchantView>
     with TickerProviderStateMixin {
-  static const _coverHeight = 180.0;
+  static const _coverHeight = 200.0;
+  static const _logoSize = 80.0;
   static const _loadMoreExtent = 600.0;
 
   final _scroll = ScrollController();
@@ -149,10 +152,10 @@ class _MerchantViewState extends ConsumerState<_MerchantView>
     final added = await showProductSheet(
       context,
       product: product,
-      placeholderIcon: categoryIcon(widget.merchant.category),
       closedMessage: closedMessage,
     );
     if (added && mounted) {
+      ref.invalidate(cartProvider);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -161,9 +164,20 @@ class _MerchantViewState extends ConsumerState<_MerchantView>
     }
   }
 
+  /// Up to three different icons from the menu, for a shop without a cover.
+  List<ItemIconKey> get _coverIcons {
+    final icons = {
+      for (final s in _sections)
+        for (final p in s.products) p.icon,
+    }.take(3).toList();
+    return icons.isEmpty ? [categoryItemIcon(widget.merchant.category)] : icons;
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.merchant;
+    final icons = _coverIcons;
+    final c = AdamaGoColors.of(context);
     final closedMessage = _closedMessage(context);
     // Watch every opened section so it stays loaded.
     for (final id in _opened) {
@@ -180,73 +194,140 @@ class _MerchantViewState extends ConsumerState<_MerchantView>
     });
     return Scaffold(
       body: ConnectivityBanner(
-        child: RefreshIndicator(
-          edgeOffset: kToolbarHeight + MediaQuery.paddingOf(context).top,
-          onRefresh: () async {
-            final provider = merchantDetailProvider(widget.idOrSlug);
-            ref.invalidate(provider);
-            try {
-              await ref.read(provider.future);
-            } on AppFailure {
-              // The last loaded menu stays visible.
-            }
-          },
-          child: CustomScrollView(
-            controller: _scroll,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: _coverHeight,
-                flexibleSpace: FlexibleSpaceBar(
-                  background: AgImage.fill(
-                    url: m.coverUrl,
-                    placeholderIcon: categoryIcon(m.category),
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              edgeOffset: kToolbarHeight + MediaQuery.paddingOf(context).top,
+              onRefresh: () async {
+                final provider = merchantDetailProvider(widget.idOrSlug);
+                ref.invalidate(provider);
+                try {
+                  await ref.read(provider.future);
+                } on AppFailure {
+                  // The last loaded menu stays visible.
+                }
+              },
+              child: CustomScrollView(
+                controller: _scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverAppBar(
+                    pinned: true,
+                    expandedHeight: _coverHeight + _logoSize / 2,
+                    automaticallyImplyLeading: false,
+                    leadingWidth: 64,
+                    leading: Navigator.of(context).canPop()
+                        ? Center(
+                            child: AgRoundButton(
+                              icon: AgIcons.arrowLeft,
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
+                          )
+                        : null,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          Positioned.fill(
+                            bottom: _logoSize / 2,
+                            child: AgImage.fill(
+                              url: m.coverUrl,
+                              placeholder: AgIconCover(icons: icons),
+                            ),
+                          ),
+                          Container(
+                            width: _logoSize,
+                            height: _logoSize,
+                            padding: const EdgeInsets.all(AdamaGoSpace.s4),
+                            decoration: BoxDecoration(
+                              color: c.bg,
+                              shape: BoxShape.circle,
+                            ),
+                            child: AgImage.fill(
+                              url: m.logoUrl,
+                              borderRadius: AdamaGoRadius.chipAll,
+                              placeholder: ColoredBox(
+                                color: c.surface,
+                                child: Center(
+                                  child: ItemIcon(
+                                    icons.first,
+                                    size: 60,
+                                    circle: false,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _Header(merchant: m, closedMessage: closedMessage),
-              ),
-              if (key == null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: AgEmptyState(
-                    icon: categoryIcon(m.category),
-                    title: context.l10n.merchantMenuEmpty,
+                  SliverToBoxAdapter(
+                    child: _Header(merchant: m, closedMessage: closedMessage),
                   ),
-                )
-              else ...[
-                SliverPersistentHeader(
-                  key: _tabsKey,
-                  pinned: true,
-                  delegate: _TabsHeader(
-                    tabs: _tabs!,
-                    sections: _sections,
-                    background: AdamaGoColors.of(context).surface,
-                    divider: AdamaGoColors.of(context).border,
+                  if (key == null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AgEmptyState(
+                        itemIcon: categoryItemIcon(m.category),
+                        title: context.l10n.merchantMenuEmpty,
+                      ),
+                    )
+                  else ...[
+                    SliverPersistentHeader(
+                      key: _tabsKey,
+                      pinned: true,
+                      delegate: _TabsHeader(
+                        tabs: _tabs!,
+                        sections: _sections,
+                        background: c.bg,
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AdamaGoSpace.s16,
+                          AdamaGoSpace.s8,
+                          AdamaGoSpace.s16,
+                          0,
+                        ),
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            _sections[_tabs!.index].name,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _SectionList(
+                      sectionKey: key,
+                      emptyIcon: categoryItemIcon(m.category),
+                      closedMessage: closedMessage,
+                      onOpen: (p) => _openProduct(p, closedMessage),
+                    ),
+                  ],
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: CartBar.clearance),
                   ),
-                ),
-                _SectionList(
-                  sectionKey: key,
-                  placeholderIcon: categoryIcon(m.category),
-                  closedMessage: closedMessage,
-                  onOpen: (p) => _openProduct(p, closedMessage),
-                ),
-              ],
-              const SliverToBoxAdapter(
-                child: SizedBox(height: AdamaGoSpace.s32),
+                ],
               ),
-            ],
-          ),
+            ),
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(top: false, child: CartBar()),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Logo, name, category, rating, distance, open/closed, hours, and the
-/// closed banner.
+/// Name, address, rating, open/closed, preparation time and distance, the
+/// closed banner and the hours.
 class _Header extends ConsumerWidget {
   const _Header({required this.merchant, required this.closedMessage});
 
@@ -262,6 +343,7 @@ class _Header extends ConsumerWidget {
     final meta = text.bodySmall!.copyWith(color: c.textSecondary);
     final rating = m.ratingAvg;
     final distance = m.distanceM;
+    final address = m.addressText;
     final closed = closedMessage;
     final now = ref.watch(clockProvider)();
     return Padding(
@@ -274,58 +356,59 @@ class _Header extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Text(m.name, style: text.headlineMedium, textAlign: TextAlign.center),
+          if (address != null && address.isNotEmpty) ...[
+            const SizedBox(height: AdamaGoSpace.s4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(AgIcons.mapPin, size: 16, color: c.textSecondary),
+                const SizedBox(width: AdamaGoSpace.s4),
+                Flexible(child: Text(address, style: meta)),
+              ],
+            ),
+          ],
+          const SizedBox(height: AdamaGoSpace.s8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AdamaGoSpace.s12,
+            runSpacing: AdamaGoSpace.s4,
             children: [
-              AgImage(
-                url: m.logoUrl,
-                placeholderIcon: categoryIcon(m.category),
-                size: 64,
-              ),
-              const SizedBox(width: AdamaGoSpace.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(m.name, style: text.titleLarge),
-                    const SizedBox(height: AdamaGoSpace.s4),
-                    Wrap(
-                      spacing: AdamaGoSpace.s12,
-                      runSpacing: AdamaGoSpace.s4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        AgStatusPill(
-                          label: m.isOpenNow
-                              ? l.merchantOpen
-                              : l.merchantClosed,
-                          icon: AgIcons.clock,
-                          tone: m.isOpenNow
-                              ? StatusTone.success
-                              : StatusTone.neutral,
-                        ),
-                        Text(categoryLabel(l, m.category), style: meta),
-                        _Rating(
-                          rating: rating,
-                          count: m.ratingCount,
-                          style: meta,
-                        ),
-                        if (distance != null)
-                          Text(
-                            l.merchantDistanceKm(
-                              (distance / 1000).toStringAsFixed(1),
-                            ),
-                            style: meta,
-                          ),
-                        Text(
-                          l.merchantPrepMinutes(m.prepTimeDefaultMin),
-                          style: meta,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              _Rating(rating: rating, count: m.ratingCount, style: meta),
+              AgStatusPill(
+                label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
+                icon: AgIcons.clock,
+                tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
               ),
             ],
+          ),
+          const SizedBox(height: AdamaGoSpace.s16),
+          AgCard(
+            padding: const EdgeInsets.symmetric(vertical: AdamaGoSpace.s12),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Fact(
+                      value: l.merchantPrepMinutes(m.prepTimeDefaultMin),
+                      label: l.merchantPrepLabel,
+                    ),
+                  ),
+                  if (distance != null) ...[
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: _Fact(
+                        value: l.merchantDistanceKm(
+                          (distance / 1000).toStringAsFixed(1),
+                        ),
+                        label: l.merchantDistanceLabel,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           if (closed != null) ...[
             const SizedBox(height: AdamaGoSpace.s12),
@@ -379,6 +462,38 @@ class _Header extends ConsumerWidget {
   }
 }
 
+/// A value over its label, e.g. "25 min / Preparation time".
+class _Fact extends StatelessWidget {
+  const _Fact({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AdamaGoSpace.s8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: AdamaGoText.tabular(text.titleMedium!),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: text.labelSmall!.copyWith(color: c.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Rating extends StatelessWidget {
   const _Rating({
     required this.rating,
@@ -419,21 +534,19 @@ class _Rating extends StatelessWidget {
   }
 }
 
-/// Pinned, scrollable section tabs.
+/// Pinned, scrollable section chips.
 class _TabsHeader extends SliverPersistentHeaderDelegate {
   _TabsHeader({
     required this.tabs,
     required this.sections,
     required this.background,
-    required this.divider,
   });
 
   final TabController tabs;
   final List<MenuSection> sections;
   final Color background;
-  final Color divider;
 
-  static const _height = 48.0;
+  static const _height = 64.0;
 
   @override
   double get minExtent => _height;
@@ -443,16 +556,35 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        border: Border(bottom: BorderSide(color: divider)),
-      ),
-      child: TabBar(
-        controller: tabs,
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
-        tabs: [for (final s in sections) Tab(text: s.name)],
+    final c = AdamaGoColors.of(context);
+    final style = Theme.of(context).textTheme.labelMedium!;
+    return ColoredBox(
+      color: background,
+      child: AnimatedBuilder(
+        animation: tabs,
+        builder: (context, _) => ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: AdamaGoSpace.s16),
+          itemCount: sections.length,
+          separatorBuilder: (_, _) => const SizedBox(width: AdamaGoSpace.s8),
+          itemBuilder: (context, i) {
+            final selected = i == tabs.index;
+            return Center(
+              child: ChoiceChip(
+                label: Text(sections[i].name),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => tabs.index = i,
+                labelStyle: AdamaGoText.withWeight(
+                  style,
+                  selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+                side: BorderSide(color: selected ? c.action : c.border),
+                padding: const EdgeInsets.all(AdamaGoSpace.s8),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -461,21 +593,20 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_TabsHeader old) =>
       old.tabs != tabs ||
       old.sections != sections ||
-      old.background != background ||
-      old.divider != divider;
+      old.background != background;
 }
 
 /// The current section's products as a lazily built sliver list.
 class _SectionList extends ConsumerWidget {
   const _SectionList({
     required this.sectionKey,
-    required this.placeholderIcon,
+    required this.emptyIcon,
     required this.closedMessage,
     required this.onOpen,
   });
 
   final SectionKey sectionKey;
-  final IconData placeholderIcon;
+  final ItemIconKey emptyIcon;
   final String? closedMessage;
   final ValueChanged<Product> onOpen;
 
@@ -489,7 +620,7 @@ class _SectionList extends ConsumerWidget {
         return SliverFillRemaining(
           hasScrollBody: false,
           child: AgEmptyState(
-            icon: placeholderIcon,
+            itemIcon: emptyIcon,
             title: context.l10n.merchantSectionEmpty,
           ),
         );
@@ -520,7 +651,7 @@ class _SectionList extends ConsumerWidget {
               price: p.price,
               description: p.description,
               imageUrl: images.isEmpty ? null : images.first,
-              placeholderIcon: placeholderIcon,
+              icon: p.icon,
               onTap: () => onOpen(p),
               // Closed: the Add button shows, disabled.
               onAdd: open ? () => onOpen(p) : null,

@@ -1,12 +1,15 @@
+import 'package:core/core.dart';
 import 'package:customer/src/merchant/merchant_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
 
-bool addEnabled(WidgetTester tester) => tester
-    .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Add'))
-    .enabled;
+bool addEnabled(WidgetTester tester) =>
+    tester
+        .widget<IconButton>(find.widgetWithIcon(IconButton, AgIcons.plus))
+        .onPressed !=
+    null;
 
 void main() {
   testWidgets(
@@ -42,6 +45,8 @@ void main() {
         find.textContaining('Opens tomorrow at 8:00 AM'),
         findsNWidgets(2),
       );
+      await tester.ensureVisible(find.text('Small'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Small'));
       await tester.pumpAndSettle();
       expect(filledEnabled(tester, 'Add to cart · ETB 120.00'), isFalse);
@@ -85,7 +90,9 @@ void main() {
     expect(find.textContaining('Closed now'), findsNothing);
     expect(addEnabled(tester), isTrue);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Add'));
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Small'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Small'));
     await tester.pumpAndSettle();

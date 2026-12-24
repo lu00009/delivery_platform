@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../widgets/nav_bar.dart';
 import 'confirm_dialog.dart';
 
 /// Sent to support as the complaint text of an account deletion request.
@@ -29,7 +30,14 @@ class ProfileScreen extends ConsumerWidget {
     final language = ref.watch(effectiveLanguageProvider);
     const gap = SizedBox(height: AdamaGoSpace.s16);
     return Scaffold(
-      appBar: AppBar(title: Text(l.profileTitle)),
+      bottomNavigationBar: const CustomerNavBar(current: CustomerTab.profile),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(
+          l.profileTitle,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
       body: ConnectivityBanner(
         child: ListView(
           padding: const EdgeInsets.all(AdamaGoSpace.s16),

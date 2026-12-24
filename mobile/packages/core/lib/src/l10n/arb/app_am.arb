@@ -335,6 +335,8 @@
   "complaintSent": "እናመሰግናለን። የድጋፍ ቡድናችን ይመለከተዋል።",
   "pushView": "እይ",
   "pushOrderUpdated": "ትዕዛዝዎ ተዘምኗል።",
+  "profileGreeting": "ሰላም፣",
+  "profileEdit": "መገለጫ ያስተካክሉ",
   "profileName": "ስም",
   "profileNameRequired": "ስምዎን ያስገቡ።",
   "profileNameSaved": "ስሙ ተቀምጧል።",

@@ -20,7 +20,10 @@ import 'parcels/parcel_screen.dart';
 import 'parcels/send/send_screen.dart';
 import 'payment/payment_screen.dart';
 import 'payment/pending_payment.dart';
+import 'profile/edit_profile_screen.dart';
+import 'profile/language_settings_screen.dart';
 import 'profile/profile_screen.dart';
+import 'profile/saved_addresses_screen.dart';
 import 'providers.dart';
 import 'search/search_screen.dart';
 
@@ -42,7 +45,9 @@ import 'search/search_screen.dart';
 /// - `/send`: send a package (AdamaGo Send); `/send/map` picks a point and
 ///   returns a [GeoPoint];
 /// - `/parcels/:id`: one package (tracking, receipt, photos, cancel);
-/// - `/profile`.
+/// - `/profile`: the account menu; `/profile/edit`, `/profile/addresses`,
+///   `/profile/language` and `/profile/help` (report a problem that is not
+///   about one order).
 final List<RouteBase> customerRoutes = [
   GoRoute(path: '/welcome', builder: (_, _) => const LanguageScreen()),
   GoRoute(
@@ -124,7 +129,22 @@ final List<RouteBase> customerRoutes = [
     path: '/parcels/:id',
     builder: (_, state) => ParcelScreen(parcelId: state.pathParameters['id']!),
   ),
-  GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+  GoRoute(
+    path: '/profile',
+    builder: (_, _) => const ProfileScreen(),
+    routes: [
+      GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+      GoRoute(
+        path: 'addresses',
+        builder: (_, _) => const SavedAddressesScreen(),
+      ),
+      GoRoute(
+        path: 'language',
+        builder: (_, _) => const LanguageSettingsScreen(),
+      ),
+      GoRoute(path: 'help', builder: (_, _) => const ComplaintScreen()),
+    ],
+  ),
 ];
 
 /// A tapped notification opens its order once the customer is past the

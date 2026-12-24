@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../providers.dart';
+import 'confirm_dialog.dart';
 
 /// Sent to support as the complaint text of an account deletion request.
 /// The API has no deletion endpoint yet, so support handles it by hand.
@@ -13,8 +13,8 @@ import '../providers.dart';
 const accountDeletionRequestText =
     'Account deletion request: please delete my account and personal data.';
 
-/// Profile: name, phone, language, saved addresses, sign out, and a
-/// request to delete the account.
+/// Profile: who is signed in, then a menu of the account's pages, sign out,
+/// and a request to delete the account.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -26,8 +26,7 @@ class ProfileScreen extends ConsumerWidget {
       // Signing out: the router leaves this screen.
       return const Scaffold(body: AgLoadingState());
     }
-    final text = Theme.of(context).textTheme;
-    final phone = session.user.phone;
+    final language = ref.watch(effectiveLanguageProvider);
     const gap = SizedBox(height: AdamaGoSpace.s16);
     return Scaffold(
       appBar: AppBar(title: Text(l.profileTitle)),
@@ -35,41 +34,58 @@ class ProfileScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AdamaGoSpace.s16),
           children: [
-            _NameField(initial: session.user.fullName ?? ''),
-            if (phone != null) ...[
-              gap,
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(AgIcons.phone),
-                title: Text(l.profilePhone),
-                subtitle: Text(
-                  phone,
-                  style: AdamaGoText.tabular(text.bodyMedium!),
-                ),
-              ),
-            ],
-            gap,
-            _Heading(l.settingsLanguage),
-            const LanguageSwitcher(),
-            gap,
-            _Heading(l.locationSavedAddresses),
-            const _SavedAddresses(),
-            gap,
-            const Divider(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(AgIcons.signOut),
-              title: Text(l.commonSignOut),
-              onTap: () => unawaited(_signOut(context, ref)),
+            _Header(
+              name: session.user.fullName?.trim() ?? '',
+              phone: session.user.phone,
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                AgIcons.trash,
-                color: AdamaGoColors.of(context).error,
-              ),
-              title: Text(l.profileDeleteAccount),
-              onTap: () => unawaited(_requestDeletion(context, ref)),
+            const SizedBox(height: AdamaGoSpace.s24),
+            _Menu(
+              children: [
+                _MenuRow(
+                  icon: AgIcons.user,
+                  label: l.profileEdit,
+                  onTap: () => unawaited(context.push('/profile/edit')),
+                ),
+                _MenuRow(
+                  icon: AgIcons.receipt,
+                  label: l.ordersTitle,
+                  onTap: () => unawaited(context.push('/orders')),
+                ),
+                _MenuRow(
+                  icon: AgIcons.addressBook,
+                  label: l.locationSavedAddresses,
+                  onTap: () => unawaited(context.push('/profile/addresses')),
+                ),
+                _MenuRow(
+                  icon: AgIcons.translate,
+                  label: l.settingsLanguage,
+                  value: LanguageSwitcher.label(l, language),
+                  onTap: () => unawaited(context.push('/profile/language')),
+                ),
+                _MenuRow(
+                  icon: AgIcons.chatCircleText,
+                  label: l.orderReportProblem,
+                  onTap: () => unawaited(context.push('/profile/help')),
+                ),
+              ],
+            ),
+            gap,
+            _Menu(
+              children: [
+                _MenuRow(
+                  icon: AgIcons.signOut,
+                  label: l.commonSignOut,
+                  opensPage: false,
+                  onTap: () => unawaited(_signOut(context, ref)),
+                ),
+                _MenuRow(
+                  icon: AgIcons.trash,
+                  label: l.profileDeleteAccount,
+                  destructive: true,
+                  opensPage: false,
+                  onTap: () => unawaited(_requestDeletion(context, ref)),
+                ),
+              ],
             ),
           ],
         ),
@@ -79,7 +95,7 @@ class ProfileScreen extends ConsumerWidget {
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final l = context.l10n;
-    final confirmed = await _confirm(
+    final confirmed = await confirmProfileAction(
       context,
       title: l.profileSignOutTitle,
       body: l.profileSignOutBody,
@@ -93,7 +109,7 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _requestDeletion(BuildContext context, WidgetRef ref) async {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await _confirm(
+    final confirmed = await confirmProfileAction(
       context,
       title: l.profileDeleteTitle,
       body: l.profileDeleteBody,
@@ -117,224 +133,105 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-Future<bool> _confirm(
-  BuildContext context, {
-  required String title,
-  required String body,
-  required String action,
-  bool destructive = false,
-}) async {
-  final l = context.l10n;
-  final answer = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        AgButton(
-          label: l.commonCancel,
-          variant: AgButtonVariant.tertiary,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        AgButton(
-          label: action,
-          variant: destructive
-              ? AgButtonVariant.destructive
-              : AgButtonVariant.primary,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
-    ),
-  );
-  return answer ?? false;
-}
+/// Initial, greeting, name and phone.
+class _Header extends StatelessWidget {
+  const _Header({required this.name, required this.phone});
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-  );
-}
-
-/// The name, saved with `PATCH /me`.
-class _NameField extends ConsumerStatefulWidget {
-  const _NameField({required this.initial});
-
-  final String initial;
-
-  @override
-  ConsumerState<_NameField> createState() => _NameFieldState();
-}
-
-class _NameFieldState extends ConsumerState<_NameField> {
-  /// Same limit as the API (`FullName`).
-  static const _maxLength = 200;
-
-  late final _name = TextEditingController(text: widget.initial);
-  bool _busy = false;
-  bool _empty = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final l = context.l10n;
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _empty = true);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await ref.read(authApiProvider).setFullName(name);
-      await ref.read(sessionProvider.notifier).refreshUser();
-      messenger.showSnackBar(SnackBar(content: Text(l.profileNameSaved)));
-    } on AppFailure catch (f) {
-      messenger.showSnackBar(SnackBar(content: Text(f.message(l))));
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
+  final String name;
+  final String? phone;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final c = AdamaGoColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final phone = this.phone;
+    final secondary = text.bodyMedium!.copyWith(color: c.textSecondary);
+    return Column(
       children: [
-        Expanded(
-          child: AgTextField(
-            controller: _name,
-            label: l.profileName,
-            enabled: !_busy,
-            error: _empty ? l.profileNameRequired : null,
-            autofillHints: const [AutofillHints.name],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => unawaited(_save()),
-            onChanged: (_) {
-              if (_empty) {
-                setState(() => _empty = false);
-              }
-            },
-            maxLength: _maxLength,
+        ExcludeSemantics(
+          child: CircleAvatar(
+            radius: 40,
+            backgroundColor: c.brandSoft,
+            child: name.isEmpty
+                ? Icon(AgIcons.user, size: 36, color: c.brand)
+                : Text(
+                    name.characters.first.toUpperCase(),
+                    // The circle does not grow with the text size.
+                    textScaler: TextScaler.noScaling,
+                    style: text.headlineMedium!.copyWith(color: c.brandPressed),
+                  ),
           ),
         ),
-        const SizedBox(width: AdamaGoSpace.s8),
-        AgButton(
-          label: l.commonSave,
-          variant: AgButtonVariant.secondary,
-          loading: _busy,
-          onPressed: () => unawaited(_save()),
-        ),
+        const SizedBox(height: AdamaGoSpace.s12),
+        if (name.isNotEmpty) ...[
+          Text(l.profileGreeting, style: secondary),
+          Text(name, style: text.titleLarge, textAlign: TextAlign.center),
+        ],
+        if (phone != null) Text(phone, style: AdamaGoText.tabular(secondary)),
       ],
     );
   }
 }
 
-/// `GET /me/addresses`, with delete and "add new".
-class _SavedAddresses extends ConsumerWidget {
-  const _SavedAddresses();
+/// A card of rows with a line between them.
+class _Menu extends StatelessWidget {
+  const _Menu({required this.children});
+
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final addresses = ref.watch(savedAddressesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => AgCard(
+    padding: EdgeInsets.zero,
+    child: Column(
       children: [
-        AsyncValueView<List<Address>>(
-          value: addresses,
-          onRetry: () => ref.invalidate(savedAddressesProvider),
-          isEmpty: (a) => a.isEmpty,
-          empty: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AdamaGoSpace.s8),
-            child: Text(l.locationNoSavedAddresses),
-          ),
-          loading: const Padding(
-            padding: EdgeInsets.all(AdamaGoSpace.s16),
-            child: AgLoadingState(),
-          ),
-          data: (list) => Column(
-            children: [
-              for (final a in list)
-                ListTile(
-                  key: ValueKey(a.id),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(_labelIcon(a.label)),
-                  title: Text(_labelText(l, a.label)),
-                  subtitle: Text(a.addressText),
-                  trailing: IconButton(
-                    tooltip: l.commonDelete,
-                    icon: const Icon(AgIcons.trash),
-                    onPressed: () => unawaited(_delete(context, ref, a)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AgButton(
-            label: l.addressAddNew,
-            icon: AgIcons.plus,
-            variant: AgButtonVariant.tertiary,
-            onPressed: () async {
-              final added = await context.push<Address>(
-                '/checkout/address/new',
-              );
-              if (added != null) {
-                ref.invalidate(savedAddressesProvider);
-              }
-            },
-          ),
-        ),
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0)
+            const Divider(
+              height: 1,
+              indent: AdamaGoSpace.s16,
+              endIndent: AdamaGoSpace.s16,
+            ),
+          child,
+        ],
       ],
+    ),
+  );
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.value,
+    this.destructive = false,
+    this.opensPage = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// The current setting, under the label.
+  final String? value;
+  final bool destructive;
+
+  /// Shows the arrow; off for rows that ask for confirmation instead.
+  final bool opensPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final value = this.value;
+    return ListTile(
+      leading: Icon(icon, color: destructive ? c.error : c.brand),
+      title: Text(label, style: destructive ? TextStyle(color: c.error) : null),
+      subtitle: value == null ? null : Text(value),
+      trailing: opensPage
+          ? Icon(AgIcons.caretRight, size: 20, color: c.textSecondary)
+          : null,
+      onTap: onTap,
     );
-  }
-
-  static IconData _labelIcon(AddressLabel label) => switch (label) {
-    AddressLabel.home => AgIcons.house,
-    AddressLabel.work => AgIcons.briefcase,
-    AddressLabel.other || AddressLabel.unknown => AgIcons.mapPin,
-  };
-
-  static String _labelText(CoreLocalizations l, AddressLabel label) =>
-      switch (label) {
-        AddressLabel.home => l.addressLabelHome,
-        AddressLabel.work => l.addressLabelWork,
-        AddressLabel.other || AddressLabel.unknown => l.addressLabelOther,
-      };
-
-  Future<void> _delete(BuildContext context, WidgetRef ref, Address a) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await _confirm(
-      context,
-      title: l.profileAddressDeleteTitle,
-      body: a.addressText,
-      action: l.commonDelete,
-      destructive: true,
-    );
-    if (!confirmed) {
-      return;
-    }
-    try {
-      await ref.read(addressApiProvider).delete(a.id);
-      ref.invalidate(savedAddressesProvider);
-    } on AppFailure catch (f) {
-      messenger.showSnackBar(SnackBar(content: Text(f.message(l))));
-    }
   }
 }

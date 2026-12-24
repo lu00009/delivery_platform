@@ -34,11 +34,12 @@ String complaintCategoryLabel(CoreLocalizations l, ComplaintCategory c) =>
       ComplaintCategory.unknown => l.complaintCategoryOther,
     };
 
-/// "Report a problem" about one order (`POST /complaints`).
+/// "Report a problem" (`POST /complaints`), about one order or, without an
+/// [orderId], in general.
 class ComplaintScreen extends ConsumerStatefulWidget {
-  const ComplaintScreen({super.key, required this.orderId, this.shortCode});
+  const ComplaintScreen({super.key, this.orderId, this.shortCode});
 
-  final String orderId;
+  final String? orderId;
   final String? shortCode;
 
   @override

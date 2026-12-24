@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:customer/src/profile/profile_screen.dart';
+import 'package:customer/src/profile/theme_settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,6 +104,7 @@ void main() {
         ('My orders', '/orders', 'No orders yet'),
         ('Saved addresses', '/profile/addresses', 'Kebele 04'),
         ('Language', '/profile/language', 'Afaan Oromoo'),
+        ('Appearance', '/profile/theme', 'Dark'),
         ('Report a problem', '/profile/help', 'What went wrong?'),
       ]) {
         await tester.tap(find.text(label));
@@ -113,6 +115,37 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(router.state.matchedLocation, '/profile');
+    });
+
+    testWidgets('appearance: picks light or dark and keeps the choice', (
+      tester,
+    ) async {
+      final (router, container) = await pumpOrderApp(
+        tester,
+        OrderFakes(),
+        location: '/profile',
+        signedIn: true,
+      );
+      expect(container.read(themeModeProvider), ThemeMode.system);
+      expect(find.text('Use device setting'), findsOneWidget);
+
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
+      for (final (label, mode) in [
+        ('Light', ThemeMode.light),
+        ('Dark', ThemeMode.dark),
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(container.read(themeModeProvider), mode);
+      }
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Dark'), findsOneWidget);
+
+      // Read again from storage, like after a restart.
+      container.invalidate(themeModeProvider);
+      expect(container.read(themeModeProvider), ThemeMode.dark);
     });
 
     testWidgets('help sends a complaint without an order', (tester) async {
@@ -154,6 +187,18 @@ void main() {
           await tester.pumpAndSettle();
         });
       }
+    }
+
+    for (final language in ['en', 'am', 'om']) {
+      testWidgets('appearance lays out ($language at 2.0)', (tester) async {
+        await pumpCustomer(
+          tester,
+          home: const ThemeSettingsScreen(),
+          language: language,
+          textScale: 2,
+        );
+        expect(find.byType(RadioListTile<ThemeMode>), findsNWidgets(3));
+      });
     }
 
     testWidgets('signed out: no profile shown', (tester) async {
@@ -215,6 +260,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Delete my account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete my account'));
       await tester.pumpAndSettle();
       expect(find.text('Delete your account?'), findsOneWidget);

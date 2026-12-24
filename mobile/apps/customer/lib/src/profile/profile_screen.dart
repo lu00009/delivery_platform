@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../widgets/nav_bar.dart';
 import 'confirm_dialog.dart';
+import 'theme_settings_screen.dart';
 
 /// Sent to support as the complaint text of an account deletion request.
 /// The API has no deletion endpoint yet, so support handles it by hand.
@@ -28,6 +29,7 @@ class ProfileScreen extends ConsumerWidget {
       return const Scaffold(body: AgLoadingState());
     }
     final language = ref.watch(effectiveLanguageProvider);
+    final theme = ref.watch(themeModeProvider);
     const gap = SizedBox(height: AdamaGoSpace.s16);
     return Scaffold(
       bottomNavigationBar: const CustomerNavBar(current: CustomerTab.profile),
@@ -69,6 +71,12 @@ class ProfileScreen extends ConsumerWidget {
                   label: l.settingsLanguage,
                   value: LanguageSwitcher.label(l, language),
                   onTap: () => unawaited(context.push('/profile/language')),
+                ),
+                _MenuRow(
+                  icon: ThemeSettingsScreen.icon(theme),
+                  label: l.settingsTheme,
+                  value: ThemeSettingsScreen.label(l, theme),
+                  onTap: () => unawaited(context.push('/profile/theme')),
                 ),
                 _MenuRow(
                   icon: AgIcons.chatCircleText,

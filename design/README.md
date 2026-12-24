@@ -69,18 +69,19 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `warning` | `#B45309` | `#FBBF24` | Pending, closing soon, price changed. Always with an icon and text. |
 | `error` | `#B91C1C` | `#F87171` | Failed, rejected, validation errors, destructive button fill. Always with an icon and text. |
 | `info` | `#1D4ED8` | `#60A5FA` | Neutral notices. Always with an icon and text. |
-| `icon-line` | `#0F172A` | `#F1F5F9` | Item icons: the strokes that carry the shape. |
+| `icon-line` | `#065F46` | `#6EE7B7` | Item icons: the strokes that carry the shape, on icon-bg. |
 | `icon-accent` | `#F97316` | `#FB923C` | Item icons of hot food: decorative fill only, never the only thing that shows the shape. |
-| `icon-accent-muted` | `#CBD5E1` | `#64748B` | Item icons of everything else: the same decorative fill in slate. |
-| `icon-bg` | `#F1F5F9` | `#334155` | Item icons: the circle or tile behind the icon. |
-| `icon-selected-ring` | `#047857` | `#10B981` | Item icons: 2 px ring around a selected icon, with a bold label. |
+| `icon-accent-muted` | `#A7F3D0` | `#047857` | Item icons of everything else: the same decorative fill in soft green. |
+| `icon-bg` | `#D1FAE5` | `#064E3B` | The circle behind an item icon. Never a whole cover or card: those stay surface-2. |
+| `icon-selected-bg` | `#047857` | `#10B981` | The circle of a selected item icon, with a bold label. |
+| `icon-selected-line` | `#FFFFFF` | `#0F172A` | Item icons: the strokes on icon-selected-bg. |
 <!-- tokens:colors:end -->
 
 ### 60-30-10
 
 - **60 % canvas and cards:** gray `bg` with white `surface` cards (slate in dark mode).
 - **30 % Deep Slate:** `text` for headings, prices, ratings and everyday icons; `text-secondary` for captions.
-- **10 % color:** emerald only for the main action, links and selected controls, the active tab, the live tracking line and progress. Tangerine only for hot-food icons and for deal and urgent badges.
+- **10 % color:** emerald only for the main action, links and selected controls, the active tab, the live tracking line, progress and the small circles behind item icons. Tangerine only for hot-food icons and for deal and urgent badges.
 
 ### Usage rules
 
@@ -109,8 +110,9 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 - A file is a 48 × 48 SVG with 2 px strokes that uses exactly two colors: `var(--icon-line)` for the strokes that carry the shape and `var(--icon-accent)` for a decorative fill. The generator refuses hard-coded colors, styles, text, scripts and images.
 - To replace a drawing, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the SVG and run `make tokens`; a test fails while the two lists differ.
 - `icon-line` on `icon-bg` must reach 3:1 in both themes (checked). The accents do not, so a shape must never depend on the accent alone.
-- Cooked dishes (`HOT_FOOD` in `scripts/item_icons.py`) get the tangerine `icon-accent`; every other icon gets the slate `icon-accent-muted`.
-- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: the ring and a bold label. Closed or unavailable: the whole icon at 40 % opacity.
+- Cooked dishes (`HOT_FOOD` in `scripts/item_icons.py`) get the tangerine `icon-accent`; every other icon gets the soft green `icon-accent-muted`.
+- Only the circle is green. Placeholders for missing photos (covers, product tiles) stay `surface-2` with a small circle inside.
+- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: a filled `icon-selected-bg` circle with `icon-selected-line` strokes and a bold label, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
 - Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the bag for a key they do not know yet.
 
 ## Typography

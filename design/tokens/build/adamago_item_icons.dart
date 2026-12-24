@@ -242,27 +242,32 @@ class _ItemIconColors extends ColorMapper {
 
 /// An item icon in its circle: 64 in the category row, 40 in lists and chips.
 ///
-/// Colors follow the theme. [selected] draws the ring (make the label bold
+/// Colors follow the theme. [selected] fills the circle (make the label bold
 /// too); [enabled] false (closed, unavailable) fades the whole icon to 40 %.
 class ItemIcon extends StatelessWidget {
   const ItemIcon(
     this.iconKey, {
     super.key,
     this.size = 40,
-    this.selected = false,
+    this.selected,
     this.enabled = true,
     this.circle = true,
     this.semanticLabel,
   });
 
+  /// The color fade between not selected and selected.
+  static const Duration fade = Duration(milliseconds: 150);
+
   final ItemIconKey iconKey;
 
   /// Diameter of the circle.
   final double size;
-  final bool selected;
+
+  /// Null for an icon that cannot be selected.
+  final bool? selected;
   final bool enabled;
 
-  /// False leaves the circle out, on a surface that is already a tile or cover.
+  /// False leaves the circle out, on a surface that already is one.
   final bool circle;
 
   /// Leave null when the item's name is beside the icon.
@@ -271,33 +276,59 @@ class ItemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AdamaGoColors c = AdamaGoColors.of(context);
+    final bool? selected = this.selected;
+    final Widget plain = _layer(
+      background: c.iconBg,
+      line: c.iconLine,
+      accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
+      label: semanticLabel,
+    );
     return Opacity(
       opacity: enabled ? 1 : 0.4,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: circle
-            ? BoxDecoration(color: c.iconBg, shape: BoxShape.circle)
-            : null,
-        foregroundDecoration: selected
-            ? BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: c.iconSelectedRing, width: 2),
-              )
-            : null,
-        child: SvgPicture.string(
-          iconKey._svg,
-          width: size * 0.75,
-          height: size * 0.75,
-          colorMapper: _ItemIconColors(
-            line: c.iconLine,
-            accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
-          ),
-          semanticsLabel: semanticLabel,
-          excludeFromSemantics: semanticLabel == null,
-        ),
-      ),
+      child: selected == null
+          ? plain
+          // The selected look fades in over the plain one. Both are always
+          // there, so no drawing has to load during the fade.
+          : Stack(
+              children: <Widget>[
+                plain,
+                AnimatedOpacity(
+                  opacity: selected ? 1 : 0,
+                  duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                      ? Duration.zero
+                      : fade,
+                  child: _layer(
+                    background: c.iconSelectedBg,
+                    line: c.iconSelectedLine,
+                    accent: iconKey.hotFood
+                        ? c.iconAccent
+                        : c.iconSelectedLine.withValues(alpha: 0.25),
+                  ),
+                ),
+              ],
+            ),
     );
   }
+
+  Widget _layer({
+    required Color background,
+    required Color line,
+    required Color accent,
+    String? label,
+  }) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: circle
+        ? BoxDecoration(color: background, shape: BoxShape.circle)
+        : null,
+    child: SvgPicture.string(
+      iconKey._svg,
+      width: size * 0.75,
+      height: size * 0.75,
+      colorMapper: _ItemIconColors(line: line, accent: accent),
+      semanticsLabel: label,
+      excludeFromSemantics: label == null,
+    ),
+  );
 }

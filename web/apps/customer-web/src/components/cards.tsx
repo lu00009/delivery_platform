@@ -34,8 +34,10 @@ export function Thumb({
 }) {
   if (!src) {
     return (
-      <div className={`flex items-center justify-center bg-icon-bg text-text-secondary ${className}`} aria-hidden>
-        <Store className="size-1/3" />
+      <div className={`flex items-center justify-center bg-surface-2 ${className}`} aria-hidden>
+        <span className="flex aspect-square h-1/2 max-h-20 items-center justify-center rounded-full bg-icon-bg text-icon-line">
+          <Store className="size-3/5" />
+        </span>
       </div>
     );
   }

@@ -11,8 +11,9 @@ import 'support/checkout_harness.dart';
 import 'support/golden.dart';
 import 'support/harness.dart';
 import 'support/order_harness.dart';
+import 'support/parcel_harness.dart';
 
-// The four main screens in light and dark. After an intended change to the
+// The main screens in light and dark. After an intended change to the
 // look: `flutter test --update-goldens test/golden_test.dart`, then check the
 // images in test/goldens/.
 
@@ -28,20 +29,28 @@ MerchantCard _shop(
   bool open = true,
 }) => card(name, isOpenNow: open).copyWith(name: name, category: category);
 
-final Map<String, Future<void> Function(WidgetTester)> _screens = {
-  'home': (tester) => pumpCustomer(
-    tester,
-    home: const HomeScreen(),
-    withLocation: true,
-    cart: _cart(),
-    browse: FakeBrowseApi(
-      merchant(isOpenNow: true),
-      cards: [
-        _shop('Abebe Burgers', MerchantCategory.food),
-        _shop('Kebede Pharmacy', MerchantCategory.pharmacy, open: false),
-      ],
-    ),
+Future<void> _home(WidgetTester tester) => pumpCustomer(
+  tester,
+  home: const HomeScreen(),
+  withLocation: true,
+  cart: _cart(),
+  parcels: FakeParcelApi(config: enabledConfig),
+  browse: FakeBrowseApi(
+    merchant(isOpenNow: true),
+    cards: [
+      _shop('Abebe Burgers', MerchantCategory.food),
+      _shop('Kebede Pharmacy', MerchantCategory.pharmacy, open: false),
+    ],
   ),
+);
+
+final Map<String, Future<void> Function(WidgetTester)> _screens = {
+  'home': _home,
+  'home_selected': (tester) async {
+    await _home(tester);
+    await tester.tap(find.text('Food'));
+    await tester.pumpAndSettle();
+  },
   'store': (tester) => pumpCustomer(
     tester,
     home: const MerchantScreen(idOrSlug: 'abebe-burgers'),
@@ -67,6 +76,8 @@ final Map<String, Future<void> Function(WidgetTester)> _screens = {
     ),
     location: '/checkout',
   ),
+  'cart': (tester) =>
+      pumpRoutes(tester, CheckoutFakes(cart: _cart()), location: '/cart'),
   'tracking': (tester) => pumpOrderApp(
     tester,
     OrderFakes(

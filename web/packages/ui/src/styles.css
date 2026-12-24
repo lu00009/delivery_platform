@@ -49,6 +49,15 @@ html {
   outline-offset: 2px;
 }
 
+/* ItemIcon: selecting fades its colors (the rule below turns it off). */
+.ag-item-icon,
+.ag-item-icon * {
+  transition:
+    background-color 150ms,
+    fill 150ms,
+    stroke 150ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

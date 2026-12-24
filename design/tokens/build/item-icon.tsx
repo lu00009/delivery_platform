@@ -589,7 +589,7 @@ export interface ItemIconProps {
   iconKey: string;
   /** Diameter of the circle in px: 64 in the category row, 40 in lists and chips. */
   size?: number;
-  /** Draws the ring; make the label bold too. */
+  /** Fills the circle; make the label bold too. */
   selected?: boolean;
   /** Closed or unavailable: the whole icon at 40 % opacity. */
   disabled?: boolean;
@@ -608,12 +608,21 @@ export function ItemIcon({
   className,
 }: ItemIconProps) {
   const key = isItemIconKey(iconKey) ? iconKey : "item-default";
-  const accent = HOT_FOOD.has(key)
-    ? undefined
-    : ({ "--icon-accent": "var(--ag-color-icon-accent-muted)" } as CSSProperties);
+  const hot = HOT_FOOD.has(key);
+  const colors = {
+    ...(hot
+      ? {}
+      : {
+          "--icon-accent": selected
+            ? "rgb(var(--ag-color-icon-selected-line-rgb) / 0.25)"
+            : "var(--ag-color-icon-accent-muted)",
+        }),
+    ...(selected ? { "--icon-line": "var(--ag-color-icon-selected-line)" } : {}),
+  } as CSSProperties;
   return (
     <span
-      className={className}
+      // The class only carries the color fade (packages/ui styles.css).
+      className={className ? `ag-item-icon ${className}` : "ag-item-icon"}
       style={{
         display: "inline-flex",
         flexShrink: 0,
@@ -622,13 +631,12 @@ export function ItemIcon({
         width: size,
         height: size,
         borderRadius: "50%",
-        backgroundColor: "var(--ag-color-icon-bg)",
-        boxShadow: selected ? "inset 0 0 0 2px var(--ag-color-icon-selected-ring)" : undefined,
+        backgroundColor: selected ? "var(--ag-color-icon-selected-bg)" : "var(--ag-color-icon-bg)",
         opacity: disabled ? 0.4 : undefined,
       }}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={accent} aria-hidden>
+      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={colors} aria-hidden>
         {ICONS[key]}
       </svg>
     </span>

@@ -32,8 +32,8 @@ describe("ItemIcon", () => {
   });
 
   it("shows selected as a ring and disabled at 40 %", () => {
-    expect(render({ iconKey: "burger" })).not.toContain("icon-selected-ring");
-    expect(render({ iconKey: "burger", selected: true })).toContain("icon-selected-ring");
+    expect(render({ iconKey: "burger" })).not.toContain("icon-selected");
+    expect(render({ iconKey: "burger", selected: true })).toContain("icon-selected-bg");
     expect(render({ iconKey: "burger", disabled: true })).toContain("opacity:0.4");
   });
 });

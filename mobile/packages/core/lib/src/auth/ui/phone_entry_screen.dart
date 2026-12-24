@@ -242,7 +242,7 @@ class _ItemRow extends StatelessWidget {
       SizedBox(width: AdamaGoSpace.s12),
       ItemIcon(ItemIconKey.groceryDefault, size: 96),
       SizedBox(width: AdamaGoSpace.s12),
-      ItemIcon(ItemIconKey.pharmacyDefault, size: 72),
+      ItemIcon(ItemIconKey.boxMedium, size: 72),
     ],
   );
 }

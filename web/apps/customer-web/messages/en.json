@@ -1,7 +1,7 @@
 {
   "customer": {
     "title": "AdamaGo",
-    "tagline": "Food, groceries and medicine delivered in Adama.",
+    "tagline": "Food and groceries delivered in Adama.",
     "signIn": "Sign in",
     "myAccount": "My account",
     "myOrders": "My orders",
@@ -64,7 +64,7 @@
     "decrease": "One less",
     "increase": "One more",
     "emptyTitle": "Your cart is empty",
-    "emptyBody": "Add something from a restaurant, shop or pharmacy near you.",
+    "emptyBody": "Add something from a restaurant or shop near you.",
     "browse": "Start shopping",
     "quantityOf": "Quantity of {name}",
     "remove": "Remove",

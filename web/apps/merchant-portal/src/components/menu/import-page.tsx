@@ -14,9 +14,9 @@ import { Section } from "@/components/section";
 import { api, idempotencyKey } from "@/lib/api";
 import {
   apiRowErrors,
-  IMPORT_COLUMNS,
   IMPORT_LIMITS,
-  IMPORT_TEMPLATE,
+  importColumns,
+  importTemplate,
   type ParsedImport,
   parseProductCsv,
   type RowError,
@@ -45,7 +45,7 @@ interface Loaded {
 export function ImportPage() {
   const t = useTranslations("import");
   const format = useFormat();
-  const { merchantId } = useMerchant();
+  const { merchant, merchantId } = useMerchant();
   const client = useQueryClient();
   const showError = useErrorToast();
   const input = useRef<HTMLInputElement>(null);
@@ -95,7 +95,7 @@ export function ImportPage() {
   }
 
   function downloadTemplate() {
-    const url = URL.createObjectURL(new Blob([IMPORT_TEMPLATE], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([importTemplate(merchant.category)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "products-template.csv";
@@ -125,7 +125,7 @@ export function ImportPage() {
               </tr>
             </thead>
             <tbody>
-              {IMPORT_COLUMNS.map((column) => (
+              {importColumns(merchant.category).map((column) => (
                 <tr key={column} className="border-t border-border">
                   <td className="py-1 pr-4 font-mono">{column}</td>
                   <td className="py-1">{t(`columns.${column}`)}</td>

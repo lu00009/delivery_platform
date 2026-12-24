@@ -1,7 +1,7 @@
 {
   "customer": {
     "title": "AdamaGo",
-    "tagline": "Nyaata, meeshaalee manaa fi qoricha Adaamaa keessatti isiniif geessina.",
+    "tagline": "Nyaata fi meeshaalee manaa Adaamaa keessatti isiniif geessina.",
     "signIn": "Seeni",
     "myAccount": "Akkaawuntii koo",
     "myOrders": "Ajajawwan koo",
@@ -64,7 +64,7 @@
     "decrease": "Tokko hir'isi",
     "increase": "Tokko dabali",
     "emptyTitle": "Gaariin keessan duwwaa dha",
-    "emptyBody": "Mana nyaataa, suuqii ykn faarmaasii isin bira jiru irraa waa dabalaa.",
+    "emptyBody": "Mana nyaataa ykn suuqii isin bira jiru irraa waa dabalaa.",
     "browse": "Bittaa jalqabi",
     "quantityOf": "Baay'ina {name}",
     "remove": "Haqi",

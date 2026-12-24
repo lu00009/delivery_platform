@@ -155,6 +155,7 @@ async def insert_courier(
             CourierDocumentType.DRIVING_LICENSE,
             CourierDocumentType.VEHICLE_REGISTRATION,
             CourierDocumentType.INSURANCE,
+            CourierDocumentType.VEHICLE_PHOTO,
         ):
             session.add(
                 CourierDocument(

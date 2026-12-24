@@ -999,8 +999,9 @@ export interface paths {
          *     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
          *     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
          *     (``details.missing``) without ``id_card`` and ``photo``, plus
-         *     ``driving_license``, ``vehicle_registration`` and ``insurance`` for a
-         *     motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+         *     ``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus
+         *     ``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``
+         *     for a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
          */
         post: operations["submit_my_courier_api_v1_couriers_me_submit_post"];
         delete?: never;
@@ -6294,7 +6295,7 @@ export interface components {
          * CourierDocumentType
          * @enum {string}
          */
-        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "insurance";
+        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "insurance" | "vehicle_photo";
         /** CourierEarningsOut */
         CourierEarningsOut: {
             /**

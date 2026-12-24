@@ -211,6 +211,9 @@ enum CourierDocumentType {
 
   /// The vehicle's insurance certificate.
   insurance,
+
+  /// A picture of the vehicle itself; every vehicle but on foot.
+  vehiclePhoto,
   @JsonValue('__unknown__')
   unknown,
 }

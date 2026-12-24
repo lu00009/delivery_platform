@@ -14,9 +14,10 @@ Status machine (admin actions are audited)::
 - Required to submit: a national ID number; for a motor vehicle (motorbike,
   bajaj or car) a plate number and the insurance policy number and expiry
   date, which must not have passed (today in Africa/Addis_Ababa); ``id_card``
-  and ``photo`` documents, plus a ``driving_license``, a
-  ``vehicle_registration`` and an ``insurance`` certificate for a motor
-  vehicle (``REQUIRED_DOCUMENTS``); and a payout account
+  and ``photo`` documents, a ``vehicle_photo`` for any vehicle (everyone but
+  couriers on foot), plus a ``driving_license``, a ``vehicle_registration``
+  (the libre) and an ``insurance`` certificate for a motor vehicle
+  (``REQUIRED_DOCUMENTS``); and a payout account
   (``PUT /couriers/me/payout-account``), so finance knows where to pay.
 - Suspending forces the courier offline in the same locked update, so a
   suspended courier is never online, not even for a moment. The database
@@ -85,16 +86,26 @@ INSURANCE_FIELDS = ("insurance_policy_number", "insurance_expires_on")
 EDITABLE_STATUSES = frozenset({CourierStatus.DRAFT, CourierStatus.REJECTED})
 
 BASE_DOCUMENTS = frozenset({CourierDocumentType.ID_CARD, CourierDocumentType.PHOTO})
-REQUIRED_DOCUMENTS: dict[VehicleType, frozenset[CourierDocumentType]] = {
-    vehicle: BASE_DOCUMENTS
-    | {
+MOTOR_DOCUMENTS = frozenset(
+    {
         CourierDocumentType.DRIVING_LICENSE,
         CourierDocumentType.VEHICLE_REGISTRATION,
         CourierDocumentType.INSURANCE,
     }
-    if vehicle in MOTOR_VEHICLES
-    else BASE_DOCUMENTS
-    for vehicle in VehicleType
+)
+
+
+def _required_documents(vehicle: VehicleType) -> frozenset[CourierDocumentType]:
+    required = BASE_DOCUMENTS
+    if vehicle != VehicleType.ON_FOOT:
+        required |= {CourierDocumentType.VEHICLE_PHOTO}
+    if vehicle in MOTOR_VEHICLES:
+        required |= MOTOR_DOCUMENTS
+    return required
+
+
+REQUIRED_DOCUMENTS: dict[VehicleType, frozenset[CourierDocumentType]] = {
+    vehicle: _required_documents(vehicle) for vehicle in VehicleType
 }
 
 # Admin action -> (statuses it is allowed from, status it moves to).

@@ -10,6 +10,20 @@ import 'support/order_harness.dart';
 Finder _dialogButton(String label) =>
     find.descendant(of: find.byType(AlertDialog), matching: find.text(label));
 
+class _SignedInSession extends SessionController {
+  @override
+  SessionState build() => const SignedIn(
+    AuthUser(
+      id: 'u1',
+      phone: '+251911223344',
+      phoneVerified: true,
+      role: UserRole.customer,
+      status: UserStatus.active,
+      fullName: 'Hana Tesfaye Gebremariam',
+    ),
+  );
+}
+
 void main() {
   group('complaint', () {
     testWidgets('needs a category and a description, then sends both with '
@@ -70,26 +84,77 @@ void main() {
   });
 
   group('profile', () {
-    testWidgets('shows the name, phone, language and saved addresses', (
-      tester,
-    ) async {
-      await pumpOrderApp(
+    testWidgets('shows who is signed in and opens each page', (tester) async {
+      final (router, _) = await pumpOrderApp(
         tester,
         OrderFakes(),
         location: '/profile',
         signedIn: true,
       );
+      expect(find.text('Hi,'), findsOneWidget);
       expect(find.text('Hana Tesfaye'), findsOneWidget);
+      expect(find.text('H'), findsOneWidget);
       expect(find.text('+251911223344'), findsOneWidget);
+      // The current language, on its row.
       expect(find.text('English'), findsOneWidget);
-      expect(find.text('አማርኛ'), findsOneWidget);
-      expect(find.text('Afaan Oromoo'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Kebele 04'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+
+      for (final (label, path, content) in [
+        ('Edit profile', '/profile/edit', 'Save'),
+        ('My orders', '/orders', 'No orders yet'),
+        ('Saved addresses', '/profile/addresses', 'Kebele 04'),
+        ('Language', '/profile/language', 'Afaan Oromoo'),
+        ('Report a problem', '/profile/help', 'What went wrong?'),
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(router.state.matchedLocation, path);
+        expect(find.text(content), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+      expect(router.state.matchedLocation, '/profile');
     });
+
+    testWidgets('help sends a complaint without an order', (tester) async {
+      final fakes = OrderFakes();
+      await pumpOrderApp(
+        tester,
+        fakes,
+        location: '/profile/help',
+        signedIn: true,
+      );
+      await tester.tap(find.text('Problem with the app'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'The map is blank');
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(fakes.complaints.calls, [
+        (
+          category: ComplaintCategory.appProblem,
+          description: 'The map is blank',
+          orderId: null,
+        ),
+      ]);
+    });
+
+    for (final language in ['en', 'am', 'om']) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('lays out ($language at $scale)', (tester) async {
+          await pumpCustomer(
+            tester,
+            home: const ProfileScreen(),
+            language: language,
+            textScale: scale,
+            extraOverrides: [
+              sessionProvider.overrideWith(_SignedInSession.new),
+            ],
+          );
+          expect(find.text('Hana Tesfaye Gebremariam'), findsOneWidget);
+          await tester.drag(find.byType(ListView), const Offset(0, -600));
+          await tester.pumpAndSettle();
+        });
+      }
+    }
 
     testWidgets('signed out: no profile shown', (tester) async {
       await pumpOrderApp(tester, OrderFakes(), location: '/profile');
@@ -98,7 +163,12 @@ void main() {
 
     testWidgets('saves the name; an empty name is refused', (tester) async {
       final fakes = OrderFakes();
-      await pumpOrderApp(tester, fakes, location: '/profile', signedIn: true);
+      await pumpOrderApp(
+        tester,
+        fakes,
+        location: '/profile/edit',
+        signedIn: true,
+      );
 
       await tester.enterText(find.byType(TextField).first, '   ');
       await tester.tap(find.text('Save'));
@@ -115,7 +185,12 @@ void main() {
 
     testWidgets('deletes a saved address after confirming', (tester) async {
       final fakes = OrderFakes(addresses: FakeAddressApi([address('a1')]));
-      await pumpOrderApp(tester, fakes, location: '/profile', signedIn: true);
+      await pumpOrderApp(
+        tester,
+        fakes,
+        location: '/profile/addresses',
+        signedIn: true,
+      );
       await tester.scrollUntilVisible(
         find.byTooltip('Delete'),
         200,

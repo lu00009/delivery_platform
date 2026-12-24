@@ -95,7 +95,7 @@ The test picks a seeded merchant that is open now and skips when none is (seed o
 
 ## Design tokens
 
-`packages/ui` copies `design/tokens/build/{tokens.css,tailwind-preset.js}` and `design/fonts` into `src/design/` (git-ignored) on `pnpm install` and before every build. Each app loads the preset through `@adamago/ui/tailwind` and imports `@adamago/ui/styles.css`. Light or dark follows the OS; the theme toggle stores an override in the `ag_theme` cookie, and the server renders `<html data-theme>`. See `design/README.md` for the token rules.
+`packages/ui` copies `design/tokens/build/{tokens.css,tailwind-preset.js,item-icon.tsx}` and `design/fonts` into `src/design/` (git-ignored) on `pnpm install` and before every build. Each app loads the preset through `@adamago/ui/tailwind` and imports `@adamago/ui/styles.css`. Light or dark follows the OS; the theme toggle stores an override in the `ag_theme` cookie, and the server renders `<html data-theme>`. See `design/README.md` for the token rules.
 
 ## Environment and security headers
 

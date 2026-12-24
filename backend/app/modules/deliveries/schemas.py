@@ -5,6 +5,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.modules.catalog.icons import IconKey
 from app.modules.deliveries.models import ISSUE_NOTE_MAX_LENGTH, DeliveryIssueType
 from app.modules.orders.models import DispatchStatus, OrderStatus
 from app.modules.uploads.schemas import ObjectKey
@@ -34,6 +35,7 @@ class DropOffOut(BaseModel):
 
 class DeliveryItemOut(BaseModel):
     product_name: str
+    icon_key: IconKey = Field(description="The product's icon when the order was placed.")
     quantity: int
     options: list[str] = Field(description="Chosen option names.")
     note: str | None

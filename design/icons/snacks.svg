@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <g fill="var(--icon-accent)">
+    <path d="M14 14h20v20H14z"/>
+  </g>
+  <g stroke="var(--icon-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 8h26l-3 6v20l3 6H11l3-6V14z"/>
+    <path d="M14 14h20M14 34h20"/>
+    <ellipse cx="24" cy="24" rx="6" ry="5"/>
+    <path d="M22 23h.01M26 25h.01"/>
+  </g>
+</svg>

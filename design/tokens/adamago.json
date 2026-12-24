@@ -77,6 +77,26 @@
       "light": "#2563A6",
       "dark": "#7DB2F5",
       "usage": "Neutral notices. Always with an icon and text."
+    },
+    "icon-line": {
+      "light": "#26150F",
+      "dark": "#F8FAFC",
+      "usage": "Item icons: the strokes that carry the shape."
+    },
+    "icon-accent": {
+      "light": "#E85D04",
+      "dark": "#F57C2C",
+      "usage": "Item icons: decorative fill only, never the only thing that shows the shape."
+    },
+    "icon-bg": {
+      "light": "#FFE0C2",
+      "dark": "#29211D",
+      "usage": "Item icons: the circle or tile behind the icon."
+    },
+    "icon-selected-ring": {
+      "light": "#C44D00",
+      "dark": "#F57C2C",
+      "usage": "Item icons: 2 px ring around a selected icon, with a bold label."
     }
   },
   "typography": {

@@ -3,6 +3,7 @@
 Concurrent calls are in ``test_concurrency.py``.
 """
 
+import copy
 import re
 import uuid
 from collections.abc import Callable
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.addresses.models import Address
 from app.modules.browse.router import utc_now
 from app.modules.cart.models import Cart, CartStatus
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.models import Product, ProductOption
 from app.modules.checkout.quote_store import KEY_PREFIX
 from app.modules.idempotency.models import IdempotencyKey
@@ -26,8 +28,14 @@ from app.modules.orders.models import CheckoutGroup, Order, OrderItem
 from app.modules.platform_settings.models import PlatformSettings
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
-from tests.modules.catalog.helpers import insert_option_group, insert_product, insert_section
+from tests.modules.catalog.helpers import (
+    API,
+    insert_option_group,
+    insert_product,
+    insert_section,
+)
 from tests.modules.checkout.helpers import (
+    CART_URL,
     PLACE_URL,
     SERVICE_FEE,
     WEDNESDAY_10_00,
@@ -125,6 +133,7 @@ async def test_place_creates_one_order_per_merchant(
         "id": None,
         "product_id": str(burger.id),
         "product_name": burger.name,
+        "icon_key": "burger",
         "options": [],
         "unit_price_santim": 25_000,
         "quantity": 2,
@@ -229,6 +238,75 @@ async def test_order_never_depends_on_the_product_row(
     assert item.product_name == "Adama Burger House special"
     assert item.unit_price_santim == 25_000
     assert order.subtotal_santim == 25_000
+
+
+async def test_an_order_keeps_its_icon_when_the_product_changes(
+    client: AsyncClient,
+    headers: dict[str, str],
+    db_session: AsyncSession,
+    address: Address,
+    shop: tuple[Merchant, Product],
+) -> None:
+    _, burger = shop
+    burger.name = "Classic Burger"
+    await db_session.flush()
+    await add_to_cart(client, headers, burger)
+    cart = (await client.get(CART_URL, headers=headers)).json()
+    assert cart["merchants"][0]["items"][0]["icon_key"] == "burger"
+    placed = await place(client, headers, await quote_id(client, headers, address))
+    (order,) = placed.json()["orders"]
+    assert order["items"][0]["icon_key"] == "burger"
+
+    burger.name = "Classic Pizza"
+    burger.icon_key = IconKey.PASTA
+    await db_session.flush()
+
+    detail = await client.get(f"{API}/orders/{order['id']}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["items"][0]["icon_key"] == "burger"
+
+
+async def test_an_order_stores_the_merchants_chosen_icon(
+    client: AsyncClient,
+    headers: dict[str, str],
+    db_session: AsyncSession,
+    address: Address,
+    burger: Product,
+) -> None:
+    burger.icon_key = IconKey.SANDWICH
+    await db_session.flush()
+    await add_to_cart(client, headers, burger)
+
+    placed = await place(client, headers, await quote_id(client, headers, address))
+
+    assert placed.json()["orders"][0]["items"][0]["icon_key"] == "sandwich"
+    assert await db_session.scalar(select(OrderItem.icon_key)) is IconKey.SANDWICH
+
+
+async def test_a_response_stored_before_icons_existed_is_still_replayed(
+    client: AsyncClient,
+    headers: dict[str, str],
+    db_session: AsyncSession,
+    address: Address,
+    burger: Product,
+) -> None:
+    await add_to_cart(client, headers, burger)
+    quote = await quote_id(client, headers, address)
+    first = await place(client, headers, quote, key="before-icons")
+    assert first.status_code == 201, first.text
+    row = await db_session.scalar(
+        select(IdempotencyKey).where(IdempotencyKey.key == "before-icons")
+    )
+    assert row is not None and row.response_body is not None
+    old = copy.deepcopy(row.response_body)
+    del old["orders"][0]["items"][0]["icon_key"]
+    row.response_body = old
+    await db_session.flush()
+
+    again = await place(client, headers, quote, key="before-icons")
+
+    assert again.status_code == 201, again.text
+    assert again.json()["orders"][0]["items"][0]["icon_key"] == "item-default"
 
 
 async def test_another_place_after_success_finds_the_cart_empty(

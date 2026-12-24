@@ -78,6 +78,8 @@ jobs:
             design:
               - *workflow
               - 'design/**'
+              # The icon files must match the API's IconKey.
+              - 'web/packages/api-client/openapi.json'
 
   # ---------------------------------------------------------------------------
   # Keep these steps in step with backend/scripts/ci.sh (`make ci`).

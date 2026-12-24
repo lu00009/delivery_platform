@@ -25,6 +25,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     required this.warning,
     required this.error,
     required this.info,
+    required this.iconLine,
+    required this.iconAccent,
+    required this.iconBg,
+    required this.iconSelectedRing,
   });
 
   /// Icons, active tab icon, cart badge, progress, map route, illustrations; as text only at 24 px and larger.
@@ -72,6 +76,18 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Neutral notices. Always with an icon and text.
   final Color info;
 
+  /// Item icons: the strokes that carry the shape.
+  final Color iconLine;
+
+  /// Item icons: decorative fill only, never the only thing that shows the shape.
+  final Color iconAccent;
+
+  /// Item icons: the circle or tile behind the icon.
+  final Color iconBg;
+
+  /// Item icons: 2 px ring around a selected icon, with a bold label.
+  final Color iconSelectedRing;
+
   static const AdamaGoColors light = AdamaGoColors(
     brand: Color(0xFFE85D04),
     action: Color(0xFFC44D00),
@@ -88,6 +104,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFA15C07),
     error: Color(0xFFB42318),
     info: Color(0xFF2563A6),
+    iconLine: Color(0xFF26150F),
+    iconAccent: Color(0xFFE85D04),
+    iconBg: Color(0xFFFFE0C2),
+    iconSelectedRing: Color(0xFFC44D00),
   );
 
   static const AdamaGoColors dark = AdamaGoColors(
@@ -106,6 +126,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFF0B357),
     error: Color(0xFFF2766B),
     info: Color(0xFF7DB2F5),
+    iconLine: Color(0xFFF8FAFC),
+    iconAccent: Color(0xFFF57C2C),
+    iconBg: Color(0xFF29211D),
+    iconSelectedRing: Color(0xFFF57C2C),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]
@@ -133,6 +157,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     Color? warning,
     Color? error,
     Color? info,
+    Color? iconLine,
+    Color? iconAccent,
+    Color? iconBg,
+    Color? iconSelectedRing,
   }) {
     return AdamaGoColors(
       brand: brand ?? this.brand,
@@ -150,6 +178,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       info: info ?? this.info,
+      iconLine: iconLine ?? this.iconLine,
+      iconAccent: iconAccent ?? this.iconAccent,
+      iconBg: iconBg ?? this.iconBg,
+      iconSelectedRing: iconSelectedRing ?? this.iconSelectedRing,
     );
   }
 
@@ -174,6 +206,10 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       warning: Color.lerp(warning, other.warning, t)!,
       error: Color.lerp(error, other.error, t)!,
       info: Color.lerp(info, other.info, t)!,
+      iconLine: Color.lerp(iconLine, other.iconLine, t)!,
+      iconAccent: Color.lerp(iconAccent, other.iconAccent, t)!,
+      iconBg: Color.lerp(iconBg, other.iconBg, t)!,
+      iconSelectedRing: Color.lerp(iconSelectedRing, other.iconSelectedRing, t)!,
     );
   }
 }

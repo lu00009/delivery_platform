@@ -15,6 +15,9 @@ design/
       adamago_tokens.dart   Flutter
       tailwind-preset.js    Tailwind preset
       tokens.css            CSS variables (light, dark)
+      adamago_item_icons.dart  Flutter: ItemIconKey and the ItemIcon widget
+      item-icon.tsx         React: <ItemIcon iconKey="burger" size={40} />
+  icons/                    one SVG per item icon key (edit these)
   fonts/                    Plus Jakarta Sans, Noto Sans, Noto Sans Ethiopic + OFL licences
 ```
 
@@ -61,6 +64,10 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `warning` | `#A15C07` | `#F0B357` | Pending, closing soon, price changed. Always with an icon and text. |
 | `error` | `#B42318` | `#F2766B` | Failed, rejected, validation errors, destructive button fill. Always with an icon and text. |
 | `info` | `#2563A6` | `#7DB2F5` | Neutral notices. Always with an icon and text. |
+| `icon-line` | `#26150F` | `#F8FAFC` | Item icons: the strokes that carry the shape. |
+| `icon-accent` | `#E85D04` | `#F57C2C` | Item icons: decorative fill only, never the only thing that shows the shape. |
+| `icon-bg` | `#FFE0C2` | `#29211D` | Item icons: the circle or tile behind the icon. |
+| `icon-selected-ring` | `#C44D00` | `#F57C2C` | Item icons: 2 px ring around a selected icon, with a bold label. |
 <!-- tokens:colors:end -->
 
 ### Usage rules
@@ -77,6 +84,16 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 - Keep brand colors to orange. Do not combine green, yellow and red into a flag-like scheme.
 - **Dark mode** is warm brown-black, not pure black. Dark mode uses no shadows: raise elements with `surface-2` instead. It follows the system setting by default with a manual override in Profile. The courier app defaults to light, which reads better in direct sun.
 - Any new foreground/background combination needs a contrast check: add it to `contrast-pairs.json`.
+
+## Item icons
+
+`icons/<icon_key>.svg` holds one drawing per key of the API's `IconKey` (`backend/app/modules/catalog/icons.py`), shown where a product has no photo. The current drawings are **placeholders** until the designer delivers the final set.
+
+- A file is a 48 × 48 SVG with 2 px strokes that uses exactly two colors: `var(--icon-line)` for the strokes that carry the shape and `var(--icon-accent)` for a decorative fill. The generator refuses hard-coded colors, styles, text, scripts and images.
+- To replace a drawing, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the SVG and run `make tokens`; a test fails while the two lists differ.
+- `icon-line` on `icon-bg` must reach 3:1 in both themes (checked). `icon-accent` on `icon-bg` does not in light (2.78:1), so a shape must never depend on the accent alone.
+- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: the ring and a bold label. Closed or unavailable: the whole icon at 40 % opacity.
+- Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the bag for a key they do not know yet.
 
 ## Typography
 

@@ -23134,6 +23134,11 @@
             ],
             "title": "Image Url"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "Icon to show when the product has no photo.",
+            "default": "item-default"
+          },
           "quantity": {
             "type": "integer",
             "title": "Quantity"
@@ -23196,6 +23201,7 @@
           "product_id",
           "product_name",
           "image_url",
+          "icon_key",
           "quantity",
           "note",
           "options",
@@ -23529,6 +23535,16 @@
             "type": "integer",
             "title": "Sort Order"
           },
+          "icon_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IconKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -23551,6 +23567,7 @@
           "merchant_category",
           "is_active",
           "sort_order",
+          "icon_key",
           "created_at",
           "updated_at"
         ],
@@ -23615,6 +23632,17 @@
             "title": "Sort Order",
             "description": "Lower comes first.",
             "default": 0
+          },
+          "icon_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IconKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An active category always has one: left out, it is picked from the names; null is refused (CATEGORY_ICON_REQUIRED)."
           }
         },
         "additionalProperties": false,
@@ -23714,6 +23742,9 @@
             "type": "integer",
             "title": "Sort Order"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey"
+          },
           "children": {
             "items": {
               "$ref": "#/components/schemas/CategoryTreeOut"
@@ -23731,6 +23762,7 @@
           "name_om",
           "merchant_category",
           "sort_order",
+          "icon_key",
           "children"
         ],
         "title": "CategoryTreeOut"
@@ -23827,6 +23859,17 @@
               }
             ],
             "title": "Sort Order"
+          },
+          "icon_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IconKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null only for an inactive category (CATEGORY_ICON_REQUIRED)."
           }
         },
         "additionalProperties": false,
@@ -26131,6 +26174,10 @@
             "type": "string",
             "title": "Product Name"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "The product's icon when the order was placed."
+          },
           "quantity": {
             "type": "integer",
             "title": "Quantity"
@@ -26158,6 +26205,7 @@
         "type": "object",
         "required": [
           "product_name",
+          "icon_key",
           "quantity",
           "options",
           "note"
@@ -27211,6 +27259,55 @@
           "closes_at"
         ],
         "title": "HoursOut"
+      },
+      "IconKey": {
+        "type": "string",
+        "enum": [
+          "burger",
+          "pizza",
+          "injera-combo",
+          "tibs",
+          "kitfo",
+          "shiro-stew",
+          "chicken",
+          "fish",
+          "pasta",
+          "sandwich",
+          "salad",
+          "breakfast",
+          "fasting-food",
+          "cake-dessert",
+          "bakery-bread",
+          "ice-cream",
+          "coffee",
+          "juice",
+          "soft-drink",
+          "water",
+          "fruits",
+          "vegetables",
+          "grains-teff",
+          "dairy",
+          "eggs",
+          "butcher-meat",
+          "oil-spices",
+          "snacks",
+          "cleaning",
+          "personal-care",
+          "baby-care",
+          "medicine-otc",
+          "vitamins",
+          "first-aid",
+          "hygiene",
+          "envelope",
+          "box-small",
+          "box-medium",
+          "box-large",
+          "food-default",
+          "grocery-default",
+          "pharmacy-default",
+          "item-default"
+        ],
+        "title": "IconKey"
       },
       "IdentityOut": {
         "properties": {
@@ -30790,6 +30887,11 @@
             "type": "string",
             "title": "Product Name"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "The product's icon when the order was placed.",
+            "default": "item-default"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/OrderItemOptionOut"
@@ -30826,6 +30928,7 @@
           "id",
           "product_id",
           "product_name",
+          "icon_key",
           "options",
           "unit_price_santim",
           "quantity",
@@ -34995,6 +35098,17 @@
             "title": "Image Keys",
             "description": "object_keys of confirmed product_image uploads, in display order."
           },
+          "icon_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IconKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown when there is no photo; null picks one automatically."
+          },
           "is_available": {
             "type": "boolean",
             "title": "Is Available",
@@ -35093,6 +35207,10 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "Icon to show when the product has no photo."
+          },
           "requires_prescription": {
             "type": "boolean",
             "title": "Requires Prescription"
@@ -35118,6 +35236,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "icon_key",
           "requires_prescription",
           "option_groups",
           "merchant"
@@ -35158,6 +35277,10 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "Icon to show when the product has no photo."
+          },
           "requires_prescription": {
             "type": "boolean",
             "title": "Requires Prescription"
@@ -35173,6 +35296,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "icon_key",
           "requires_prescription",
           "merchant"
         ],
@@ -35437,6 +35561,19 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "Icon to show when the product has no photo."
+          },
+          "suggested_icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "The automatic icon, from the name, section and category."
+          },
+          "icon_is_auto": {
+            "type": "boolean",
+            "title": "Icon Is Auto",
+            "description": "True: icon_key is the automatic one; false: the merchant chose it."
+          },
           "is_available": {
             "type": "boolean",
             "title": "Is Available"
@@ -35494,6 +35631,9 @@
           "price_santim",
           "image_keys",
           "image_urls",
+          "icon_key",
+          "suggested_icon_key",
+          "icon_is_auto",
           "is_available",
           "stock_qty",
           "requires_prescription",
@@ -35619,6 +35759,17 @@
             ],
             "title": "Image Keys",
             "description": "Replaces the whole list."
+          },
+          "icon_key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IconKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null goes back to the automatic icon."
           },
           "is_available": {
             "anyOf": [
@@ -36197,6 +36348,10 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "icon_key": {
+            "$ref": "#/components/schemas/IconKey",
+            "description": "Icon to show when the product has no photo."
+          },
           "requires_prescription": {
             "type": "boolean",
             "title": "Requires Prescription"
@@ -36219,6 +36374,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "icon_key",
           "requires_prescription",
           "option_groups"
         ],

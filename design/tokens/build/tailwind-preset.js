@@ -28,6 +28,10 @@ module.exports = {
         "warning": 'rgb(var(--ag-color-warning-rgb) / <alpha-value>)',
         "error": 'rgb(var(--ag-color-error-rgb) / <alpha-value>)',
         "info": 'rgb(var(--ag-color-info-rgb) / <alpha-value>)',
+        "icon-line": 'rgb(var(--ag-color-icon-line-rgb) / <alpha-value>)',
+        "icon-accent": 'rgb(var(--ag-color-icon-accent-rgb) / <alpha-value>)',
+        "icon-bg": 'rgb(var(--ag-color-icon-bg-rgb) / <alpha-value>)',
+        "icon-selected-ring": 'rgb(var(--ag-color-icon-selected-ring-rgb) / <alpha-value>)',
       },
       fontFamily: {
         "display": ['var(--ag-font-display)'],

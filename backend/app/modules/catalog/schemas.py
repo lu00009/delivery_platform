@@ -4,6 +4,7 @@ from typing import Annotated, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.models import (
     CATEGORY_NAME_MAX_LENGTH,
     CATEGORY_SLUG_MAX_LENGTH,
@@ -97,6 +98,11 @@ class CategoryCreateIn(BaseModel):
     merchant_category: MerchantCategory = Field(description="Fixed after creation.")
     is_active: bool = True
     sort_order: SortOrder = 0
+    icon_key: IconKey | None = Field(
+        default=None,
+        description="An active category always has one: left out, it is picked from the names; "
+        "null is refused (CATEGORY_ICON_REQUIRED).",
+    )
 
 
 class CategoryUpdateIn(_PartialIn):
@@ -109,6 +115,9 @@ class CategoryUpdateIn(_PartialIn):
     slug: CategorySlug | None = None
     is_active: bool | None = None
     sort_order: SortOrder | None = None
+    icon_key: IconKey | None = Field(
+        default=None, description="Null only for an inactive category (CATEGORY_ICON_REQUIRED)."
+    )
 
 
 class CategoryReorderIn(BaseModel):
@@ -133,6 +142,7 @@ class CategoryAdminOut(BaseModel):
     merchant_category: MerchantCategory
     is_active: bool
     sort_order: int
+    icon_key: IconKey | None
     created_at: datetime
     updated_at: datetime
 
@@ -145,6 +155,7 @@ class CategoryTreeOut(BaseModel):
     name_om: str
     merchant_category: MerchantCategory
     sort_order: int
+    icon_key: IconKey
     children: list["CategoryTreeOut"]
 
 
@@ -264,6 +275,9 @@ class ProductCreateIn(BaseModel):
         max_length=MAX_PRODUCT_IMAGES,
         description="object_keys of confirmed product_image uploads, in display order.",
     )
+    icon_key: IconKey | None = Field(
+        default=None, description="Shown when there is no photo; null picks one automatically."
+    )
     is_available: bool = True
     stock_qty: StockQty | None = None
     requires_prescription: bool = False
@@ -296,6 +310,9 @@ class ProductUpdateIn(_PartialIn):
     price_santim: PriceSantim | None = None
     image_keys: list[ObjectKey] | None = Field(
         default=None, max_length=MAX_PRODUCT_IMAGES, description="Replaces the whole list."
+    )
+    icon_key: IconKey | None = Field(
+        default=None, description="Null goes back to the automatic icon."
     )
     is_available: bool | None = None
     stock_qty: StockQty | None = Field(default=None, description="Null stops stock tracking.")
@@ -351,6 +368,13 @@ class ProductOut(BaseModel):
     price_santim: int
     image_keys: list[str]
     image_urls: list[str]
+    icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
+    suggested_icon_key: IconKey = Field(
+        description="The automatic icon, from the name, section and category."
+    )
+    icon_is_auto: bool = Field(
+        description="True: icon_key is the automatic one; false: the merchant chose it."
+    )
     is_available: bool
     stock_qty: int | None
     requires_prescription: bool

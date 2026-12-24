@@ -39,6 +39,7 @@ from app.modules.browse.schemas import (
 )
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.errors import ProductNotFound
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.models import Product
 from app.modules.catalog.schemas import OptionGroupOut
 from app.modules.merchants import repository as merchants_repository
@@ -198,8 +199,12 @@ async def _product_page(
     groups = await catalog_service.load_option_groups(
         session, [p.id for p in page], available_options_only=True
     )
+    icons = await catalog_service.load_product_icons(session, page)
     return ProductPageOut(
-        items=[_public_product_out(storage, p, groups.get(p.id, [])) for p in page],
+        items=[
+            _public_product_out(storage, p, groups.get(p.id, []), icons[p.id].icon_key)
+            for p in page
+        ],
         next_cursor=encode_cursor(page[-1]) if len(products) > limit else None,
     )
 
@@ -322,7 +327,10 @@ async def get_product(
     groups = await catalog_service.load_option_groups(
         session, [product.id], available_options_only=True
     )
-    base = _public_product_out(storage, product, groups.get(product.id, []))
+    icons = await catalog_service.load_product_icons(session, [product])
+    base = _public_product_out(
+        storage, product, groups.get(product.id, []), icons[product.id].icon_key
+    )
     return ProductDetailOut(
         **base.model_dump(),
         merchant=ProductMerchantOut(
@@ -337,7 +345,7 @@ async def get_product(
 
 
 def _public_product_out(
-    storage: Storage, product: Product, groups: list[OptionGroupOut]
+    storage: Storage, product: Product, groups: list[OptionGroupOut], icon_key: IconKey
 ) -> PublicProductOut:
     return PublicProductOut(
         id=product.id,
@@ -347,6 +355,7 @@ def _public_product_out(
         description=product.description,
         price_santim=product.price_santim,
         image_urls=catalog_service.image_urls(storage, product.image_keys),
+        icon_key=icon_key,
         requires_prescription=product.requires_prescription,
         option_groups=groups,
     )
@@ -384,6 +393,7 @@ async def search(
         include_prescription=settings.public_prescription_products_enabled,
         limit=SEARCH_LIMIT_PER_GROUP,
     )
+    icons = await catalog_service.load_product_icons(session, [p for p, _, _, _ in products])
     return SearchOut(
         merchants=[_card_out(storage, m, d, o) for m, d, o in merchants],
         products=[
@@ -393,6 +403,7 @@ async def search(
                 description=p.description,
                 price_santim=p.price_santim,
                 image_urls=catalog_service.image_urls(storage, p.image_keys),
+                icon_key=icons[p.id].icon_key,
                 requires_prescription=p.requires_prescription,
                 merchant=MerchantRefOut(
                     id=m.id, slug=m.slug, name=m.name, distance_m=round(d), is_open_now=o

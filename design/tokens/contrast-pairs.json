@@ -20,6 +20,10 @@
     { "fg": "on-action", "bg": "brand-pressed", "min": 4.5, "why": "Primary button label while pressed." },
     { "fg": "on-action", "bg": "error", "min": 4.5, "why": "Destructive button label." },
     { "fg": "text", "bg": "brand", "min": 4.5, "themes": ["light"], "why": "Cart badge count (white on brand is only 3.5:1 in light)." },
-    { "fg": "on-action", "bg": "brand", "min": 4.5, "themes": ["dark"], "why": "Cart badge count." }
+    { "fg": "on-action", "bg": "brand", "min": 4.5, "themes": ["dark"], "why": "Cart badge count." },
+
+    { "fg": "icon-line", "bg": "icon-bg", "min": 3, "why": "Item icon strokes on their circle (non-text)." },
+    { "fg": "icon-selected-ring", "bg": "bg", "min": 3, "why": "Selected ring against the page." },
+    { "fg": "icon-selected-ring", "bg": "surface", "min": 3, "why": "Selected ring against cards." }
   ]
 }

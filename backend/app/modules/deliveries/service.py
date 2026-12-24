@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.pagination import Page, PageParams
+from app.modules.catalog.icons import order_item_icon
 from app.modules.couriers import repository as couriers_repository
 from app.modules.couriers.errors import CourierNotFound
 from app.modules.couriers.models import Courier
@@ -127,6 +128,7 @@ async def delivery_out(session: AsyncSession, order_id: uuid.UUID) -> DeliveryOu
         items=[
             DeliveryItemOut(
                 product_name=item.product_name,
+                icon_key=order_item_icon(item.icon_key, item.product_name),
                 quantity=item.quantity,
                 options=[str(option.get("name", "")) for option in item.options],
                 note=item.note,

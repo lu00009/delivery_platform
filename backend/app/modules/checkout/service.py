@@ -54,6 +54,8 @@ from app.modules.cart.models import Cart, CartItem, CartStatus
 from app.modules.cart.schemas import CartProblemCode
 from app.modules.cart.service import check_options, in_stock, is_public, unit_price
 from app.modules.catalog import repository as catalog_repository
+from app.modules.catalog import service as catalog_service
+from app.modules.catalog.icons import IconKey, order_item_icon
 from app.modules.catalog.models import Product, ProductOption, ProductOptionGroup
 from app.modules.checkout import quote_store, repository
 from app.modules.checkout.errors import (
@@ -467,6 +469,7 @@ def _order_out(
                 id=item.id,
                 product_id=item.product_id,
                 product_name=item.product_name,
+                icon_key=order_item_icon(item.icon_key, item.product_name),
                 options=[OrderItemOptionOut.model_validate(o) for o in item.options],
                 unit_price_santim=item.unit_price_santim,
                 quantity=item.quantity,
@@ -479,12 +482,15 @@ def _order_out(
     )
 
 
-def _order_items(order: Order, group: PricedGroup) -> list[OrderItem]:
+def _order_items(
+    order: Order, group: PricedGroup, icons: dict[uuid.UUID, IconKey]
+) -> list[OrderItem]:
     return [
         OrderItem(
             order_id=order.id,
             product_id=line.product.id,
             product_name=line.product.name,
+            icon_key=icons[line.product.id],
             unit_price_santim=line.unit_price_santim,
             options=[
                 {
@@ -530,6 +536,10 @@ async def _create_orders(
     address = pricing.address
     if customer.phone is None:  # the router requires a verified phone
         raise RuntimeError("checkout customer has no phone")
+    product_icons = await catalog_service.load_product_icons(
+        session, [line.product for group in pricing.groups for line in group.lines]
+    )
+    icons = {product_id: icon.icon_key for product_id, icon in product_icons.items()}
     orders_out = []
     for group in pricing.groups:
         order = await _insert_order(
@@ -557,7 +567,7 @@ async def _create_orders(
             ),
         )
         await state_machine.record_created(session, order, state_machine.Actor.from_user(customer))
-        items = _order_items(order, group)
+        items = _order_items(order, group, icons)
         await orders_repository.add_items(session, items)
         orders_out.append(_order_out(order, group.merchant, items, address))
     return PlaceOut(

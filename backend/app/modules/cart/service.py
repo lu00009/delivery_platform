@@ -56,6 +56,7 @@ from app.modules.cart.schemas import (
     CartProblemCode,
 )
 from app.modules.catalog import repository as catalog_repository
+from app.modules.catalog import service as catalog_service
 from app.modules.catalog.errors import ProductNotFound
 from app.modules.catalog.models import Product, ProductOption, ProductOptionGroup
 from app.modules.idempotency import service as idempotency
@@ -228,6 +229,8 @@ async def _cart_out(
     for option in options:
         options_by_group[option.group_id].append(option)
 
+    icons = await catalog_service.load_product_icons(session, [product for _, product, _ in rows])
+
     merchants_in_order = list({m.id: m for _, _, m in rows}.values())
     open_now = await repository.open_now(
         session, [m.id for m in merchants_in_order], local_now(now)
@@ -253,6 +256,7 @@ async def _cart_out(
                 product_id=product.id,
                 product_name=product.name,
                 image_url=storage.public_url(product.image_keys[0]) if product.image_keys else None,
+                icon_key=icons[product.id].icon_key,
                 quantity=item.quantity,
                 note=item.note,
                 options=[

@@ -15,6 +15,7 @@ TOKENS_DIR = Path(__file__).resolve().parent.parent
 DESIGN_DIR = TOKENS_DIR.parent
 TOKENS_FILE = TOKENS_DIR / "adamago.json"
 PAIRS_FILE = TOKENS_DIR / "contrast-pairs.json"
+ICONS_DIR = DESIGN_DIR / "icons"
 BUILD_DIR = TOKENS_DIR / "build"
 README_FILE = DESIGN_DIR / "README.md"
 

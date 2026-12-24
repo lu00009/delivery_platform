@@ -15,7 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import build_tokens  # noqa: E402
 import check_contrast  # noqa: E402
+import item_icons  # noqa: E402
 from tokens_common import (  # noqa: E402
+    DESIGN_DIR,
     PAIRS_FILE,
     TokenError,
     contrast_ratio,
@@ -114,6 +116,7 @@ class CheckContrastTest(unittest.TestCase):
             ("error", "surface", 4.5),
             ("info", "surface", 4.5),
             ("brand", "surface", 3),
+            ("icon-line", "icon-bg", 3),
         }
         self.assertLessEqual(required, listed)
         both = [p for p in load_json(PAIRS_FILE)["pairs"] if (p["fg"], p["bg"], p["min"]) in required]
@@ -185,6 +188,9 @@ class BuildTest(unittest.TestCase):
         self.assertIn(':root:not([data-theme="light"])', css)
         self.assertEqual(css.count("--ag-color-brand: #F57C2C;"), 2)
         self.assertIn(":lang(am)", css)
+        # Set in every theme block, so a nested data-theme changes the icons too.
+        self.assertEqual(css.count("--icon-line: var(--ag-color-icon-line);"), 3)
+        self.assertEqual(css.count("--icon-accent: var(--ag-color-icon-accent);"), 3)
 
     def test_tailwind_uses_css_variables(self) -> None:
         preset = build_tokens.build_tailwind(self.tokens)
@@ -195,6 +201,53 @@ class BuildTest(unittest.TestCase):
     def test_readme_markers_required(self) -> None:
         with self.assertRaises(TokenError):
             build_tokens.build_readme(self.tokens, "no markers here")
+
+
+SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <path fill="var(--icon-accent)" d="M8 8h32v32H8z"/>
+  <g stroke="var(--icon-line)" stroke-width="2"><circle cx="24" cy="24" r="9"/></g>
+</svg>"""
+
+
+class ItemIconsTest(unittest.TestCase):
+    def test_the_icons_are_the_api_catalog(self) -> None:
+        # Exported from the backend's IconKey; CI keeps the file current (web job).
+        openapi = load_json(DESIGN_DIR.parent / "web/packages/api-client/openapi.json")
+        keys = openapi["components"]["schemas"]["IconKey"]["enum"]
+        self.assertEqual(set(item_icons.load_icons()), set(keys))
+
+    def test_accepts_the_two_variables(self) -> None:
+        item_icons.parse_icon("ok.svg", SVG)
+
+    def test_refuses_anything_else(self) -> None:
+        for old, new in (
+            ("var(--icon-line)", "#26150F"),
+            ("var(--icon-line)", "black"),
+            ("var(--icon-line)", "var(--icon-accent)"),
+            ("var(--icon-accent)", "none"),
+            ("0 0 48 48", "0 0 24 24"),
+            ('fill="none"', 'fill="none" style="color:red"'),
+            ("<circle", '<circle style="fill:red"'),
+            ("<circle", '<circle onclick="x()"'),
+            ("<circle", "<script></script><circle"),
+            ("<circle", "<text>Hi</text><circle"),
+            ("<circle", '<circle transform="url(#x)"'),
+            ("</g>", ""),
+            ("</svg>", ""),
+            ("</svg>", "</svg><svg></svg>"),
+        ):
+            with self.subTest(new=new), self.assertRaises(TokenError):
+                item_icons.parse_icon("bad.svg", SVG.replace(old, new, 1))
+
+    def test_generated_files_have_every_icon(self) -> None:
+        icons = item_icons.load_icons()
+        dart, tsx = item_icons.build_dart(icons, ""), item_icons.build_tsx(icons, "")
+        for key in icons:
+            self.assertIn(f"    '{key}',\n", dart)
+            self.assertIn(f'  "{key}": (', tsx)
+        self.assertNotIn("var(--", dart)
+        self.assertIn('strokeWidth="2"', tsx)
+        self.assertNotIn("stroke-width", tsx)
 
 
 if __name__ == "__main__":

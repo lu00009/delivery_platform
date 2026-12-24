@@ -37,6 +37,16 @@
   --ag-color-error-rgb: 180 35 24;
   --ag-color-info: #2563A6;
   --ag-color-info-rgb: 37 99 166;
+  --ag-color-icon-line: #26150F;
+  --ag-color-icon-line-rgb: 38 21 15;
+  --ag-color-icon-accent: #E85D04;
+  --ag-color-icon-accent-rgb: 232 93 4;
+  --ag-color-icon-bg: #FFE0C2;
+  --ag-color-icon-bg-rgb: 255 224 194;
+  --ag-color-icon-selected-ring: #C44D00;
+  --ag-color-icon-selected-ring-rgb: 196 77 0;
+  --icon-line: var(--ag-color-icon-line);
+  --icon-accent: var(--ag-color-icon-accent);
 
   --ag-font-display: "Plus Jakarta Sans", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
   --ag-font-body: "Noto Sans", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
@@ -121,6 +131,16 @@
   --ag-color-error-rgb: 242 118 107;
   --ag-color-info: #7DB2F5;
   --ag-color-info-rgb: 125 178 245;
+  --ag-color-icon-line: #F8FAFC;
+  --ag-color-icon-line-rgb: 248 250 252;
+  --ag-color-icon-accent: #F57C2C;
+  --ag-color-icon-accent-rgb: 245 124 44;
+  --ag-color-icon-bg: #29211D;
+  --ag-color-icon-bg-rgb: 41 33 29;
+  --ag-color-icon-selected-ring: #F57C2C;
+  --ag-color-icon-selected-ring-rgb: 245 124 44;
+  --icon-line: var(--ag-color-icon-line);
+  --icon-accent: var(--ag-color-icon-accent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -156,5 +176,15 @@
     --ag-color-error-rgb: 242 118 107;
     --ag-color-info: #7DB2F5;
     --ag-color-info-rgb: 125 178 245;
+    --ag-color-icon-line: #F8FAFC;
+    --ag-color-icon-line-rgb: 248 250 252;
+    --ag-color-icon-accent: #F57C2C;
+    --ag-color-icon-accent-rgb: 245 124 44;
+    --ag-color-icon-bg: #29211D;
+    --ag-color-icon-bg-rgb: 41 33 29;
+    --ag-color-icon-selected-ring: #F57C2C;
+    --ag-color-icon-selected-ring-rgb: 245 124 44;
+    --icon-line: var(--ag-color-icon-line);
+    --icon-accent: var(--ag-color-icon-accent);
   }
 }

@@ -21,6 +21,11 @@ class CategoryInUse(Conflict):
     default_message = "The category still has subcategories or products."
 
 
+class CategoryIconRequired(ValidationFailed):
+    default_code = "CATEGORY_ICON_REQUIRED"
+    default_message = "An active category needs an icon."
+
+
 class SectionNotFound(NotFound):
     # Also the answer for another merchant's section.
     default_code = "SECTION_NOT_FOUND"

@@ -3,6 +3,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.schemas import OptionGroupOut
 from app.modules.merchants.models import MerchantCategory
 from app.modules.merchants.schemas import HoursOut
@@ -43,6 +44,7 @@ class PublicProductOut(BaseModel):
     description: str | None
     price_santim: int = Field(description="Integer santim (1 ETB = 100 santim).")
     image_urls: list[str]
+    icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
     requires_prescription: bool
     option_groups: list[OptionGroupOut] = Field(description="Only available options are listed.")
 
@@ -118,6 +120,7 @@ class ProductHitOut(BaseModel):
     description: str | None
     price_santim: int
     image_urls: list[str]
+    icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
     requires_prescription: bool
     merchant: MerchantRefOut
 

@@ -2,7 +2,7 @@
 // Source: design/icons/*.svg
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 const ICONS = {
   "baby-care": (
@@ -557,6 +557,23 @@ const ICONS = {
   ),
 } as const satisfies Record<string, ReactNode>;
 
+/** Cooked dishes: the only icons with a tangerine accent. */
+const HOT_FOOD: ReadonlySet<string> = new Set([
+  "breakfast",
+  "burger",
+  "chicken",
+  "fasting-food",
+  "fish",
+  "food-default",
+  "injera-combo",
+  "kitfo",
+  "pasta",
+  "pizza",
+  "sandwich",
+  "shiro-stew",
+  "tibs",
+]);
+
 /** The item icon catalog (`icon_key` in the API). */
 export type ItemIconKey = keyof typeof ICONS;
 
@@ -590,6 +607,10 @@ export function ItemIcon({
   label,
   className,
 }: ItemIconProps) {
+  const key = isItemIconKey(iconKey) ? iconKey : "item-default";
+  const accent = HOT_FOOD.has(key)
+    ? undefined
+    : ({ "--icon-accent": "var(--ag-color-icon-accent-muted)" } as CSSProperties);
   return (
     <span
       className={className}
@@ -607,8 +628,8 @@ export function ItemIcon({
       }}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" aria-hidden>
-        {ICONS[isItemIconKey(iconKey) ? iconKey : "item-default"]}
+      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={accent} aria-hidden>
+        {ICONS[key]}
       </svg>
     </span>
   );

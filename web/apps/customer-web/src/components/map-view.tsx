@@ -16,13 +16,28 @@ export interface MapMarker {
   label: string;
 }
 
-// Circle markers: no image assets to bundle or allow in the CSP.
-const STYLE: Record<MapMarker["kind"], Leaflet.CircleMarkerOptions> = {
-  pin: { radius: 10, color: "#0f5132", fillColor: "#16a34a", fillOpacity: 0.9, weight: 3 },
-  home: { radius: 9, color: "#0f5132", fillColor: "#16a34a", fillOpacity: 0.9, weight: 3 },
-  merchant: { radius: 8, color: "#7c2d12", fillColor: "#f97316", fillOpacity: 0.9, weight: 3 },
-  courier: { radius: 10, color: "#1e3a8a", fillColor: "#3b82f6", fillOpacity: 0.95, weight: 3 },
+// Circle markers: no image assets to bundle or allow in the CSP. Colours are
+// design tokens: emerald for the delivery (its address and the courier), slate
+// for the store.
+const STYLE: Record<MapMarker["kind"], { radius: number; token: string }> = {
+  pin: { radius: 10, token: "--ag-color-primary" },
+  home: { radius: 9, token: "--ag-color-primary" },
+  merchant: { radius: 8, token: "--ag-color-text" },
+  courier: { radius: 10, token: "--ag-color-action" },
 };
+
+/** The marker's look now (SVG attributes, unlike CSS, cannot use var()). */
+function markerStyle(kind: MapMarker["kind"]): Leaflet.CircleMarkerOptions {
+  const { radius, token } = STYLE[kind];
+  const css = getComputedStyle(document.documentElement);
+  return {
+    radius,
+    color: css.getPropertyValue("--ag-color-surface").trim(),
+    fillColor: css.getPropertyValue(token).trim(),
+    fillOpacity: 1,
+    weight: 3,
+  };
+}
 
 /**
  * OpenStreetMap tiles with markers (Leaflet, loaded only where a map is shown).
@@ -61,7 +76,7 @@ export function MapView({
     layer.current.clearLayers();
     const { markers: current, fit: fitAll } = latest.current;
     for (const marker of current) {
-      L.circleMarker([marker.lat, marker.lng], STYLE[marker.kind])
+      L.circleMarker([marker.lat, marker.lng], markerStyle(marker.kind))
         .bindTooltip(marker.label)
         .addTo(layer.current);
     }

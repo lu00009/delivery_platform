@@ -55,7 +55,7 @@ export function OrdersList() {
           <li key={order.id}>
             <Link
               href={`/orders/${order.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface p-4 hover:border-brand-pressed"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface shadow-card p-4 hover:border-action"
             >
               <span className="flex flex-col gap-1">
                 <span className="text-title">{order.merchant_name}</span>

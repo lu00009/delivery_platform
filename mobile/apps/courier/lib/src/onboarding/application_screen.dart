@@ -173,7 +173,7 @@ class _DetailsCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(vehicleIcon(profile.vehicleType), color: c.brand),
+          Icon(vehicleIcon(profile.vehicleType), color: c.text),
           const SizedBox(width: AdamaGoSpace.s12),
           Expanded(
             child: Column(
@@ -217,7 +217,7 @@ class DocumentTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(documentIcon(type), color: c.brand),
+              Icon(documentIcon(type), color: c.text),
               const SizedBox(width: AdamaGoSpace.s12),
               Expanded(
                 child: Text(documentLabel(l, type), style: AdamaGoText.title),
@@ -329,7 +329,7 @@ class _PayoutAccountCard extends ConsumerWidget {
     return AgCard(
       child: Row(
         children: [
-          Icon(AgIcons.wallet, color: a == null ? c.error : c.brand),
+          Icon(AgIcons.wallet, color: a == null ? c.error : c.text),
           const SizedBox(width: AdamaGoSpace.s12),
           Expanded(
             child: Column(

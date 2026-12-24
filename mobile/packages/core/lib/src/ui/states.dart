@@ -51,7 +51,7 @@ class _StateLayout extends StatelessWidget {
                 width: 96,
                 height: 96,
                 decoration: BoxDecoration(
-                  color: c.brandSoft,
+                  color: c.iconBg,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 44, color: c.iconLine),

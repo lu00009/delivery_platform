@@ -27,7 +27,7 @@ export function StatusPanel() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} />
-      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
+      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface shadow-card p-6">
         <div className="flex items-start gap-4">
           {icon}
           <div className="flex flex-col gap-1">

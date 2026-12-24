@@ -113,7 +113,7 @@ export function ExportPanel({ params }: { params: ReportParams }) {
   }
 
   return (
-    <details className="rounded-card border border-border bg-surface p-4">
+    <details className="rounded-card border border-border bg-surface shadow-card p-4">
       <summary className="cursor-pointer text-body-sm font-semibold">{t("exports")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">

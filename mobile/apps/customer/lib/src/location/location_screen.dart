@@ -106,7 +106,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
               ),
               sliver: SliverList.list(
                 children: [
-                  Icon(AgIcons.mapPin, size: 48, color: c.brand),
+                  Icon(AgIcons.mapPin, size: 48, color: c.text),
                   const SizedBox(height: AdamaGoSpace.s16),
                   Text(l.locationTitle, style: text.headlineMedium),
                   const SizedBox(height: AdamaGoSpace.s8),
@@ -224,7 +224,7 @@ class _SavedAddresses extends ConsumerWidget {
               AddressLabel.home => AgIcons.house,
               AddressLabel.work => AgIcons.briefcase,
               _ => AgIcons.mapPin,
-            }, color: c.brand),
+            }, color: c.text),
             title: Text(addressLabel(l, a.label)),
             subtitle: Text(
               landmark == null ? a.addressText : '${a.addressText}\n$landmark',

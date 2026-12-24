@@ -59,7 +59,7 @@ export function MerchantTypeSwitch({ merchantCategory }: { merchantCategory: Mer
       aria-label={t("label", { name })}
       className={
         state.is_active
-          ? "flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4"
+          ? "flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface shadow-card p-4"
           : "flex flex-wrap items-center gap-3 rounded-card border border-error bg-surface p-4"
       }
     >

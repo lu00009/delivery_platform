@@ -215,9 +215,9 @@ export function CategoriesTree() {
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : all.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface p-6 text-body-sm text-text-secondary">{t("empty")}</p>
+        <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm text-text-secondary">{t("empty")}</p>
       ) : (
-        <div className="rounded-card border border-border bg-surface px-4">{renderLevel(null, 0)}</div>
+        <div className="rounded-card border border-border bg-surface shadow-card px-4">{renderLevel(null, 0)}</div>
       )}
     </>
   );

@@ -91,7 +91,7 @@ export function UploadButton({
       ) : (
         <div className="flex items-center gap-3">
           <progress
-            className="h-2 w-48 overflow-hidden rounded-full [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-brand"
+            className="h-2 w-48 overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-primary"
             value={progress}
             max={1}
             aria-label={t("progress")}

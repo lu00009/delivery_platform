@@ -2,7 +2,7 @@
 
 import type { Schemas } from "@adamago/api-client";
 import { cn } from "@adamago/ui/lib/cn";
-import { Check } from "lucide-react";
+import { Check, CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export type OrderStatus = Schemas["OrderStatus"];
@@ -28,12 +28,13 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
       className={cn(
-        "rounded-chip px-2 py-0.5 text-caption font-medium",
-        status === "delivered" && "bg-success/15 text-success",
-        FAILED.includes(status) && "bg-error/15 text-error",
-        !TERMINAL_STATUSES.includes(status) && "bg-brand-soft text-brand-pressed",
+        "inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-caption font-medium",
+        status === "delivered" && "bg-surface text-success ring-1 ring-inset ring-current",
+        FAILED.includes(status) && "bg-surface text-error ring-1 ring-inset ring-current",
+        !TERMINAL_STATUSES.includes(status) && "bg-primary-soft text-on-primary-soft",
       )}
     >
+      {status === "delivered" ? <CircleCheck className="size-3" aria-hidden /> : null}
       {t(status)}
     </span>
   );
@@ -54,7 +55,7 @@ export function StatusTimeline({ status }: { status: OrderStatus }) {
             <span
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                done ? "border-action bg-action text-on-action" : "border-border",
+                done ? "border-primary bg-primary text-on-action" : "border-border",
               )}
             >
               {done ? <Check className="size-4" aria-hidden /> : null}

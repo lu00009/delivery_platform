@@ -382,6 +382,7 @@ Future<(GoRouter, ProviderContainer)> pumpOrderApp(
         services: services,
         child: MaterialApp.router(
           theme: adamaGoThemes(AppLanguage.en).light,
+          darkTheme: adamaGoThemes(AppLanguage.en).dark,
           locale: localeOf(AppLanguage.en),
           supportedLocales: supportedLocales,
           localizationsDelegates: localizationsDelegates,

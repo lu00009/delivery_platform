@@ -159,7 +159,7 @@ class _PermissionScreenState extends ConsumerState<PermissionScreen> {
                   style: AdamaGoText.caption.copyWith(color: c.textSecondary),
                 ),
                 const SizedBox(height: AdamaGoSpace.s24),
-                Icon(icon, size: 64, color: c.brand),
+                Icon(icon, size: 64, color: c.text),
                 const SizedBox(height: AdamaGoSpace.s16),
                 Text(
                   title,

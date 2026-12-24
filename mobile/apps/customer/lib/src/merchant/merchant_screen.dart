@@ -378,7 +378,7 @@ class _Header extends ConsumerWidget {
               _Rating(rating: rating, count: m.ratingCount, style: meta),
               AgStatusPill(
                 label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
-                icon: AgIcons.clock,
+                icon: m.isOpenNow ? AgIcons.checkCircle : AgIcons.clock,
                 tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
               ),
             ],
@@ -519,7 +519,7 @@ class _Rating extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(AgIconsFill.star, size: 16, color: c.brand),
+            Icon(AgIconsFill.star, size: 16, color: c.text),
             const SizedBox(width: AdamaGoSpace.s4),
             Flexible(
               child: Text(
@@ -578,7 +578,7 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
                 labelStyle: AdamaGoText.withWeight(
                   style,
                   selected ? FontWeight.w700 : FontWeight.w500,
-                ),
+                ).copyWith(color: selected ? c.onPrimarySoft : c.text),
                 side: BorderSide(color: selected ? c.action : c.border),
                 padding: const EdgeInsets.all(AdamaGoSpace.s8),
               ),

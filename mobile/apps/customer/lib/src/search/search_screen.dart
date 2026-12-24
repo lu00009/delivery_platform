@@ -277,7 +277,7 @@ class _MerchantHit extends StatelessWidget {
       ),
       trailing: AgStatusPill(
         label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
-        icon: AgIcons.clock,
+        icon: m.isOpenNow ? AgIcons.checkCircle : AgIcons.clock,
         tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
       ),
     );

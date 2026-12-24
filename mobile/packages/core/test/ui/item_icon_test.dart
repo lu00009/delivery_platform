@@ -55,7 +55,7 @@ void main() {
         final pixels = await _pixels(tester, theme, ItemIcon(key, size: 128));
         for (final color in [
           colors.iconLine,
-          colors.iconAccent,
+          key.hotFood ? colors.iconAccent : colors.iconAccentMuted,
           colors.iconBg,
         ]) {
           expect(
@@ -64,12 +64,27 @@ void main() {
             reason: '${key.wire}: $color',
           );
         }
+        // Tangerine is only for hot food.
+        if (!key.hotFood) {
+          expect(
+            pixels,
+            isNot(contains(colors.iconAccent.toARGB32())),
+            reason: key.wire,
+          );
+        }
         // The placeholders of the bundled SVG never reach the screen.
         expect(pixels, isNot(contains(0xFF000001)), reason: key.wire);
         expect(pixels, isNot(contains(0xFF000002)), reason: key.wire);
       }
     });
   }
+
+  test('hot food is cooked dishes only', () {
+    expect(ItemIconKey.burger.hotFood, isTrue);
+    expect(ItemIconKey.injeraCombo.hotFood, isTrue);
+    expect(ItemIconKey.pharmacyDefault.hotFood, isFalse);
+    expect(ItemIconKey.water.hotFood, isFalse);
+  });
 
   testWidgets('a selected icon has the ring', (tester) async {
     final theme = AdamaGoTheme.light();

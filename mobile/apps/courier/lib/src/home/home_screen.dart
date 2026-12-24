@@ -197,7 +197,7 @@ class _OnlineToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = AdamaGoColors.of(context);
-    final color = online ? c.success : c.textSecondary;
+    final color = online ? c.action : c.textSecondary;
     final hint = delivering
         ? l.courierDeliveringHint
         : (online ? l.courierOnlineHint : l.courierOfflineHint);
@@ -210,7 +210,7 @@ class _OnlineToggle extends StatelessWidget {
           label: online ? l.courierGoOffline : l.courierGoOnline,
           excludeSemantics: true,
           child: Material(
-            color: online ? c.success : c.surface2,
+            color: online ? c.action : c.surface2,
             shape: CircleBorder(side: BorderSide(color: color, width: 4)),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -220,7 +220,7 @@ class _OnlineToggle extends StatelessWidget {
                 child: Center(
                   child: busy
                       ? CircularProgressIndicator(
-                          color: online ? c.onAction : c.brand,
+                          color: online ? c.onAction : c.primary,
                         )
                       : Column(
                           mainAxisSize: MainAxisSize.min,
@@ -270,7 +270,7 @@ class _TodayEarningsCard extends ConsumerWidget {
     return AgCard(
       child: Row(
         children: [
-          Icon(AgIcons.wallet, color: c.brand, size: 32),
+          Icon(AgIcons.wallet, color: c.text, size: 32),
           const SizedBox(width: AdamaGoSpace.s16),
           Expanded(
             child: Column(

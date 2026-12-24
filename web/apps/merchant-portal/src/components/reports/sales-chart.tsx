@@ -17,7 +17,7 @@ export interface ChartPoint {
 const HEIGHT = 200;
 
 /**
- * Sales as columns: one series in the brand colour (so no legend; the heading
+ * Sales as columns: one series in the primary colour (so no legend; the heading
  * says what it is), thin bars with rounded tops on one baseline, a hover or
  * focus tooltip per bar, recessive gridlines. The table under it has the same numbers.
  */
@@ -68,7 +68,7 @@ export function SalesChart({ points, label }: { points: ChartPoint[]; label: str
                   onMouseLeave={() => { setActive(null); }}
                   onFocus={() => { setActive(index); }}
                   onBlur={() => { setActive(null); }}
-                  className="flex h-full w-full items-end justify-center focus-visible:outline-2 focus-visible:outline-brand"
+                  className="flex h-full w-full items-end justify-center focus-visible:outline-2 focus-visible:outline-action"
                 >
                   <span
                     className={`chart-bar block w-full max-w-6 rounded-t ${active === null || active === index ? "" : "opacity-60"}`}

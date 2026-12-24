@@ -12,7 +12,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-5xl items-center gap-1 px-2 py-1 sm:gap-2 sm:px-4">
-        <Link href="/" className="shrink-0 px-1 font-display text-body font-semibold text-brand-pressed sm:text-title">
+        <Link href="/" className="shrink-0 px-1 font-display text-body font-semibold text-action sm:text-title">
           {t("customer.title")}
         </Link>
         <div className="min-w-0 flex-1">

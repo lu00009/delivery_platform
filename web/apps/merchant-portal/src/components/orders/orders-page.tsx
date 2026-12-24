@@ -90,14 +90,14 @@ export function OrdersPage() {
               }}
               className={cn(
                 "flex items-center gap-2 rounded-full border px-4 py-2 text-body-sm",
-                tab === key ? "border-brand bg-brand-soft font-semibold" : "border-border",
+                tab === key ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
               )}
             >
               {t(`tab.${key}`)}
               <span
                 className={cn(
                   "min-w-6 rounded-full px-2 text-caption",
-                  key === "new" && count > 0 ? "bg-error text-on-action" : "bg-surface-2",
+                  key === "new" && count > 0 ? "bg-accent text-on-accent" : "bg-surface-2",
                 )}
               >
                 {count}
@@ -156,7 +156,7 @@ function OrderCard({ order, active, onSelect }: { order: OrderSummary; active: b
       aria-current={active ? "true" : undefined}
       className={cn(
         "flex w-full flex-col gap-1 rounded-card border bg-surface p-4 text-left",
-        active ? "border-brand ring-2 ring-brand/30" : "border-border hover:bg-surface-2",
+        active ? "border-action ring-2 ring-action/30" : "border-border hover:bg-surface-2",
       )}
     >
       <span className="flex items-center justify-between gap-2">

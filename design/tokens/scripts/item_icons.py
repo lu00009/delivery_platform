@@ -23,6 +23,26 @@ LINE = "var(--icon-line)"
 ACCENT = "var(--icon-accent)"
 FALLBACK_KEY = "item-default"
 
+# Cooked dishes: the only icons whose accent is tangerine (design/README.md,
+# "60-30-10"). Every other icon uses the slate `icon-accent-muted`.
+HOT_FOOD = frozenset(
+    {
+        "breakfast",
+        "burger",
+        "chicken",
+        "fasting-food",
+        "fish",
+        "food-default",
+        "injera-combo",
+        "kitfo",
+        "pasta",
+        "pizza",
+        "sandwich",
+        "shiro-stew",
+        "tibs",
+    }
+)
+
 PAINT = {"fill", "stroke"}
 GEOMETRY = {
     "g": set[str](),
@@ -137,6 +157,8 @@ def load_icons(directory: Path = ICONS_DIR) -> dict[str, _Parser]:
         icons[path.stem] = parse_icon(path.name, path.read_text(encoding="utf-8"))
     if FALLBACK_KEY not in icons:
         raise TokenError(f"{directory}: {FALLBACK_KEY}.svg is required")
+    if unknown := HOT_FOOD - icons.keys():
+        raise TokenError(f"HOT_FOOD names icons that do not exist: {sorted(unknown)}")
     return icons
 
 
@@ -164,7 +186,10 @@ def build_dart(icons: dict[str, _Parser], header: str) -> str:
     out.append("/// The item icon catalog (`icon_key` in the API).\nenum ItemIconKey {\n")
     for i, (key, icon) in enumerate(icons.items()):
         end = ";" if i == len(icons) - 1 else ","
-        out.append(f"  {_dart_name(key)}(\n    '{key}',\n    '{_svg_text(icon)}',\n  ){end}\n")
+        hot = "    hotFood: true,\n" if key in HOT_FOOD else ""
+        out.append(
+            f"  {_dart_name(key)}(\n    '{key}',\n    '{_svg_text(icon)}',\n{hot}  ){end}\n"
+        )
     out.append(DART_ENUM_TAIL.replace("FALLBACK", _dart_name(FALLBACK_KEY)))
     out.append(DART_WIDGET)
     return "".join(out)
@@ -179,11 +204,14 @@ import 'adamago_tokens.dart';
 """
 
 DART_ENUM_TAIL = """
-  const ItemIconKey(this.wire, this._svg);
+  const ItemIconKey(this.wire, this._svg, {this.hotFood = false});
 
   /// The API's `icon_key`.
   final String wire;
   final String _svg;
+
+  /// A cooked dish: the only icons with a tangerine accent.
+  final bool hotFood;
 
   /// The icon for an API `icon_key`. A key this build does not know yet (or
   /// null) is the plain bag.
@@ -274,7 +302,10 @@ class ItemIcon extends StatelessWidget {
           iconKey._svg,
           width: size * 0.75,
           height: size * 0.75,
-          colorMapper: _ItemIconColors(line: c.iconLine, accent: c.iconAccent),
+          colorMapper: _ItemIconColors(
+            line: c.iconLine,
+            accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
+          ),
           semanticsLabel: semanticLabel,
           excludeFromSemantics: semanticLabel == null,
         ),
@@ -294,7 +325,7 @@ def _jsx_name(attribute: str) -> str:
 
 
 def build_tsx(icons: dict[str, _Parser], header: str) -> str:
-    out = [header, "\n", 'import type { ReactNode } from "react";\n\n']
+    out = [header, "\n", 'import type { CSSProperties, ReactNode } from "react";\n\n']
     out.append("const ICONS = {\n")
     for key, icon in icons.items():
         out.append(f"  {json.dumps(key)}: (\n    <>\n")
@@ -307,6 +338,9 @@ def build_tsx(icons: dict[str, _Parser], header: str) -> str:
             out.append(f"{pad}<{tag}{text}{' /' if empty else ''}>\n")
         out.append("    </>\n  ),\n")
     out.append("} as const satisfies Record<string, ReactNode>;\n\n")
+    hot = "".join(f"  {json.dumps(key)},\n" for key in icons if key in HOT_FOOD)
+    out.append("/** Cooked dishes: the only icons with a tangerine accent. */\n")
+    out.append(f"const HOT_FOOD: ReadonlySet<string> = new Set([\n{hot}]);\n\n")
     out.append(TSX_COMPONENT.replace("FALLBACK", json.dumps(FALLBACK_KEY)))
     return "".join(out)
 
@@ -345,6 +379,10 @@ export function ItemIcon({
   label,
   className,
 }: ItemIconProps) {
+  const key = isItemIconKey(iconKey) ? iconKey : FALLBACK;
+  const accent = HOT_FOOD.has(key)
+    ? undefined
+    : ({ "--icon-accent": "var(--ag-color-icon-accent-muted)" } as CSSProperties);
   return (
     <span
       className={className}
@@ -362,8 +400,8 @@ export function ItemIcon({
       }}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" aria-hidden>
-        {ICONS[isItemIconKey(iconKey) ? iconKey : FALLBACK]}
+      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={accent} aria-hidden>
+        {ICONS[key]}
       </svg>
     </span>
   );

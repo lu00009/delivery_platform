@@ -126,7 +126,7 @@ export function PaymentReturn() {
 function Waiting({ label }: { label: string }) {
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-8 text-center">
-      <Loader2 className="size-10 animate-spin text-brand-pressed motion-reduce:animate-none" aria-hidden />
+      <Loader2 className="size-10 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
       <p className="text-title">{label}</p>
     </div>
   );

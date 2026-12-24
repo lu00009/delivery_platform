@@ -51,7 +51,7 @@ class StoreOpenSwitch extends ConsumerWidget {
     final l = context.l10n;
     final c = AdamaGoColors.of(context);
     final state = ref.watch(storeOpenProvider);
-    final color = state.isOpen ? c.success : c.textSecondary;
+    final color = state.isOpen ? c.text : c.textSecondary;
     return Semantics(
       label: state.isOpen ? l.storeOpenHint : l.storeClosedHint,
       child: Padding(

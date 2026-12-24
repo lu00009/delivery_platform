@@ -99,10 +99,10 @@ class OrderTimeline extends StatelessWidget {
                                 c,
                                 orderStatusStyle(l, change.toStatus).$3,
                               )
-                            : c.success,
+                            : c.primary,
                       ),
                       if (i < history.length - 1)
-                        Expanded(child: Container(width: 2, color: c.success)),
+                        Expanded(child: Container(width: 2, color: c.primary)),
                     ],
                   ),
                 ),
@@ -234,7 +234,7 @@ class CourierCard extends StatelessWidget {
           CircleAvatar(
             radius: 24,
             backgroundColor: c.surface2,
-            child: Icon(vehicleIcon(courier.vehicleType), color: c.brand),
+            child: Icon(vehicleIcon(courier.vehicleType), color: c.text),
           ),
           const SizedBox(width: AdamaGoSpace.s12),
           Expanded(
@@ -261,7 +261,7 @@ class CourierCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(AgIconsFill.star, size: 14, color: c.warning),
+                            Icon(AgIconsFill.star, size: 14, color: c.text),
                             const SizedBox(width: AdamaGoSpace.s4),
                             Flexible(
                               child: Text(

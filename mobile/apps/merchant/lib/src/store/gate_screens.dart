@@ -43,7 +43,7 @@ class _GateLayout extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(icon, size: 64, color: c.brand),
+                  Icon(icon, size: 64, color: c.text),
                   const SizedBox(height: AdamaGoSpace.s16),
                   Text(
                     title,
@@ -179,7 +179,7 @@ class ChooseStoreScreen extends ConsumerWidget {
                   unawaited(ref.read(storeGateProvider.notifier).choose(s.id)),
               child: Row(
                 children: [
-                  Icon(AgIcons.storefront, color: c.brand),
+                  Icon(AgIcons.storefront, color: c.text),
                   const SizedBox(width: AdamaGoSpace.s12),
                   Expanded(child: Text(s.name, style: AdamaGoText.title)),
                   Icon(AgIcons.caretRight, color: c.textSecondary),

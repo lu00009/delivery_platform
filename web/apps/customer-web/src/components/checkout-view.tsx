@@ -136,7 +136,7 @@ export function CheckoutView() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
       <div className="flex flex-col gap-6">
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-labelledby="address-heading">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4" aria-labelledby="address-heading">
           <h2 id="address-heading" className="text-h2 font-display">
             {t("deliveryAddress")}
           </h2>
@@ -178,7 +178,7 @@ export function CheckoutView() {
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-labelledby="pay-heading">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4" aria-labelledby="pay-heading">
           <h2 id="pay-heading" className="text-h2 font-display">
             {t("paymentMethod")}
           </h2>
@@ -202,7 +202,7 @@ export function CheckoutView() {
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface p-4 md:sticky md:top-20" aria-labelledby="summary-heading">
+      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface shadow-card p-4 md:sticky md:top-20" aria-labelledby="summary-heading">
         <h2 id="summary-heading" className="text-h2 font-display">
           {t("summary")}
         </h2>

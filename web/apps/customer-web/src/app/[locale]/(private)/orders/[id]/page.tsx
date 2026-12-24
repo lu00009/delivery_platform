@@ -20,7 +20,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const t = await getTranslations("orders");
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/orders" className="text-body-sm text-brand-pressed underline-offset-4 hover:underline">
+      <Link href="/orders" className="text-body-sm text-action underline-offset-4 hover:underline">
         ← {t("title")}
       </Link>
       <h1 className="font-display text-h1">{t("trackingTitle")}</h1>

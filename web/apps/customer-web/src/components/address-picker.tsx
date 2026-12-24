@@ -65,7 +65,7 @@ export function AddressButton() {
         }}
         className="flex min-h-12 w-full min-w-0 items-center gap-1 overflow-hidden rounded-input px-2 text-left text-body-sm hover:bg-surface-2"
       >
-        <MapPin className="size-5 shrink-0 text-brand-pressed" aria-hidden />
+        <MapPin className="size-5 shrink-0 text-text" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-caption text-text-secondary">{t("deliverTo")}</span>
           <span className="block truncate font-medium">

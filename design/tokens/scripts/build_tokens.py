@@ -53,7 +53,7 @@ ICON_VARIABLES = ("icon-line", "icon-accent")
 
 
 def camel(name: str) -> str:
-    """'surface-2' -> 'surface2', 'brand-pressed' -> 'brandPressed'."""
+    """'surface-2' -> 'surface2', 'action-pressed' -> 'actionPressed'."""
     head, *rest = name.split("-")
     return head + "".join(part[:1].upper() + part[1:] for part in rest)
 
@@ -311,6 +311,14 @@ DART_THEME = """\
 /// )
 /// ```
 abstract final class AdamaGoTheme {
+  /// Chip label color: on-primary-soft while selected.
+  static WidgetStateColor chipLabel(AdamaGoColors c) =>
+      WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.onPrimarySoft
+            : c.text,
+      );
+
   static ThemeData light({bool ethiopic = false}) =>
       _build(AdamaGoColors.light, Brightness.light, ethiopic: ethiopic);
 
@@ -322,19 +330,18 @@ abstract final class AdamaGoTheme {
     Brightness brightness, {
     required bool ethiopic,
   }) {
-    final bool isLight = brightness == Brightness.light;
     final ColorScheme scheme = ColorScheme(
       brightness: brightness,
       primary: c.action,
       onPrimary: c.onAction,
-      primaryContainer: c.brandSoft,
-      onPrimaryContainer: c.text,
-      secondary: c.brandPressed,
+      primaryContainer: c.primarySoft,
+      onPrimaryContainer: c.onPrimarySoft,
+      secondary: c.action,
       onSecondary: c.onAction,
       secondaryContainer: c.surface2,
       onSecondaryContainer: c.text,
-      tertiary: c.info,
-      onTertiary: c.onAction,
+      tertiary: c.accent,
+      onTertiary: c.onAccent,
       error: c.error,
       onError: c.onAction,
       surface: c.surface,
@@ -350,7 +357,7 @@ abstract final class AdamaGoTheme {
       outlineVariant: c.border,
       inverseSurface: c.text,
       onInverseSurface: c.surface,
-      inversePrimary: c.brandSoft,
+      inversePrimary: c.primarySoft,
       shadow: AdamaGoShadow.float.first.color,
       scrim: const Color(0x99000000),
     );
@@ -395,7 +402,7 @@ abstract final class AdamaGoTheme {
               return c.action.withValues(alpha: 0.4);
             }
             if (states.contains(WidgetState.pressed)) {
-              return c.brandPressed;
+              return c.actionPressed;
             }
             return c.action;
           }),
@@ -406,8 +413,8 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.brandPressed,
-          side: BorderSide(color: c.brandPressed),
+          foregroundColor: c.action,
+          side: BorderSide(color: c.action),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -415,7 +422,7 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.brandPressed,
+          foregroundColor: c.action,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -436,9 +443,9 @@ abstract final class AdamaGoTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surface,
-        selectedColor: c.brandSoft,
-        checkmarkColor: c.text,
-        labelStyle: AdamaGoText.bodySmall.copyWith(color: c.text),
+        selectedColor: c.primarySoft,
+        checkmarkColor: c.onPrimarySoft,
+        labelStyle: AdamaGoText.bodySmall.copyWith(color: chipLabel(c)),
         side: BorderSide(color: c.border),
         shape: const StadiumBorder(),
       ),
@@ -469,28 +476,38 @@ abstract final class AdamaGoTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
-        // No indicator pill: brand on brand-soft is below 3:1 in light.
+        // No indicator pill: the emerald icon and label are enough.
         indicatorColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
           return IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? c.brand
+                ? c.primary
                 : c.textSecondary,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
           return AdamaGoText.caption.copyWith(
+            // Not primary: it is too light for text this small.
             color: states.contains(WidgetState.selected)
-                ? c.text
+                ? c.action
                 : c.textSecondary,
           );
         }),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.brand),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: c.surface,
+        indicatorColor: Colors.transparent,
+        selectedIconTheme: IconThemeData(color: c.primary),
+        unselectedIconTheme: IconThemeData(color: c.textSecondary),
+        selectedLabelTextStyle: AdamaGoText.caption.copyWith(color: c.action),
+        unselectedLabelTextStyle: AdamaGoText.caption.copyWith(
+          color: c.textSecondary,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
       badgeTheme: BadgeThemeData(
-        backgroundColor: c.brand,
-        // White on brand is 3.5:1 in light; espresso text passes (5.0:1).
-        textColor: isLight ? c.text : c.onAction,
+        backgroundColor: c.text,
+        textColor: c.surface,
       ),
     );
   }
@@ -592,7 +609,7 @@ def build_tailwind(tokens: dict[str, Any]) -> str:
         "//\n"
         "// Tailwind CSS preset. Import design/tokens/build/tokens.css once (it defines\n"
         "// the CSS variables used here), then add this file to `presets`.\n"
-        "// Colors support opacity modifiers, e.g. `bg-brand/10`.\n\n"
+        "// Colors support opacity modifiers, e.g. `bg-primary/10`.\n\n"
         "/** @type {import('tailwindcss').Config} */\n"
         "module.exports = {\n"
         "  // Colors switch through CSS variables, so `dark:` is rarely needed.\n"

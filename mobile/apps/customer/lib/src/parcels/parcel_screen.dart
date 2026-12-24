@@ -534,7 +534,7 @@ class _Details extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(parcelSizeIcon(parcel.size), color: c.brand),
+              Icon(parcelSizeIcon(parcel.size), color: c.text),
               const SizedBox(width: AdamaGoSpace.s8),
               Expanded(
                 child: Text(

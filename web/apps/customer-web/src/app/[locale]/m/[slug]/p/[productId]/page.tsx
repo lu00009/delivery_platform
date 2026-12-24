@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         <Thumb src={product.image_urls[0]} alt={product.name} priority className="aspect-[16/9] w-full rounded-card md:aspect-square" />
         <div className="flex flex-col gap-4">
           <nav className="text-body-sm">
-            <Link href={merchantHref(merchant)} className="text-brand-pressed underline-offset-4 hover:underline">
+            <Link href={merchantHref(merchant)} className="text-action underline-offset-4 hover:underline">
               {merchant.name}
             </Link>
           </nav>

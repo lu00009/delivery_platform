@@ -230,7 +230,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
   const t = useTranslations("shop");
   const [open, setOpen] = useState(false);
   return (
-    <li className="flex gap-3 rounded-card border border-border bg-surface p-3">
+    <li className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3">
       <a href={href} className="flex min-w-0 flex-1 gap-3" onClick={(event) => {
         // Plain click: options in a dialog; new-tab clicks follow the shareable product link.
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -261,7 +261,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
             setOpen(false);
           }}
         />
-        <a href={href} className="text-body-sm text-brand-pressed underline-offset-4 hover:underline">
+        <a href={href} className="text-body-sm text-action underline-offset-4 hover:underline">
           {t("productDetails")}
         </a>
       </Modal>

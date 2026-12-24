@@ -32,10 +32,12 @@ enum ItemIconKey {
   breakfast(
     'breakfast',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><circle cx="23" cy="23" r="6.5"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 8c8 0 9 5 13 9s4 13-2 16-7 7-13 6S7 35 7 26 14 8 24 8z"/><circle cx="23" cy="23" r="6.5"/><path d="M20.5 21.5c.5-1 1.3-1.7 2.5-2"/></g></svg>',
+    hotFood: true,
   ),
   burger(
     'burger',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M9 21c0-7 6.5-11 15-11s15 4 15 11z"/><path d="M9 32h30v2a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21c0-7 6.5-11 15-11s15 4 15 11z"/><path d="M9 32h30v2a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z"/><path d="M8 26.5c2.7 3 5.3 3 8 0s5.3-3 8 0 5.3 3 8 0 5.3-3 8 0"/><path d="M17 16h.01M24 14h.01M31 16h.01"/></g></svg>',
+    hotFood: true,
   ),
   butcherMeat(
     'butcher-meat',
@@ -48,6 +50,7 @@ enum ItemIconKey {
   chicken(
     'chicken',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M17.5 30.5C13 21 19 8 30 8c6 0 10 4 10 10 0 11-13 17-22.5 12.5z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 30.5C13 21 19 8 30 8c6 0 10 4 10 10 0 11-13 17-22.5 12.5z"/><path d="m17.5 30.5-5 5M12.5 35.5a3 3 0 1 0-4.5 1.5 3 3 0 1 0 5.5 2.5 3 3 0 0 0-1-4z"/><path d="M30 14c2.5 0 4 1.5 4 4"/></g></svg>',
+    hotFood: true,
   ),
   cleaning(
     'cleaning',
@@ -72,6 +75,7 @@ enum ItemIconKey {
   fastingFood(
     'fasting-food',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M16 31c-2-10 5-15.5 16.5-15C34 26 27 33.5 16 31z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M16 31c-2-10 5-15.5 16.5-15C34 26 27 33.5 16 31z"/><path d="M13.5 33.5c4-5.5 8-9 12.5-11.5"/></g></svg>',
+    hotFood: true,
   ),
   firstAid(
     'first-aid',
@@ -80,10 +84,12 @@ enum ItemIconKey {
   fish(
     'fish',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M6 24c4-7 10-10.5 16-10.5S33 18 35 24c-2 6-7 10.5-13 10.5S10 31 6 24z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24c4-7 10-10.5 16-10.5S33 18 35 24c-2 6-7 10.5-13 10.5S10 31 6 24z"/><path d="m35 24 7-7v14z"/><path d="M13 22h.01"/><path d="M19 18.5c2.5 3.5 2.5 7.5 0 11"/><path d="M26 21c1 2 1 4 0 6"/></g></svg>',
+    hotFood: true,
   ),
   foodDefault(
     'food-default',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M7 24h34c0 9-6 15-17 15S7 33 7 24z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 24h34c0 9-6 15-17 15S7 33 7 24z"/><path d="M18 17c-2-3 2-4 0-7M24 17c-2-3 2-4 0-7M30 17c-2-3 2-4 0-7"/></g></svg>',
+    hotFood: true,
   ),
   fruits(
     'fruits',
@@ -108,6 +114,7 @@ enum ItemIconKey {
   injeraCombo(
     'injera-combo',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><circle cx="24" cy="16.5" r="4"/><circle cx="17" cy="28" r="4"/><circle cx="31" cy="28" r="4"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="16.5" r="4"/><circle cx="17" cy="28" r="4"/><circle cx="31" cy="28" r="4"/><path d="M24 25h.01M24 33h.01M15 19h.01M33 19h.01"/></g></svg>',
+    hotFood: true,
   ),
   itemDefault(
     'item-default',
@@ -120,6 +127,7 @@ enum ItemIconKey {
   kitfo(
     'kitfo',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M12 30c0-9 5-14 12-14s12 5 12 14z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 30c0-9 5-14 12-14s12 5 12 14"/><path d="M6 30h36c-1 5.5-5 9-10 9H16c-5 0-9-3.5-10-9z"/><path d="M20 21h.01M27 20h.01M24 25h.01M18 26h.01M30 26h.01"/><path d="M24 16c0-4 2-7 6-8"/></g></svg>',
+    hotFood: true,
   ),
   medicineOtc(
     'medicine-otc',
@@ -132,6 +140,7 @@ enum ItemIconKey {
   pasta(
     'pasta',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M8 26h32c0 8-6 13-16 13S8 34 8 26z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 26h32c0 8-6 13-16 13S8 34 8 26z"/><path d="M12 26c0-5 3-8 7-8s6 3 6 8M18 26c0-6 4-9 8-9s8 4 8 9M23 26c0-3 2-5 4-5s3 2 3 5"/><path d="m33 7-4 11M37 9l-5 10"/></g></svg>',
+    hotFood: true,
   ),
   personalCare(
     'personal-care',
@@ -144,6 +153,7 @@ enum ItemIconKey {
   pizza(
     'pizza',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><circle cx="20" cy="24" r="3"/><circle cx="29" cy="25" r="3"/><circle cx="24" cy="33" r="2.5"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 42 8 15c10-6 22-6 32 0z"/><path d="M11.2 20.4c8-4.4 17.6-4.4 25.6 0"/><circle cx="20" cy="24" r="3"/><circle cx="29" cy="25" r="3"/></g></svg>',
+    hotFood: true,
   ),
   salad(
     'salad',
@@ -152,10 +162,12 @@ enum ItemIconKey {
   sandwich(
     'sandwich',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M8 27 24 10l16 17z"/><path d="M8 34h32v3a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 27 24 10l16 17z"/><path d="M8 34h32v3a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z"/><path d="M8 30.5c2.7 2.5 5.3 2.5 8 0s5.3-2.5 8 0 5.3 2.5 8 0 5.3-2.5 8 0"/></g></svg>',
+    hotFood: true,
   ),
   shiroStew(
     'shiro-stew',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><ellipse cx="24" cy="22" rx="16" ry="6"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="24" cy="22" rx="16" ry="6"/><path d="M8 22v4c0 8 6 13 16 13s16-5 16-13v-4"/><path d="M19 21h.01M25 24h.01M30 21h.01"/><path d="M20 12c-2-2.5 2-3 0-5.5M28 12c-2-2.5 2-3 0-5.5"/></g></svg>',
+    hotFood: true,
   ),
   snacks(
     'snacks',
@@ -168,6 +180,7 @@ enum ItemIconKey {
   tibs(
     'tibs',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M9 25h30l-2.6 10.9a4 4 0 0 1-3.9 3.1H15.5a4 4 0 0 1-3.9-3.1z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 25h30l-2.6 10.9a4 4 0 0 1-3.9 3.1H15.5a4 4 0 0 1-3.9-3.1z"/><path d="M9 25H6M39 25h3"/><path d="M13 25c-.5-4 3-6.5 6-5 1-4 7.5-4 8.5-.5 4-1.5 7.5 1 7.5 5.5"/><path d="M20 13c-2-2.5 2-3.5 0-6M28 13c-2-2.5 2-3.5 0-6"/></g></svg>',
+    hotFood: true,
   ),
   vegetables(
     'vegetables',
@@ -182,11 +195,14 @@ enum ItemIconKey {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><g fill="#000002"><path d="M16 26c2.7 2 5.3 2 8 0s5.3-2 8 0v11a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3z"/></g><g stroke="#000001" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v3l-4 5v17a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V20l-4-5v-3"/><rect x="19" y="7" width="10" height="5" rx="1"/><path d="M16 26c2.7 2 5.3 2 8 0s5.3-2 8 0"/></g></svg>',
   );
 
-  const ItemIconKey(this.wire, this._svg);
+  const ItemIconKey(this.wire, this._svg, {this.hotFood = false});
 
   /// The API's `icon_key`.
   final String wire;
   final String _svg;
+
+  /// A cooked dish: the only icons with a tangerine accent.
+  final bool hotFood;
 
   /// The icon for an API `icon_key`. A key this build does not know yet (or
   /// null) is the plain bag.
@@ -274,7 +290,10 @@ class ItemIcon extends StatelessWidget {
           iconKey._svg,
           width: size * 0.75,
           height: size * 0.75,
-          colorMapper: _ItemIconColors(line: c.iconLine, accent: c.iconAccent),
+          colorMapper: _ItemIconColors(
+            line: c.iconLine,
+            accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
+          ),
           semanticsLabel: semanticLabel,
           excludeFromSemantics: semanticLabel == null,
         ),

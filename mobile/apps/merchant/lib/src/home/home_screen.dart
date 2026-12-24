@@ -172,12 +172,16 @@ class _StoreShellState extends ConsumerState<StoreShell> {
     // Keeps the order list (and with it the alarm) running on every section.
     ref.listen(activeOrdersProvider, (_, _) {});
     final l = context.l10n;
+    final c = AdamaGoColors.of(context);
     final section = ref.watch(storeSectionProvider);
     final newCount =
         ref.watch(activeOrdersProvider).value?.newOrders.length ?? 0;
     final wide = MediaQuery.sizeOf(context).width >= _railWidth;
 
     Widget ordersIcon(IconData icon) => Badge(
+      // New orders are urgent: the store has minutes to answer.
+      backgroundColor: c.accent,
+      textColor: c.onAccent,
       isLabelVisible: newCount > 0,
       label: Text('$newCount'),
       child: Icon(icon),

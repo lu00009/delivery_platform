@@ -175,7 +175,7 @@ function ZoneForm({ zone, tileHost }: { zone: Zone | null; tileHost: string | nu
         {tileHost ? (
           <PolygonMap tileHost={tileHost} zoneId={zone?.id ?? null} vertices={vertices} onChange={setVertices} />
         ) : (
-          <p className="rounded-card border border-border bg-surface p-6 text-body-sm">{t("noTiles")}</p>
+          <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm">{t("noTiles")}</p>
         )}
         <p className="text-caption text-text-secondary">
           {t("cornerCount", { count: vertices.length })}

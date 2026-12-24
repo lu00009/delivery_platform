@@ -14,7 +14,7 @@ export default async function AccountPage() {
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-6">
       <h1 className="font-display text-h1">{t("accountTitle")}</h1>
-      <Link href="/orders" className="text-title text-brand-pressed underline-offset-4 hover:underline">
+      <Link href="/orders" className="text-title text-action underline-offset-4 hover:underline">
         {t("myOrders")}
       </Link>
       <div className="flex flex-wrap items-center gap-3">

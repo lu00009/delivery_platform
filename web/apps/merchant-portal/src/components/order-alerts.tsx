@@ -105,7 +105,7 @@ export function OrderAlerts() {
   }
   if (permission === "default") {
     banners.push(
-      <div key="notify" className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+      <div key="notify" className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface shadow-card px-4 py-3">
         <BellRing aria-hidden className="size-5 shrink-0" />
         <p className="flex-1 text-body-sm">{t("notificationsAsk")}</p>
         <Button
@@ -122,11 +122,12 @@ export function OrderAlerts() {
   }
   if (waiting.length > 0) {
     banners.push(
-      <div key="ringing" role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-brand bg-brand-soft px-4 py-3">
+      <div key="ringing" role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-accent bg-accent px-4 text-on-accent py-3">
         <BellRing aria-hidden className="size-5 shrink-0 animate-pulse" />
         <p className="flex-1 text-body-sm font-semibold">{t("title", { count: waiting.length })}</p>
         <Button
           size="sm"
+          variant="secondary"
           onClick={() => {
             setWaiting([]);
             router.push("/orders");

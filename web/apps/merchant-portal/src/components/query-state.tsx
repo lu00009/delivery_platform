@@ -13,7 +13,7 @@ export function QueryError({ error, onRetry }: { error: unknown; onRetry: () => 
   const errorText = useErrorText();
   const { message, reference } = errorText(error);
   return (
-    <div role="alert" className="flex flex-col items-start gap-2 rounded-card border border-border bg-surface p-6">
+    <div role="alert" className="flex flex-col items-start gap-2 rounded-card border border-border bg-surface shadow-card p-6">
       <p className="text-body">{message}</p>
       {reference ? <p className="text-caption text-text-secondary">{reference}</p> : null}
       <Button size="sm" variant="secondary" onClick={onRetry}>

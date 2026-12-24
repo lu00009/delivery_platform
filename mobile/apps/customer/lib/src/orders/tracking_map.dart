@@ -128,7 +128,7 @@ class _OsmTrackingMapState extends State<_OsmTrackingMap> {
                 point: _latLng(courier),
                 width: _markerSize,
                 height: _markerSize,
-                child: _CourierDot(color: c.brand, onColor: c.onAction),
+                child: _CourierDot(color: c.primary, onColor: c.onAction),
               ),
           ],
         ),
@@ -171,6 +171,9 @@ class _GoogleTrackingMap extends StatefulWidget {
 class _GoogleTrackingMapState extends State<_GoogleTrackingMap> {
   static const _dropOffId = gm.MarkerId('drop-off');
   static const _courierId = gm.MarkerId('courier');
+
+  /// Google's pins take only a hue: this is the one of `primary`.
+  static const _emeraldHue = 160.0;
 
   gm.GoogleMapController? _map;
   bool _userMoved = false;
@@ -224,9 +227,7 @@ class _GoogleTrackingMapState extends State<_GoogleTrackingMap> {
           gm.Marker(
             markerId: _courierId,
             position: _latLng(courier),
-            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
-              gm.BitmapDescriptor.hueOrange,
-            ),
+            icon: gm.BitmapDescriptor.defaultMarkerWithHue(_emeraldHue),
           ),
       },
     );

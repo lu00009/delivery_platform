@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.addresses.models import Address, AddressLabel
 from app.modules.addresses.repository import point
 from app.modules.auth.service import DEV_TEST_PHONE
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.models import (
     MenuSection,
     PlatformCategory,
@@ -77,6 +78,21 @@ CATEGORIES: dict[str, tuple[MerchantCategory, str, str, str]] = {
         "በሐኪም ትዕዛዝ የሚሰጡ መድኃኒቶች",
         "Qorichoota ajaja ogeessaa",
     ),
+}
+
+CATEGORY_ICONS = {
+    "burgers": IconKey.BURGER,
+    "pizza": IconKey.PIZZA,
+    "ethiopian-dishes": IconKey.INJERA_COMBO,
+    "drinks": IconKey.SOFT_DRINK,
+    "fruits-vegetables": IconKey.FRUITS,
+    "dairy-eggs": IconKey.DAIRY,
+    "bakery": IconKey.BAKERY_BREAD,
+    "household": IconKey.CLEANING,
+    "pain-relief": IconKey.MEDICINE_OTC,
+    "vitamins": IconKey.VITAMINS,
+    "personal-care": IconKey.PERSONAL_CARE,
+    "prescription-medicines": IconKey.MEDICINE_OTC,
 }
 
 
@@ -296,6 +312,7 @@ async def _categories(session: AsyncSession) -> dict[str, PlatformCategory]:
                 name_am=am,
                 name_om=om,
                 sort_order=order,
+                icon_key=CATEGORY_ICONS[slug],
             )
             session.add(existing[slug])
     await session.flush()

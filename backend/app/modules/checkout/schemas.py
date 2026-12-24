@@ -3,6 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.catalog.icons import IconKey
 from app.modules.orders.models import CheckoutGroupStatus, OrderStatus, PaymentMethod
 from app.modules.promos.schemas import PromoCodeText
 
@@ -71,9 +72,16 @@ class OrderItemOptionOut(BaseModel):
 
 
 class OrderItemOut(BaseModel):
+    # icon_key has a default only for old stored responses; it is always sent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: uuid.UUID
     product_id: uuid.UUID | None
     product_name: str
+    # Responses stored for Idempotency-Key replays before icons existed have no icon_key.
+    icon_key: IconKey = Field(
+        default=IconKey.ITEM_DEFAULT, description="The product's icon when the order was placed."
+    )
     options: list[OrderItemOptionOut]
     unit_price_santim: int
     quantity: int

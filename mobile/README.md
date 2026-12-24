@@ -28,7 +28,7 @@ melos bootstrap
 
 `melos bootstrap` runs `pub get` for the whole workspace, then:
 
-- **pre:** `tool/sync_design.sh` copies `design/tokens/build/adamago_tokens.dart` and `design/fonts/` into `packages/core` (not committed twice);
+- **pre:** `tool/sync_design.sh` copies `design/tokens/build/adamago_tokens.dart`, `adamago_item_icons.dart` and `design/fonts/` into `packages/core` (not committed twice);
 - **post:** `melos run generate`, which generates the localizations (`flutter gen-l10n`) and the freezed/json code (`build_runner`).
 
 Run `melos bootstrap` again after pulling changes to the design tokens, ARB files or models.

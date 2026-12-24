@@ -2,6 +2,7 @@
 # Copy the generated design tokens and the bundled fonts from design/ into
 # packages/core. With --check, change nothing and exit 1 if they differ.
 #   design/tokens/build/adamago_tokens.dart -> packages/core/lib/src/theme/adamago_tokens.dart
+#   design/tokens/build/adamago_item_icons.dart -> packages/core/lib/src/theme/adamago_item_icons.dart
 #   design/fonts/<Family>/*                 -> packages/core/lib/fonts/<Family>/*
 set -eu
 cd "$(dirname "$0")/.."
@@ -24,6 +25,7 @@ sync() { # src dst
 }
 
 sync "$DESIGN/tokens/build/adamago_tokens.dart" "$CORE/src/theme/adamago_tokens.dart"
+sync "$DESIGN/tokens/build/adamago_item_icons.dart" "$CORE/src/theme/adamago_item_icons.dart"
 for f in "$DESIGN"/fonts/*/*; do
   sync "$f" "$CORE/fonts/${f#"$DESIGN"/fonts/}"
 done

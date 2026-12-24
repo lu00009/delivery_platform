@@ -54,6 +54,7 @@ export 'src/models/user.dart';
 export 'src/providers.dart';
 export 'src/realtime/realtime_client.dart';
 export 'src/realtime/realtime_providers.dart';
+export 'src/theme/adamago_item_icons.dart' show ItemIcon, ItemIconKey;
 export 'src/theme/adamago_tokens.dart';
 export 'src/theme/theme_controller.dart';
 export 'src/ui/banners.dart';

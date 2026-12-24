@@ -5649,6 +5649,11 @@ export interface components {
             product_name: string;
             /** Image Url */
             image_url: string | null;
+            /**
+             * @description Icon to show when the product has no photo.
+             * @default item-default
+             */
+            icon_key: components["schemas"]["IconKey"];
             /** Quantity */
             quantity: number;
             /** Note */
@@ -5822,6 +5827,7 @@ export interface components {
             is_active: boolean;
             /** Sort Order */
             sort_order: number;
+            icon_key: components["schemas"]["IconKey"] | null;
             /**
              * Created At
              * Format: date-time
@@ -5864,6 +5870,8 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** @description An active category always has one: left out, it is picked from the names; null is refused (CATEGORY_ICON_REQUIRED). */
+            icon_key?: components["schemas"]["IconKey"] | null;
         };
         /** CategoryReorderIn */
         CategoryReorderIn: {
@@ -5905,6 +5913,7 @@ export interface components {
             merchant_category: components["schemas"]["MerchantCategory"];
             /** Sort Order */
             sort_order: number;
+            icon_key: components["schemas"]["IconKey"];
             /** Children */
             children: components["schemas"]["CategoryTreeOut"][];
         };
@@ -5927,6 +5936,8 @@ export interface components {
             is_active?: boolean | null;
             /** Sort Order */
             sort_order?: number | null;
+            /** @description Null only for an inactive category (CATEGORY_ICON_REQUIRED). */
+            icon_key?: components["schemas"]["IconKey"] | null;
         };
         /**
          * CheckoutGroupStatus
@@ -6884,6 +6895,8 @@ export interface components {
         DeliveryItemOut: {
             /** Product Name */
             product_name: string;
+            /** @description The product's icon when the order was placed. */
+            icon_key: components["schemas"]["IconKey"];
             /** Quantity */
             quantity: number;
             /**
@@ -7381,6 +7394,11 @@ export interface components {
             /** Closes At */
             closes_at: string | null;
         };
+        /**
+         * IconKey
+         * @enum {string}
+         */
+        IconKey: "burger" | "pizza" | "injera-combo" | "tibs" | "kitfo" | "shiro-stew" | "chicken" | "fish" | "pasta" | "sandwich" | "salad" | "breakfast" | "fasting-food" | "cake-dessert" | "bakery-bread" | "ice-cream" | "coffee" | "juice" | "soft-drink" | "water" | "fruits" | "vegetables" | "grains-teff" | "dairy" | "eggs" | "butcher-meat" | "oil-spices" | "snacks" | "cleaning" | "personal-care" | "baby-care" | "medicine-otc" | "vitamins" | "first-aid" | "hygiene" | "envelope" | "box-small" | "box-medium" | "box-large" | "food-default" | "grocery-default" | "pharmacy-default" | "item-default";
         /** IdentityOut */
         IdentityOut: {
             provider: components["schemas"]["IdentityProvider"];
@@ -8786,6 +8804,11 @@ export interface components {
             product_id: string | null;
             /** Product Name */
             product_name: string;
+            /**
+             * @description The product's icon when the order was placed.
+             * @default item-default
+             */
+            icon_key: components["schemas"]["IconKey"];
             /** Options */
             options: components["schemas"]["OrderItemOptionOut"][];
             /** Unit Price Santim */
@@ -10812,6 +10835,8 @@ export interface components {
              * @description object_keys of confirmed product_image uploads, in display order.
              */
             image_keys?: string[];
+            /** @description Shown when there is no photo; null picks one automatically. */
+            icon_key?: components["schemas"]["IconKey"] | null;
             /**
              * Is Available
              * @default true
@@ -10864,6 +10889,8 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /** @description Icon to show when the product has no photo. */
+            icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */
             requires_prescription: boolean;
             /**
@@ -10888,6 +10915,8 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /** @description Icon to show when the product has no photo. */
+            icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */
             requires_prescription: boolean;
             merchant: components["schemas"]["MerchantRefOut"];
@@ -10998,6 +11027,15 @@ export interface components {
             image_keys: string[];
             /** Image Urls */
             image_urls: string[];
+            /** @description Icon to show when the product has no photo. */
+            icon_key: components["schemas"]["IconKey"];
+            /** @description The automatic icon, from the name, section and category. */
+            suggested_icon_key: components["schemas"]["IconKey"];
+            /**
+             * Icon Is Auto
+             * @description True: icon_key is the automatic one; false: the merchant chose it.
+             */
+            icon_is_auto: boolean;
             /** Is Available */
             is_available: boolean;
             /** Stock Qty */
@@ -11057,6 +11095,8 @@ export interface components {
              * @description Replaces the whole list.
              */
             image_keys?: string[] | null;
+            /** @description Null goes back to the automatic icon. */
+            icon_key?: components["schemas"]["IconKey"] | null;
             /** Is Available */
             is_available?: boolean | null;
             /**
@@ -11260,6 +11300,8 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /** @description Icon to show when the product has no photo. */
+            icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */
             requires_prescription: boolean;
             /**

@@ -1,0 +1,177 @@
+{
+  "burger": {
+    "en": ["burger", "burgers", "cheeseburger", "hamburger", "hamburgers", "chicken burger", "fasting burger", "vegetable burger", "burger combo"],
+    "am": ["በርገር", "በርገሮች", "የጾም በርገር", "የፆም በርገር"],
+    "om": ["baargarii", "burgerii"]
+  },
+  "pizza": {
+    "en": ["pizza", "pizzas", "cheese pizza", "chicken pizza", "vegetable pizza", "mushroom pizza", "fasting pizza", "pizza combo"],
+    "am": ["ፒዛ", "ፒዛዎች", "የጾም ፒዛ", "የፆም ፒዛ"],
+    "om": ["piizaa"]
+  },
+  "injera-combo": {
+    "en": ["beyaynetu", "beyaynet", "bayenetu", "injera", "combo", "injera combo", "fasting beyaynetu", "ethiopian dishes"],
+    "am": ["በያይነቱ", "በያይነት", "እንጀራ", "ኮምቦ", "የጾም በያይነቱ", "የፆም በያይነቱ"],
+    "om": ["biddeena", "buddeena", "bayyaayinatuu"]
+  },
+  "tibs": {
+    "en": ["tibs", "chicken tibs", "beef tibs", "lamb tibs"],
+    "am": ["ጥብስ", "የበግ ጥብስ", "የበሬ ጥብስ"],
+    "om": ["tibsii", "waaddii"]
+  },
+  "kitfo": {
+    "en": ["kitfo", "ketfo", "gored gored"],
+    "am": ["ክትፎ", "ጎረድ ጎረድ"],
+    "om": ["kitfoo"]
+  },
+  "shiro-stew": {
+    "en": ["shiro", "shiro wat", "shiro wot", "tegabino", "fasting shiro"],
+    "am": ["ሽሮ", "ሽሮ ወጥ", "ተጋቢኖ"],
+    "om": ["shiroo", "ittoo shiroo"]
+  },
+  "chicken": {
+    "en": ["chicken", "doro", "doro wat", "doro wot", "chicken wings", "drumsticks"],
+    "am": ["ዶሮ", "ዶሮ ወጥ"],
+    "om": ["lukkuu", "handaaqqoo", "ittoo lukkuu"]
+  },
+  "fish": {
+    "en": ["fish", "asa", "tilapia", "tuna", "salmon"],
+    "am": ["ዓሣ", "ዓሳ", "አሣ", "አሳ"],
+    "om": ["qurxummii"]
+  },
+  "pasta": {
+    "en": ["pasta", "spaghetti", "macaroni", "lasagna", "noodles", "chicken pasta", "vegetable pasta"],
+    "am": ["ፓስታ", "ስፓጌቲ", "ማካሮኒ", "ላዛኛ"],
+    "om": ["paastaa", "makaroonii"]
+  },
+  "sandwich": {
+    "en": ["sandwich", "sandwiches", "wrap", "chicken wrap", "shawarma", "chicken shawarma", "hot dog"],
+    "am": ["ሳንድዊች", "ሳንዱዊች", "ሻዋርማ"],
+    "om": ["saandwiichii", "saandiwichii"]
+  },
+  "salad": {
+    "en": ["salad", "salads", "chicken salad", "avocado salad", "tomato salad", "vegetable salad", "fasting salad"],
+    "am": ["ሰላጣ"],
+    "om": ["salaaxaa"]
+  },
+  "breakfast": {
+    "en": ["breakfast", "firfir", "fitfit", "chechebsa", "genfo", "kinche", "fatira", "ful", "omelette", "omelet", "pancake", "pancakes", "scrambled eggs"],
+    "am": ["ቁርስ", "ፍርፍር", "ፍትፍት", "ጨጨብሳ", "ገንፎ", "ቂንጬ", "ፈጢራ", "ፉል", "ኦምሌት"],
+    "om": ["ciree", "cacabsaa", "marqaa", "qincee"]
+  },
+  "fasting-food": {
+    "en": ["fasting", "vegan", "yetsom", "misir wat", "misir wot"],
+    "am": ["ጾም", "ፆም", "የጾም", "የፆም", "ምስር ወጥ"],
+    "om": ["soomaa", "nyaata soomaa"]
+  },
+  "cake-dessert": {
+    "en": ["cake", "cakes", "cheesecake", "cupcake", "cupcakes", "tiramisu", "donut", "donuts", "doughnut", "pastry", "dessert", "desserts", "chocolate cake", "strawberry cake", "orange cake", "banana cake", "carrot cake", "coffee cake"],
+    "am": ["ኬክ", "ኬኮች", "ዶናት", "ጣፋጭ"],
+    "om": ["keekii"]
+  },
+  "bakery-bread": {
+    "en": ["bread", "breads", "bakery", "bun", "buns", "burger bun", "burger buns", "croissant", "baguette", "dabo", "banana bread"],
+    "am": ["ዳቦ", "ድፎ ዳቦ", "አምባሻ", "ዳቦ ቤት"],
+    "om": ["daabboo"]
+  },
+  "ice-cream": {
+    "en": ["ice cream", "gelato", "strawberry ice cream", "chocolate ice cream"],
+    "am": ["አይስክሬም", "አይስ ክሬም"],
+    "om": ["aayis kireemii", "ayiskireemii"]
+  },
+  "coffee": {
+    "en": ["coffee", "buna", "macchiato", "makiato", "espresso", "cappuccino", "latte", "americano", "jebena", "tea", "chai", "milk tea", "lemon tea", "ginger tea"],
+    "am": ["ቡና", "ማኪያቶ", "ካፑቺኖ", "ኤስፕሬሶ", "ጀበና", "ሻይ"],
+    "om": ["buna", "makiyaatoo", "shaayii"]
+  },
+  "juice": {
+    "en": ["juice", "juices", "smoothie", "spris", "avocado juice", "mango juice", "papaya juice", "orange juice", "pineapple juice", "strawberry juice", "watermelon juice", "banana juice", "banana smoothie", "guava juice", "lemon juice", "strawberry smoothie"],
+    "am": ["ጁስ", "ጭማቂ", "ስፕሪስ", "አቮካዶ ጁስ", "ማንጎ ጁስ", "ፓፓያ ጁስ", "ብርቱካን ጁስ", "አናናስ ጁስ", "ሐብሐብ ጁስ"],
+    "om": ["juusii", "cuunfaa", "cuunfaa muduraa"]
+  },
+  "soft-drink": {
+    "en": ["soft drink", "soft drinks", "drink", "drinks", "soda", "cola", "coca cola", "coke", "pepsi", "sprite", "fanta", "mirinda"],
+    "am": ["ለስላሳ", "ለስላሳ መጠጥ", "መጠጥ", "መጠጦች", "ኮካ", "ኮካ ኮላ", "ፔፕሲ", "ስፕራይት", "ፋንታ", "ሚሪንዳ"],
+    "om": ["dhugaatii", "dhugaatii lallaafaa"]
+  },
+  "water": {
+    "en": ["water", "mineral water", "sparkling water", "bottled water", "ambo"],
+    "am": ["ውሃ", "ውኃ", "የታሸገ ውሃ", "አምቦ", "አምቦ ውሃ"],
+    "om": ["bishaan"]
+  },
+  "fruits": {
+    "en": ["fruit", "fruits", "apple", "apples", "banana", "bananas", "mango", "mangoes", "orange", "oranges", "papaya", "avocado", "avocados", "pineapple", "watermelon", "strawberry", "strawberries", "grapes", "lemon", "lemons", "guava", "fruits & vegetables", "fruits and vegetables"],
+    "am": ["ፍራፍሬ", "ፍራፍሬዎች", "ሙዝ", "ማንጎ", "ብርቱካን", "ፓፓያ", "አቮካዶ", "አናናስ", "ሐብሐብ", "ሎሚ", "ፖም"],
+    "om": ["muduraa", "muduraalee", "muuzii", "maangoo", "burtukaana", "avokaadoo"]
+  },
+  "vegetables": {
+    "en": ["vegetable", "vegetables", "veg", "tomato", "tomatoes", "onion", "onions", "potato", "potatoes", "carrot", "carrots", "cabbage", "garlic", "ginger", "lettuce", "spinach", "mushroom", "mushrooms", "gomen"],
+    "am": ["አትክልት", "አታክልት", "አትክልቶች", "ቲማቲም", "ሽንኩርት", "ነጭ ሽንኩርት", "ድንች", "ካሮት", "ጎመን", "ዝንጅብል"],
+    "om": ["kuduraa", "kuduraalee", "timaatima", "qullubbii", "dinnicha", "raafuu"]
+  },
+  "grains-teff": {
+    "en": ["teff", "tef", "grain", "grains", "flour", "rice", "wheat", "maize", "corn", "barley", "lentils", "beans", "chickpeas"],
+    "am": ["ጤፍ", "ዱቄት", "የጤፍ ዱቄት", "ሩዝ", "ስንዴ", "ገብስ", "በቆሎ", "ምስር", "ባቄላ"],
+    "om": ["xaafii", "daakuu", "ruuzii", "qamadii", "garbuu", "boqqolloo", "misira"]
+  },
+  "dairy": {
+    "en": ["dairy", "milk", "yoghurt", "yogurt", "cheese", "butter", "ayib", "ergo"],
+    "am": ["ወተት", "እርጎ", "አይብ", "ቅቤ"],
+    "om": ["aannan", "itittuu", "baaduu", "dhadhaa"]
+  },
+  "eggs": {
+    "en": ["egg", "eggs"],
+    "am": ["እንቁላል", "ዕንቁላል", "እንቁላሎች"],
+    "om": ["hanqaaquu", "killee"]
+  },
+  "butcher-meat": {
+    "en": ["meat", "beef", "lamb", "mutton", "goat", "steak", "minced meat"],
+    "am": ["ሥጋ", "ስጋ", "የበሬ ሥጋ", "የበሬ ስጋ", "የበግ ሥጋ", "የበግ ስጋ", "የፍየል ሥጋ"],
+    "om": ["foon", "foon loonii", "foon hoolaa"]
+  },
+  "oil-spices": {
+    "en": ["oil", "cooking oil", "sunflower oil", "olive oil", "coconut oil", "spice", "spices", "berbere", "mitmita", "salt", "pepper", "turmeric"],
+    "am": ["ዘይት", "የምግብ ዘይት", "ቅመም", "ቅመማ ቅመም", "በርበሬ", "ሚጥሚጣ", "ጨው"],
+    "om": ["zayitii", "mi'eessituu", "barbaree", "soogidda"]
+  },
+  "snacks": {
+    "en": ["snack", "snacks", "chips", "potato chips", "fries", "french fries", "onion rings", "biscuit", "biscuits", "cookie", "cookies", "chocolate", "candy", "popcorn", "kolo", "peanuts", "peanut butter", "samosa", "sambusa"],
+    "am": ["መክሰስ", "ቺፕስ", "ድንች ጥብስ", "ቆሎ", "ብስኩት", "ቸኮሌት", "ከረሜላ", "ሳምቡሳ"],
+    "om": ["akaayii", "biskutii", "sambuusaa"]
+  },
+  "cleaning": {
+    "en": ["cleaning", "cleaner", "detergent", "bleach", "laundry soap", "washing powder", "dish soap", "toilet cleaner", "broom", "mop", "household"],
+    "am": ["ማጽጃ", "ማፅጃ", "በረኪና", "የልብስ ሳሙና", "የዕቃ ሳሙና"],
+    "om": ["qulqulleessituu", "saamunaa uffataa"]
+  },
+  "personal-care": {
+    "en": ["personal care", "shampoo", "conditioner", "lotion", "deodorant", "toothpaste", "toothbrush", "razor", "cosmetics", "perfume", "hair oil"],
+    "am": ["ሻምፖ", "ሎሽን", "የጥርስ ሳሙና", "የጥርስ ብሩሽ", "ሽቶ", "የፀጉር ቅባት"],
+    "om": ["shaampoo", "looshinii", "saamunaa ilkaanii"]
+  },
+  "baby-care": {
+    "en": ["baby", "baby care", "baby food", "baby milk", "baby formula", "baby oil", "baby powder", "baby lotion", "baby shampoo", "baby soap", "baby wipes", "diaper", "diapers", "nappies"],
+    "am": ["ዳይፐር", "የሕፃን", "የህፃን", "የሕፃናት", "የህፃናት", "የሕፃናት ወተት", "የህፃናት ወተት"],
+    "om": ["daa'imaa", "daa'immanii", "daayipparii"]
+  },
+  "medicine-otc": {
+    "en": ["medicine", "medicines", "paracetamol", "ibuprofen", "aspirin", "panadol", "cough syrup", "antacid", "painkiller", "pain relief", "ors", "oral rehydration salts"],
+    "am": ["መድኃኒት", "መድሃኒት", "መድኃኒቶች", "መድሃኒቶች", "ፓራሲታሞል", "የህመም ማስታገሻ", "የሳል ሽሮፕ"],
+    "om": ["qoricha", "qorichoota", "paaraasitaamolii"]
+  },
+  "vitamins": {
+    "en": ["vitamin", "vitamins", "multivitamin", "multivitamins", "supplement", "supplements", "zinc"],
+    "am": ["ቫይታሚን", "ቫይታሚኖች"],
+    "om": ["vaayitaaminii", "vaayitaaminoota"]
+  },
+  "first-aid": {
+    "en": ["first aid", "first aid kit", "bandage", "bandages", "plaster", "plasters", "gauze", "antiseptic"],
+    "am": ["የመጀመሪያ እርዳታ", "ፋሻ", "ፕላስተር", "የቁስል ፕላስተር"],
+    "om": ["gargaarsa jalqabaa", "baandeejii"]
+  },
+  "hygiene": {
+    "en": ["hygiene", "soap", "sanitizer", "hand sanitizer", "sanitary pads", "toilet paper", "tissue", "tissues", "wipes", "face mask", "face masks"],
+    "am": ["ሳሙና", "ሳኒታይዘር", "ሶፍት", "የንጽህና መጠበቂያ"],
+    "om": ["saamunaa", "qulqullina"]
+  }
+}

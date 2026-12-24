@@ -27,6 +27,7 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.catalog import repository
 from app.modules.catalog.errors import (
+    CategoryIconRequired,
     CategoryInUse,
     CategoryNotFound,
     CategoryReorderMismatch,
@@ -40,6 +41,12 @@ from app.modules.catalog.errors import (
     ProductNotFound,
     SectionNotEmpty,
     SectionNotFound,
+)
+from app.modules.catalog.icons import (
+    MERCHANT_CATEGORY_DEFAULTS,
+    ProductIcon,
+    product_icon,
+    suggest_category_icon,
 )
 from app.modules.catalog.models import (
     MenuSection,
@@ -103,6 +110,7 @@ def _category_admin_out(category: PlatformCategory) -> CategoryAdminOut:
         merchant_category=category.merchant_category,
         is_active=category.is_active,
         sort_order=category.sort_order,
+        icon_key=category.icon_key,
         created_at=category.created_at,
         updated_at=category.updated_at,
     )
@@ -161,7 +169,28 @@ def image_urls(storage: Storage, keys: Sequence[str]) -> list[str]:
     return [storage.public_url(key) for key in keys]
 
 
-def _product_out(storage: Storage, product: Product, groups: list[OptionGroupOut]) -> ProductOut:
+async def load_product_icons(
+    session: AsyncSession, products: Sequence[Product]
+) -> dict[uuid.UUID, ProductIcon]:
+    """The icon of each product (see ``icons.py``), in one query."""
+    chosen = {p.id: (p.icon_key, p.name) for p in products}
+    return {
+        product_id: product_icon(
+            chosen=chosen[product_id][0],
+            product_name=chosen[product_id][1],
+            section_name=section_name,
+            category_icon=category_icon,
+            merchant_category=merchant_category,
+        )
+        for product_id, section_name, category_icon, merchant_category in (
+            await repository.icon_sources(session, list(chosen))
+        )
+    }
+
+
+def _product_out(
+    storage: Storage, product: Product, groups: list[OptionGroupOut], icon: ProductIcon
+) -> ProductOut:
     return ProductOut(
         id=product.id,
         merchant_id=product.merchant_id,
@@ -172,6 +201,9 @@ def _product_out(storage: Storage, product: Product, groups: list[OptionGroupOut
         price_santim=product.price_santim,
         image_keys=list(product.image_keys),
         image_urls=image_urls(storage, product.image_keys),
+        icon_key=icon.icon_key,
+        suggested_icon_key=icon.suggested,
+        icon_is_auto=product.icon_key is None,
         is_available=product.is_available,
         stock_qty=product.stock_qty,
         requires_prescription=product.requires_prescription,
@@ -189,7 +221,8 @@ async def _products_out(
     groups = await load_option_groups(
         session, [p.id for p in products], available_options_only=False
     )
-    return [_product_out(storage, p, groups.get(p.id, [])) for p in products]
+    icons = await load_product_icons(session, products)
+    return [_product_out(storage, p, groups.get(p.id, []), icons[p.id]) for p in products]
 
 
 async def _one_product_out(session: AsyncSession, storage: Storage, product: Product) -> ProductOut:
@@ -287,6 +320,17 @@ def _audit_snapshot(category: PlatformCategory) -> dict[str, Any]:
     )
 
 
+def _ensure_icon(category: PlatformCategory, *, icon_sent: bool) -> None:
+    """An active category always has an icon: 422 if null was sent, else one is picked."""
+    if not category.is_active or category.icon_key is not None:
+        return
+    if icon_sent:
+        raise CategoryIconRequired()
+    category.icon_key = suggest_category_icon(
+        (category.name_en, category.name_am, category.name_om), category.merchant_category
+    )
+
+
 async def list_categories_for_admin(
     session: AsyncSession, page: PageParams, *, merchant_category: MerchantCategory | None
 ) -> Page[CategoryAdminOut]:
@@ -315,7 +359,9 @@ async def create_category(
         raise CategorySlugTaken()
     if data.parent_id is not None:
         await _check_parent(session, data.parent_id, data.merchant_category)
-    category = await repository.add(session, PlatformCategory(**data.model_dump()))
+    category = PlatformCategory(**data.model_dump())
+    _ensure_icon(category, icon_sent="icon_key" in data.model_fields_set)
+    await repository.add(session, category)
     await record_admin_action(
         session,
         actor,
@@ -347,6 +393,7 @@ async def update_category(
     before = _audit_snapshot(category)
     for name, value in fields.items():
         setattr(category, name, value)
+    _ensure_icon(category, icon_sent="icon_key" in fields)
     await repository.save(session)
     await record_admin_action(
         session,
@@ -443,6 +490,7 @@ async def category_tree(
             name_om=category.name_om,
             merchant_category=category.merchant_category,
             sort_order=category.sort_order,
+            icon_key=category.icon_key or MERCHANT_CATEGORY_DEFAULTS[category.merchant_category],
             children=[build(child) for child in children[category.id]],
         )
 

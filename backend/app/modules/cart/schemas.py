@@ -6,6 +6,7 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.cart.models import MAX_ITEM_QUANTITY, NOTE_MAX_LENGTH
+from app.modules.catalog.icons import IconKey
 
 MAX_OPTIONS_PER_ITEM = 50
 
@@ -98,10 +99,17 @@ class CartOptionOut(BaseModel):
 
 
 class CartItemOut(BaseModel):
+    # icon_key has a default only for old stored responses; it is always sent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: uuid.UUID
     product_id: uuid.UUID
     product_name: str
     image_url: str | None
+    # Responses stored for Idempotency-Key replays before icons existed have no icon_key.
+    icon_key: IconKey = Field(
+        default=IconKey.ITEM_DEFAULT, description="Icon to show when the product has no photo."
+    )
     quantity: int
     note: str | None
     options: list[CartOptionOut] = Field(description="The chosen options that still exist.")

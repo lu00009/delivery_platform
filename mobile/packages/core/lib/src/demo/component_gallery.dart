@@ -8,6 +8,7 @@ import '../models/enums.dart';
 import '../models/merchant.dart';
 import '../models/money.dart';
 import '../models/order.dart';
+import '../theme/adamago_item_icons.dart';
 import '../theme/adamago_tokens.dart';
 import '../ui/banners.dart';
 import '../ui/buttons.dart';
@@ -116,6 +117,39 @@ class _Section extends StatelessWidget {
             child,
             const SizedBox(height: AdamaGoSpace.s12),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _IconSample extends StatelessWidget {
+  const _IconSample({
+    required this.icon,
+    required this.label,
+    this.bold = false,
+  });
+
+  final Widget icon;
+  final String label;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall!;
+    return SizedBox(
+      width: 96,
+      child: Column(
+        children: [
+          icon,
+          const SizedBox(height: AdamaGoSpace.s4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: bold
+                ? AdamaGoText.withWeight(style, FontWeight.w700)
+                : style,
+          ),
         ],
       ),
     );
@@ -267,6 +301,31 @@ class _GalleryBodyState extends State<_GalleryBody> {
                 label: 'Free delivery',
                 selected: false,
                 onSelected: (_) {},
+              ),
+            ],
+          ),
+        ]),
+        _Section('Item icons', [
+          Wrap(
+            spacing: AdamaGoSpace.s8,
+            runSpacing: AdamaGoSpace.s12,
+            children: [
+              for (final key in ItemIconKey.values)
+                _IconSample(icon: ItemIcon(key, size: 64), label: key.wire),
+            ],
+          ),
+          const Wrap(
+            spacing: AdamaGoSpace.s8,
+            children: [
+              _IconSample(icon: ItemIcon(ItemIconKey.burger), label: '40'),
+              _IconSample(
+                icon: ItemIcon(ItemIconKey.burger, selected: true),
+                label: 'Selected',
+                bold: true,
+              ),
+              _IconSample(
+                icon: ItemIcon(ItemIconKey.burger, enabled: false),
+                label: 'Closed',
               ),
             ],
           ),

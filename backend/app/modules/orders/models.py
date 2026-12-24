@@ -20,7 +20,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, IdTimestampMixin
 from app.modules.addresses.models import WGS84_SRID
 from app.modules.cart.models import NOTE_MAX_LENGTH
-from app.modules.catalog.models import PRODUCT_NAME_MAX_LENGTH
+from app.modules.catalog.icons import IconKey
+from app.modules.catalog.models import ICON_KEY_TYPE, PRODUCT_NAME_MAX_LENGTH
 from app.modules.users.models import E164_PATTERN
 
 SHORT_CODE_MAX_LENGTH = 16
@@ -305,6 +306,8 @@ class OrderItem(IdTimestampMixin, Base):
         ForeignKey("products.id", ondelete="SET NULL")
     )
     product_name: Mapped[str] = mapped_column(String(PRODUCT_NAME_MAX_LENGTH))
+    # The resolved icon at checkout. Null on lines placed before icons existed.
+    icon_key: Mapped[IconKey | None] = mapped_column(ICON_KEY_TYPE)
     unit_price_santim: Mapped[int] = mapped_column(BigInteger)
     options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     quantity: Mapped[int] = mapped_column(SmallInteger)

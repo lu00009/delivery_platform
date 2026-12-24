@@ -109,6 +109,7 @@ async def test_arrived_at_merchant(
     assert body["merchant"]["name"]
     assert body["items"][0] == {
         "product_name": "Special burger",
+        "icon_key": "burger",
         "quantity": 2,
         "options": [],
         "note": None,

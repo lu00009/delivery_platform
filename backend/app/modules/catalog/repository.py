@@ -1,9 +1,10 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import Row, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.catalog.icons import IconKey
 from app.modules.catalog.models import (
     MenuSection,
     PlatformCategory,
@@ -11,7 +12,7 @@ from app.modules.catalog.models import (
     ProductOption,
     ProductOptionGroup,
 )
-from app.modules.merchants.models import MerchantCategory
+from app.modules.merchants.models import Merchant, MerchantCategory
 
 
 async def add[T: (PlatformCategory, MenuSection, Product, ProductOptionGroup, ProductOption)](
@@ -170,6 +171,22 @@ async def list_products(
     if section_id is not None:
         statement = statement.where(Product.section_id == section_id)
     return list(await session.scalars(statement))
+
+
+async def icon_sources(
+    session: AsyncSession, product_ids: Sequence[uuid.UUID]
+) -> list[Row[uuid.UUID, str, IconKey | None, MerchantCategory]]:
+    """(product id, section name, platform category icon, merchant category) per product."""
+    if not product_ids:
+        return []
+    result = await session.execute(
+        select(Product.id, MenuSection.name, PlatformCategory.icon_key, Merchant.category)
+        .join(MenuSection, MenuSection.id == Product.section_id)
+        .join(Merchant, Merchant.id == Product.merchant_id)
+        .outerjoin(PlatformCategory, PlatformCategory.id == Product.platform_category_id)
+        .where(Product.id.in_(product_ids))
+    )
+    return list(result.all())
 
 
 async def lock_products(

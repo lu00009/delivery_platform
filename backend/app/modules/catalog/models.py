@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, IdTimestampMixin
+from app.modules.catalog.icons import ICON_KEY_MAX_LENGTH, IconKey
 from app.modules.merchants.models import SLUG_PATTERN, MerchantCategory
 from app.modules.uploads.models import OBJECT_KEY_MAX_LENGTH
 
@@ -30,6 +31,15 @@ OPTION_NAME_MAX_LENGTH = 100
 # full-text configuration is 'simple' (no stemming, no stop words).
 PRODUCT_SEARCH_VECTOR_SQL = (
     "to_tsvector('simple'::regconfig, coalesce(name, '') || ' ' || coalesce(description, ''))"
+)
+
+# Stored as text, not a PostgreSQL enum, so a new icon needs no migration.
+ICON_KEY_TYPE = Enum(
+    IconKey,
+    native_enum=False,
+    create_constraint=False,
+    length=ICON_KEY_MAX_LENGTH,
+    values_callable=lambda members: [m.value for m in members],
 )
 
 
@@ -65,6 +75,9 @@ class PlatformCategory(IdTimestampMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # The service gives every active category one; null only on rows the
+    # release before icons wrote, and on inactive categories.
+    icon_key: Mapped[IconKey | None] = mapped_column(ICON_KEY_TYPE)
 
 
 class MenuSection(IdTimestampMixin, Base):
@@ -122,6 +135,8 @@ class Product(IdTimestampMixin, Base):
     image_keys: Mapped[list[str]] = mapped_column(
         ARRAY(String(OBJECT_KEY_MAX_LENGTH)), default=list, server_default=text("'{}'")
     )
+    # The merchant's own choice; null: chosen automatically (see icons.py).
+    icon_key: Mapped[IconKey | None] = mapped_column(ICON_KEY_TYPE)
     is_available: Mapped[bool] = mapped_column(default=True, server_default="true")
     # Null: stock is not tracked.
     stock_qty: Mapped[int | None] = mapped_column(Integer)

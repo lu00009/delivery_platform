@@ -43,6 +43,7 @@ from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.errors import InvalidDateRange
 from app.modules.audit.service import record_admin_action
 from app.modules.browse.service import LOCAL_TIMEZONE
+from app.modules.catalog.icons import order_item_icon
 from app.modules.checkout.schemas import DeliveryAddressOut, OrderItemOptionOut, OrderItemOut
 from app.modules.deliveries import otp as delivery_otp
 from app.modules.deliveries import service as deliveries_service
@@ -141,6 +142,7 @@ def _item_out(item: OrderItem) -> OrderItemOut:
         id=item.id,
         product_id=item.product_id,
         product_name=item.product_name,
+        icon_key=order_item_icon(item.icon_key, item.product_name),
         options=[OrderItemOptionOut.model_validate(o) for o in item.options],
         unit_price_santim=item.unit_price_santim,
         quantity=item.quantity,

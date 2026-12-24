@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <g fill="var(--icon-accent)">
+    <path d="M8 26h32c0 8-6 13-16 13S8 34 8 26z"/>
+  </g>
+  <g stroke="var(--icon-line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 26h32c0 8-6 13-16 13S8 34 8 26z"/>
+    <path d="M12 26c0-5 3-8 7-8s6 3 6 8M18 26c0-6 4-9 8-9s8 4 8 9M23 26c0-3 2-5 4-5s3 2 3 5"/>
+    <path d="m33 7-4 11M37 9l-5 10"/>
+  </g>
+</svg>

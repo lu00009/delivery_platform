@@ -25,6 +25,7 @@ import 'profile/edit_profile_screen.dart';
 import 'profile/language_settings_screen.dart';
 import 'profile/profile_screen.dart';
 import 'profile/saved_addresses_screen.dart';
+import 'profile/theme_settings_screen.dart';
 import 'providers.dart';
 import 'search/search_screen.dart';
 
@@ -47,8 +48,8 @@ import 'search/search_screen.dart';
 ///   returns a [GeoPoint];
 /// - `/parcels/:id`: one package (tracking, receipt, photos, cancel);
 /// - `/profile`: the account menu; `/profile/edit`, `/profile/addresses`,
-///   `/profile/language` and `/profile/help` (report a problem that is not
-///   about one order).
+///   `/profile/language`, `/profile/theme` and `/profile/help` (report a
+///   problem that is not about one order).
 final List<RouteBase> customerRoutes = [
   GoRoute(path: '/welcome', builder: (_, _) => const LanguageScreen()),
   GoRoute(
@@ -146,6 +147,7 @@ final List<RouteBase> customerRoutes = [
         path: 'language',
         builder: (_, _) => const LanguageSettingsScreen(),
       ),
+      GoRoute(path: 'theme', builder: (_, _) => const ThemeSettingsScreen()),
       GoRoute(path: 'help', builder: (_, _) => const ComplaintScreen()),
     ],
   ),

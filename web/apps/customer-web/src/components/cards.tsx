@@ -1,4 +1,5 @@
 import type { Schemas } from "@adamago/api-client";
+import { ItemIcon, type ItemIconKey } from "@adamago/ui/components/item-icon";
 import { CircleCheck, Pill, Star, Store, UtensilsCrossed, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,6 +19,17 @@ export function productHref(merchant: { id: string; slug: string | null }, produ
 export function CategoryIcon({ category, className }: { category: MerchantCategory; className?: string }) {
   const Icon = category === "food" ? UtensilsCrossed : category === "pharmacy" ? Pill : ShoppingBasket;
   return <Icon className={className} aria-hidden />;
+}
+
+/** The same drawings as the category row of the customer app. */
+const categoryIconKeys: Record<MerchantCategory, ItemIconKey> = {
+  food: "injera-combo",
+  grocery_shop: "grocery-default",
+  pharmacy: "pharmacy-default",
+};
+
+export function CategoryCircle({ category }: { category: MerchantCategory }) {
+  return <ItemIcon iconKey={categoryIconKeys[category]} size={56} />;
 }
 
 /** An image with fixed size (no layout shift), or a neutral placeholder. */

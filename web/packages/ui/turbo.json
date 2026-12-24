@@ -4,6 +4,7 @@
   "tasks": {
     "build": {
       "cache": false,
+      "inputs": ["$TURBO_DEFAULT$", "../../../design/tokens/build/**", "../../../design/fonts/**"],
       "outputs": []
     }
   }

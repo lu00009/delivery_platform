@@ -25,11 +25,13 @@ String documentLabel(CoreLocalizations l, CourierDocumentType t) => switch (t) {
   CourierDocumentType.drivingLicense => l.courierDocDrivingLicense,
   CourierDocumentType.vehicleRegistration => l.courierDocVehicleRegistration,
   CourierDocumentType.insurance => l.courierDocInsurance,
+  CourierDocumentType.vehiclePhoto => l.courierDocVehiclePhoto,
   CourierDocumentType.photo || CourierDocumentType.unknown => l.courierDocPhoto,
 };
 
 IconData documentIcon(CourierDocumentType t) => switch (t) {
   CourierDocumentType.photo => AgIcons.userCircle,
+  CourierDocumentType.vehiclePhoto => AgIcons.camera,
   _ => AgIcons.identificationCard,
 };
 

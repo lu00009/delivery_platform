@@ -177,6 +177,7 @@ class CourierApi {
     CourierDocumentType.drivingLicense => 'driving_license',
     CourierDocumentType.vehicleRegistration => 'vehicle_registration',
     CourierDocumentType.insurance => 'insurance',
+    CourierDocumentType.vehiclePhoto => 'vehicle_photo',
     CourierDocumentType.photo || CourierDocumentType.unknown => 'photo',
   };
 }

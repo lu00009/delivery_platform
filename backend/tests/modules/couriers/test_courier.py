@@ -64,6 +64,7 @@ async def test_create_draft(client: AsyncClient, headers: dict[str, str]) -> Non
         "id_card",
         "insurance",
         "photo",
+        "vehicle_photo",
         "vehicle_registration",
     ]
     # Operational fields are for admins only.
@@ -82,7 +83,7 @@ async def test_create_with_only_required_fields(
     body = response.json()
     assert body["national_id_number"] is None
     assert body["plate_number"] is None
-    assert body["required_documents"] == ["id_card", "photo"]
+    assert body["required_documents"] == ["id_card", "photo", "vehicle_photo"]
 
 
 async def test_create_twice_conflicts(client: AsyncClient, headers: dict[str, str]) -> None:
@@ -193,7 +194,7 @@ async def test_changing_to_bicycle_clears_plate(
     assert body["plate_number"] is None
     assert body["insurance_policy_number"] is None
     assert body["insurance_expires_on"] is None
-    assert body["required_documents"] == ["id_card", "photo"]
+    assert body["required_documents"] == ["id_card", "photo", "vehicle_photo"]
 
 
 async def test_changing_to_car_with_plate(client: AsyncClient, headers: dict[str, str]) -> None:
@@ -229,6 +230,7 @@ async def test_create_bajaj(client: AsyncClient, headers: dict[str, str]) -> Non
         "id_card",
         "insurance",
         "photo",
+        "vehicle_photo",
         "vehicle_registration",
     ]
 
@@ -477,37 +479,60 @@ async def test_add_document_locked_outside_draft_and_rejected(
 # Submit: document requirements per vehicle type
 
 MOTOR_DOCS = ["driving_license", "vehicle_registration", "insurance"]
-ALL_DOCS = ["id_card", "photo", *MOTOR_DOCS]
+ALL_DOCS = ["id_card", "photo", "vehicle_photo", *MOTOR_DOCS]
 
 
 @pytest.mark.parametrize(
     ("vehicle_type", "attached", "missing"),
     [
-        # No motor: ID card and photo, nothing else.
-        ("bicycle", ["id_card", "photo"], []),
+        # On foot: ID card and photo, nothing else.
         ("on_foot", ["id_card", "photo"], []),
-        ("bicycle", ["id_card"], ["photo"]),
         ("on_foot", [], ["id_card", "photo"]),
-        # The motor documents are not needed without a motor vehicle, but allowed.
+        # A bicycle: also a photo of the vehicle.
+        ("bicycle", ["id_card", "photo", "vehicle_photo"], []),
+        ("bicycle", ["id_card", "photo"], ["vehicle_photo"]),
+        ("bicycle", ["id_card"], ["photo", "vehicle_photo"]),
+        # The other documents are not needed when not required, but allowed.
         ("bicycle", ALL_DOCS, []),
-        # Motorbike, bajaj and car: also a driving licence, the vehicle
-        # registration and the insurance certificate.
+        ("on_foot", ALL_DOCS, []),
+        # Motorbike, bajaj and car: the vehicle photo, a driving licence, the
+        # vehicle registration (libre) and the insurance certificate.
         ("motorbike", ALL_DOCS, []),
         ("bajaj", ALL_DOCS, []),
         ("car", ALL_DOCS, []),
         (
             "motorbike",
-            ["id_card", "photo", "driving_license", "vehicle_registration"],
+            ["id_card", "photo", "vehicle_photo", "driving_license", "vehicle_registration"],
             ["insurance"],
         ),
-        ("bajaj", ["id_card", "photo", "driving_license", "insurance"], ["vehicle_registration"]),
-        ("car", ["id_card", "photo", "vehicle_registration", "insurance"], ["driving_license"]),
-        ("bajaj", ["id_card", "photo"], ["driving_license", "insurance", "vehicle_registration"]),
-        ("car", MOTOR_DOCS, ["id_card", "photo"]),
+        (
+            "bajaj",
+            ["id_card", "photo", "vehicle_photo", "driving_license", "insurance"],
+            ["vehicle_registration"],
+        ),
+        (
+            "car",
+            ["id_card", "photo", "vehicle_photo", "vehicle_registration", "insurance"],
+            ["driving_license"],
+        ),
+        ("car", ["id_card", "photo", *MOTOR_DOCS], ["vehicle_photo"]),
+        (
+            "bajaj",
+            ["id_card", "photo"],
+            ["driving_license", "insurance", "vehicle_photo", "vehicle_registration"],
+        ),
+        ("car", MOTOR_DOCS, ["id_card", "photo", "vehicle_photo"]),
         (
             "motorbike",
             [],
-            ["driving_license", "id_card", "insurance", "photo", "vehicle_registration"],
+            [
+                "driving_license",
+                "id_card",
+                "insurance",
+                "photo",
+                "vehicle_photo",
+                "vehicle_registration",
+            ],
         ),
     ],
 )
@@ -539,7 +564,9 @@ async def test_switching_to_motorbike_adds_driving_license_requirement(
     client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
 ) -> None:
     await create_courier(client, headers, vehicle_type="bicycle", plate_number=None)
-    await attach_documents(client, headers, db_session, courier_user, ["id_card", "photo"])
+    await attach_documents(
+        client, headers, db_session, courier_user, ["id_card", "photo", "vehicle_photo"]
+    )
     await client.patch(
         ME_URL,
         json={

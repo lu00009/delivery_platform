@@ -43,6 +43,7 @@ class CourierDocumentType(StrEnum):
     VEHICLE_REGISTRATION = "vehicle_registration"
     PHOTO = "photo"
     INSURANCE = "insurance"  # the vehicle's insurance certificate
+    VEHICLE_PHOTO = "vehicle_photo"  # a picture of the vehicle itself
 
 
 class CourierDocumentStatus(StrEnum):

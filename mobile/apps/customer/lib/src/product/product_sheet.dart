@@ -103,7 +103,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cover = AgIconCover(icons: [product.icon], iconSize: 128);
+    final cover = AgIconCover(icons: [product.icon], iconSize: 96);
     return product.imageUrls.isEmpty
         ? SizedBox(height: 176, child: cover)
         : _Photos(urls: product.imageUrls, placeholder: cover);

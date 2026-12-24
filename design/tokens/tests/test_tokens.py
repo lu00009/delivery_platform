@@ -120,6 +120,7 @@ class CheckContrastTest(unittest.TestCase):
             ("info", "surface", 4.5),
             ("primary", "surface", 3),
             ("icon-line", "icon-bg", 3),
+            ("icon-selected-line", "icon-selected-bg", 3),
         }
         self.assertLessEqual(required, listed)
         both = [p for p in load_json(PAIRS_FILE)["pairs"] if (p["fg"], p["bg"], p["min"]) in required]

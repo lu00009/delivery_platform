@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
-import { CategoryIcon, MerchantCard } from "@/components/cards";
+import { CategoryCircle, MerchantCard } from "@/components/cards";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { EmptyState, OfflineBanner } from "@/components/states";
 import { DEFAULT_LOCATION, parseCell } from "@/lib/location";
@@ -64,7 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                     href={`/search?category=${category}`}
                     className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface shadow-card p-3 text-center hover:border-action sm:items-start sm:text-left"
                   >
-                    <CategoryIcon category={category} className={`size-7 ${category === "food" ? "text-accent-text" : "text-text"}`} />
+                    <CategoryCircle category={category} />
                     <span className="text-body-sm font-medium sm:text-title">{t(`category.${category}`)}</span>
                     <span className="hidden text-caption text-text-secondary sm:line-clamp-2">
                       {children.map((c) => categoryName(c, locale)).join(", ")}

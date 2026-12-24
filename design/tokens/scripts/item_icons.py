@@ -24,7 +24,7 @@ ACCENT = "var(--icon-accent)"
 FALLBACK_KEY = "item-default"
 
 # Cooked dishes: the only icons whose accent is tangerine (design/README.md,
-# "60-30-10"). Every other icon uses the slate `icon-accent-muted`.
+# "60-30-10"). Every other icon uses the softer green `icon-accent-muted`.
 HOT_FOOD = frozenset(
     {
         "breakfast",
@@ -254,27 +254,32 @@ class _ItemIconColors extends ColorMapper {
 
 /// An item icon in its circle: 64 in the category row, 40 in lists and chips.
 ///
-/// Colors follow the theme. [selected] draws the ring (make the label bold
+/// Colors follow the theme. [selected] fills the circle (make the label bold
 /// too); [enabled] false (closed, unavailable) fades the whole icon to 40 %.
 class ItemIcon extends StatelessWidget {
   const ItemIcon(
     this.iconKey, {
     super.key,
     this.size = 40,
-    this.selected = false,
+    this.selected,
     this.enabled = true,
     this.circle = true,
     this.semanticLabel,
   });
 
+  /// The color fade between not selected and selected.
+  static const Duration fade = Duration(milliseconds: 150);
+
   final ItemIconKey iconKey;
 
   /// Diameter of the circle.
   final double size;
-  final bool selected;
+
+  /// Null for an icon that cannot be selected.
+  final bool? selected;
   final bool enabled;
 
-  /// False leaves the circle out, on a surface that is already a tile or cover.
+  /// False leaves the circle out, on a surface that already is one.
   final bool circle;
 
   /// Leave null when the item's name is beside the icon.
@@ -283,35 +288,61 @@ class ItemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AdamaGoColors c = AdamaGoColors.of(context);
+    final bool? selected = this.selected;
+    final Widget plain = _layer(
+      background: c.iconBg,
+      line: c.iconLine,
+      accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
+      label: semanticLabel,
+    );
     return Opacity(
       opacity: enabled ? 1 : 0.4,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: circle
-            ? BoxDecoration(color: c.iconBg, shape: BoxShape.circle)
-            : null,
-        foregroundDecoration: selected
-            ? BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: c.iconSelectedRing, width: 2),
-              )
-            : null,
-        child: SvgPicture.string(
-          iconKey._svg,
-          width: size * 0.75,
-          height: size * 0.75,
-          colorMapper: _ItemIconColors(
-            line: c.iconLine,
-            accent: iconKey.hotFood ? c.iconAccent : c.iconAccentMuted,
-          ),
-          semanticsLabel: semanticLabel,
-          excludeFromSemantics: semanticLabel == null,
-        ),
-      ),
+      child: selected == null
+          ? plain
+          // The selected look fades in over the plain one. Both are always
+          // there, so no drawing has to load during the fade.
+          : Stack(
+              children: <Widget>[
+                plain,
+                AnimatedOpacity(
+                  opacity: selected ? 1 : 0,
+                  duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                      ? Duration.zero
+                      : fade,
+                  child: _layer(
+                    background: c.iconSelectedBg,
+                    line: c.iconSelectedLine,
+                    accent: iconKey.hotFood
+                        ? c.iconAccent
+                        : c.iconSelectedLine.withValues(alpha: 0.25),
+                  ),
+                ),
+              ],
+            ),
     );
   }
+
+  Widget _layer({
+    required Color background,
+    required Color line,
+    required Color accent,
+    String? label,
+  }) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: circle
+        ? BoxDecoration(color: background, shape: BoxShape.circle)
+        : null,
+    child: SvgPicture.string(
+      iconKey._svg,
+      width: size * 0.75,
+      height: size * 0.75,
+      colorMapper: _ItemIconColors(line: line, accent: accent),
+      semanticsLabel: label,
+      excludeFromSemantics: label == null,
+    ),
+  );
 }
 """
 
@@ -361,7 +392,7 @@ export interface ItemIconProps {
   iconKey: string;
   /** Diameter of the circle in px: 64 in the category row, 40 in lists and chips. */
   size?: number;
-  /** Draws the ring; make the label bold too. */
+  /** Fills the circle; make the label bold too. */
   selected?: boolean;
   /** Closed or unavailable: the whole icon at 40 % opacity. */
   disabled?: boolean;
@@ -380,12 +411,21 @@ export function ItemIcon({
   className,
 }: ItemIconProps) {
   const key = isItemIconKey(iconKey) ? iconKey : FALLBACK;
-  const accent = HOT_FOOD.has(key)
-    ? undefined
-    : ({ "--icon-accent": "var(--ag-color-icon-accent-muted)" } as CSSProperties);
+  const hot = HOT_FOOD.has(key);
+  const colors = {
+    ...(hot
+      ? {}
+      : {
+          "--icon-accent": selected
+            ? "rgb(var(--ag-color-icon-selected-line-rgb) / 0.25)"
+            : "var(--ag-color-icon-accent-muted)",
+        }),
+    ...(selected ? { "--icon-line": "var(--ag-color-icon-selected-line)" } : {}),
+  } as CSSProperties;
   return (
     <span
-      className={className}
+      // The class only carries the color fade (packages/ui styles.css).
+      className={className ? `ag-item-icon ${className}` : "ag-item-icon"}
       style={{
         display: "inline-flex",
         flexShrink: 0,
@@ -394,13 +434,12 @@ export function ItemIcon({
         width: size,
         height: size,
         borderRadius: "50%",
-        backgroundColor: "var(--ag-color-icon-bg)",
-        boxShadow: selected ? "inset 0 0 0 2px var(--ag-color-icon-selected-ring)" : undefined,
+        backgroundColor: selected ? "var(--ag-color-icon-selected-bg)" : "var(--ag-color-icon-bg)",
         opacity: disabled ? 0.4 : undefined,
       }}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={accent} aria-hidden>
+      <svg viewBox="0 0 48 48" width={size * 0.75} height={size * 0.75} fill="none" style={colors} aria-hidden>
         {ICONS[key]}
       </svg>
     </span>

@@ -1,4 +1,5 @@
 import type { Schemas } from "@adamago/api-client";
+import { ItemIcon, type ItemIconKey } from "@adamago/ui/components/item-icon";
 import { CircleCheck, Pill, Star, Store, UtensilsCrossed, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,6 +21,17 @@ export function CategoryIcon({ category, className }: { category: MerchantCatego
   return <Icon className={className} aria-hidden />;
 }
 
+/** The same drawings as the category row of the customer app. */
+const categoryIconKeys: Record<MerchantCategory, ItemIconKey> = {
+  food: "injera-combo",
+  grocery_shop: "grocery-default",
+  pharmacy: "pharmacy-default",
+};
+
+export function CategoryCircle({ category }: { category: MerchantCategory }) {
+  return <ItemIcon iconKey={categoryIconKeys[category]} size={56} />;
+}
+
 /** An image with fixed size (no layout shift), or a neutral placeholder. */
 export function Thumb({
   src,
@@ -34,8 +46,10 @@ export function Thumb({
 }) {
   if (!src) {
     return (
-      <div className={`flex items-center justify-center bg-icon-bg text-text-secondary ${className}`} aria-hidden>
-        <Store className="size-1/3" />
+      <div className={`flex items-center justify-center bg-surface-2 ${className}`} aria-hidden>
+        <span className="flex aspect-square h-1/2 max-h-20 items-center justify-center rounded-full bg-icon-bg text-icon-line">
+          <Store className="size-3/5" />
+        </span>
       </div>
     );
   }

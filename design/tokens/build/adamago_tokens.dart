@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 2.0.0.
+// AdamaGo tokens 2.2.0.
 
 import 'package:flutter/material.dart';
 
@@ -33,7 +33,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     required this.iconAccent,
     required this.iconAccentMuted,
     required this.iconBg,
-    required this.iconSelectedRing,
+    required this.iconSelectedBg,
+    required this.iconSelectedLine,
   });
 
   /// Active tab icon, live tracking line, progress, map route, app icon; as text only at 24 px and larger. Never small white text on it.
@@ -93,20 +94,23 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Neutral notices. Always with an icon and text.
   final Color info;
 
-  /// Item icons: the strokes that carry the shape.
+  /// Item icons: the strokes that carry the shape, on icon-bg.
   final Color iconLine;
 
   /// Item icons of hot food: decorative fill only, never the only thing that shows the shape.
   final Color iconAccent;
 
-  /// Item icons of everything else: the same decorative fill in slate.
+  /// Item icons of everything else: the same decorative fill in a softer green.
   final Color iconAccentMuted;
 
-  /// Item icons: the circle or tile behind the icon.
+  /// The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2.
   final Color iconBg;
 
-  /// Item icons: 2 px ring around a selected icon, with a bold label.
-  final Color iconSelectedRing;
+  /// The circle of a selected item icon, darker than the others, with a bold label. On bg only.
+  final Color iconSelectedBg;
+
+  /// Item icons: the strokes on icon-selected-bg.
+  final Color iconSelectedLine;
 
   static const AdamaGoColors light = AdamaGoColors(
     primary: Color(0xFF059669),
@@ -128,11 +132,12 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFB45309),
     error: Color(0xFFB91C1C),
     info: Color(0xFF1D4ED8),
-    iconLine: Color(0xFF0F172A),
+    iconLine: Color(0xFFFFFFFF),
     iconAccent: Color(0xFFF97316),
-    iconAccentMuted: Color(0xFFCBD5E1),
-    iconBg: Color(0xFFF1F5F9),
-    iconSelectedRing: Color(0xFF047857),
+    iconAccentMuted: Color(0xFF44B08F),
+    iconBg: Color(0xFF059669),
+    iconSelectedBg: Color(0xFF065F46),
+    iconSelectedLine: Color(0xFFFFFFFF),
   );
 
   static const AdamaGoColors dark = AdamaGoColors(
@@ -155,11 +160,12 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFFBBF24),
     error: Color(0xFFF87171),
     info: Color(0xFF60A5FA),
-    iconLine: Color(0xFFF1F5F9),
+    iconLine: Color(0xFF0F172A),
     iconAccent: Color(0xFFFB923C),
-    iconAccentMuted: Color(0xFF64748B),
-    iconBg: Color(0xFF334155),
-    iconSelectedRing: Color(0xFF10B981),
+    iconAccentMuted: Color(0xFF0E9067),
+    iconBg: Color(0xFF10B981),
+    iconSelectedBg: Color(0xFF047857),
+    iconSelectedLine: Color(0xFFFFFFFF),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]
@@ -195,7 +201,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     Color? iconAccent,
     Color? iconAccentMuted,
     Color? iconBg,
-    Color? iconSelectedRing,
+    Color? iconSelectedBg,
+    Color? iconSelectedLine,
   }) {
     return AdamaGoColors(
       primary: primary ?? this.primary,
@@ -221,7 +228,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       iconAccent: iconAccent ?? this.iconAccent,
       iconAccentMuted: iconAccentMuted ?? this.iconAccentMuted,
       iconBg: iconBg ?? this.iconBg,
-      iconSelectedRing: iconSelectedRing ?? this.iconSelectedRing,
+      iconSelectedBg: iconSelectedBg ?? this.iconSelectedBg,
+      iconSelectedLine: iconSelectedLine ?? this.iconSelectedLine,
     );
   }
 
@@ -254,7 +262,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       iconAccent: Color.lerp(iconAccent, other.iconAccent, t)!,
       iconAccentMuted: Color.lerp(iconAccentMuted, other.iconAccentMuted, t)!,
       iconBg: Color.lerp(iconBg, other.iconBg, t)!,
-      iconSelectedRing: Color.lerp(iconSelectedRing, other.iconSelectedRing, t)!,
+      iconSelectedBg: Color.lerp(iconSelectedBg, other.iconSelectedBg, t)!,
+      iconSelectedLine: Color.lerp(iconSelectedLine, other.iconSelectedLine, t)!,
     );
   }
 }

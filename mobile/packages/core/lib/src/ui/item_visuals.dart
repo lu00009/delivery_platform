@@ -13,7 +13,7 @@ ItemIconKey categoryItemIcon(MerchantCategory category) => switch (category) {
   MerchantCategory.unknown => ItemIconKey.itemDefault,
 };
 
-/// An item's photo or, when it has none, its icon on an outlined tile.
+/// An item's photo or, when it has none, its icon in a circle on a gray tile.
 class AgItemImage extends StatelessWidget {
   const AgItemImage({
     super.key,
@@ -31,11 +31,11 @@ class AgItemImage extends StatelessWidget {
     final c = AdamaGoColors.of(context);
     final tile = DecoratedBox(
       decoration: BoxDecoration(
-        color: c.bg,
+        color: c.surface2,
         borderRadius: AdamaGoRadius.cardAll,
         border: Border.all(color: c.border),
       ),
-      child: Center(child: ItemIcon(icon, size: size * 0.8, circle: false)),
+      child: Center(child: ItemIcon(icon, size: size * 0.75)),
     );
     final src = url;
     if (src == null || src.isEmpty) {
@@ -46,9 +46,9 @@ class AgItemImage extends StatelessWidget {
 }
 
 /// A cover for a shop or product without a photo: its item icons, the first
-/// one large in the middle, on the icon background.
+/// one larger in the middle. The cover stays gray; only the circles are green.
 class AgIconCover extends StatelessWidget {
-  const AgIconCover({super.key, required this.icons, this.iconSize = 104})
+  const AgIconCover({super.key, required this.icons, this.iconSize = 80})
     : assert(icons.length > 0, 'a cover needs an icon');
 
   /// At most three are drawn.
@@ -60,12 +60,12 @@ class AgIconCover extends StatelessWidget {
     Widget icon(ItemIconKey key, double size) => Flexible(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: ItemIcon(key, size: size, circle: false),
+        child: ItemIcon(key, size: size),
       ),
     );
     return ExcludeSemantics(
       child: ColoredBox(
-        color: AdamaGoColors.of(context).iconBg,
+        color: AdamaGoColors.of(context).surface2,
         child: Center(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -88,7 +88,7 @@ class AgIconCover extends StatelessWidget {
 }
 
 /// A merchant type in the home row: the icon in a circle, its name below.
-/// Selected: a ring and a bold name.
+/// Selected: a filled circle and a bold name.
 class AgCategoryButton extends StatelessWidget {
   const AgCategoryButton({
     super.key,

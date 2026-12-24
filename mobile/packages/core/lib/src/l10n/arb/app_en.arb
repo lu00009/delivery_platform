@@ -1046,6 +1046,8 @@
   "@courierDocInsurance": {},
   "courierDocPhoto": "Photo of you",
   "@courierDocPhoto": {},
+  "courierDocVehiclePhoto": "Photo of your vehicle",
+  "@courierDocVehiclePhoto": {},
   "courierDocUploaded": "Uploaded",
   "@courierDocUploaded": {},
   "courierDocMissing": "Not uploaded yet",

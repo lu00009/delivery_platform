@@ -294,9 +294,10 @@
   "courierDocument": {
     "id_card": "ID card",
     "driving_license": "Driving licence",
-    "vehicle_registration": "Vehicle registration",
+    "vehicle_registration": "Vehicle registration (libre)",
     "insurance": "Vehicle insurance",
-    "photo": "Photo"
+    "photo": "Photo",
+    "vehicle_photo": "Vehicle photo"
   },
   "customers": {
     "title": "Customers",

@@ -107,8 +107,9 @@ async def submit_my_courier(user: PhoneVerifiedCourier, session: SessionDep) -> 
     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
     (``details.missing``) without ``id_card`` and ``photo``, plus
-    ``driving_license``, ``vehicle_registration`` and ``insurance`` for a
-    motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+    ``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus
+    ``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``
+    for a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
     """
     return await service.submit_courier(session, user)
 

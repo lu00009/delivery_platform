@@ -159,6 +159,7 @@ async def test_detail_includes_presigned_document_urls(
         "driving_license",
         "vehicle_registration",
         "insurance",
+        "vehicle_photo",
     ]
     assert body["insurance_policy_number"] == "NIC/MTP-2026-0001"
     assert body["insurance_expires_on"] == "2099-12-31"
@@ -365,7 +366,7 @@ async def test_full_lifecycle(
     courier_id = created["id"]
     await attach_documents(client, courier_headers, db_session, user, ["id_card", "photo"])
 
-    # A car needs a driving licence, its registration and its insurance.
+    # A car needs a photo, a driving licence, its registration and its insurance.
     response = await client.post(f"{ME_URL}/submit", headers=courier_headers)
     assert response.status_code == 422
     await attach_documents(
@@ -373,7 +374,7 @@ async def test_full_lifecycle(
         courier_headers,
         db_session,
         user,
-        ["driving_license", "vehicle_registration", "insurance"],
+        ["vehicle_photo", "driving_license", "vehicle_registration", "insurance"],
     )
     assert (await client.post(f"{ME_URL}/submit", headers=courier_headers)).status_code == 200
 

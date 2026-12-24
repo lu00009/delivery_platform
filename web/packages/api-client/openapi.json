@@ -3975,7 +3975,7 @@
           "couriers"
         ],
         "summary": "Submit My Courier",
-        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card`` and ``photo``, plus\n``driving_license``, ``vehicle_registration`` and ``insurance`` for a\nmotorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
+        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card`` and ``photo``, plus\n``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus\n``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``\nfor a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
         "operationId": "submit_my_courier_api_v1_couriers_me_submit_post",
         "responses": {
           "200": {
@@ -24746,7 +24746,8 @@
           "driving_license",
           "vehicle_registration",
           "photo",
-          "insurance"
+          "insurance",
+          "vehicle_photo"
         ],
         "title": "CourierDocumentType"
       },

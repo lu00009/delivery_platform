@@ -4945,6 +4945,11 @@ export interface components {
              */
             return_code?: string | null;
             /**
+             * Test Delivery Code
+             * @description Test servers only (OTP_SHOW_CODE): the recipient's delivery code, from pickup until delivery, since test servers send no real SMS. Always null in production.
+             */
+            test_delivery_code?: string | null;
+            /**
              * Cancellation Fee Santim
              * @description Kept for the courier after a late cancel or a refusal.
              */
@@ -9696,6 +9701,11 @@ export interface components {
              * @description While the parcel comes back: give it to the courier to take it back.
              */
             return_code?: string | null;
+            /**
+             * Test Delivery Code
+             * @description Test servers only (OTP_SHOW_CODE): the recipient's delivery code, from pickup until delivery, since test servers send no real SMS. Always null in production.
+             */
+            test_delivery_code?: string | null;
             /**
              * Cancellation Fee Santim
              * @description Kept for the courier after a late cancel or a refusal.

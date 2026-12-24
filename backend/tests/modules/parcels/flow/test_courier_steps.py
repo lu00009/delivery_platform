@@ -2,14 +2,17 @@
 
 from collections.abc import Callable
 
+import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.modules.couriers.models import Courier
 from app.modules.dispatch.geo import CourierGeo
 from app.modules.ledger.service import courier_account, customer_account
 from app.modules.parcels import event_types as parcel_events
+from app.modules.parcels import service as parcels_service
 from app.modules.parcels.codes import CodeKind
 from app.modules.parcels.models import ParcelStatus, RefusalReason
 from app.modules.uploads.models import UploadPurpose
@@ -458,3 +461,44 @@ async def test_no_sender_photos_is_an_empty_list(client: AsyncClient, assigned: 
 
     assert response.status_code == 200, response.text
     assert response.json()["photo_urls"] == []
+
+
+async def test_test_servers_show_the_sender_the_recipients_code(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    assigned: Assigned,
+    headers: dict[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        parcels_service, "get_settings", lambda: settings.model_copy(update={"otp_show_code": True})
+    )
+    url = f"{PARCELS_URL}/{assigned.parcel_id}"
+    before = (await client.get(url, headers=headers)).json()
+    assert before["test_delivery_code"] is None
+
+    delivery_code = await picked_up(client, db_session, assigned)
+
+    after = await client.get(url, headers=headers)
+    assert after.status_code == 200, after.text
+    assert after.json()["test_delivery_code"] == delivery_code
+
+
+async def test_real_servers_never_show_the_recipients_code(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    assigned: Assigned,
+    headers: dict[str, str],
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        parcels_service,
+        "get_settings",
+        lambda: settings.model_copy(update={"otp_show_code": False}),
+    )
+    await picked_up(client, db_session, assigned)
+
+    view = (await client.get(f"{PARCELS_URL}/{assigned.parcel_id}", headers=headers)).json()
+    assert view["test_delivery_code"] is None

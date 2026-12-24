@@ -21399,6 +21399,18 @@
             "title": "Return Code",
             "description": "While the parcel comes back: give it to the courier to take it back."
           },
+          "test_delivery_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Delivery Code",
+            "description": "Test servers only (OTP_SHOW_CODE): the recipient's delivery code, from pickup until delivery, since test servers send no real SMS. Always null in production."
+          },
           "cancellation_fee_santim": {
             "anyOf": [
               {
@@ -32546,6 +32558,18 @@
             ],
             "title": "Return Code",
             "description": "While the parcel comes back: give it to the courier to take it back."
+          },
+          "test_delivery_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Delivery Code",
+            "description": "Test servers only (OTP_SHOW_CODE): the recipient's delivery code, from pickup until delivery, since test servers send no real SMS. Always null in production."
           },
           "cancellation_fee_santim": {
             "anyOf": [

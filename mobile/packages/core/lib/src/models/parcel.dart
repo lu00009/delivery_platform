@@ -250,6 +250,9 @@ abstract class ParcelDetail with _$ParcelDetail {
     /// While the parcel comes back: read out to take it back.
     String? returnCode,
 
+    /// Test servers only: the recipient's code, since no SMS is sent there.
+    String? testDeliveryCode,
+
     /// The fee kept for the courier after a late cancel or a refusal.
     int? cancellationFeeSantim,
     @JsonKey(unknownEnumValue: RefusalReason.unknown)

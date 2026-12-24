@@ -1878,6 +1878,18 @@
       }
     }
   },
+  "parcelTestDeliveryCodeTitle": "Recipient's code (test only)",
+  "@parcelTestDeliveryCodeTitle": {},
+  "parcelTestDeliveryCodeBody": "On the test server no SMS is sent, so the recipient's code is shown here. Give it to the courier at the drop-off.",
+  "@parcelTestDeliveryCodeBody": {},
+  "parcelTestDeliveryCodeSemantics": "Recipient's code {digits}",
+  "@parcelTestDeliveryCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
   "parcelWaiting": "The courier is waiting: {time}",
   "@parcelWaiting": {
     "placeholders": {

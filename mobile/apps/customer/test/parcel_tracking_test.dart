@@ -301,6 +301,32 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('test server: the recipient\'s code is shown', (tester) async {
+      await openParcel(
+        tester,
+        parcelDetail(
+          status: ParcelStatus.onTheWay,
+          history: paidHistory([ParcelStatus.pickedUp, ParcelStatus.onTheWay]),
+          courier: courierAbel,
+          testDeliveryCode: '4821',
+        ),
+      );
+      expect(find.byKey(const ValueKey('test-delivery-code')), findsOneWidget);
+      expect(find.text("Recipient's code (test only)"), findsOneWidget);
+    });
+
+    testWidgets('real server: no recipient\'s code', (tester) async {
+      await openParcel(
+        tester,
+        parcelDetail(
+          status: ParcelStatus.onTheWay,
+          history: paidHistory([ParcelStatus.pickedUp, ParcelStatus.onTheWay]),
+          courier: courierAbel,
+        ),
+      );
+      expect(find.byKey(const ValueKey('test-delivery-code')), findsNothing);
+    });
+
     testWidgets('failed: a full refund', (tester) async {
       await openParcel(
         tester,

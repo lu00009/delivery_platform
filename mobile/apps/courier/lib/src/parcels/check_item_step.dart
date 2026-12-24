@@ -130,10 +130,21 @@ class _CheckItemStepState extends ConsumerState<CheckItemStep> {
                     itemCount: parcel.photoUrls.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: AdamaGoSpace.s8),
-                    itemBuilder: (context, i) => AgImage(
-                      url: parcel.photoUrls[i],
-                      placeholderIcon: AgIcons.package,
-                      size: 96,
+                    itemBuilder: (context, i) => Semantics(
+                      button: true,
+                      label: s.parcelSenderPhotosLabel,
+                      child: InkWell(
+                        key: ValueKey('check-sender-photo-$i'),
+                        borderRadius: AdamaGoRadius.cardAll,
+                        onTap: () => unawaited(
+                          showAgPhoto(context, parcel.photoUrls[i]),
+                        ),
+                        child: AgImage(
+                          url: parcel.photoUrls[i],
+                          placeholderIcon: AgIcons.package,
+                          size: 96,
+                        ),
+                      ),
                     ),
                   ),
                 ),

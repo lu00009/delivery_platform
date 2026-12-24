@@ -234,6 +234,30 @@ void main() {
     );
   });
 
+  part2Test('a tap on a sender\'s photo opens it full screen', (tester) async {
+    final parcels = FakeCourierParcelApi()
+      ..active = () =>
+          atPickup().copyWith(photoUrls: const ['https://img.example/a.jpg']);
+    await pumpPart2(
+      tester,
+      parcelPath,
+      await part2Overrides(api: FakeDeliveryApi(), parcels: parcels),
+    );
+    await settle(tester);
+
+    final thumb = find.byKey(const ValueKey('check-sender-photo-0'));
+    await tester.ensureVisible(thumb);
+    await settle(tester);
+    await tester.tap(thumb);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('photo-view')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('photo-view-close')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('photo-view')), findsNothing);
+    expect(find.byKey(const ValueKey('check-sender-photos')), findsOneWidget);
+  });
+
   part2Test('without photos or a value, neither is shown', (tester) async {
     await pumpCheckItem(tester);
 

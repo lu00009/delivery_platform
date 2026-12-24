@@ -22,10 +22,12 @@ setting is off. Payment and dispatch are later tasks.
 import secrets
 import uuid
 from datetime import date, datetime, time, timedelta
+from typing import Final
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.pagination import Page, PageParams
 from app.core.phone import InvalidPhone, normalize_phone
 from app.modules.addresses.repository import point
@@ -34,7 +36,8 @@ from app.modules.audit.service import LOCAL_TIMEZONE
 from app.modules.checkout.service import road_distance_m
 from app.modules.idempotency import service as idempotency
 from app.modules.orders.models import ActorRole
-from app.modules.parcels import attention, flow, quote_store, repository
+from app.modules.parcels import attention, codes, flow, quote_store, repository
+from app.modules.parcels.codes import CodeKind
 from app.modules.parcels.errors import (
     DeclaredValueTooHigh,
     DropoffNotServed,
@@ -85,6 +88,10 @@ SHORT_CODE_PREFIX = "AS-"
 SHORT_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTWXYZ"
 SHORT_CODE_LENGTH = 5
 SHORT_CODE_ATTEMPTS = 5
+# Between pickup and hand-over: the recipient's delivery code is in force.
+_CARRIED: Final = frozenset(
+    {ParcelStatus.PICKED_UP, ParcelStatus.ON_THE_WAY, ParcelStatus.AT_DROPOFF}
+)
 
 
 def new_short_code() -> str:
@@ -342,7 +349,15 @@ def _fields(parcel: ParcelOrder) -> dict[str, object]:
         cancellation_fee_santim=parcel.cancellation_fee_santim,
         refusal_reason=parcel.refusal_reason,
         **flow.sender_codes(parcel),
+        test_delivery_code=_test_delivery_code(parcel),
     ).model_dump()
+
+
+def _test_delivery_code(parcel: ParcelOrder) -> str | None:
+    """On test servers, whose SMS goes only to the log, the sender sees the recipient's code."""
+    if not get_settings().otp_show_code or parcel.status not in _CARRIED:
+        return None
+    return codes.current(parcel, CodeKind.DELIVERY)
 
 
 def detail_out(parcel: ParcelOrder, history: list[ParcelStatusHistory]) -> ParcelDetailOut:

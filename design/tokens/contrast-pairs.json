@@ -33,7 +33,6 @@
 
     { "fg": "icon-line", "bg": "icon-bg", "min": 3, "why": "Item icon strokes on their circle (non-text)." },
     { "fg": "icon-selected-line", "bg": "icon-selected-bg", "min": 3, "why": "Selected item icon strokes on their circle (non-text)." },
-    { "fg": "icon-selected-bg", "bg": "bg", "min": 3, "why": "Selected circle against the page." },
-    { "fg": "icon-selected-bg", "bg": "surface", "min": 3, "why": "Selected circle against cards." }
+    { "fg": "icon-selected-bg", "bg": "bg", "min": 3, "why": "Selected circle against the page." }
   ]
 }

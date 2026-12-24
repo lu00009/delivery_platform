@@ -1,7 +1,7 @@
 {
   "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
   "name": "AdamaGo",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "color": {
     "primary": {
       "light": "#059669",
@@ -99,8 +99,8 @@
       "usage": "Neutral notices. Always with an icon and text."
     },
     "icon-line": {
-      "light": "#065F46",
-      "dark": "#6EE7B7",
+      "light": "#FFFFFF",
+      "dark": "#0F172A",
       "usage": "Item icons: the strokes that carry the shape, on icon-bg."
     },
     "icon-accent": {
@@ -109,23 +109,23 @@
       "usage": "Item icons of hot food: decorative fill only, never the only thing that shows the shape."
     },
     "icon-accent-muted": {
-      "light": "#A7F3D0",
-      "dark": "#047857",
-      "usage": "Item icons of everything else: the same decorative fill in soft green."
+      "light": "#44B08F",
+      "dark": "#0E9067",
+      "usage": "Item icons of everything else: the same decorative fill in a softer green."
     },
     "icon-bg": {
-      "light": "#D1FAE5",
-      "dark": "#064E3B",
-      "usage": "The circle behind an item icon. Never a whole cover or card: those stay surface-2."
+      "light": "#059669",
+      "dark": "#10B981",
+      "usage": "The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2."
     },
     "icon-selected-bg": {
-      "light": "#047857",
-      "dark": "#10B981",
-      "usage": "The circle of a selected item icon, with a bold label."
+      "light": "#065F46",
+      "dark": "#047857",
+      "usage": "The circle of a selected item icon, darker than the others, with a bold label. On bg only."
     },
     "icon-selected-line": {
       "light": "#FFFFFF",
-      "dark": "#0F172A",
+      "dark": "#FFFFFF",
       "usage": "Item icons: the strokes on icon-selected-bg."
     }
   },

@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 2.1.0.
+// AdamaGo tokens 2.2.0.
 
 import 'package:flutter/material.dart';
 
@@ -100,13 +100,13 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Item icons of hot food: decorative fill only, never the only thing that shows the shape.
   final Color iconAccent;
 
-  /// Item icons of everything else: the same decorative fill in soft green.
+  /// Item icons of everything else: the same decorative fill in a softer green.
   final Color iconAccentMuted;
 
-  /// The circle behind an item icon. Never a whole cover or card: those stay surface-2.
+  /// The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2.
   final Color iconBg;
 
-  /// The circle of a selected item icon, with a bold label.
+  /// The circle of a selected item icon, darker than the others, with a bold label. On bg only.
   final Color iconSelectedBg;
 
   /// Item icons: the strokes on icon-selected-bg.
@@ -132,11 +132,11 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFB45309),
     error: Color(0xFFB91C1C),
     info: Color(0xFF1D4ED8),
-    iconLine: Color(0xFF065F46),
+    iconLine: Color(0xFFFFFFFF),
     iconAccent: Color(0xFFF97316),
-    iconAccentMuted: Color(0xFFA7F3D0),
-    iconBg: Color(0xFFD1FAE5),
-    iconSelectedBg: Color(0xFF047857),
+    iconAccentMuted: Color(0xFF44B08F),
+    iconBg: Color(0xFF059669),
+    iconSelectedBg: Color(0xFF065F46),
     iconSelectedLine: Color(0xFFFFFFFF),
   );
 
@@ -160,12 +160,12 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     warning: Color(0xFFFBBF24),
     error: Color(0xFFF87171),
     info: Color(0xFF60A5FA),
-    iconLine: Color(0xFF6EE7B7),
+    iconLine: Color(0xFF0F172A),
     iconAccent: Color(0xFFFB923C),
-    iconAccentMuted: Color(0xFF047857),
-    iconBg: Color(0xFF064E3B),
-    iconSelectedBg: Color(0xFF10B981),
-    iconSelectedLine: Color(0xFF0F172A),
+    iconAccentMuted: Color(0xFF0E9067),
+    iconBg: Color(0xFF10B981),
+    iconSelectedBg: Color(0xFF047857),
+    iconSelectedLine: Color(0xFFFFFFFF),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]

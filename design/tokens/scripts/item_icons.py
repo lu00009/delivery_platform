@@ -24,7 +24,7 @@ ACCENT = "var(--icon-accent)"
 FALLBACK_KEY = "item-default"
 
 # Cooked dishes: the only icons whose accent is tangerine (design/README.md,
-# "60-30-10"). Every other icon uses the soft green `icon-accent-muted`.
+# "60-30-10"). Every other icon uses the softer green `icon-accent-muted`.
 HOT_FOOD = frozenset(
     {
         "breakfast",

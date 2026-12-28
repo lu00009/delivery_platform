@@ -31,8 +31,7 @@
     { "fg": "info", "bg": "bg", "min": 4.5, "why": "Status text on the page background." },
     { "fg": "surface", "bg": "text", "min": 4.5, "why": "Cart badge count." },
 
-    { "fg": "icon-line", "bg": "icon-bg", "min": 3, "why": "Item icon strokes on their circle (non-text)." },
-    { "fg": "icon-selected-line", "bg": "icon-selected-bg", "min": 3, "why": "Selected item icon strokes on their circle (non-text)." },
+    { "fg": "icon-line", "bg": "icon-bg", "min": 3, "why": "Line icon on its circle (non-text)." },
     { "fg": "icon-selected-bg", "bg": "bg", "min": 3, "why": "Selected circle against the page." }
   ]
 }

@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:core/core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Loads the bundled fonts, so golden images show real text and icons
@@ -17,6 +19,19 @@ Future<void> loadAppFonts() async {
     }
     await loader.load();
   }
+}
+
+/// Decodes the pictures of the item icons on screen, which the fake clock of a
+/// widget test never does.
+Future<void> loadItemIcons(WidgetTester tester) async {
+  final icons = find.byType(ItemIcon).evaluate().toList();
+  await tester.runAsync(
+    () => Future.wait([
+      for (final icon in icons)
+        precacheImage((icon.widget as ItemIcon).iconKey.image, icon),
+    ]),
+  );
+  await tester.pump();
 }
 
 /// Accepts tiny differences in edge smoothing between machines, which a

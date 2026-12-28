@@ -12,16 +12,15 @@ describe("ItemIcon", () => {
     expectTypeOf<ItemIconKey>().toEqualTypeOf<Schemas["IconKey"]>();
   });
 
-  it("draws every icon with theme variables only", () => {
+  it("shows each icon's own picture on a circle in a theme color", () => {
     for (const iconKey of ITEM_ICON_KEYS) {
       const html = render({ iconKey });
-      expect(html).toContain("var(--icon-line)");
-      expect(html).toContain("var(--icon-accent)");
-      expect(html).not.toMatch(/#[0-9a-f]{3,8}/i);
+      expect(html).toContain(`/${iconKey}.webp"`);
+      expect(html).toContain("var(--ag-color-surface-2)");
     }
   });
 
-  it("shows the bag for a key this build does not know", () => {
+  it("shows the shopping bags for a key this build does not know", () => {
     expect(isItemIconKey("toString")).toBe(false);
     expect(render({ iconKey: "sushi" })).toBe(render({ iconKey: "item-default" }));
   });
@@ -31,7 +30,7 @@ describe("ItemIcon", () => {
     expect(render({ iconKey: "burger", label: "Burger" })).toMatch(/^<span[^>]* role="img" aria-label="Burger"/);
   });
 
-  it("shows selected as a ring and disabled at 40 %", () => {
+  it("shows selected as a filled circle and disabled at 40 %", () => {
     expect(render({ iconKey: "burger" })).not.toContain("icon-selected");
     expect(render({ iconKey: "burger", selected: true })).toContain("icon-selected-bg");
     expect(render({ iconKey: "burger", disabled: true })).toContain("opacity:0.4");

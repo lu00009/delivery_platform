@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 2.2.0.
+// AdamaGo tokens 3.0.0.
 
 import 'package:flutter/material.dart';
 
@@ -30,11 +30,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     required this.error,
     required this.info,
     required this.iconLine,
-    required this.iconAccent,
-    required this.iconAccentMuted,
     required this.iconBg,
     required this.iconSelectedBg,
-    required this.iconSelectedLine,
   });
 
   /// Active tab icon, live tracking line, progress, map route, app icon; as text only at 24 px and larger. Never small white text on it.
@@ -55,7 +52,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Label and check icon on primary-soft.
   final Color onPrimarySoft;
 
-  /// Fill of deal and urgent badges, hot-food icon accents. Never for buttons or other decoration.
+  /// Fill of deal and urgent badges. Never for buttons or other decoration.
   final Color accent;
 
   /// Text and icons on an accent fill, in both themes. Never white.
@@ -94,23 +91,14 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Neutral notices. Always with an icon and text.
   final Color info;
 
-  /// Item icons: the strokes that carry the shape, on icon-bg.
+  /// Line icon in an icon-bg circle, e.g. on empty and error states.
   final Color iconLine;
 
-  /// Item icons of hot food: decorative fill only, never the only thing that shows the shape.
-  final Color iconAccent;
-
-  /// Item icons of everything else: the same decorative fill in a softer green.
-  final Color iconAccentMuted;
-
-  /// The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2.
+  /// The circle behind a line icon on empty and error states: the green of the active tab. Item icons sit on surface-2 instead.
   final Color iconBg;
 
-  /// The circle of a selected item icon, darker than the others, with a bold label. On bg only.
+  /// The circle of a selected item icon, with a bold label. On bg only.
   final Color iconSelectedBg;
-
-  /// Item icons: the strokes on icon-selected-bg.
-  final Color iconSelectedLine;
 
   static const AdamaGoColors light = AdamaGoColors(
     primary: Color(0xFF059669),
@@ -133,11 +121,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     error: Color(0xFFB91C1C),
     info: Color(0xFF1D4ED8),
     iconLine: Color(0xFFFFFFFF),
-    iconAccent: Color(0xFFF97316),
-    iconAccentMuted: Color(0xFF44B08F),
     iconBg: Color(0xFF059669),
     iconSelectedBg: Color(0xFF065F46),
-    iconSelectedLine: Color(0xFFFFFFFF),
   );
 
   static const AdamaGoColors dark = AdamaGoColors(
@@ -161,11 +146,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     error: Color(0xFFF87171),
     info: Color(0xFF60A5FA),
     iconLine: Color(0xFF0F172A),
-    iconAccent: Color(0xFFFB923C),
-    iconAccentMuted: Color(0xFF0E9067),
     iconBg: Color(0xFF10B981),
     iconSelectedBg: Color(0xFF047857),
-    iconSelectedLine: Color(0xFFFFFFFF),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]
@@ -198,11 +180,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     Color? error,
     Color? info,
     Color? iconLine,
-    Color? iconAccent,
-    Color? iconAccentMuted,
     Color? iconBg,
     Color? iconSelectedBg,
-    Color? iconSelectedLine,
   }) {
     return AdamaGoColors(
       primary: primary ?? this.primary,
@@ -225,11 +204,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       error: error ?? this.error,
       info: info ?? this.info,
       iconLine: iconLine ?? this.iconLine,
-      iconAccent: iconAccent ?? this.iconAccent,
-      iconAccentMuted: iconAccentMuted ?? this.iconAccentMuted,
       iconBg: iconBg ?? this.iconBg,
       iconSelectedBg: iconSelectedBg ?? this.iconSelectedBg,
-      iconSelectedLine: iconSelectedLine ?? this.iconSelectedLine,
     );
   }
 
@@ -259,11 +235,8 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       error: Color.lerp(error, other.error, t)!,
       info: Color.lerp(info, other.info, t)!,
       iconLine: Color.lerp(iconLine, other.iconLine, t)!,
-      iconAccent: Color.lerp(iconAccent, other.iconAccent, t)!,
-      iconAccentMuted: Color.lerp(iconAccentMuted, other.iconAccentMuted, t)!,
       iconBg: Color.lerp(iconBg, other.iconBg, t)!,
       iconSelectedBg: Color.lerp(iconSelectedBg, other.iconSelectedBg, t)!,
-      iconSelectedLine: Color.lerp(iconSelectedLine, other.iconSelectedLine, t)!,
     );
   }
 }

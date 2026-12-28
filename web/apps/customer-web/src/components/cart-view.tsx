@@ -79,7 +79,7 @@ export function CartView() {
           <ul className="flex flex-col divide-y divide-border">
             {group.lines.map((line) => (
               <li key={line.id} className="flex flex-wrap gap-3 py-3" data-testid="cart-line">
-                <Thumb src={line.imageUrl} alt="" className="size-16 shrink-0 rounded-input" />
+                <Thumb src={line.imageUrl} iconKey={line.iconKey} alt="" className="size-16 shrink-0 rounded-input" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-title">{line.name}</span>
                   {line.optionNames.length > 0 ? (

@@ -22,8 +22,10 @@ Future<Map<int, int>> _pixels(
       ),
     ),
   );
-  // The SVG decodes outside the fake clock.
-  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  // The picture decodes outside the fake clock.
+  await tester.runAsync(
+    () => precacheImage(ItemIconKey.burger.image, boundary.currentContext!),
+  );
   await tester.pumpAndSettle();
   final counts = <int, int>{};
   await tester.runAsync(() async {
@@ -44,46 +46,18 @@ Future<Map<int, int>> _pixels(
 }
 
 void main() {
-  for (final (name, theme, colors) in [
-    ('light', AdamaGoTheme.light(), AdamaGoColors.light),
-    ('dark', AdamaGoTheme.dark(), AdamaGoColors.dark),
-  ]) {
-    testWidgets('every icon is painted in the $name theme colors', (
-      tester,
-    ) async {
+  testWidgets('every icon has its own picture', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final context = tester.element(find.byType(SizedBox));
+    await tester.runAsync(() async {
       for (final key in ItemIconKey.values) {
-        final pixels = await _pixels(tester, theme, ItemIcon(key, size: 128));
-        for (final color in [
-          colors.iconLine,
-          key.hotFood ? colors.iconAccent : colors.iconAccentMuted,
-          colors.iconBg,
-        ]) {
-          expect(
-            pixels[color.toARGB32()] ?? 0,
-            greaterThan(20),
-            reason: '${key.wire}: $color',
-          );
-        }
-        // Tangerine is only for hot food.
-        if (!key.hotFood) {
-          expect(
-            pixels,
-            isNot(contains(colors.iconAccent.toARGB32())),
-            reason: key.wire,
-          );
-        }
-        // The placeholders of the bundled SVG never reach the screen.
-        expect(pixels, isNot(contains(0xFF000001)), reason: key.wire);
-        expect(pixels, isNot(contains(0xFF000002)), reason: key.wire);
+        await precacheImage(
+          key.image,
+          context,
+          onError: (error, _) => fail('${key.wire}: $error'),
+        );
       }
     });
-  }
-
-  test('hot food is cooked dishes only', () {
-    expect(ItemIconKey.burger.hotFood, isTrue);
-    expect(ItemIconKey.injeraCombo.hotFood, isTrue);
-    expect(ItemIconKey.pharmacyDefault.hotFood, isFalse);
-    expect(ItemIconKey.water.hotFood, isFalse);
   });
 
   for (final (name, theme, colors) in [
@@ -91,24 +65,22 @@ void main() {
     ('dark', AdamaGoTheme.dark(), AdamaGoColors.dark),
   ]) {
     testWidgets('a selected icon is a filled circle in $name', (tester) async {
-      const key = ItemIconKey.burger;
-      final fill = colors.iconSelectedBg.toARGB32();
-      final line = colors.iconSelectedLine.toARGB32();
-      final plain = await _pixels(
+      final plainFill = colors.surface2.toARGB32();
+      final selectedFill = colors.iconSelectedBg.toARGB32();
+      Future<Map<int, int>> pixels({required bool selected}) => _pixels(
         tester,
         theme,
-        const ItemIcon(key, size: 128, selected: false),
+        ItemIcon(ItemIconKey.burger, size: 128, selected: selected),
       );
-      expect(plain, isNot(contains(fill)));
-      expect(plain, contains(colors.iconBg.toARGB32()));
-      final selected = await _pixels(
-        tester,
-        theme,
-        const ItemIcon(key, size: 128, selected: true),
-      );
-      expect(selected[fill], greaterThan(1000));
-      expect(selected[line], greaterThan(20));
-      expect(selected, isNot(contains(colors.iconBg.toARGB32())));
+      final plain = await pixels(selected: false);
+      expect(plain[plainFill], greaterThan(1000));
+      expect(plain, isNot(contains(selectedFill)));
+      final selected = await pixels(selected: true);
+      expect(selected[selectedFill], greaterThan(1000));
+      expect(selected, isNot(contains(plainFill)));
+      // The picture itself: far more colors than a circle has.
+      expect(plain.length, greaterThan(500));
+      expect(selected.length, greaterThan(500));
     });
   }
 
@@ -127,27 +99,34 @@ void main() {
             ),
           ),
         );
-        double opacity() => tester
-            .widget<FadeTransition>(
-              find.descendant(
-                of: find.byType(AnimatedOpacity),
-                matching: find.byType(FadeTransition),
-              ),
-            )
-            .opacity
-            .value;
+        const colors = AdamaGoColors.light;
+        Color? circle() {
+          final box = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: find.byType(ItemIcon),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          return (box.decoration as BoxDecoration).color;
+        }
+
         await pump(selected: false);
-        expect(opacity(), 0);
+        expect(circle(), colors.surface2);
         await pump(selected: true);
         await tester.pump(const Duration(milliseconds: 75));
-        expect(opacity(), reduceMotion ? 1 : closeTo(0.5, 0.01));
+        expect(
+          circle(),
+          reduceMotion
+              ? colors.iconSelectedBg
+              : Color.lerp(colors.surface2, colors.iconSelectedBg, 0.5),
+        );
         await tester.pump(const Duration(milliseconds: 75));
-        expect(opacity(), 1);
+        expect(circle(), colors.iconSelectedBg);
       },
     );
   }
 
-  test('an unknown or missing API key is the bag', () {
+  test('an unknown or missing API key is the shopping bags', () {
     expect(ItemIconKey.fromWire('shiro-stew'), ItemIconKey.shiroStew);
     expect(ItemIconKey.fromWire('sushi'), ItemIconKey.itemDefault);
     expect(ItemIconKey.fromWire(null), ItemIconKey.itemDefault);

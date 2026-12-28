@@ -5,6 +5,7 @@ import 'package:customer/src/home/home_screen.dart';
 import 'package:customer/src/merchant/merchant_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/checkout_harness.dart';
@@ -114,6 +115,8 @@ void main() {
     useTolerantGoldens('test/golden_test.dart');
     await loadAppFonts();
     WidgetsApp.debugAllowBannerOverride = false;
+    // Decoding pictures takes real time, in which the session is restored too.
+    FlutterSecureStorage.setMockInitialValues({});
     // The map keeps its tiles in the cache folder, which only a device has.
     final cache = Directory.systemTemp.createTempSync('adamago_goldens');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -138,6 +141,7 @@ void main() {
             ..physicalSize = const Size(720, 2000);
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
+          await loadItemIcons(tester);
           await expectLater(
             find.byType(MaterialApp),
             matchesGoldenFile('goldens/${name}_${brightness.name}.png'),

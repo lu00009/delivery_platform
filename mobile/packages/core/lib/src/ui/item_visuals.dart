@@ -13,7 +13,7 @@ ItemIconKey categoryItemIcon(MerchantCategory category) => switch (category) {
   MerchantCategory.unknown => ItemIconKey.itemDefault,
 };
 
-/// An item's photo or, when it has none, its icon in a circle on a gray tile.
+/// An item's photo or, when it has none, its icon on a gray tile.
 class AgItemImage extends StatelessWidget {
   const AgItemImage({
     super.key,
@@ -46,9 +46,9 @@ class AgItemImage extends StatelessWidget {
 }
 
 /// A cover for a shop or product without a photo: its item icons, the first
-/// one larger in the middle. The cover stays gray; only the circles are green.
+/// one larger in the middle.
 class AgIconCover extends StatelessWidget {
-  const AgIconCover({super.key, required this.icons, this.iconSize = 80})
+  const AgIconCover({super.key, required this.icons, this.iconSize = 128})
     : assert(icons.length > 0, 'a cover needs an icon');
 
   /// At most three are drawn.

@@ -126,6 +126,7 @@ export function AddToCartForm({
           id: product.id,
           name: product.name,
           imageUrl: product.image_urls[0] ?? null,
+          iconKey: product.icon_key,
           priceSantim: product.price_santim,
         },
         merchant: { id: merchant.id, slug: merchant.slug, name: merchant.name },
@@ -244,7 +245,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
           ) : null}
           <Price santim={product.price_santim} className="mt-auto font-medium" />
         </div>
-        <Thumb src={product.image_urls[0]} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
+        <Thumb src={product.image_urls[0]} iconKey={product.icon_key} iconSize={72} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
       </a>
       <Modal
         open={open}

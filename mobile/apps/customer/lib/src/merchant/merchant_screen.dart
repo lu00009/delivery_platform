@@ -249,7 +249,7 @@ class _MerchantViewState extends ConsumerState<_MerchantView>
                               url: m.logoUrl,
                               borderRadius: AdamaGoRadius.chipAll,
                               placeholder: ColoredBox(
-                                color: c.iconBg,
+                                color: c.surface2,
                                 child: Center(
                                   child: ItemIcon(
                                     icons.first,

@@ -81,7 +81,8 @@ void bootstrap({
   );
 }
 
-/// Shows the bundled fonts' licences (OFL; MIT for Phosphor) on the
+/// Shows the bundled fonts' licences and icons' licences (OFL; MIT for Phosphor and
+/// Fluent Emoji) on the
 /// licences page.
 void registerFontLicenses() {
   const families = {
@@ -100,6 +101,12 @@ void registerFontLicenses() {
       ['Phosphor Icons'],
       await rootBundle.loadString(
         'packages/core/assets/icons/phosphor/LICENSE.txt',
+      ),
+    );
+    yield LicenseEntryWithLineBreaks(
+      ['Fluent Emoji'],
+      await rootBundle.loadString(
+        'packages/core/assets/item_icons/LICENSE.txt',
       ),
     );
   });

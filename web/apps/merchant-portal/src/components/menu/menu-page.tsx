@@ -3,10 +3,11 @@
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
+import { Thumb } from "@adamago/ui/components/thumb";
 import { toast } from "@adamago/ui/components/toaster";
 import { cn } from "@adamago/ui/lib/cn";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileUp, ImageOff, Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -229,15 +230,7 @@ function ProductRow({
       </td>
       <td className="px-3 py-2">
         <Link href={`/menu/products/${product.id}`} className="flex items-center gap-3 hover:underline">
-          {product.image_urls[0] ? (
-            // Product images come from the storage host (CSP img-src).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image_urls[0]} alt="" className="size-10 rounded-input object-cover" />
-          ) : (
-            <span className="flex size-10 items-center justify-center rounded-input bg-surface-2">
-              <ImageOff aria-hidden className="size-4 text-text-secondary" />
-            </span>
-          )}
+          <Thumb src={product.thumbnail_url} alt="" iconKey={product.icon_key} iconSize={40} className="size-14 shrink-0 rounded-input" />
           <span className="flex flex-col">
             <span className="font-semibold">{product.name}</span>
             <span className="text-caption text-text-secondary">

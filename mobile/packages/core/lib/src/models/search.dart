@@ -37,6 +37,7 @@ abstract class ProductHit with _$ProductHit {
     required bool requiresPrescription,
     required MerchantRef merchant,
     String? iconKey,
+    String? thumbnailUrl,
   }) = _ProductHit;
 
   factory ProductHit.fromJson(Map<String, Object?> json) =>
@@ -46,6 +47,9 @@ abstract class ProductHit with _$ProductHit {
 
   /// Shown when there is no photo.
   ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
+
+  /// The first photo, small, for lists. An older API sends only full photos.
+  String? get listImageUrl => thumbnailUrl ?? imageUrls.firstOrNull;
 }
 
 /// `MerchantRefOut`.

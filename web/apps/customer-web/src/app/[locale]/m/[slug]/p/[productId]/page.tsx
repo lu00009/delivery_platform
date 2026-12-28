@@ -1,3 +1,4 @@
+import { Thumb } from "@adamago/ui/components/thumb";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -5,7 +6,7 @@ import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { AddToCartForm } from "@/components/add-to-cart";
-import { merchantHref, OpenBadge, Price, productHref, Thumb } from "@/components/cards";
+import { merchantHref, OpenBadge, Price, productHref } from "@/components/cards";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { OfflineBanner } from "@/components/states";
 import { getProduct } from "@/lib/public-fetch";
@@ -66,7 +67,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           priority
           iconKey={product.icon_key}
           iconSize={200}
-          className="aspect-[16/9] w-full rounded-card md:aspect-square"
+          className="aspect-square w-full rounded-card"
         />
         <div className="flex flex-col gap-4">
           <nav className="text-body-sm">

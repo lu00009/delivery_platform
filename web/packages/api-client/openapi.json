@@ -1548,7 +1548,7 @@
           "uploads"
         ],
         "summary": "Presign Upload",
-        "description": "Get a presigned PUT URL (valid 5 minutes) for one file.\n\nWho may upload what: ``merchant_doc`` and ``merchant_logo`` merchant owners,\n``product_image`` merchant owners and staff, ``courier_doc`` couriers;\nanyone else gets 403. Types: image/jpeg, image/png, image/webp (max 5 MB),\nand application/pdf (max 10 MB) for documents only. 422\n``UNSUPPORTED_FILE_TYPE`` / ``FILE_TOO_LARGE`` otherwise.",
+        "description": "Get a presigned PUT URL (valid 5 minutes) for one file.\n\nWho may upload what: ``merchant_doc`` and ``merchant_logo`` merchant owners,\n``product_image`` merchant owners and staff, ``courier_doc`` couriers;\nanyone else gets 403. Types: image/jpeg, image/png, image/webp (max 5 MB),\nand application/pdf (max 10 MB) for documents only. With ``thumbnail_size``\nthe answer also has a URL for a small copy, which lists then show. 422\n``UNSUPPORTED_FILE_TYPE`` / ``FILE_TOO_LARGE`` otherwise.",
         "operationId": "presign_upload_api_v1_uploads_presign_post",
         "requestBody": {
           "content": {
@@ -28059,7 +28059,8 @@
                 "type": "null"
               }
             ],
-            "title": "Logo Url"
+            "title": "Logo Url",
+            "description": "Small copy, when there is one."
           },
           "cover_url": {
             "anyOf": [
@@ -28070,7 +28071,8 @@
                 "type": "null"
               }
             ],
-            "title": "Cover Url"
+            "title": "Cover Url",
+            "description": "Small copy, when there is one."
           },
           "address_text": {
             "anyOf": [
@@ -34985,6 +34987,19 @@
             "exclusiveMinimum": 0.0,
             "title": "Size",
             "description": "Exact size in bytes. Images up to 5 MB, PDFs up to 10 MB."
+          },
+          "thumbnail_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Size",
+            "description": "Exact size in bytes of a small copy of the image, of the same content type, to upload as well; up to 300 KB. Only for product images, logos and covers."
           }
         },
         "additionalProperties": false,
@@ -35021,10 +35036,22 @@
             "title": "Headers",
             "description": "Headers the PUT must send."
           },
+          "thumbnail_upload_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Upload Url",
+            "description": "PUT the small copy here, with the same headers. Null without thumbnail_size."
+          },
           "expires_in": {
             "type": "integer",
             "title": "Expires In",
-            "description": "Seconds until upload_url expires."
+            "description": "Seconds until the URLs expire."
           }
         },
         "type": "object",
@@ -35032,6 +35059,7 @@
           "upload_url",
           "object_key",
           "headers",
+          "thumbnail_upload_url",
           "expires_in"
         ],
         "title": "PresignOut"
@@ -35207,6 +35235,18 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The first photo, small, for lists; the photo itself if it has no small copy."
+          },
           "icon_key": {
             "$ref": "#/components/schemas/IconKey",
             "description": "Icon to show when the product has no photo."
@@ -35236,6 +35276,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "thumbnail_url",
           "icon_key",
           "requires_prescription",
           "option_groups",
@@ -35277,6 +35318,18 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The first photo, small, for lists; the photo itself if it has no small copy."
+          },
           "icon_key": {
             "$ref": "#/components/schemas/IconKey",
             "description": "Icon to show when the product has no photo."
@@ -35296,6 +35349,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "thumbnail_url",
           "icon_key",
           "requires_prescription",
           "merchant"
@@ -35561,6 +35615,18 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The first photo, small, for lists; the photo itself if it has no small copy."
+          },
           "icon_key": {
             "$ref": "#/components/schemas/IconKey",
             "description": "Icon to show when the product has no photo."
@@ -35631,6 +35697,7 @@
           "price_santim",
           "image_keys",
           "image_urls",
+          "thumbnail_url",
           "icon_key",
           "suggested_icon_key",
           "icon_is_auto",
@@ -36348,6 +36415,18 @@
             "type": "array",
             "title": "Image Urls"
           },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The first photo, small, for lists; the photo itself if it has no small copy."
+          },
           "icon_key": {
             "$ref": "#/components/schemas/IconKey",
             "description": "Icon to show when the product has no photo."
@@ -36374,6 +36453,7 @@
           "description",
           "price_santim",
           "image_urls",
+          "thumbnail_url",
           "icon_key",
           "requires_prescription",
           "option_groups"

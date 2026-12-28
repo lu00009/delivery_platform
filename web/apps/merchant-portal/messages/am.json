@@ -57,7 +57,8 @@
     "typeImage": "JPEG፣ PNG ወይም WebP ምስል ይምረጡ።",
     "typeWithPdf": "PDF፣ ወይም JPEG፣ PNG ወይም WebP ምስል ይምረጡ።",
     "tooLargeImage": "ምስሉ በጣም ትልቅ ነው (ቢበዛ 5 MB)።",
-    "tooLargePdf": "PDF ፋይሉ በጣም ትልቅ ነው (ቢበዛ 10 MB)።"
+    "tooLargePdf": "PDF ፋይሉ በጣም ትልቅ ነው (ቢበዛ 10 MB)።",
+    "unreadable": "ይህን ምስል መክፈት አልተቻለም። ሌላ ይምረጡ።"
   },
   "map": {
     "pickerLabel": "ካርታ፦ ለማንቀሳቀስ ይጎትቱ፣ ምልክቱን በሱቅዎ ላይ ለማድረግ ይጫኑ",
@@ -317,6 +318,12 @@
     "moveRight": "ወደኋላ አንቀሳቅስ",
     "removeImage": "ፎቶውን አስወግድ",
     "addImage": "ፎቶ ጨምር",
+    "mainPhoto": "ዋና",
+    "replaceImage": "ፎቶውን ቀይር",
+    "dropPhotos": "ፎቶዎችን እዚህ ይጎትቱ ወይም ፋይሎችን ይምረጡ",
+    "photoTypes": "JPEG፣ PNG ወይም WebP። በዝርዝሮች ላይ የፎቶው መሃል በካሬ ይታያል።",
+    "noPhotoHint": "ፎቶ ከሌለ ደንበኞች ለምርቱ የሚስማማ ምስል ያያሉ።",
+    "tooManyPhotos": "አንድ ምርት ቢበዛ {max} ፎቶዎች ሊኖሩት ይችላሉ። ሌሎቹ አልተጨመሩም።",
     "imagesUnsaved": "የፎቶ ለውጦቹን ለማቆየት ምርቱን ያስቀምጡ።",
     "availability": "መገኘት",
     "active": "ለደንበኞች አሳይ",

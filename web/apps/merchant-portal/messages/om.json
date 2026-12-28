@@ -57,7 +57,8 @@
     "typeImage": "Suuraa JPEG, PNG ykn WebP filadhu.",
     "typeWithPdf": "PDF, ykn suuraa JPEG, PNG ykn WebP filadhu.",
     "tooLargeImage": "Suuraan baay'ee guddaadha (yoo baay'ate 5 MB).",
-    "tooLargePdf": "PDF'n baay'ee guddaadha (yoo baay'ate 10 MB)."
+    "tooLargePdf": "PDF'n baay'ee guddaadha (yoo baay'ate 10 MB).",
+    "unreadable": "Suuraan kun banamuu hin dandeenye. Kan biraa filadhu."
   },
   "map": {
     "pickerLabel": "Kaartaa: socho'suuf harkisi, mallattoo suuqii kee irra kaa'uuf tuqi",
@@ -317,6 +318,12 @@
     "moveRight": "Boodatti socho'si",
     "removeImage": "Suuraa balleessi",
     "addImage": "Suuraa dabali",
+    "mainPhoto": "Ijoo",
+    "replaceImage": "Suuraa bakka buusi",
+    "dropPhotos": "Suuraalee asitti harkisi, ykn faayilii filadhu",
+    "photoTypes": "JPEG, PNG ykn WebP. Tarreewwan irratti walakkaan suuraa iskuweerii ta'ee mul'ata.",
+    "noPhotoHint": "Suuraan yoo hin jirre, maamiltoonni suuraa oomishichaaf ta'u argu.",
+    "tooManyPhotos": "Oomishni tokko yoo baay'ate suuraa {max} qabaachuu danda'a. Kan biraa hin dabalamne.",
     "imagesUnsaved": "Jijjiirama suuraa eeguuf oomisha olkaa'i.",
     "availability": "Argama",
     "active": "Maamiltootatti agarsiisi",

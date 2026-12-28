@@ -433,7 +433,8 @@ export interface paths {
          *     Who may upload what: ``merchant_doc`` and ``merchant_logo`` merchant owners,
          *     ``product_image`` merchant owners and staff, ``courier_doc`` couriers;
          *     anyone else gets 403. Types: image/jpeg, image/png, image/webp (max 5 MB),
-         *     and application/pdf (max 10 MB) for documents only. 422
+         *     and application/pdf (max 10 MB) for documents only. With ``thumbnail_size``
+         *     the answer also has a URL for a small copy, which lists then show. 422
          *     ``UNSUPPORTED_FILE_TYPE`` / ``FILE_TOO_LARGE`` otherwise.
          */
         post: operations["presign_upload_api_v1_uploads_presign_post"];
@@ -7692,9 +7693,15 @@ export interface components {
             category: components["schemas"]["MerchantCategory"];
             /** Description */
             description: string | null;
-            /** Logo Url */
+            /**
+             * Logo Url
+             * @description Small copy, when there is one.
+             */
             logo_url: string | null;
-            /** Cover Url */
+            /**
+             * Cover Url
+             * @description Small copy, when there is one.
+             */
             cover_url: string | null;
             /** Address Text */
             address_text: string | null;
@@ -10777,6 +10784,11 @@ export interface components {
              * @description Exact size in bytes. Images up to 5 MB, PDFs up to 10 MB.
              */
             size: number;
+            /**
+             * Thumbnail Size
+             * @description Exact size in bytes of a small copy of the image, of the same content type, to upload as well; up to 300 KB. Only for product images, logos and covers.
+             */
+            thumbnail_size?: number | null;
         };
         /** PresignOut */
         PresignOut: {
@@ -10803,8 +10815,13 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Thumbnail Upload Url
+             * @description PUT the small copy here, with the same headers. Null without thumbnail_size.
+             */
+            thumbnail_upload_url: string | null;
+            /**
              * Expires In
-             * @description Seconds until upload_url expires.
+             * @description Seconds until the URLs expire.
              */
             expires_in: number;
         };
@@ -10889,6 +10906,11 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /**
+             * Thumbnail Url
+             * @description The first photo, small, for lists; the photo itself if it has no small copy.
+             */
+            thumbnail_url: string | null;
             /** @description Icon to show when the product has no photo. */
             icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */
@@ -10915,6 +10937,11 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /**
+             * Thumbnail Url
+             * @description The first photo, small, for lists; the photo itself if it has no small copy.
+             */
+            thumbnail_url: string | null;
             /** @description Icon to show when the product has no photo. */
             icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */
@@ -11027,6 +11054,11 @@ export interface components {
             image_keys: string[];
             /** Image Urls */
             image_urls: string[];
+            /**
+             * Thumbnail Url
+             * @description The first photo, small, for lists; the photo itself if it has no small copy.
+             */
+            thumbnail_url: string | null;
             /** @description Icon to show when the product has no photo. */
             icon_key: components["schemas"]["IconKey"];
             /** @description The automatic icon, from the name, section and category. */
@@ -11300,6 +11332,11 @@ export interface components {
             price_santim: number;
             /** Image Urls */
             image_urls: string[];
+            /**
+             * Thumbnail Url
+             * @description The first photo, small, for lists; the photo itself if it has no small copy.
+             */
+            thumbnail_url: string | null;
             /** @description Icon to show when the product has no photo. */
             icon_key: components["schemas"]["IconKey"];
             /** Requires Prescription */

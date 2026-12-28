@@ -86,6 +86,32 @@ async def test_returns_the_product_with_available_options_and_its_merchant(
     }
 
 
+@pytest.mark.parametrize(
+    ("image_keys", "small"),
+    [
+        ([], None),
+        # Uploaded before small copies existed: the photo itself.
+        (["product-images/old.webp", "product-images/b.webp"], "product-images/old.webp"),
+        (["product-images/new_t.webp"], "product-images/new_t_small.webp"),
+    ],
+)
+async def test_thumbnail_is_the_first_photo_small(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    section: MenuSection,
+    image_keys: list[str],
+    small: str | None,
+) -> None:
+    product = await insert_product(db_session, section, image_keys=image_keys)
+
+    response = await client.get(url(product.id))
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["image_urls"] == [f"https://storage.test/public/{key}" for key in image_keys]
+    assert body["thumbnail_url"] == (small and f"https://storage.test/public/{small}")
+
+
 async def test_merchant_closed_by_its_switch_is_reported(
     client: AsyncClient, db_session: AsyncSession, owner: User
 ) -> None:

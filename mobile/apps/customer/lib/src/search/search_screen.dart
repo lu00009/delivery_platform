@@ -293,14 +293,9 @@ class _ProductHit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = product;
-    final images = p.imageUrls;
     return ListTile(
       onTap: onTap,
-      leading: AgItemImage(
-        url: images.isEmpty ? null : images.first,
-        icon: p.icon,
-        size: 48,
-      ),
+      leading: AgItemImage(url: p.listImageUrl, icon: p.icon, size: 48),
       title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         '${p.merchant.name} · ${formatMoney(context, p.price)}',

@@ -63,14 +63,14 @@ class AgCard extends StatelessWidget {
   }
 }
 
-/// Network image with the branded placeholder ([placeholderIcon])
-/// while loading and when there is no URL, and a broken-image tile when it
-/// fails. Cached on disk and in memory (`cached_network_image`).
+/// Network image: a skeleton while it loads, and the [placeholder] (the item's
+/// or store type's picture) when there is no URL or it fails. Cached on disk
+/// and in memory (`cached_network_image`).
 ///
 /// The image is decoded at the size it is shown (box size × device pixel
 /// ratio), not at its full resolution, which keeps memory low and scrolling
-/// smooth on low-end phones. The API serves original files, so the download
-/// itself is full size.
+/// smooth on low-end phones. Lists get the small copy's URL from the API, so
+/// the download is small too.
 class AgImage extends StatelessWidget {
   const AgImage({
     super.key,
@@ -95,7 +95,8 @@ class AgImage extends StatelessWidget {
   final String? url;
   final IconData placeholderIcon;
 
-  /// Shown instead of [placeholderIcon], e.g. an `AgIconCover`.
+  /// Shown instead of [placeholderIcon], e.g. an `AgIconCover`. Without one, a
+  /// photo that fails (a courier's, say) shows a broken-image tile.
   final Widget? placeholder;
 
   /// Width / height when neither [size] nor [AgImage.fill] is used.
@@ -131,8 +132,11 @@ class AgImage extends StatelessWidget {
                     ? Duration.zero
                     : const Duration(milliseconds: 150),
                 fadeOutDuration: Duration.zero,
-                placeholder: (_, _) => placeholder,
+                // Lists have many images: not "Loading" for each.
+                placeholder: (_, _) =>
+                    const ExcludeSemantics(child: AgSkeleton(radius: 0)),
                 errorWidget: (_, _, _) =>
+                    this.placeholder ??
                     _Tile(icon: AgIcons.imageBroken, color: c.textSecondary),
               );
             },
@@ -228,48 +232,69 @@ class AgMerchantCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(AdamaGoSpace.s12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Text(m.name, style: text.titleMedium)),
-                    if (rating != null) ...[
-                      const SizedBox(width: AdamaGoSpace.s8),
-                      Semantics(
-                        label: l.merchantRatingLabel(
-                          rating.toStringAsFixed(1),
-                          m.ratingCount,
-                        ),
-                        child: ExcludeSemantics(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(AgIconsFill.star, size: 16, color: c.text),
-                              const SizedBox(width: AdamaGoSpace.s4),
-                              Text(
-                                '${rating.toStringAsFixed(1)} (${m.ratingCount})',
-                                style: AdamaGoText.tabular(meta),
-                              ),
-                            ],
+            child: _withLogo(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: Text(m.name, style: text.titleMedium)),
+                      if (rating != null) ...[
+                        const SizedBox(width: AdamaGoSpace.s8),
+                        Semantics(
+                          label: l.merchantRatingLabel(
+                            rating.toStringAsFixed(1),
+                            m.ratingCount,
+                          ),
+                          child: ExcludeSemantics(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(AgIconsFill.star, size: 16, color: c.text),
+                                const SizedBox(width: AdamaGoSpace.s4),
+                                Text(
+                                  '${rating.toStringAsFixed(1)} (${m.ratingCount})',
+                                  style: AdamaGoText.tabular(meta),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: AdamaGoSpace.s4),
-                Text(
-                  '${l.merchantPrepMinutes(m.prepTimeDefaultMin)} · '
-                  '${l.merchantDistanceKm(km)}',
-                  style: meta,
-                ),
-              ],
+                  ),
+                  const SizedBox(height: AdamaGoSpace.s4),
+                  Text(
+                    '${l.merchantPrepMinutes(m.prepTimeDefaultMin)} · '
+                    '${l.merchantDistanceKm(km)}',
+                    style: meta,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// The logo beside the name, when the store has one.
+  Widget _withLogo(Widget details) {
+    final url = merchant.logoUrl;
+    if (url == null || url.isEmpty) {
+      return details;
+    }
+    return Row(
+      children: [
+        AgItemImage(
+          url: url,
+          icon: categoryItemIcon(merchant.category),
+          size: 48,
+        ),
+        const SizedBox(width: AdamaGoSpace.s12),
+        Expanded(child: details),
+      ],
     );
   }
 
@@ -330,7 +355,7 @@ class AgProductRow extends StatelessWidget {
   final VoidCallback? onAdd;
   final VoidCallback? onTap;
 
-  /// Shown while the photo loads or when there is none.
+  /// Shown when there is no photo or it fails.
   final ItemIconKey icon;
 
   @override

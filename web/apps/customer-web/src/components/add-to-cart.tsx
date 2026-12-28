@@ -4,6 +4,7 @@ import type { Schemas } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { Label } from "@adamago/ui/components/label";
+import { Thumb } from "@adamago/ui/components/thumb";
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -11,7 +12,7 @@ import { toast } from "sonner";
 
 import { useCart } from "@/lib/cart/use-cart";
 
-import { Price, Thumb } from "./cards";
+import { Price } from "./cards";
 import { Modal } from "./modal";
 
 type Product = Schemas["PublicProductOut"];
@@ -125,7 +126,7 @@ export function AddToCartForm({
         product: {
           id: product.id,
           name: product.name,
-          imageUrl: product.image_urls[0] ?? null,
+          imageUrl: product.thumbnail_url,
           iconKey: product.icon_key,
           priceSantim: product.price_santim,
         },
@@ -245,7 +246,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
           ) : null}
           <Price santim={product.price_santim} className="mt-auto font-medium" />
         </div>
-        <Thumb src={product.image_urls[0]} iconKey={product.icon_key} iconSize={72} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
+        <Thumb src={product.thumbnail_url} iconKey={product.icon_key} iconSize={72} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
       </a>
       <Modal
         open={open}

@@ -2,7 +2,10 @@
 
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
+import { Thumb } from "@adamago/ui/components/thumb";
 import { toast } from "@adamago/ui/components/toaster";
+import { cn } from "@adamago/ui/lib/cn";
+import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
@@ -218,44 +221,76 @@ function ImagesSection({ merchant, refresh, locked }: SectionProps) {
   return (
     <Section title={t("images")} description={t("imagesHint")}>
       <div className="grid gap-6 sm:grid-cols-2">
-        {images.map((image) => (
-          <div key={image.field} className="flex flex-col gap-3">
-            <p className="text-body-sm font-semibold">{image.label}</p>
-            <div
-              className={`overflow-hidden rounded-card border border-border bg-surface-2 ${image.square ? "aspect-square w-32" : "aspect-[3/1] w-full"}`}
-            >
-              {image.url ? (
-                // Images from the storage host (CSP img-src); next/image would need its own loader config.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={image.url} alt={image.label} className="size-full object-cover" />
-              ) : (
-                <span className="flex size-full items-center justify-center text-caption text-text-secondary">{t("noImage")}</span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-start gap-2">
-              <UploadButton
-                purpose="merchant_logo"
-                label={image.url ? t("replace") : t("upload")}
-                disabled={locked}
-                onUploaded={(upload) => update.mutateAsync({ [image.field]: upload.objectKey })}
-              />
-              {image.url ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={locked || update.isPending}
-                  onClick={() => {
-                    update.mutate({ [image.field]: null });
-                  }}
-                >
-                  {t("remove")}
-                </Button>
-              ) : null}
-            </div>
-          </div>
+        {images.map(({ field, ...image }) => (
+          <ImageField
+            key={field}
+            {...image}
+            iconKey={storeIconKeys[merchant.category]}
+            disabled={locked || update.isPending}
+            onChange={(key) => update.mutateAsync({ [field]: key })}
+          />
         ))}
       </div>
     </Section>
+  );
+}
+
+/** The logo or the cover, in the shape customers see. Each is changed on its own. */
+function ImageField({
+  label,
+  url,
+  square,
+  iconKey,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  url: string | null;
+  square: boolean;
+  iconKey: string;
+  disabled: boolean;
+  onChange: (key: string | null) => Promise<unknown>;
+}) {
+  const t = useTranslations("settings");
+  const [preview, setPreview] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-body-sm font-semibold">{label}</p>
+      <Thumb
+        src={preview ?? url}
+        alt={label}
+        iconKey={iconKey}
+        iconSize={square ? 80 : 128}
+        className={cn(
+          "rounded-card border border-border",
+          square ? "aspect-square w-32" : "aspect-[16/9] w-full",
+          preview && "opacity-60",
+        )}
+      />
+      {url || preview ? null : <p className="text-caption text-text-secondary">{t("noImage")}</p>}
+      <div className="flex flex-wrap items-start gap-2">
+        <UploadButton
+          purpose="merchant_logo"
+          label={url ? t("replace") : t("upload")}
+          disabled={disabled}
+          onPreview={setPreview}
+          onUploaded={(upload) => onChange(upload.objectKey)}
+        />
+        {url ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              // useUpdateMerchant shows the error.
+              onChange(null).catch(() => undefined);
+            }}
+          >
+            {t("remove")}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

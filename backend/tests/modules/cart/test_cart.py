@@ -1116,3 +1116,27 @@ async def test_cart_reports_switched_off_category(
 
     assert response.status_code == 200, response.text
     assert problem_codes(only_item(response)) == ["MERCHANT_CLOSED", "PRODUCT_UNAVAILABLE"]
+
+
+async def test_items_show_the_small_copy_of_the_photo(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    customer: User,
+    auth_headers: Headers,
+    merchant: Merchant,
+    burger: Product,
+) -> None:
+    burger.image_keys = ["product-images/a_t.webp", "product-images/b.webp"]
+    merchant.logo_key = "merchant-logos/l_t.webp"
+    await db_session.flush()
+
+    response = await client.post(
+        ITEMS_URL,
+        json={"product_id": str(burger.id), "quantity": 1},
+        headers=auth_headers(customer),
+    )
+
+    base = "https://storage.test/public"
+    assert only_item(response)["image_url"] == f"{base}/product-images/a_t_small.webp"
+    [store] = response.json()["merchants"]
+    assert store["logo_url"] == f"{base}/merchant-logos/l_t_small.webp"

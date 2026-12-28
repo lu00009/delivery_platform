@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../theme/adamago_item_icons.dart';
 import 'enums.dart';
 import 'money.dart';
 import 'order.dart';
@@ -145,12 +146,17 @@ abstract class CatalogProduct with _$CatalogProduct {
     required bool isAvailable,
     required bool isActive,
     int? stockQty,
+    String? iconKey,
+    String? thumbnailUrl,
   }) = _CatalogProduct;
 
   factory CatalogProduct.fromJson(Map<String, Object?> json) =>
       _$CatalogProductFromJson(json);
 
   Money get price => Money(priceSantim);
+
+  /// Shown when there is no photo.
+  ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
 }
 
 /// `EarningsTotalsOut`.

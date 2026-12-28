@@ -60,7 +60,14 @@ export default async function ProductPage({ params }: { params: Params }) {
       <SiteHeader />
       <OfflineBanner />
       <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 md:grid-cols-2">
-        <Thumb src={product.image_urls[0]} alt={product.name} priority className="aspect-[16/9] w-full rounded-card md:aspect-square" />
+        <Thumb
+          src={product.image_urls[0]}
+          alt={product.name}
+          priority
+          iconKey={product.icon_key}
+          iconSize={200}
+          className="aspect-[16/9] w-full rounded-card md:aspect-square"
+        />
         <div className="flex flex-col gap-4">
           <nav className="text-body-sm">
             <Link href={merchantHref(merchant)} className="text-action underline-offset-4 hover:underline">

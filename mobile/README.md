@@ -28,7 +28,7 @@ melos bootstrap
 
 `melos bootstrap` runs `pub get` for the whole workspace, then:
 
-- **pre:** `tool/sync_design.sh` copies `design/tokens/build/adamago_tokens.dart`, `adamago_item_icons.dart` and `design/fonts/` into `packages/core` (not committed twice);
+- **pre:** `tool/sync_design.sh` copies `design/tokens/build/adamago_tokens.dart`, `adamago_item_icons.dart`, `design/icons/` and `design/fonts/` into `packages/core` (not committed twice);
 - **post:** `melos run generate`, which generates the localizations (`flutter gen-l10n`) and the freezed/json code (`build_runner`).
 
 Run `melos bootstrap` again after pulling changes to the design tokens, ARB files or models.
@@ -172,7 +172,7 @@ Sentry starts when `SENTRY_DSN` is set. It sends no user, IP, request bodies, he
 
 ## CI
 
-The `mobile` job in `.github/workflows/ci.yml` runs when `mobile/`, `design/tokens/build/` or `design/fonts/` change. It uses pinned Flutter with the SDK and pub caches, and runs:
+The `mobile` job in `.github/workflows/ci.yml` runs when `mobile/`, `design/tokens/build/`, `design/icons/` or `design/fonts/` change. It uses pinned Flutter with the SDK and pub caches, and runs:
 
 1. `melos bootstrap`
 2. the format check

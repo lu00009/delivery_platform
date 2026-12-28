@@ -17,7 +17,8 @@ design/
       tokens.css            CSS variables (light, dark)
       adamago_item_icons.dart  Flutter: ItemIconKey and the ItemIcon widget
       item-icon.tsx         React: <ItemIcon iconKey="burger" size={40} />
-  icons/                    one SVG per item icon key (edit these)
+  icons/                    one picture per item icon key
+  item-art/                 draws the pictures in icons/
   app-icon/                 launcher icon and splash generator
   fonts/                    Plus Jakarta Sans, Noto Sans, Noto Sans Ethiopic + OFL licences
 ```
@@ -56,7 +57,7 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `action-pressed` | `#065F46` | `#34D399` | Pressed and hovered primary button. |
 | `primary-soft` | `#ECFDF5` | `#064E3B` | Selected chips and rows. Background only. |
 | `on-primary-soft` | `#065F46` | `#F1F5F9` | Label and check icon on primary-soft. |
-| `accent` | `#F97316` | `#FB923C` | Fill of deal and urgent badges, hot-food icon accents. Never for buttons or other decoration. |
+| `accent` | `#F97316` | `#FB923C` | Fill of deal and urgent badges. Never for buttons or other decoration. |
 | `on-accent` | `#0F172A` | `#0F172A` | Text and icons on an accent fill, in both themes. Never white. |
 | `accent-text` | `#C2410C` | `#FB923C` | Tangerine text at any size, e.g. a deal price. |
 | `bg` | `#F8FAFC` | `#0F172A` | App and page background (the gray canvas). |
@@ -69,12 +70,9 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `warning` | `#B45309` | `#FBBF24` | Pending, closing soon, price changed. Always with an icon and text. |
 | `error` | `#B91C1C` | `#F87171` | Failed, rejected, validation errors, destructive button fill. Always with an icon and text. |
 | `info` | `#1D4ED8` | `#60A5FA` | Neutral notices. Always with an icon and text. |
-| `icon-line` | `#FFFFFF` | `#0F172A` | Item icons: the strokes that carry the shape, on icon-bg. |
-| `icon-accent` | `#F97316` | `#FB923C` | Item icons of hot food: decorative fill only, never the only thing that shows the shape. |
-| `icon-accent-muted` | `#44B08F` | `#0E9067` | Item icons of everything else: the same decorative fill in a softer green. |
-| `icon-bg` | `#059669` | `#10B981` | The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2. |
-| `icon-selected-bg` | `#065F46` | `#047857` | The circle of a selected item icon, darker than the others, with a bold label. On bg only. |
-| `icon-selected-line` | `#FFFFFF` | `#FFFFFF` | Item icons: the strokes on icon-selected-bg. |
+| `icon-line` | `#FFFFFF` | `#0F172A` | Line icon in an icon-bg circle, e.g. on empty and error states. |
+| `icon-bg` | `#059669` | `#10B981` | The circle behind a line icon on empty and error states: the green of the active tab. Item icons sit on surface-2 instead. |
+| `icon-selected-bg` | `#065F46` | `#047857` | The circle of a selected item icon, with a bold label. On bg only. |
 <!-- tokens:colors:end -->
 
 ### 60-30-10
@@ -105,15 +103,14 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 
 ## Item icons
 
-`icons/<icon_key>.svg` holds one drawing per key of the API's `IconKey` (`backend/app/modules/catalog/icons.py`), shown where a product has no photo. The current drawings are **placeholders** until the designer delivers the final set.
+`icons/<icon_key>.webp` holds one realistic picture per key of the API's `IconKey` (`backend/app/modules/catalog/icons.py`), shown where a product or store has no photo.
 
-- A file is a 48 × 48 SVG with 2 px strokes that uses exactly two colors: `var(--icon-line)` for the strokes that carry the shape and `var(--icon-accent)` for a decorative fill. The generator refuses hard-coded colors, styles, text, scripts and images.
-- To replace a drawing, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the SVG and run `make tokens`; a test fails while the two lists differ.
-- `icon-line` on `icon-bg` must reach 3:1 in both themes (checked). The accents do not, so a shape must never depend on the accent alone.
-- Cooked dishes (`HOT_FOOD` in `scripts/item_icons.py`) get the tangerine `icon-accent`; every other icon gets the softer green `icon-accent-muted`.
-- Only the circle is green. Placeholders for missing photos (covers, product tiles) stay `surface-2` with a small circle inside.
-- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: a darker `icon-selected-bg` circle with `icon-selected-line` strokes and a bold label, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
-- Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the bag for a key they do not know yet.
+- A file is a 256 × 256 WebP with a transparent background, at most 40 kB. The generator refuses anything else.
+- Most pictures are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) in the 3D style (MIT, `icons/LICENSE.txt`), alone or arranged together. The Ethiopian dishes (injera, fasting plate, shiro, kitfo, tibs) are our own, drawn by `item-art/dishes.py`. `item-art/build_item_art.py` (needs NumPy and Pillow) draws them all again.
+- To replace a picture, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the WebP and run `make tokens`; a test fails while the two lists differ.
+- The pictures look the same in both themes. Only the circle follows the theme: `surface-2`, so on a gray placeholder tile (covers, product tiles) the picture stands alone.
+- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: a dark `icon-selected-bg` circle and a bold label, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
+- Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the shopping bags for a key they do not know yet.
 
 ## Typography
 

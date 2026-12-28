@@ -177,7 +177,7 @@ export function SearchView() {
               {productHits.map((p) => (
                 <li key={p.id}>
                   <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3 hover:border-action">
-                    <Thumb src={p.image_urls[0]} alt="" className="size-16 shrink-0 rounded-input" />
+                    <Thumb src={p.image_urls[0]} iconKey={p.icon_key} alt="" className="size-16 shrink-0 rounded-input" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-title">{p.name}</span>
                       <span className="flex flex-wrap items-center gap-2 text-body-sm text-text-secondary">

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
-import { CategoryIcon, merchantHref, OpenBadge, Thumb } from "@/components/cards";
+import { CategoryIcon, categoryIconKeys, merchantHref, OpenBadge, Thumb } from "@/components/cards";
 import { MenuSection } from "@/components/menu-section";
 import { MerchantDistance } from "@/components/merchant-distance";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -63,6 +63,8 @@ export default async function MerchantPage({ params }: { params: Params }) {
             src={merchant.cover_url ?? merchant.logo_url}
             alt=""
             priority
+            iconKey={categoryIconKeys[merchant.category]}
+            iconSize={128}
             className="aspect-[16/9] w-full rounded-card sm:w-72"
           />
           <div className="flex flex-col gap-2">

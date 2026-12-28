@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import os
 import sys
-import urllib.parse
-import urllib.request
 from concurrent.futures import ProcessPoolExecutor
+from http.client import HTTPSConnection
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
@@ -26,7 +26,8 @@ import dishes  # noqa: E402
 from PIL import Image  # noqa: E402
 
 COMMIT = "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc"
-SOURCE = f"https://raw.githubusercontent.com/microsoft/fluentui-emoji/{COMMIT}/assets"
+HOST = "raw.githubusercontent.com"
+ASSETS = f"/microsoft/fluentui-emoji/{COMMIT}/assets"
 OUT = Path(__file__).resolve().parent.parent / "icons"
 SIZE = 256
 CANVAS = 512
@@ -97,9 +98,16 @@ KEYS = sorted([*ART, *DISHES, "grocery-default"])
 
 def emoji(name: str) -> Image.Image:
     file = name.lower().replace(" ", "_") + "_3d.png"
-    url = f"{SOURCE}/{urllib.parse.quote(name)}/3D/{file}"
-    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - fixed https host
-        return Image.open(BytesIO(response.read())).convert("RGBA")
+    connection = HTTPSConnection(HOST, timeout=30)
+    try:
+        connection.request("GET", f"{ASSETS}/{quote(name)}/3D/{file}")
+        response = connection.getresponse()
+        body = response.read()
+    finally:
+        connection.close()
+    if response.status != 200:
+        raise RuntimeError(f"{name}: HTTP {response.status} from {HOST}")
+    return Image.open(BytesIO(body)).convert("RGBA")
 
 
 def arrange(pieces: list[Piece]) -> Image.Image:

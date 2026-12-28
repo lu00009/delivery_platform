@@ -57,7 +57,8 @@
     "typeImage": "Choose a JPEG, PNG or WebP image.",
     "typeWithPdf": "Choose a PDF, or a JPEG, PNG or WebP image.",
     "tooLargeImage": "The image is too large (5 MB at most).",
-    "tooLargePdf": "The PDF is too large (10 MB at most)."
+    "tooLargePdf": "The PDF is too large (10 MB at most).",
+    "unreadable": "This image could not be opened. Choose another one."
   },
   "map": {
     "pickerLabel": "Map: drag to move, click to put the pin on your store",
@@ -317,6 +318,12 @@
     "moveRight": "Move later",
     "removeImage": "Remove photo",
     "addImage": "Add photo",
+    "mainPhoto": "Main",
+    "replaceImage": "Replace photo",
+    "dropPhotos": "Drag photos here, or choose files",
+    "photoTypes": "JPEG, PNG or WebP. Lists show the middle of the photo as a square.",
+    "noPhotoHint": "Without a photo, customers see a picture that fits the product.",
+    "tooManyPhotos": "A product can have {max} photos at most. The others were not added.",
     "imagesUnsaved": "Save the product to keep the photo changes.",
     "availability": "Availability",
     "active": "Show to customers",

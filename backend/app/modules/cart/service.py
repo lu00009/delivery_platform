@@ -62,6 +62,7 @@ from app.modules.catalog.models import Product, ProductOption, ProductOptionGrou
 from app.modules.idempotency import service as idempotency
 from app.modules.merchants import repository as merchants_repository
 from app.modules.merchants.models import Merchant, MerchantCategory, MerchantStatus
+from app.modules.uploads.thumbnails import thumbnail_url
 from app.modules.users.models import User
 
 # Each merchant in a cart becomes a separate pickup; more would make dispatch unmanageable.
@@ -255,7 +256,7 @@ async def _cart_out(
                 id=item.id,
                 product_id=product.id,
                 product_name=product.name,
-                image_url=storage.public_url(product.image_keys[0]) if product.image_keys else None,
+                image_url=catalog_service.first_thumbnail_url(storage, product.image_keys),
                 icon_key=icons[product.id].icon_key,
                 quantity=item.quantity,
                 note=item.note,
@@ -282,7 +283,7 @@ async def _cart_out(
             merchant_id=m.id,
             name=m.name,
             slug=m.slug,
-            logo_url=storage.public_url(m.logo_key) if m.logo_key else None,
+            logo_url=thumbnail_url(storage, m.logo_key),
             is_open_now=_open(m, open_now, disabled),
             subtotal_santim=subtotals[m.id],
             items=items_by_merchant[m.id],

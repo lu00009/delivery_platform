@@ -1,5 +1,7 @@
 import type { Schemas } from "@adamago/api-client";
-import { ItemIcon, type ItemIconKey } from "@adamago/ui/components/item-icon";
+import { ItemIcon } from "@adamago/ui/components/item-icon";
+import { Thumb } from "@adamago/ui/components/thumb";
+import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { CircleCheck, Pill, Star, UtensilsCrossed, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,51 +23,26 @@ export function CategoryIcon({ category, className }: { category: MerchantCatego
   return <Icon className={className} aria-hidden />;
 }
 
-/** The same pictures as the category row of the customer app. */
-export const categoryIconKeys: Record<MerchantCategory, ItemIconKey> = {
-  food: "injera-combo",
-  grocery_shop: "grocery-default",
-  pharmacy: "pharmacy-default",
-};
-
 export function CategoryCircle({ category }: { category: MerchantCategory }) {
-  return <ItemIcon iconKey={categoryIconKeys[category]} size={56} />;
+  return <ItemIcon iconKey={storeIconKeys[category]} size={56} />;
 }
 
-/** An image with fixed size (no layout shift), or without one the item icon on a gray tile. */
-export function Thumb({
-  src,
-  alt,
+/** A store's logo in a small round-cornered square; nothing when the store has none. */
+export function MerchantLogo({
+  merchant,
   className,
-  iconKey,
-  iconSize = 56,
-  priority = false,
 }: {
-  src: string | null | undefined;
-  alt: string;
+  merchant: { logo_url: string | null; category: MerchantCategory };
   className: string;
-  /** Shown when there is no image: the product's `icon_key` or the store type's. */
-  iconKey: string | undefined;
-  iconSize?: number;
-  priority?: boolean;
 }) {
-  if (!src) {
-    return (
-      <div className={`flex items-center justify-center bg-surface-2 ${className}`} aria-hidden>
-        <ItemIcon iconKey={iconKey ?? "item-default"} size={iconSize} />
-      </div>
-    );
-  }
+  if (!merchant.logo_url) return null;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- storage URLs; sized by the class, lazy below the fold
-    <img
-      src={src}
-      alt={alt}
-      className={`object-cover ${className}`}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      width={320}
-      height={180}
+    <Thumb
+      src={merchant.logo_url}
+      alt=""
+      iconKey={storeIconKeys[merchant.category]}
+      iconSize={40}
+      className={`shrink-0 rounded-input border border-border ${className}`}
     />
   );
 }
@@ -85,32 +62,35 @@ export function MerchantCard({
       className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card hover:border-action"
     >
       <Thumb
-        src={merchant.cover_url ?? merchant.logo_url}
+        src={merchant.cover_url}
         alt=""
         className="aspect-[16/9] w-full"
-        iconKey={categoryIconKeys[merchant.category]}
+        iconKey={storeIconKeys[merchant.category]}
         iconSize={128}
         priority={priority}
       />
-      <div className="flex flex-col gap-1 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-title group-hover:text-action">{merchant.name}</h3>
-          <OpenBadge open={merchant.is_open_now} />
-        </div>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-secondary">
-          <span className="flex items-center gap-1">
-            <CategoryIcon category={merchant.category} className="size-4" />
-            {t(`category.${merchant.category}`)}
-          </span>
-          <span>{formatDistance(merchant.distance_m, locale)}</span>
-          <span>{t("prepTime", { minutes: merchant.prep_time_default_min })}</span>
-          {merchant.rating_avg !== null ? (
+      <div className="flex gap-3 p-3">
+        <MerchantLogo merchant={merchant} className="size-12" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-title group-hover:text-action">{merchant.name}</h3>
+            <OpenBadge open={merchant.is_open_now} />
+          </div>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-secondary">
             <span className="flex items-center gap-1">
-              <Star className="size-4" aria-hidden />
-              {merchant.rating_avg.toFixed(1)} ({merchant.rating_count})
+              <CategoryIcon category={merchant.category} className="size-4" />
+              {t(`category.${merchant.category}`)}
             </span>
-          ) : null}
-        </p>
+            <span>{formatDistance(merchant.distance_m, locale)}</span>
+            <span>{t("prepTime", { minutes: merchant.prep_time_default_min })}</span>
+            {merchant.rating_avg !== null ? (
+              <span className="flex items-center gap-1">
+                <Star className="size-4" aria-hidden />
+                {merchant.rating_avg.toFixed(1)} ({merchant.rating_count})
+              </span>
+            ) : null}
+          </p>
+        </div>
       </div>
     </Link>
   );

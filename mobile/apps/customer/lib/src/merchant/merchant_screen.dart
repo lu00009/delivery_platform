@@ -644,13 +644,12 @@ class _SectionList extends ConsumerWidget {
               );
             }
             final p = state.items[i];
-            final images = p.imageUrls;
             return AgProductRow(
               key: ValueKey(p.id),
               name: p.name,
               price: p.price,
               description: p.description,
-              imageUrl: images.isEmpty ? null : images.first,
+              imageUrl: p.listImageUrl,
               icon: p.icon,
               onTap: () => onOpen(p),
               // Closed: the Add button shows, disabled.

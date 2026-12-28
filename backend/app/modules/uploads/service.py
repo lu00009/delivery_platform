@@ -6,6 +6,7 @@
 2. The client PUTs the file to storage.
 3. ``confirm``: the server HEADs the object and checks that it exists and that
    its size and type are what was declared. A mismatching object is deleted.
+   A small copy declared in step 1 (see ``thumbnails``) is checked as well.
 4. Other modules attach a confirmed upload by its key with
    ``require_confirmed`` (e.g. a merchant's licence or logo).
 
@@ -22,7 +23,7 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cloudinary import CloudinaryStorage, InvalidRelayToken
-from app.core.errors import ExternalServiceError, Forbidden
+from app.core.errors import ExternalServiceError, Forbidden, ValidationFailed
 from app.core.storage import Bucket, Storage
 from app.db.ids import uuid7
 from app.modules.uploads import repository
@@ -39,6 +40,7 @@ from app.modules.uploads.errors import (
 )
 from app.modules.uploads.models import Upload, UploadPurpose, UploadStatus
 from app.modules.uploads.schemas import ConfirmIn, PresignIn, PresignOut, RelayOut, UploadOut
+from app.modules.uploads.thumbnails import THUMBNAIL_MAX_BYTES, original_key, thumbnail_key
 from app.modules.users.models import User, UserRole
 
 PRESIGN_EXPIRES_SECONDS = 5 * 60
@@ -150,8 +152,15 @@ async def presign(
     extension, max_bytes = rule.content_types[content_type]
     if data.size > max_bytes:
         raise FileTooLarge(details={"max_size": max_bytes})
+    if data.thumbnail_size is not None:
+        if rule.bucket != "public":
+            raise ValidationFailed("This kind of upload has no thumbnail.")
+        if data.thumbnail_size > THUMBNAIL_MAX_BYTES:
+            raise FileTooLarge(details={"max_thumbnail_size": THUMBNAIL_MAX_BYTES})
 
-    object_key = f"{rule.key_prefix}/{uuid7()}{extension}"
+    object_key = original_key(
+        rule.key_prefix, str(uuid7()), extension, with_thumbnail=data.thumbnail_size is not None
+    )
     await repository.add(
         session,
         Upload(
@@ -162,15 +171,22 @@ async def presign(
             size_bytes=data.size,
         ),
     )
-    upload_url = storage.presign_put(
-        rule.bucket,
-        object_key,
-        content_type=content_type,
-        size=data.size,
-        expires_in=PRESIGN_EXPIRES_SECONDS,
-    )
+
+    def put_url(key: str, size: int) -> str:
+        return storage.presign_put(
+            rule.bucket,
+            key,
+            content_type=content_type,
+            size=size,
+            expires_in=PRESIGN_EXPIRES_SECONDS,
+        )
+
+    small_key = thumbnail_key(object_key)
     return PresignOut(
-        upload_url=upload_url,
+        upload_url=put_url(object_key, data.size),
+        thumbnail_upload_url=(
+            put_url(small_key, data.thumbnail_size) if small_key and data.thumbnail_size else None
+        ),
         object_key=object_key,
         headers={"Content-Type": content_type},
         expires_in=PRESIGN_EXPIRES_SECONDS,
@@ -188,18 +204,36 @@ async def confirm(
         return _upload_out(storage, upload)
 
     bucket = bucket_for(upload.purpose)
+    small_key = thumbnail_key(upload.object_key)
     stored = await storage.head(bucket, upload.object_key)
-    if stored is None:
+    small = await storage.head(bucket, small_key) if small_key else None
+    if stored is None or (small_key and small is None):
         raise UploadNotReceived()
     stored_type = _normalize_content_type(stored.content_type or "")
     if stored.size != upload.size_bytes or stored_type != upload.content_type:
         await _delete_quietly(storage, bucket, upload.object_key)
+        if small_key:
+            await _delete_quietly(storage, bucket, small_key)
         raise UploadMismatch(
             details={
                 "expected": {"size": upload.size_bytes, "content_type": upload.content_type},
                 "received": {"size": stored.size, "content_type": stored_type or None},
             }
         )
+    if small_key and small is not None:
+        small_type = _normalize_content_type(small.content_type or "")
+        if small.size > THUMBNAIL_MAX_BYTES or small_type != upload.content_type:
+            await _delete_quietly(storage, bucket, upload.object_key)
+            await _delete_quietly(storage, bucket, small_key)
+            raise UploadMismatch(
+                details={
+                    "expected": {
+                        "max_thumbnail_size": THUMBNAIL_MAX_BYTES,
+                        "content_type": upload.content_type,
+                    },
+                    "received": {"size": small.size, "content_type": small_type or None},
+                }
+            )
 
     upload.status = UploadStatus.CONFIRMED
     upload.confirmed_at = datetime.now(UTC)

@@ -21,6 +21,12 @@ class PresignIn(BaseModel):
         description="image/jpeg, image/png, image/webp; application/pdf for documents only.",
     )
     size: int = Field(gt=0, description="Exact size in bytes. Images up to 5 MB, PDFs up to 10 MB.")
+    thumbnail_size: int | None = Field(
+        default=None,
+        gt=0,
+        description="Exact size in bytes of a small copy of the image, of the same content type, "
+        "to upload as well; up to 300 KB. Only for product images, logos and covers.",
+    )
 
 
 class PresignOut(BaseModel):
@@ -28,7 +34,10 @@ class PresignOut(BaseModel):
     object_key: str = Field(description="Send this to /uploads/confirm, then attach it.")
     method: str = "PUT"
     headers: dict[str, str] = Field(description="Headers the PUT must send.")
-    expires_in: int = Field(description="Seconds until upload_url expires.")
+    thumbnail_upload_url: str | None = Field(
+        description="PUT the small copy here, with the same headers. Null without thumbnail_size."
+    )
+    expires_in: int = Field(description="Seconds until the URLs expire.")
 
 
 class ConfirmIn(BaseModel):

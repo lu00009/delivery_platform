@@ -2,6 +2,7 @@
 
 import { Button } from "@adamago/ui/components/button";
 import { Skeleton } from "@adamago/ui/components/skeleton";
+import { Thumb } from "@adamago/ui/components/thumb";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { mergeLocalCart } from "@/lib/cart/cart-merge";
 import { CART_QUERY_KEY, type CartProblem, useCart } from "@/lib/cart/use-cart";
 
 import { QuantityStepper } from "./add-to-cart";
-import { merchantHref, OpenBadge, Price, Thumb } from "./cards";
+import { merchantHref, OpenBadge, Price } from "./cards";
 import { useLoginDialog } from "./login-dialog";
 import { EmptyState, LoadError } from "./states";
 

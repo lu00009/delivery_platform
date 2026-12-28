@@ -30,7 +30,8 @@ async def presign_upload(
     Who may upload what: ``merchant_doc`` and ``merchant_logo`` merchant owners,
     ``product_image`` merchant owners and staff, ``courier_doc`` couriers;
     anyone else gets 403. Types: image/jpeg, image/png, image/webp (max 5 MB),
-    and application/pdf (max 10 MB) for documents only. 422
+    and application/pdf (max 10 MB) for documents only. With ``thumbnail_size``
+    the answer also has a URL for a small copy, which lists then show. 422
     ``UNSUPPORTED_FILE_TYPE`` / ``FILE_TOO_LARGE`` otherwise.
     """
     return await service.presign(session, storage, user, body)

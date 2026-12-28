@@ -1,9 +1,10 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Crosshair } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -77,7 +78,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
             onClick={() => {
               setLabel(value);
             }}
-            className={`min-h-10 rounded-chip border px-3 text-body-sm ${label === value ? "border-action bg-primary-soft text-on-primary-soft" : "border-border"}`}
+            className={choiceVariants({ shape: "chip", selected: label === value })}
           >
             {t(`labels.${value}`)}
           </button>
@@ -85,7 +86,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
       </div>
       <Button
         type="button"
-        variant="ghost"
+        variant="secondary"
         size="sm"
         className="self-start"
         onClick={() => {
@@ -108,8 +109,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
         onPick={setPoint}
       />
       <p className="text-caption text-text-secondary">{tLocation("pinHint")}</p>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.text}>{t("text")}</Label>
+      <Field id={ids.text} label={t("text")} error={showErrors && !text.trim() ? t("textRequired") : null}>
         <Input
           id={ids.text}
           maxLength={500}
@@ -120,26 +120,19 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
             setText(event.target.value);
           }}
         />
-        {showErrors && !text.trim() ? (
-          <p role="alert" className="text-body-sm text-error">
-            {t("textRequired")}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.landmark}>{t("landmark")}</Label>
+        </Field>
+      <Field id={ids.landmark} label={t("landmark")}>
         <Input id={ids.landmark} maxLength={200} value={landmark} onChange={(event) => { setLandmark(event.target.value); }} />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.instructions}>{t("instructions")}</Label>
+      </Field>
+      <Field id={ids.instructions} label={t("instructions")}>
         <Input id={ids.instructions} maxLength={500} value={instructions} onChange={(event) => { setInstructions(event.target.value); }} />
-      </div>
+      </Field>
       <div className="flex gap-2">
         <Button type="submit" disabled={save.isPending} className="flex-1">
           {t("save")}
         </Button>
         {onCancel ? (
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             {t("cancel")}
           </Button>
         ) : null}

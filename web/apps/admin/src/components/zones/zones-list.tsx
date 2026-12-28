@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -31,7 +31,7 @@ export function ZonesList() {
       key: "name",
       header: t("name"),
       cell: (z) => (
-        <Link className="font-semibold hover:underline" href={`/zones/${z.id}`}>
+        <Link className="font-medium hover:underline" href={`/zones/${z.id}`}>
           {z.name}
         </Link>
       ),
@@ -44,7 +44,7 @@ export function ZonesList() {
       ),
     },
     { key: "corners", header: t("corners"), cell: (z) => String(Math.max(0, (z.polygon.coordinates[0]?.length ?? 1) - 1)) },
-    { key: "updated", header: t("updated"), cell: (z) => formatDateTime(z.updated_at) },
+    { key: "updated", secondary: true, header: t("updated"), cell: (z) => formatDateTime(z.updated_at) },
   ];
 
   return (

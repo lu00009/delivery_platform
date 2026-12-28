@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 
 import { BalancesTab } from "./balances-tab";

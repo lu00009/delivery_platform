@@ -42,28 +42,29 @@ export function BalancesTab() {
       key: "name",
       header: t("name"),
       cell: (b) => (
-        <Link className="font-semibold hover:underline" href={`/${b.party_type}s/${b.party_id}`}>
+        <Link className="font-medium hover:underline" href={`/${b.party_type}s/${b.party_id}`}>
           {b.name}
         </Link>
       ),
     },
     { key: "payTo", header: t("payTo"), cell: (b) => <PayoutAccountInfo account={b.payout_account} /> },
-    { key: "balance", header: t("balance"), className: "text-right", cell: (b) => formatSantim(b.balance_santim) },
+    { key: "balance", header: t("balance"), numeric: true, cell: (b) => formatSantim(b.balance_santim) },
     {
       key: "requested",
       header: t("requested"),
-      className: "text-right",
+      numeric: true,
       cell: (b) => formatSantim(b.requested_santim),
     },
     {
       key: "available",
       header: t("availableColumn"),
-      className: "text-right font-semibold",
+      numeric: true,
+      className: "font-medium",
       cell: (b) => formatSantim(b.available_santim),
     },
     {
       key: "actions",
-      header: t("actions"),
+      header: t("actions"), actions: true,
       cell: (b) =>
         b.available_santim > 0 ? (
           <Can permission="finance.payout">

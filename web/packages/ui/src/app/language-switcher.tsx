@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useTransition } from "react";
 
+import { Select } from "../components/select";
 import { cn } from "../lib/cn";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALES } from "../lib/locale";
 
@@ -20,7 +21,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <label htmlFor={id} className="sr-only">
         {t("label")}
       </label>
-      <select
+      <Select
         id={id}
         value={locale}
         disabled={pending}
@@ -31,14 +32,13 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             router.refresh();
           });
         }}
-        className="min-h-12 rounded-input border border-border bg-surface px-3 text-body-sm text-text"
       >
         {LOCALES.map((code) => (
           <option key={code} value={code} lang={code}>
             {t(code)}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

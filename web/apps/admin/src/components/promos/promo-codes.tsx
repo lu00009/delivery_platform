@@ -1,5 +1,7 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -10,9 +12,8 @@ import { useState } from "react";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@/components/page-header";
+import { FormDialog } from "@/components/form-dialog";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { formatHundredths, parseHundredths } from "@/components/settings/settings-fields";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -47,7 +48,7 @@ export function PromoCodes() {
   });
 
   const columns: Column<Promo>[] = [
-    { key: "code", header: t("code"), cell: (p) => <span className="font-mono font-semibold">{p.code}</span> },
+    { key: "code", header: t("code"), cell: (p) => <span className="font-mono font-medium">{p.code}</span> },
     {
       key: "discount",
       header: t("discount"),
@@ -91,7 +92,7 @@ export function PromoCodes() {
     },
     {
       key: "actions",
-      header: t("actions"),
+      header: t("actions"), actions: true,
       cell: (p) => (
         <span className="flex flex-wrap gap-2">
           <PromoDialog promo={p} />
@@ -276,9 +277,8 @@ function PromoDialog({ promo }: { promo?: Promo }) {
         </Field>
         <Field label={t("type")}>
           {(props) => (
-            <select
+            <Select
               {...props}
-              className={selectClass}
               value={form.type}
               onChange={(event) => {
                 set("type", event.target.value as DiscountType);
@@ -286,7 +286,7 @@ function PromoDialog({ promo }: { promo?: Promo }) {
             >
               <option value="percent">{t("percent")}</option>
               <option value="fixed">{t("fixed")}</option>
-            </select>
+            </Select>
           )}
         </Field>
         <Field label={form.type === "percent" ? t("valuePercent") : t("valueEtb")} error={errors.value}>
@@ -382,7 +382,7 @@ function PromoDialog({ promo }: { promo?: Promo }) {
       <label className="flex items-center gap-3 text-body-sm">
         <input
           type="checkbox"
-          className="size-5"
+          className="size-4 shrink-0 coarse:size-5"
           checked={form.active}
           onChange={(event) => {
             set("active", event.target.checked);

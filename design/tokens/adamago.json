@@ -1,7 +1,7 @@
 {
   "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
   "name": "AdamaGo",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "color": {
     "primary": {
       "light": "#059669",
@@ -26,7 +26,7 @@
     "primary-soft": {
       "light": "#ECFDF5",
       "dark": "#064E3B",
-      "usage": "Selected chips and rows. Background only."
+      "usage": "Selected chips and options. Background only, never for navigation."
     },
     "on-primary-soft": {
       "light": "#065F46",
@@ -66,7 +66,12 @@
     "border": {
       "light": "#E2E8F0",
       "dark": "#334155",
-      "usage": "Dividers and input outlines. Decorative only, never the only sign of focus or state."
+      "usage": "Dividers, cards and tables. Decorative only, never the only sign of focus or state."
+    },
+    "border-strong": {
+      "light": "#CBD5E1",
+      "dark": "#475569",
+      "usage": "Outline of inputs, selects and secondary buttons, and of a card under the pointer. Decorative only."
     },
     "text": {
       "light": "#0F172A",
@@ -146,24 +151,31 @@
       },
       "heading1": {
         "family": "display",
-        "size": 24,
-        "lineHeight": 32,
-        "weight": 700,
-        "usage": "Screen titles."
+        "size": 22,
+        "lineHeight": 28,
+        "weight": 600,
+        "usage": "Screen and page titles."
       },
       "heading2": {
         "family": "display",
-        "size": 20,
-        "lineHeight": 28,
+        "size": 18,
+        "lineHeight": 24,
         "weight": 600,
-        "usage": "Section titles, app bar titles."
+        "usage": "Section titles, app bar and dialog titles."
       },
       "title": {
         "family": "display",
         "size": 16,
         "lineHeight": 24,
         "weight": 600,
-        "usage": "Card and list-item titles, button labels."
+        "usage": "Card and list-item titles; button labels in the mobile apps."
+      },
+      "label": {
+        "family": "display",
+        "size": 14,
+        "lineHeight": 20,
+        "weight": 600,
+        "usage": "Button labels and tabs on the web, small buttons on mobile."
       },
       "body": {
         "family": "body",
@@ -203,27 +215,19 @@
   ],
   "radius": {
     "input": 8,
-    "button": 12,
-    "card": 12,
-    "sheet": 16,
+    "button": 8,
+    "card": 8,
+    "sheet": 12,
     "chip": 999
   },
   "shadow": {
-    "card": {
-      "x": 0,
-      "y": 2,
-      "blur": 8,
-      "spread": 0,
-      "color": "rgba(15, 23, 42, 0.08)",
-      "usage": "Cards on the gray canvas."
-    },
     "float": {
       "x": 0,
       "y": 4,
       "blur": 16,
       "spread": 0,
       "color": "rgba(15, 23, 42, 0.12)",
-      "usage": "Floating elements (cart bar, bottom sheets)."
+      "usage": "The only shadow: elements over the content (menus, dialogs, cart bar, bottom sheets)."
     }
   }
 }

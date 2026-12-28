@@ -16,11 +16,11 @@ export function PayoutAccountInfo({ account }: { account: PayoutAccount | null |
   const t = useTranslations("finance");
   const tMethod = useTranslations("payoutMethod");
   if (!account) {
-    return <span className="text-body-sm font-semibold text-error">{t("noPayoutAccount")}</span>;
+    return <span className="text-body-sm font-medium text-error">{t("noPayoutAccount")}</span>;
   }
   return (
     <span className="flex flex-col text-body-sm">
-      <span className="font-semibold">
+      <span className="font-medium">
         {account.method === "telebirr"
           ? `${tMethod("telebirr")} · ${account.telebirr_phone ?? ""}`
           : `${account.bank_name ?? ""} · ${account.account_number ?? ""}`}

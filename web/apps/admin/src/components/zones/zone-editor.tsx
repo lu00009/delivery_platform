@@ -1,21 +1,20 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent } from "@adamago/ui/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eraser, Undo2 } from "lucide-react";
-import Link from "next/link";
+import { Eraser, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
 import { ActionDialog } from "@/components/action-dialog";
-import { Field } from "@/components/form-dialog";
 import { popupContent, useLeaflet } from "@/components/map/use-leaflet";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 
@@ -91,11 +90,8 @@ function ZoneForm({ zone, tileHost }: { zone: Zone | null; tileHost: string | nu
 
   return (
     <>
-      <Link href="/zones" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/zones" }]}
         title={zone ? zone.name : t("new")}
         actions={
           zone ? (
@@ -107,7 +103,7 @@ function ZoneForm({ zone, tileHost }: { zone: Zone | null; tileHost: string | nu
               pending={remove.isPending}
               onConfirm={() => remove.mutateAsync()}
               trigger={(open) => (
-                <Button variant="destructive" onClick={open}>
+                <Button variant="destructive-outline" onClick={open}>
                   {t("delete")}
                 </Button>
               )}
@@ -133,7 +129,7 @@ function ZoneForm({ zone, tileHost }: { zone: Zone | null; tileHost: string | nu
             <label className="flex items-center gap-3 self-end pb-3 text-body-sm">
               <input
                 type="checkbox"
-                className="size-5"
+                className="size-4 shrink-0 coarse:size-5"
                 checked={active}
                 onChange={(event) => {
                   setActive(event.target.checked);
@@ -175,7 +171,7 @@ function ZoneForm({ zone, tileHost }: { zone: Zone | null; tileHost: string | nu
         {tileHost ? (
           <PolygonMap tileHost={tileHost} zoneId={zone?.id ?? null} vertices={vertices} onChange={setVertices} />
         ) : (
-          <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm">{t("noTiles")}</p>
+          <p className="rounded-card border border-border bg-surface p-6 text-body-sm">{t("noTiles")}</p>
         )}
         <p className="text-caption text-text-secondary">
           {t("cornerCount", { count: vertices.length })}

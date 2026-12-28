@@ -13,8 +13,8 @@ import { useMerchant } from "@/lib/merchant";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Switch } from "./switch";
 
-/** The manual open/closed switch (owner and staff of an approved store). */
-export function StoreSwitch() {
+/** The manual open/closed switch (owner and staff of an approved store); `compact` leaves out the hint. */
+export function StoreSwitch({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("store");
   const { merchant, merchantId, refresh } = useMerchant();
   const showError = useErrorToast();
@@ -47,10 +47,12 @@ export function StoreSwitch() {
         }}
       />
       <span className="flex flex-col leading-tight">
-        <span className="text-body-sm font-semibold">{merchant.is_open ? t("open") : t("closed")}</span>
-        <span className="hidden text-caption text-text-secondary sm:inline">
-          {merchant.is_open ? t("openHint") : t("closedHint")}
-        </span>
+        <span className="text-body-sm font-medium">{merchant.is_open ? t("open") : t("closed")}</span>
+        {compact ? null : (
+          <span className="text-caption font-normal text-text-secondary">
+            {merchant.is_open ? t("openHint") : t("closedHint")}
+          </span>
+        )}
       </span>
       <ConfirmDialog
         open={confirmClose}

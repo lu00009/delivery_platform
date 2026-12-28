@@ -5,7 +5,10 @@
     "continue": "Itti fufi",
     "signOut": "Ba'i",
     "loading": "Fe'amaa jira…",
-    "backHome": "Gara jalqabaatti deebi'i"
+    "backHome": "Gara jalqabaatti deebi'i",
+    "close": "Cufi",
+    "openMenu": "Baafata bani",
+    "breadcrumb": "Karaa fuulaa"
   },
   "errors": {
     "noConnection": "Interneetii hin qabdu. Walqunnamtii kee mirkaneeffadhuutii irra deebi'ii yaali.",

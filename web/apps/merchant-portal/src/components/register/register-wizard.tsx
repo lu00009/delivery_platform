@@ -1,5 +1,8 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { PageHeader } from "@adamago/ui/components/page-header";
+import { Textarea } from "@adamago/ui/components/textarea";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -10,7 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
-import { Field, textareaClass } from "@/components/field";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { type DayHours, HoursEditor, toDayHours, toHoursIn } from "@/components/hours-editor";
 import { type LatLng, LocationPicker } from "@/components/location-picker";
 import { PayoutAccountForm } from "@/components/payout-account-form";
@@ -65,11 +68,8 @@ export function RegisterWizard() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-h1">{merchant?.status === "rejected" ? t("titleResubmit") : t("title")}</h1>
-        <p className="text-body text-text-secondary">{t("subtitle")}</p>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-5">
+      <PageHeader title={merchant?.status === "rejected" ? t("titleResubmit") : t("title")} description={t("subtitle")} />
       <ol className="flex flex-wrap gap-2" aria-label={t("progress")}>
         {STEPS.map((s, i) => {
           const reachable = merchant !== null || i <= 1;
@@ -82,19 +82,16 @@ export function RegisterWizard() {
                 onClick={() => {
                   go(s);
                 }}
-                className={cn(
-                  "flex items-center gap-2 rounded-full border px-3 py-1 text-caption disabled:opacity-40",
-                  s === step ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
-                )}
+                className={cn(choiceVariants({ shape: "chip", selected: s === step }), "text-caption disabled:opacity-40")}
               >
-                {i < index ? <Check aria-hidden className="size-3" /> : <span aria-hidden>{i + 1}</span>}
+                {i < index ? <Check aria-hidden className="size-3 text-success" /> : <span aria-hidden>{i + 1}</span>}
                 {t(`steps.${s}`)}
               </button>
             </li>
           );
         })}
       </ol>
-      <section className="rounded-card border border-border bg-surface shadow-card p-6">
+      <section className="rounded-card border border-border bg-surface p-4 sm:p-5">
         {step === "business" ? (
           <BusinessStep value={business} merchant={merchant} onChange={setBusiness} onDone={next} />
         ) : null}
@@ -113,7 +110,7 @@ export function RegisterWizard() {
         {merchant && step === "hours" ? <HoursStep merchant={merchant} refresh={refresh} onDone={next} /> : null}
         {merchant && step === "payout" ? (
           <div className="flex flex-col gap-4">
-            <h2 className="font-display text-h2">{t("steps.payout")}</h2>
+            <h2 className="font-display text-title">{t("steps.payout")}</h2>
             <PayoutAccountForm
               merchantId={merchant.id}
               defaultHolder={merchant.name}
@@ -159,7 +156,7 @@ function StepActions({ pending, label, onBack }: { pending: boolean; label?: str
   return (
     <div className="flex justify-between gap-2">
       {onBack ? (
-        <Button type="button" variant="ghost" onClick={onBack}>
+        <Button type="button" variant="secondary" onClick={onBack}>
           {t("back")}
         </Button>
       ) : (
@@ -215,7 +212,7 @@ function BusinessStep({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="font-display text-h2">{t("steps.business")}</h2>
+      <h2 className="font-display text-title">{t("steps.business")}</h2>
       <Field id={`${id}-name`} label={t("name")} error={errors.name}>
         <Input
           id={`${id}-name`}
@@ -229,10 +226,9 @@ function BusinessStep({
         />
       </Field>
       <Field id={`${id}-description`} label={t("description")} hint={t("descriptionHint")}>
-        <textarea
+        <Textarea
           id={`${id}-description`}
           maxLength={1000}
-          className={textareaClass}
           value={value.description}
           onChange={(event) => {
             onChange({ ...value, description: event.target.value });
@@ -323,37 +319,34 @@ function CategoryStep({
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-display text-h2">{t("steps.category")}</legend>
+        <legend className="mb-3 font-display text-title">{t("steps.category")}</legend>
         {choices.map((value) => (
           <label
             key={value}
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-card border p-4",
-              category === value ? "border-action bg-primary-soft text-on-primary-soft" : "border-border",
-            )}
+            className={cn(choiceVariants({ selected: category === value }), "items-start")}
           >
             <input
               type="radio"
               name="category"
               value={value}
               checked={category === value}
-              className="mt-1"
+              className="mt-0.5"
               onChange={() => {
                 setCategory(value);
                 setError(false);
               }}
             />
             <span className="flex flex-col">
-              <span className="text-title">{tc(value)}</span>
-              <span className="text-body-sm text-text-secondary">{tc(`${value}Hint`)}</span>
+              <span className="text-label">{tc(value)}</span>
+              <span className="text-body-sm font-normal text-text-secondary">{tc(`${value}Hint`)}</span>
             </span>
           </label>
         ))}
       </fieldset>
       {error ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {t("categoryRequired")}
-        </p>
+        </FieldError>
       ) : null}
       <StepActions pending={pending} onBack={onBack} />
     </form>
@@ -396,13 +389,13 @@ function LocationStep({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="font-display text-h2">{t("steps.location")}</h2>
+      <h2 className="font-display text-title">{t("steps.location")}</h2>
       <p className="text-body-sm text-text-secondary">{t("locationHint")}</p>
       <LocationPicker value={point} onChange={setPoint} tileHost={tileHost} />
       {errors.point ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {errors.point}
-        </p>
+        </FieldError>
       ) : null}
       <Field id={`${id}-address`} label={t("address")} hint={t("addressHint")} error={errors.address}>
         <Input
@@ -447,7 +440,7 @@ function HoursStep({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <h2 className="font-display text-h2">{t("steps.hours")}</h2>
+      <h2 className="font-display text-title">{t("steps.hours")}</h2>
       <p className="text-body-sm text-text-secondary">{t("hoursHint")}</p>
       <HoursEditor value={days} onChange={setDays} invalidDay={invalidDay} />
       <StepActions pending={update.isPending} />

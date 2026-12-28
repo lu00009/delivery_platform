@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldError } from "@adamago/ui/components/field";
 import { Button } from "@adamago/ui/components/button";
 import { Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -67,9 +68,9 @@ export function UploadButton({
         <UploadProgress progress={progress} onCancel={cancel} />
       )}
       {error ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       ) : null}
     </div>
   );
@@ -80,7 +81,7 @@ export function UploadProgress({ progress, onCancel }: { progress: number; onCan
   return (
     <div className="flex items-center gap-3">
       <progress
-        className="h-2 w-48 min-w-0 shrink overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-primary"
+        className="h-1.5 w-48 min-w-0 shrink overflow-hidden rounded-chip [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-primary"
         value={progress}
         max={1}
         aria-label={t("progress")}

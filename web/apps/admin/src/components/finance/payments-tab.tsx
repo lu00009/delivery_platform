@@ -64,14 +64,14 @@ export function PaymentsTab() {
         </span>
       ),
     },
-    { key: "amount", header: t("amount"), className: "text-right", cell: (p) => formatSantim(p.amount_santim) },
+    { key: "amount", header: t("amount"), numeric: true, cell: (p) => formatSantim(p.amount_santim) },
     {
       key: "refunded",
       header: t("refunded"),
-      className: "text-right",
+      numeric: true,
       cell: (p) => (p.refunded_santim > 0 ? formatSantim(p.refunded_santim) : "—"),
     },
-    { key: "created", header: t("created"), cell: (p) => formatDateTime(p.paid_at ?? p.created_at) },
+    { key: "created", secondary: true, header: t("created"), cell: (p) => formatDateTime(p.paid_at ?? p.created_at) },
   ];
 
   return (

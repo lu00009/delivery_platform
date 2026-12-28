@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatCount, formatDateTime } from "@/lib/format";
@@ -41,7 +41,7 @@ export function CustomersList() {
       header: t("name"),
       sort: "full_name",
       cell: (c) => (
-        <Link href={`/customers/${c.id}`} className="font-semibold hover:underline">
+        <Link href={`/customers/${c.id}`} className="font-medium hover:underline">
           {c.full_name ?? t("noName")}
         </Link>
       ),
@@ -50,8 +50,8 @@ export function CustomersList() {
     { key: "email", header: t("email"), cell: (c) => c.email ?? "—" },
     { key: "status", header: t("status"), cell: (c) => <StatusBadge status={c.status} label={tStatus(c.status)} /> },
     { key: "orders", header: t("orders"), sort: "-order_count", cell: (c) => formatCount(c.order_count) },
-    { key: "login", header: t("lastLogin"), sort: "-last_login_at", cell: (c) => formatDateTime(c.last_login_at) },
-    { key: "created", header: t("joined"), sort: "created_at", cell: (c) => formatDateTime(c.created_at) },
+    { key: "login", secondary: true, header: t("lastLogin"), sort: "-last_login_at", cell: (c) => formatDateTime(c.last_login_at) },
+    { key: "created", secondary: true, header: t("joined"), sort: "created_at", cell: (c) => formatDateTime(c.created_at) },
   ];
 
   return (

@@ -1,10 +1,13 @@
 "use client";
 
 import { Button } from "@adamago/ui/components/button";
+import { Pager } from "@adamago/ui/components/pager";
 import { Skeleton } from "@adamago/ui/components/skeleton";
+import { EmptyState, LoadFailed } from "@adamago/ui/components/states";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
 import { cn } from "@adamago/ui/lib/cn";
 import { useApiErrorText } from "@adamago/ui/lib/use-api-error-toast";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -16,6 +19,12 @@ export interface Column<Row> {
   cell: (row: Row) => ReactNode;
   /** The API's sort value for ascending order (descending is "-" + it). */
   sort?: string;
+  /** Amounts and quantities: header and cells right-aligned, equal-width figures. */
+  numeric?: boolean;
+  /** The row's buttons: right-aligned, on one line. */
+  actions?: boolean;
+  /** Left out on narrow screens: useful, but not needed to pick a row. */
+  secondary?: boolean;
   className?: string;
 }
 
@@ -40,6 +49,18 @@ interface DataTableProps<Row> {
   caption: string;
 }
 
+const SKELETON_ROWS = 6;
+/** URL params that are not filters. */
+const VIEW_PARAMS = ["page", "sort", "tab"];
+
+function columnClass<Row>(column: Column<Row>): string {
+  return cn(
+    column.actions && "w-px whitespace-nowrap text-right",
+    column.secondary && "hidden md:table-cell",
+    column.className,
+  );
+}
+
 /**
  * A server-side table: the API sorts, filters and pages; the state is in the
  * URL (`page`, `sort`), set through useUrlState. Handles the loading, empty
@@ -59,7 +80,8 @@ export function DataTable<Row>({
 }: DataTableProps<Row>) {
   const t = useTranslations("table");
   const errorText = useApiErrorText({ serverMessageFallback: true });
-  const { set, page } = useUrlState();
+  const { set, page, searchParams } = useUrlState();
+  const filters = [...new Set(searchParams.keys())].filter((name) => !VIEW_PARAMS.includes(name));
 
   function toggleSort(column: Column<Row>) {
     if (!column.sort) return;
@@ -68,9 +90,9 @@ export function DataTable<Row>({
   }
 
   function sortIcon(column: Column<Row>) {
-    if (sort === column.sort) return <ArrowUp aria-hidden className="size-4" />;
-    if (sort === `-${column.sort ?? ""}`) return <ArrowDown aria-hidden className="size-4" />;
-    return <ArrowUpDown aria-hidden className="size-4 opacity-40" />;
+    if (sort === column.sort) return <ArrowUp aria-hidden className="size-3.5" />;
+    if (sort === `-${column.sort ?? ""}`) return <ArrowDown aria-hidden className="size-3.5" />;
+    return <ArrowUpDown aria-hidden className="size-3.5 opacity-40" />;
   }
 
   function ariaSort(column: Column<Row>): "ascending" | "descending" | undefined {
@@ -79,113 +101,123 @@ export function DataTable<Row>({
     return undefined;
   }
 
+  // One page is all there is: nothing to page through.
+  const paged = page > 1 || (data?.has_next ?? false);
+
   let body: ReactNode;
   if (isPending) {
-    body = Array.from({ length: 5 }, (_, i) => (
-      <tr key={i} className="border-t border-border">
+    body = Array.from({ length: SKELETON_ROWS }, (_, i) => (
+      <Tr key={i} className="hover:bg-transparent">
         {columns.map((column) => (
-          <td key={column.key} className="px-3 py-3">
-            <Skeleton className="h-4 w-3/4" />
-          </td>
+          <Td key={column.key} className={columnClass(column)}>
+            <Skeleton className={cn("h-4 w-3/4", (column.numeric || column.actions) && "ml-auto w-16")} />
+          </Td>
         ))}
-      </tr>
+      </Tr>
     ));
   } else if (error) {
     const { message, reference } = errorText(error);
     body = (
-      <tr className="border-t border-border">
-        <td colSpan={columns.length} className="px-3 py-8 text-center">
-          <div role="alert" className="flex flex-col items-center gap-2">
-            <p className="text-body text-text">{message}</p>
-            {reference ? <p className="text-caption text-text-secondary">{reference}</p> : null}
-            <Button size="sm" variant="secondary" onClick={onRetry}>
-              {t("retry")}
-            </Button>
-          </div>
+      <tr>
+        <td colSpan={columns.length}>
+          <LoadFailed bare title={message} reference={reference} retryLabel={t("retry")} onRetry={onRetry} />
         </td>
       </tr>
     );
   } else if (!data || data.items.length === 0) {
     body = (
-      <tr className="border-t border-border">
-        <td colSpan={columns.length} className="px-3 py-8 text-center text-body text-text-secondary">
-          {page > 1 ? t("emptyPage") : emptyText}
+      <tr>
+        <td colSpan={columns.length}>
+          <EmptyState
+            bare
+            title={page > 1 ? t("emptyPage") : emptyText}
+            action={
+              page === 1 && filters.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    set(Object.fromEntries(filters.map((name) => [name, null])));
+                  }}
+                >
+                  {t("clearFilters")}
+                </Button>
+              ) : undefined
+            }
+          />
         </td>
       </tr>
     );
   } else {
     body = data.items.map((row) => (
-      <tr
+      <Tr
         key={rowKey(row)}
-        className={cn("border-t border-border", onRowClick && "cursor-pointer hover:bg-surface-2")}
-        onClick={onRowClick ? () => { onRowClick(row); } : undefined}
+        className={cn(onRowClick && "cursor-pointer")}
+        onClick={
+          onRowClick
+            ? () => {
+                onRowClick(row);
+              }
+            : undefined
+        }
       >
         {columns.map((column) => (
-          <td key={column.key} className={cn("px-3 py-3 align-top text-body-sm", column.className)}>
-            {column.cell(row)}
-          </td>
+          <Td key={column.key} numeric={column.numeric} className={columnClass(column)}>
+            {column.actions ? (
+              <span className="flex items-center justify-end gap-1">{column.cell(row)}</span>
+            ) : (
+              column.cell(row)
+            )}
+          </Td>
         ))}
-      </tr>
+      </Tr>
     ));
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-        <table className="w-full border-collapse text-left">
-          <caption className="sr-only">{caption}</caption>
-          <thead className="bg-surface-2">
-            <tr>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={ariaSort(column)}
-                  className="px-3 py-2 text-caption font-semibold text-text"
-                >
-                  {column.sort ? (
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 hover:text-text"
-                      onClick={() => { toggleSort(column); }}
-                    >
-                      {column.header}
-                      {sortIcon(column)}
-                    </button>
-                  ) : (
-                    column.header
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>{body}</tbody>
-        </table>
-      </div>
-      <Pagination page={page} hasNext={data?.has_next ?? false} disabled={isPending} />
-    </div>
+    <TableCard footer={paged ? <Pagination page={page} hasNext={data?.has_next ?? false} disabled={isPending} /> : null}>
+      <Table caption={caption} aria-busy={isPending}>
+        <TableHead>
+          <tr>
+            {columns.map((column) => (
+              <Th key={column.key} numeric={column.numeric} aria-sort={ariaSort(column)} className={columnClass(column)}>
+                {column.sort ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded-input hover:text-text"
+                    onClick={() => {
+                      toggleSort(column);
+                    }}
+                  >
+                    {column.header}
+                    {sortIcon(column)}
+                  </button>
+                ) : (
+                  column.header
+                )}
+              </Th>
+            ))}
+          </tr>
+        </TableHead>
+        <tbody>{body}</tbody>
+      </Table>
+    </TableCard>
   );
 }
 
+/** Previous / next, kept in the URL param `page`. */
 export function Pagination({ page, hasNext, disabled }: { page: number; hasNext: boolean; disabled: boolean }) {
   const t = useTranslations("table");
   const { set } = useUrlState();
   return (
-    <nav aria-label={t("pagination")} className="flex items-center justify-end gap-2">
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={disabled || page <= 1}
-        onClick={() => { set({ page: page - 1 > 1 ? page - 1 : null }); }}
-      >
-        <ChevronLeft aria-hidden />
-        {t("previous")}
-      </Button>
-      <span className="text-body-sm text-text-secondary">{t("page", { page })}</span>
-      <Button size="sm" variant="ghost" disabled={disabled || !hasNext} onClick={() => { set({ page: page + 1 }); }}>
-        {t("next")}
-        <ChevronRight aria-hidden />
-      </Button>
-    </nav>
+    <Pager
+      page={page}
+      hasNext={hasNext}
+      disabled={disabled}
+      labels={{ nav: t("pagination"), page: t("page", { page }), previous: t("previous"), next: t("next") }}
+      onPage={(next) => {
+        set({ page: next > 1 ? next : null });
+      }}
+    />
   );
 }

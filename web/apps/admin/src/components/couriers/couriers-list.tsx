@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -56,7 +56,7 @@ export function CouriersList() {
       header: t("name"),
       sort: "full_name",
       cell: (c) => (
-        <Link href={`/couriers/${c.id}`} className="font-semibold hover:underline">
+        <Link href={`/couriers/${c.id}`} className="font-medium hover:underline">
           {c.full_name}
         </Link>
       ),
@@ -77,8 +77,8 @@ export function CouriersList() {
         </span>
       ),
     },
-    { key: "updated", header: t("updated"), sort: "updated_at", cell: (c) => formatDateTime(c.updated_at) },
-    { key: "created", header: t("created"), sort: "created_at", cell: (c) => formatDateTime(c.created_at) },
+    { key: "updated", secondary: true, header: t("updated"), sort: "updated_at", cell: (c) => formatDateTime(c.updated_at) },
+    { key: "created", secondary: true, header: t("created"), sort: "created_at", cell: (c) => formatDateTime(c.created_at) },
   ];
 
   return (

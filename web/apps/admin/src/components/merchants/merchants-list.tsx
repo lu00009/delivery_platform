@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -55,7 +55,7 @@ export function MerchantsList() {
       header: t("name"),
       sort: "name",
       cell: (m) => (
-        <Link href={`/merchants/${m.id}`} className="font-semibold hover:underline">
+        <Link href={`/merchants/${m.id}`} className="font-medium hover:underline">
           {m.name}
         </Link>
       ),
@@ -63,8 +63,8 @@ export function MerchantsList() {
     { key: "category", header: t("category"), cell: (m) => tCategory(m.category) },
     { key: "phone", header: t("phone"), cell: (m) => m.phone ?? "—" },
     { key: "status", header: t("status"), cell: (m) => <StatusBadge status={m.status} label={tStatus(m.status)} /> },
-    { key: "updated", header: t("updated"), sort: "updated_at", cell: (m) => formatDateTime(m.updated_at) },
-    { key: "created", header: t("created"), sort: "created_at", cell: (m) => formatDateTime(m.created_at) },
+    { key: "updated", secondary: true, header: t("updated"), sort: "updated_at", cell: (m) => formatDateTime(m.updated_at) },
+    { key: "created", secondary: true, header: t("created"), sort: "created_at", cell: (m) => formatDateTime(m.created_at) },
   ];
 
   return (

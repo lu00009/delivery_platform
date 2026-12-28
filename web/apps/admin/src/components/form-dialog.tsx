@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@adamago/ui/components/button";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 
 interface FormDialogProps {
   /** The button that opens the dialog (omit when the caller controls `open`). */
@@ -30,7 +31,7 @@ interface FormDialogProps {
   wide?: boolean;
 }
 
-/** A modal form (native <dialog>): the fields are `children`, owned by the caller. */
+/** A modal form: the fields are `children`, owned by the caller. */
 export function FormDialog({
   trigger,
   title,
@@ -47,21 +48,12 @@ export function FormDialog({
   onOpenChange,
 }: FormDialogProps) {
   const t = useTranslations("actions");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const [ownOpen, setOwnOpen] = useState(false);
   const isOpen = controlledOpen ?? ownOpen;
   function setIsOpen(value: boolean) {
     if (controlledOpen === undefined) setOwnOpen(value);
     onOpenChange?.(value);
   }
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (isOpen && !element.open) element.showModal();
-    if (!isOpen && element.open) element.close();
-  }, [isOpen]);
 
   function open() {
     onOpen?.();
@@ -84,78 +76,34 @@ export function FormDialog({
   return (
     <>
       {trigger?.(open)}
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
+      <Dialog
+        open={isOpen}
         onClose={() => {
           if (isOpen) setIsOpen(false);
           onClose?.();
         }}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} rounded-card border border-border bg-surface p-0 text-text backdrop:bg-text/40`}
+        title={title}
+        description={description}
+        size={wide ? "lg" : "sm"}
       >
-        {isOpen ? (
-          <form method="dialog" noValidate onSubmit={submit} className="flex flex-col gap-4 p-6">
-            <h2 id={titleId} className="font-display text-h2">
-              {title}
-            </h2>
-            {description ? <p className="text-body-sm text-text-secondary">{description}</p> : null}
-            {children}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setIsOpen(false);
-                }}
-              >
-                {t("cancel")}
-              </Button>
-              <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={pending}>
-                {confirmLabel}
-              </Button>
-            </div>
-          </form>
-        ) : null}
-      </dialog>
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          {children}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setIsOpen(false);
+              }}
+            >
+              {t("cancel")}
+            </Button>
+            <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={pending}>
+              {confirmLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
     </>
   );
 }
-
-/** A labelled form field with an optional hint and error. */
-export function Field({
-  label,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  error?: string | null;
-  children: (props: { id: string; "aria-invalid": true | undefined; "aria-describedby": string | undefined }) => ReactNode;
-}) {
-  const id = useId();
-  const hintId = useId();
-  const errorId = useId();
-  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-body-sm font-semibold">
-        {label}
-      </label>
-      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
-      {hint ? (
-        <p id={hintId} className="text-caption text-text-secondary">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} role="alert" className="text-caption text-error">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export const textareaClass =
-  "rounded-input border border-border bg-surface p-3 text-body aria-[invalid=true]:border-error";

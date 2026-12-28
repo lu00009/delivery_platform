@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,8 +9,8 @@ import { toast } from "@adamago/ui/components/toaster";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
-import { FilterBar, SearchFilter, SelectFilter, selectClass } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -92,7 +93,7 @@ export function AdminsList() {
       sort: "full_name",
       cell: (a) => (
         <span className="flex flex-col">
-          <span className="font-semibold">
+          <span className="font-medium">
             {a.full_name ?? "—"}
             {a.id === adminId ? ` ${t("you")}` : ""}
           </span>
@@ -108,9 +109,8 @@ export function AdminsList() {
         a.id === adminId || roleList.length === 0 ? (
           a.role ? tAdmin("roleName", { name: a.role.name }) : tAdmin("noRole")
         ) : (
-          <select
+          <Select
             aria-label={t("roleFor", { name: a.full_name ?? a.email ?? "" })}
-            className={selectClass}
             value={a.role?.id ?? ""}
             disabled={assignRole.isPending}
             onChange={(event) => {
@@ -123,14 +123,14 @@ export function AdminsList() {
                 {tAdmin("roleName", { name: role.name })}
               </option>
             ))}
-          </select>
+          </Select>
         ),
     },
     { key: "status", header: t("status"), cell: (a) => <StatusBadge status={a.status} label={tStatus(a.status)} /> },
-    { key: "login", header: t("lastLogin"), sort: "-last_login_at", cell: (a) => formatDateTime(a.last_login_at) },
+    { key: "login", secondary: true, header: t("lastLogin"), sort: "-last_login_at", cell: (a) => formatDateTime(a.last_login_at) },
     {
       key: "actions",
-      header: t("actions"),
+      header: t("actions"), actions: true,
       cell: (a) =>
         a.id === adminId ? null : a.status === "active" ? (
           <ActionDialog
@@ -191,20 +191,20 @@ export function AdminsList() {
       />
       {roleList.length > 0 ? (
         <section aria-labelledby="roles" className="flex flex-col gap-3">
-          <h2 id="roles" className="font-display text-h2">
+          <h2 id="roles" className="font-display text-title">
             {t("roles")}
           </h2>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {roleList.map((role) => (
-              <li key={role.id} className="flex flex-col gap-2 rounded-card border border-border bg-surface shadow-card p-4">
-                <span className="text-title">
+              <li key={role.id} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+                <span className="text-label">
                   {tAdmin("roleName", { name: role.name })}{" "}
                   <span className="text-caption text-text-secondary">{t("adminCount", { count: role.admin_count })}</span>
                 </span>
                 <span className="text-body-sm text-text-secondary">{role.description}</span>
                 <span className="flex flex-wrap gap-1">
                   {role.permissions.map((permission) => (
-                    <code key={permission} className="rounded-chip bg-surface-2 px-2 py-1 text-caption">
+                    <code key={permission} className="rounded-input bg-surface-2 px-1.5 py-0.5 font-mono text-caption">
                       {permission}
                     </code>
                   ))}

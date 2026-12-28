@@ -1,3 +1,4 @@
+import { EmptyState } from "@adamago/ui/components/states";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { notFound } from "next/navigation";
 import type { Locale } from "next-intl";
@@ -5,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 
 import { CategoryCircle, MerchantCard } from "@/components/cards";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { EmptyState, OfflineBanner } from "@/components/states";
+import { OfflineBanner } from "@/components/states";
 import { DEFAULT_LOCATION, parseCell } from "@/lib/location";
 import { publicApi } from "@/lib/public-api";
 
@@ -50,7 +51,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       <SiteHeader />
       <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-5">
         <section aria-labelledby="categories" className="flex flex-col gap-3">
           <h1 id="categories" className="font-display text-h1">
             {t("homeTitle")}
@@ -62,11 +63,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                 <li key={category}>
                   <a
                     href={`/search?category=${category}`}
-                    className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface shadow-card p-3 text-center hover:border-action sm:items-start sm:text-left"
+                    className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface p-3 text-center transition-colors hover:border-border-strong sm:items-start sm:text-left"
                   >
                     <CategoryCircle category={category} />
-                    <span className="text-body-sm font-medium sm:text-title">{t(`category.${category}`)}</span>
-                    <span className="hidden text-caption text-text-secondary sm:line-clamp-2">
+                    <span className="text-label">{t(`category.${category}`)}</span>
+                    <span className="hidden text-caption font-normal text-text-secondary sm:line-clamp-2">
                       {children.map((c) => categoryName(c, locale)).join(", ")}
                     </span>
                   </a>
@@ -77,7 +78,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
         </section>
 
         <section aria-labelledby="nearby" className="flex flex-col gap-3">
-          <h2 id="nearby" className="font-display text-h2">
+          <h2 id="nearby" className="font-display text-title">
             {isDefault ? t("nearAdama") : t("nearYou")}
           </h2>
           {merchants.items.length === 0 ? (

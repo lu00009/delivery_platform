@@ -1,5 +1,5 @@
+import { PageHeader } from "@adamago/ui/components/page-header";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -20,10 +20,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const t = await getTranslations("orders");
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/orders" className="text-body-sm text-action underline-offset-4 hover:underline">
-        ← {t("title")}
-      </Link>
-      <h1 className="font-display text-h1">{t("trackingTitle")}</h1>
+      <PageHeader title={t("trackingTitle")} breadcrumbs={[{ label: t("title"), href: "/orders" }]} />
       <OrderTracking orderId={id} wsUrl={(env.API_PUBLIC_URL ?? env.API_BASE_URL).replace(/^http/, "ws")} />
     </div>
   );

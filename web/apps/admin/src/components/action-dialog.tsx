@@ -1,9 +1,11 @@
 "use client";
 
+import { Textarea } from "@adamago/ui/components/textarea";
 import { Button } from "@adamago/ui/components/button";
-import { Label } from "@adamago/ui/components/label";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
+import { Field } from "@adamago/ui/components/field";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 
 interface ActionDialogProps {
   /** The button that opens the dialog. */
@@ -19,7 +21,7 @@ interface ActionDialogProps {
   onConfirm: (reason: string | null) => Promise<unknown>;
 }
 
-/** A confirmation dialog (native <dialog>), optionally asking for a reason. */
+/** A confirmation dialog optionally asking for a reason. */
 export function ActionDialog({
   trigger,
   title,
@@ -31,20 +33,9 @@ export function ActionDialog({
   onConfirm,
 }: ActionDialogProps) {
   const t = useTranslations("actions");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const reasonId = useId();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-
-  // The <dialog> follows `isOpen` (showModal makes it modal: focus trap, Escape, backdrop).
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (isOpen && !element.open) element.showModal();
-    if (!isOpen && element.open) element.close();
-  }, [isOpen]);
 
   function open() {
     setText("");
@@ -70,44 +61,33 @@ export function ActionDialog({
   return (
     <>
       {trigger(open)}
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
+      <Dialog
+        open={isOpen}
         onClose={() => {
           setIsOpen(false);
         }}
-        className="w-full max-w-md rounded-card border border-border bg-surface p-0 text-text backdrop:bg-text/40"
+        title={title}
+        description={description}
       >
-        <form method="dialog" onSubmit={submit} className="flex flex-col gap-4 p-6">
-          <h2 id={titleId} className="font-display text-h2">
-            {title}
-          </h2>
-          {description ? <p className="text-body-sm text-text-secondary">{description}</p> : null}
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           {reason ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={reasonId}>{reason.label}</Label>
-              <textarea
-                id={reasonId}
-                rows={4}
-                maxLength={reason.maxLength}
-                value={text}
-                aria-invalid={error ? true : undefined}
-                className="rounded-input border border-border bg-surface p-3 text-body aria-[invalid=true]:border-error"
-                onChange={(event) => {
-                  setText(event.target.value);
-                }}
-              />
-              {error ? (
-                <p role="alert" className="text-body-sm text-error">
-                  {error}
-                </p>
-              ) : null}
-            </div>
+            <Field label={reason.label} error={error} required>
+              {(props) => (
+                <Textarea
+                  {...props}
+                  maxLength={reason.maxLength}
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                  }}
+                />
+              )}
+            </Field>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               onClick={() => {
                 setIsOpen(false);
               }}
@@ -117,9 +97,9 @@ export function ActionDialog({
             <Button type="submit" variant={destructive ? "destructive" : "primary"} disabled={pending}>
               {confirmLabel}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </dialog>
+      </Dialog>
     </>
   );
 }

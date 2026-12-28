@@ -5,7 +5,7 @@ import { CircleAlert, CircleCheck, Clock, FilePen, PauseCircle } from "lucide-re
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { useFormat } from "@/lib/format";
 import { useMerchant } from "@/lib/merchant";
 
@@ -17,29 +17,29 @@ export function StatusPanel() {
   if (!owner) return null;
 
   const icon = {
-    draft: <FilePen aria-hidden className="size-8 text-text-secondary" />,
-    submitted: <Clock aria-hidden className="size-8 text-warning" />,
-    approved: <CircleCheck aria-hidden className="size-8 text-success" />,
-    rejected: <CircleAlert aria-hidden className="size-8 text-error" />,
-    suspended: <PauseCircle aria-hidden className="size-8 text-error" />,
+    draft: <FilePen aria-hidden className="size-5 shrink-0 text-text-secondary" />,
+    submitted: <Clock aria-hidden className="size-5 shrink-0 text-warning" />,
+    approved: <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />,
+    rejected: <CircleAlert aria-hidden className="size-5 shrink-0 text-error" />,
+    suspended: <PauseCircle aria-hidden className="size-5 shrink-0 text-error" />,
   }[owner.status];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader title={t("title")} />
-      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface shadow-card p-6">
-        <div className="flex items-start gap-4">
+      <section className="flex flex-col max-w-3xl gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+        <div className="flex items-start gap-3">
           {icon}
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-h2">{t(`${owner.status}.title`)}</h2>
-            <p className="text-body text-text-secondary">{t(`${owner.status}.body`)}</p>
-            <p className="text-caption text-text-secondary">{t("updated", { date: format.dateTime(owner.updated_at) })}</p>
+            <h2 className="font-display text-title">{t(`${owner.status}.title`)}</h2>
+            <p className="text-body-sm text-text-secondary">{t(`${owner.status}.body`)}</p>
+            <p className="text-caption font-normal text-text-secondary">{t("updated", { date: format.dateTime(owner.updated_at) })}</p>
           </div>
         </div>
         {owner.status === "rejected" && owner.rejection_reason ? (
-          <div className="rounded-input border border-error bg-error/5 p-4">
-            <p className="text-body-sm font-semibold">{t("reasonTitle")}</p>
-            <p className="whitespace-pre-line text-body">{owner.rejection_reason}</p>
+          <div className="border-l-2 border-error pl-3 text-body-sm">
+            <p className="font-medium">{t("reasonTitle")}</p>
+            <p className="whitespace-pre-line text-text-secondary">{owner.rejection_reason}</p>
           </div>
         ) : null}
         <div className="flex flex-wrap gap-2">

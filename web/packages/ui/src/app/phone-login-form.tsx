@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useId, useState } from "react";
 
 import { Button } from "../components/button";
+import { FieldError } from "../components/field";
 import { Input } from "../components/input";
 import { Label } from "../components/label";
 import { useApiErrorText } from "../lib/use-api-error-toast";
@@ -119,7 +120,7 @@ export function PhoneLoginForm({
     <div className="flex flex-col gap-6">
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4" aria-describedby={error ? errorId : undefined}>
         {step === "phone" ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor={phoneId}>{t("phoneLabel")}</Label>
             <Input
               id={phoneId}
@@ -135,12 +136,12 @@ export function PhoneLoginForm({
             />
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <p className="text-body-sm text-text-secondary">{t("codeSentTo", { phone })}</p>
             {testCode ? (
               <div
                 role="status"
-                className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-2 px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-input border border-border bg-surface-2 px-3 py-2"
               >
                 <span className="text-body-sm tabular-nums">{t("testCode", { code: testCode })}</span>
                 <Button
@@ -171,12 +172,10 @@ export function PhoneLoginForm({
         )}
 
         {error ? (
-          <p id={errorId} role="alert" className="text-body-sm text-error">
-            {error}
-          </p>
+          <FieldError id={errorId}>{error}</FieldError>
         ) : null}
 
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending}>
           {step === "phone" ? t("sendCode") : t("verify")}
         </Button>
 

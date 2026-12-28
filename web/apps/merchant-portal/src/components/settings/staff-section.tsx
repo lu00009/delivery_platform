@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -9,8 +10,8 @@ import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Field } from "@/components/field";
-import { EmptyState, ListSkeleton, QueryError } from "@/components/query-state";
+import { Field } from "@adamago/ui/components/field";
+import { ListSkeleton, QueryError } from "@/components/query-state";
 import { Section } from "@/components/section";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
@@ -109,20 +110,20 @@ export function StaffSection({ merchantId }: { merchantId: string }) {
           }}
         />
       ) : null}
-      {query.isSuccess && staff.length === 0 ? <EmptyState title={t("empty")} body={t("emptyBody")} /> : null}
+      {query.isSuccess && staff.length === 0 ? <EmptyState bare title={t("empty")} body={t("emptyBody")} /> : null}
       {staff.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {staff.map((member) => (
-            <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <span className="flex flex-col">
-                <span className="text-body-sm font-semibold">{member.full_name ?? member.phone}</span>
+                <span className="text-body-sm font-medium">{member.full_name ?? member.phone}</span>
                 <span className="text-caption text-text-secondary">
                   {member.phone} · {member.has_signed_in ? t("active") : t("pending")} ·{" "}
                   {t("added", { date: format.dateTime(member.created_at) })}
                 </span>
               </span>
               <Button
-                variant="ghost"
+                variant="destructive-outline"
                 size="sm"
                 onClick={() => {
                   setRemoving(member);

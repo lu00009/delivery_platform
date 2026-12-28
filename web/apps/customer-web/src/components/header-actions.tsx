@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@adamago/ui/components/button";
+import { cn } from "@adamago/ui/lib/cn";
+import { Button, buttonVariants } from "@adamago/ui/components/button";
 import { ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,13 +18,13 @@ export function CartButton() {
   return (
     <Link
       href="/cart"
-      className="relative flex size-12 items-center justify-center rounded-input hover:bg-surface-2"
+      className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
       aria-label={t("openCart", { count })}
       data-testid="cart-button"
     >
-      <ShoppingBag className="size-6" aria-hidden />
+      <ShoppingBag aria-hidden />
       {count > 0 ? (
-        <span className="absolute right-1 top-1 flex min-w-5 items-center justify-center rounded-chip bg-action px-1 text-caption font-medium text-on-action">
+        <span className="absolute right-0 top-0 flex min-w-4 coarse:right-1 coarse:top-1 items-center justify-center rounded-chip bg-action px-1 text-caption leading-4 text-on-action">
           {count}
         </span>
       ) : null}
@@ -35,24 +36,23 @@ export function AccountButton() {
   const t = useTranslations("shop");
   const session = useSession();
   const openLogin = useLoginDialog();
-  if (session.isPending) return <span className="size-12" aria-hidden />;
+  if (session.isPending) return <span className="size-control" aria-hidden />;
   if (session.data) {
     return (
       <Link
         href="/orders"
-        className="flex size-12 items-center justify-center rounded-input hover:bg-surface-2"
+        className={buttonVariants({ variant: "ghost", size: "icon" })}
         aria-label={t("myOrders")}
       >
-        <User className="size-6" aria-hidden />
+        <User aria-hidden />
       </Link>
     );
   }
   return (
     <Button
-      size="sm"
       variant="secondary"
       aria-label={t("signIn")}
-      className="size-12 px-0 sm:size-auto sm:px-3"
+      className="px-2 sm:px-3"
       onClick={() => {
         openLogin();
       }}

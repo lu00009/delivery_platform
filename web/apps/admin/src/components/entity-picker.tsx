@@ -2,6 +2,7 @@
 
 import { Input } from "@adamago/ui/components/input";
 import { Label } from "@adamago/ui/components/label";
+import { cn } from "@adamago/ui/lib/cn";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -29,10 +30,13 @@ interface EntityPickerProps {
   search: (text: string) => Promise<PickerOption[]>;
   /** The label of an id selected elsewhere (from the URL). */
   resolve: (id: string) => Promise<string>;
+  /** In a filter bar: the small label of the other filters, not a form's. */
+  filter?: boolean;
 }
 
 /** Search-and-pick one merchant, courier, … by name; shows the pick as a removable chip. */
-export function EntityPicker({ label, placeholder, value, onChange, kind, search, resolve }: EntityPickerProps) {
+export function EntityPicker({ label, placeholder, value, onChange, kind, search, resolve, filter = false }: EntityPickerProps) {
+  const labelClass = filter ? "text-caption text-text-secondary" : "text-label";
   const t = useTranslations("picker");
   const id = useId();
   const listId = useId();
@@ -63,9 +67,9 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
 
   if (value !== null) {
     return (
-      <div className="flex flex-col gap-1">
-        <span className="text-body-sm font-medium">{label}</span>
-        <span className="inline-flex min-h-12 items-center gap-2 rounded-input border border-border bg-surface-2 px-3 text-body-sm">
+      <div className={cn("flex flex-col", filter ? "gap-1" : "gap-1.5")}>
+        <span className={labelClass}>{label}</span>
+        <span className="inline-flex min-h-control items-center gap-2 rounded-input border border-border-strong bg-surface-2 pl-3 pr-1 text-body-sm">
           <span className="truncate">{selected.data ?? (selected.isError ? value : t("loading"))}</span>
           <button
             type="button"
@@ -87,8 +91,8 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
   const options = results.data ?? [];
   const showList = term.length > 0;
   return (
-    <div className="relative flex min-w-56 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+    <div className={cn("relative flex min-w-56 flex-col", filter ? "gap-1" : "gap-1.5")}>
+      <Label htmlFor={id} className={labelClass}>{label}</Label>
       <Input
         id={id}
         type="search"
@@ -103,7 +107,7 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
       {showList ? (
         <ul
           id={listId}
-          className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-border bg-surface shadow-lg"
+          className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-border bg-surface py-1 shadow-float"
         >
           {results.isPending ? <li className="px-3 py-2 text-body-sm text-text-secondary">{t("searching")}</li> : null}
           {results.isError ? <li className="px-3 py-2 text-body-sm text-error">{t("error")}</li> : null}
@@ -114,7 +118,7 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
             <li key={option.id}>
               <button
                 type="button"
-                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-2"
+                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-bg"
                 onClick={() => {
                   setText("");
                   setTerm("");
@@ -133,10 +137,11 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
 }
 
 /** An EntityPicker bound to the URL param `name` (a table filter). */
-export function EntityFilter({ name, ...props }: Omit<EntityPickerProps, "value" | "onChange"> & { name: string }) {
+export function EntityFilter({ name, ...props }: Omit<EntityPickerProps, "value" | "onChange" | "filter"> & { name: string }) {
   const { get, set } = useUrlState();
   return (
     <EntityPicker
+      filter
       {...props}
       value={get(name) ?? null}
       onChange={(option) => {

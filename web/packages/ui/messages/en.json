@@ -5,7 +5,10 @@
     "continue": "Continue",
     "signOut": "Sign out",
     "loading": "Loading…",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "close": "Close",
+    "openMenu": "Open menu",
+    "breadcrumb": "Breadcrumb"
   },
   "errors": {
     "noConnection": "You're offline. Check your internet connection and try again.",

@@ -1,5 +1,7 @@
 "use client";
 
+import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
@@ -9,8 +11,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
-import { Field, FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@/components/page-header";
+import { FormDialog } from "@/components/form-dialog";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -93,14 +95,14 @@ function SettingsEditor({ current }: { current: Settings }) {
                   <label key={field.name} className="flex items-center gap-3 text-body-sm sm:col-span-2">
                     <input
                       type="checkbox"
-                      className="size-5"
+                      className="size-4 shrink-0 coarse:size-5"
                       checked={draft[field.name] === "true"}
                       onChange={(event) => {
                         setDraft({ ...draft, [field.name]: String(event.target.checked) });
                       }}
                     />
                     <span className="flex flex-col">
-                      <span className="font-semibold">{t(`field.${field.name}`)}</span>
+                      <span className="font-medium">{t(`field.${field.name}`)}</span>
                       <span className="text-caption text-text-secondary">{t(`hint.${field.name}`)}</span>
                     </span>
                   </label>
@@ -154,27 +156,27 @@ function SettingsEditor({ current }: { current: Settings }) {
         open={confirming}
         onOpenChange={setConfirming}
       >
-        <table className="w-full text-left text-body-sm">
+        <Table>
           <caption className="sr-only">{t("changes")}</caption>
-          <thead className="text-caption text-text-secondary">
+          <TableHead>
             <tr>
-              <th scope="col" className="py-2 pr-3">{t("setting")}</th>
-              <th scope="col" className="py-2 pr-3">{t("before")}</th>
-              <th scope="col" className="py-2">{t("after")}</th>
+              <Th>{t("setting")}</Th>
+              <Th>{t("before")}</Th>
+              <Th>{t("after")}</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {changed.map((field) => (
-              <tr key={field.name} className="border-t border-border">
-                <th scope="row" className="py-2 pr-3 font-normal">
+              <Tr key={field.name}>
+                <Th scope="row" className="h-11 text-body-sm font-normal">
                   {t(`field.${field.name}`)}
-                </th>
-                <td className="py-2 pr-3 text-text-secondary line-through">{show(field, initial[field.name])}</td>
-                <td className="py-2 font-semibold">{show(field, draft[field.name])}</td>
-              </tr>
+                </Th>
+                <Td className="text-text-secondary line-through">{show(field, initial[field.name])}</Td>
+                <Td className="font-medium">{show(field, draft[field.name])}</Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </FormDialog>
     </>
   );

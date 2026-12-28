@@ -29,6 +29,10 @@
     { "fg": "warning", "bg": "bg", "min": 4.5, "why": "Status text on the page background." },
     { "fg": "error", "bg": "bg", "min": 4.5, "why": "Status text on the page background." },
     { "fg": "info", "bg": "bg", "min": 4.5, "why": "Status text on the page background." },
+    { "fg": "success", "bg": "surface-2", "min": 3, "why": "Status dot of a badge on a grouped section (non-text)." },
+    { "fg": "warning", "bg": "surface-2", "min": 3, "why": "Status dot of a badge on a grouped section (non-text)." },
+    { "fg": "error", "bg": "surface-2", "min": 3, "why": "Status dot of a badge on a grouped section (non-text)." },
+    { "fg": "info", "bg": "surface-2", "min": 3, "why": "Status dot of a badge on a grouped section (non-text)." },
     { "fg": "surface", "bg": "text", "min": 4.5, "why": "Cart badge count." },
 
     { "fg": "icon-line", "bg": "icon-bg", "min": 3, "why": "Line icon on its circle (non-text)." },

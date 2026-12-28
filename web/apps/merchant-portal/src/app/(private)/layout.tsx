@@ -1,4 +1,3 @@
-import { AppHeader } from "@adamago/ui/app/app-header";
 import { LanguageSwitcher } from "@adamago/ui/app/language-switcher";
 import { SignOutButton } from "@adamago/ui/app/sign-out-button";
 import { ThemeToggle } from "@adamago/ui/app/theme-toggle";
@@ -26,13 +25,18 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
     tileHost: env.MAP_TILE_HOSTS[0] ?? "https://tile.openstreetmap.org",
   };
   return (
-    <>
-      <AppHeader title={t("title")}>
-        <LanguageSwitcher />
-        <ThemeToggle initial={theme} />
-        <SignOutButton loginPath={authConfig.loginPath} />
-      </AppHeader>
-      <PortalShell config={config}>{children}</PortalShell>
-    </>
+    <PortalShell
+      config={config}
+      brand={t("title")}
+      controls={
+        <>
+          <LanguageSwitcher />
+          <ThemeToggle initial={theme} />
+          <SignOutButton loginPath={authConfig.loginPath} />
+        </>
+      }
+    >
+      {children}
+    </PortalShell>
   );
 }

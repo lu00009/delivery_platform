@@ -3,7 +3,7 @@
 import { Button } from "@adamago/ui/components/button";
 import { useTranslations } from "next-intl";
 
-import { Dialog } from "./dialog";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
 
 export function ConfirmDialog({
   open,
@@ -27,14 +27,14 @@ export function ConfirmDialog({
   const t = useTranslations("common");
   return (
     <Dialog open={open} onClose={onCancel} title={title} description={description}>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           {t("cancel")}
         </Button>
         <Button type="button" variant={destructive ? "destructive" : "primary"} disabled={pending} onClick={onConfirm}>
           {confirmLabel}
         </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

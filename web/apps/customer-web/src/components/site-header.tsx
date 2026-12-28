@@ -1,3 +1,4 @@
+import { IconButton } from "@adamago/ui/components/icon-button";
 import { LanguageSwitcher } from "@adamago/ui/app/language-switcher";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -10,21 +11,19 @@ import { AccountButton, CartButton } from "./header-actions";
 export async function SiteHeader() {
   const t = await getTranslations();
   return (
-    <header className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-5xl items-center gap-1 px-2 py-1 sm:gap-2 sm:px-4">
-        <Link href="/" className="shrink-0 px-1 font-display text-body font-semibold text-action sm:text-title">
+    <header className="sticky top-0 z-10 border-b border-border bg-surface">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-4">
+        <Link href="/" className="shrink-0 px-1 font-display text-label text-text sm:text-title">
           {t("customer.title")}
         </Link>
         <div className="min-w-0 flex-1">
           <AddressButton />
         </div>
-        <Link
-          href="/search"
-          aria-label={t("search.title")}
-          className="flex size-12 shrink-0 items-center justify-center rounded-input hover:bg-surface-2"
-        >
-          <Search className="size-6" aria-hidden />
-        </Link>
+        <IconButton asChild label={t("search.title")}>
+          <Link href="/search">
+            <Search aria-hidden />
+          </Link>
+        </IconButton>
         <CartButton />
         <AccountButton />
       </div>

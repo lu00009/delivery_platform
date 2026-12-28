@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityFilter } from "@/components/entity-picker";
 import { DateFilter, FilterBar, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -72,7 +72,7 @@ export function OrdersBoard() {
       key: "code",
       header: t("code"),
       cell: (o) => (
-        <Link href={`/orders/${o.id}`} className="font-mono font-semibold hover:underline">
+        <Link href={`/orders/${o.id}`} className="font-mono font-medium hover:underline">
           {o.short_code}
         </Link>
       ),
@@ -85,7 +85,7 @@ export function OrdersBoard() {
             header: t("attention"),
             cell: (o: Order) => (
               <span className="flex flex-col gap-1">
-                <span className="font-semibold">{tAttention(o.attention ?? "other")}</span>
+                <span className="font-medium">{tAttention(o.attention ?? "other")}</span>
                 {o.needs_attention_reason ? (
                   <span className="text-caption text-text-secondary">{o.needs_attention_reason}</span>
                 ) : null}
@@ -97,8 +97,8 @@ export function OrdersBoard() {
       : []),
     { key: "merchant", header: t("merchant"), cell: (o) => o.merchant_name },
     { key: "courier", header: t("courier"), cell: (o) => (o.courier_id ? t("assigned") : t("noCourier")) },
-    { key: "total", header: t("total"), className: "text-right", cell: (o) => formatSantim(o.total_santim) },
-    { key: "created", header: t("created"), cell: (o) => formatDateTime(o.created_at) },
+    { key: "total", header: t("total"), numeric: true, cell: (o) => formatSantim(o.total_santim) },
+    { key: "created", secondary: true, header: t("created"), cell: (o) => formatDateTime(o.created_at) },
   ];
 
   return (

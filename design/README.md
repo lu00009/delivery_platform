@@ -55,7 +55,7 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `action` | `#047857` | `#10B981` | Primary button fill; links, focus ring and the selected state of controls. |
 | `on-action` | `#FFFFFF` | `#0F172A` | Label and icon on an action or error fill. |
 | `action-pressed` | `#065F46` | `#34D399` | Pressed and hovered primary button. |
-| `primary-soft` | `#ECFDF5` | `#064E3B` | Selected chips and rows. Background only. |
+| `primary-soft` | `#ECFDF5` | `#064E3B` | Selected chips and options. Background only, never for navigation. |
 | `on-primary-soft` | `#065F46` | `#F1F5F9` | Label and check icon on primary-soft. |
 | `accent` | `#F97316` | `#FB923C` | Fill of deal and urgent badges. Never for buttons or other decoration. |
 | `on-accent` | `#0F172A` | `#0F172A` | Text and icons on an accent fill, in both themes. Never white. |
@@ -63,7 +63,8 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `bg` | `#F8FAFC` | `#0F172A` | App and page background (the gray canvas). |
 | `surface` | `#FFFFFF` | `#1E293B` | Cards, sheets, inputs. |
 | `surface-2` | `#F1F5F9` | `#334155` | Grouped sections, raised sections, skeletons. |
-| `border` | `#E2E8F0` | `#334155` | Dividers and input outlines. Decorative only, never the only sign of focus or state. |
+| `border` | `#E2E8F0` | `#334155` | Dividers, cards and tables. Decorative only, never the only sign of focus or state. |
+| `border-strong` | `#CBD5E1` | `#475569` | Outline of inputs, selects and secondary buttons, and of a card under the pointer. Decorative only. |
 | `text` | `#0F172A` | `#F1F5F9` | Headings, body text, prices and everyday icons. |
 | `text-secondary` | `#475569` | `#94A3B8` | Captions, meta, placeholders, inactive tab labels. On bg and surface only. |
 | `success` | `#047857` | `#34D399` | Delivered, paid, open now. Always with a check icon and text. |
@@ -84,16 +85,18 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 ### Usage rules
 
 - **`primary` is not a color for normal text**, and never goes under small white text: it is 3.77:1 on white in light. Use it for the active tab icon, progress, the tracking line, the courier's marker and headings of 24 px and larger. For emerald text at any size, use `action`.
-- **`action` is the primary button fill**, with `on-action` for its label and icon. Use one primary button per screen, at the bottom within thumb reach. Pressed: `action-pressed`. Disabled: 40% opacity, no shadow.
-- **Secondary button:** transparent or `surface` background, `action` border and label. **Text link:** `action`, underlined in body text.
+- **`action` is the primary button fill**, with `on-action` for its label and icon. Use one primary button per screen; in the apps at the bottom within thumb reach, on the web in the page header or at the end of the form. Pressed: `action-pressed`. Disabled: 40% opacity, no shadow.
+- **Secondary button:** neutral: `surface` background, `border-strong` outline, `text` label. Everything that is not the main action, Cancel included. **Text link:** `action`, underlined in body text.
 - **`primary-soft` is a background only** (selected chips and rows), always with `on-primary-soft` for the label and check icon.
 - **`accent` is a badge fill** (deals, a store's new orders) and always carries `on-accent`, never white. For tangerine text, use `accent-text`. Never use tangerine for a button, a rating or decoration.
-- **Active navigation:** `primary` icon (filled weight) with an `action` label. Inactive items use `text-secondary` for both.
+- **Active navigation:** in the apps' tab bar a `primary` icon (filled weight) with an `action` label; in the web sidebar a `surface-2` row with a `text` label. Inactive items use `text-secondary` for both.
 - **Cart badge:** `text` fill with a `surface` count.
-- **Cards:** `surface` with a `border` outline and, in light mode, the `card` shadow. Grouped sections and skeletons use `surface-2`.
+- **Cards:** `surface` with a `border` outline and no shadow, only around things that belong together. Never a card in a card: separate what is inside with space or a divider. Skeletons use `surface-2`.
+- **Status badges** are neutral: `text` in a thin `border` outline. Only the dot (web) or the icon (apps) carries the status color.
+- **Tables:** `bg` header row with `caption` labels, thin horizontal dividers only, `bg` on hover. Amounts and quantities are right-aligned with tabular figures, header included.
 - **`text-secondary` goes on `bg` and `surface` only.** On `surface-2` and `primary-soft` it falls below 4.5:1 in dark mode; use `text` or `on-primary-soft` there.
 - **`border` is decorative.** Focus is a 2 px `action` ring with a 2 px offset, never only a border color change.
-- **Status colors** (`success`, `warning`, `error`, `info`) always pair with an icon and text, never color alone; `success` always with a check. Use them on `surface` or `bg` (both checked), not on a tint of themselves. Destructive buttons use an `error` fill with an `on-action` label.
+- **Status colors** (`success`, `warning`, `error`, `info`) always pair with text, never color alone. Use them on `surface` or `bg` (both checked), not on a tint of themselves. The button that confirms something destructive has an `error` fill with an `on-action` label; the button that opens that dialog is a secondary button with an `error` label.
 - **Dark mode** is Deep Slate, not pure black, and uses no shadows: raise elements with `surface` and `surface-2` instead. It follows the system setting by default.
 - Any new foreground/background combination needs a contrast check: add it to `contrast-pairs.json`.
 
@@ -117,9 +120,10 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 | Token (Dart / Tailwind) | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
 | `display` / `text-display` | Plus Jakarta Sans, tabular figures | 32 / 40 | 700 | Prices on checkout, OTP and delivery codes |
-| `heading1` / `text-h1` | Plus Jakarta Sans | 24 / 32 | 700 | Screen titles |
-| `heading2` / `text-h2` | Plus Jakarta Sans | 20 / 28 | 600 | Section titles, app bar titles |
-| `title` / `text-title` | Plus Jakarta Sans | 16 / 24 | 600 | Card and list titles, button labels |
+| `heading1` / `text-h1` | Plus Jakarta Sans | 22 / 28 | 600 | Screen and page titles |
+| `heading2` / `text-h2` | Plus Jakarta Sans | 18 / 24 | 600 | App bar and dialog titles, figures in statistics |
+| `title` / `text-title` | Plus Jakarta Sans | 16 / 24 | 600 | Section and card titles; button labels in the apps |
+| `label` / `text-label` | Plus Jakarta Sans in the apps, Noto Sans on the web | 14 / 20 | 600 | Web button, field and tab labels, names in lists |
 | `body` / `text-body` | Noto Sans | 16 / 24 (Ethiopic 16 / 26) | 400 | Body text |
 | `bodySmall` / `text-body-sm` | Noto Sans | 14 / 20 (Ethiopic 14 / 22) | 400 | Secondary body text |
 | `caption` / `text-caption` | Noto Sans | 12 / 16 | 500 | Captions, labels; 12 px is the minimum anywhere |
@@ -134,16 +138,14 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 | Kind | Values | Dart | Tailwind / CSS |
 | --- | --- | --- | --- |
 | Spacing (4 px grid) | 4, 8, 12, 16, 20, 24, 32, 40, 48 | `AdamaGoSpace.s16` | `p-4` (Tailwind numbering: 1 = 4 px) / `--ag-space-16` |
-| Radius: inputs, small buttons | 8 | `AdamaGoRadius.input` | `rounded-input` |
-| Radius: buttons, cards, product and merchant images | 12 | `AdamaGoRadius.button`, `.card` | `rounded-button`, `rounded-card` |
-| Radius: bottom sheets and modals (top corners) | 16 | `AdamaGoRadius.sheetTop` | `rounded-t-sheet` |
+| Radius: inputs, buttons, cards, product and merchant images | 8 | `AdamaGoRadius.input`, `.button`, `.card` | `rounded-input`, `rounded-button`, `rounded-card` |
+| Radius: bottom sheets (top corners) and modals | 12 | `AdamaGoRadius.sheetTop` | `rounded-t-sheet` |
 | Radius: chips and badges | 999 | `AdamaGoRadius.chip` | `rounded-chip` |
-| Shadow: cards | 0 2 8 rgba(15, 23, 42, 0.08) | `AdamaGoShadow.card` | `shadow-card` |
 | Shadow: floating elements | 0 4 16 rgba(15, 23, 42, 0.12) | `AdamaGoShadow.float` | `shadow-float` |
 
 - Use only the spacing scale; no one-off values. Screen side padding is 16 on phones, 24 on tablets and 32 on desktop.
-- Touch targets are at least 48 × 48 dp, with 8 dp between them. Courier primary actions are 64 dp tall and full width.
-- White cards lift off the gray canvas with the `card` shadow; `float` is for elements over the content (cart bar, bottom sheets). Shadows are for light mode only.
+- Touch targets in the apps are at least 48 × 48 dp, with 8 dp between them. Courier primary actions are 64 dp tall and full width.
+- White cards stand on the gray canvas with a `border` outline alone. `float` is for elements over the content (cart bar, bottom sheets, modals). Shadows are for light mode only.
 
 ## Using the tokens
 
@@ -165,6 +167,22 @@ module.exports = { presets: [require('../../../design/tokens/build/tailwind-pres
 ```
 
 Classes: `bg-bg`, `bg-surface`, `text-text`, `text-text-secondary`, `bg-action text-on-action`, `text-action`, `border-border`, `text-h1`, `font-display`, `rounded-card`, `shadow-float`. Dark mode follows `prefers-color-scheme`, and `data-theme="dark"` or `data-theme="light"` on `<html>` overrides it.
+
+### Web components
+
+`web/packages/ui` has the shared parts; build pages from them, not from new class lists.
+
+| Component (`@adamago/ui/…`) | For |
+| --- | --- |
+| `components/button`, `icon-button` | `primary`, `secondary`, `ghost`, `link`, `destructive`, `destructive-outline`. An icon button always has a `label`: its accessible name and its tooltip |
+| `components/field`, `input`, `select`, `textarea`, `choice` | A control with its label, hint and error; radio rows and filter chips |
+| `components/table`, `pager`, `tabs` | `TableCard`, `Table`, `Th`/`Td` (`numeric` for amounts), previous / next, underlined tabs |
+| `components/badge`, `notice` | Status badge, count, a message in the page |
+| `components/card`, `page-header`, `dialog` | `Card`, `Stat`, `PageHeader` with breadcrumbs, the one modal |
+| `components/states`, `skeleton` | Empty, failed and loading states |
+| `app/app-shell`, `app/auth-page` | The dashboards' sidebar and top bar; the sign-in pages |
+
+Control heights follow the pointer: 32, 36 and 44 px (`min-h-control-sm`, `-control`, `-control-lg`) with a mouse, 40 and 48 px on touch screens. `coarse:` styles only touch screens.
 
 ## Fonts
 

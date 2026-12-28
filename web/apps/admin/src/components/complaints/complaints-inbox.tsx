@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -67,7 +67,7 @@ export function ComplaintsInbox() {
       header: t("complaint"),
       cell: (c) => (
         <Link href={`/complaints/${c.id}`} className="flex flex-col hover:underline">
-          <span className="font-semibold">{tCategory(c.category)}</span>
+          <span className="font-medium">{tCategory(c.category)}</span>
           <span className="text-caption text-text-secondary">
             {c.description.length > EXCERPT ? `${c.description.slice(0, EXCERPT)}…` : c.description}
           </span>
@@ -83,8 +83,8 @@ export function ComplaintsInbox() {
         c.assigned_admin_id === null ? t("unassigned") : c.assigned_admin_id === adminId ? t("me") : t("someoneElse"),
     },
     { key: "order", header: t("order"), cell: (c) => (c.order_id ? t("linked") : "—") },
-    { key: "created", header: t("created"), cell: (c) => formatDateTime(c.created_at) },
-    { key: "updated", header: t("updated"), cell: (c) => formatDateTime(c.updated_at) },
+    { key: "created", secondary: true, header: t("created"), cell: (c) => formatDateTime(c.created_at) },
+    { key: "updated", secondary: true, header: t("updated"), cell: (c) => formatDateTime(c.updated_at) },
   ];
 
   return (

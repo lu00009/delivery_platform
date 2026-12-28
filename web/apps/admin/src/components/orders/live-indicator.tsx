@@ -10,11 +10,11 @@ export function LiveIndicator() {
   const t = useTranslations("realtime");
   const state = useRealtimeState();
   return (
-    <span role="status" className="inline-flex items-center gap-2 text-body-sm text-text-secondary">
+    <span role="status" className="inline-flex items-center gap-1.5 text-caption text-text-secondary">
       <span
         aria-hidden
         className={cn(
-          "size-2 rounded-full",
+          "size-1.5 rounded-chip",
           state === "live" ? "bg-success" : state === "connecting" ? "bg-warning" : "bg-text-secondary",
         )}
       />

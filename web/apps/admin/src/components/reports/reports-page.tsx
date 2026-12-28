@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { DateFilter, FilterBar, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -91,9 +92,9 @@ export function ReportsPage() {
         {t("range", { from: formatDate(params.from_date), to: formatDate(params.to_date), days })}
       </p>
       {rangeError ? (
-        <p role="alert" className="rounded-card border border-error/40 bg-error/10 p-4 text-body-sm">
+        <Notice role="alert" tone="error">
           {rangeError}
-        </p>
+        </Notice>
       ) : tab === "parcels" ? (
         <ParcelsReport params={params} />
       ) : (

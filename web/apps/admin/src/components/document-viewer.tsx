@@ -59,7 +59,7 @@ export function DocumentViewer<Type extends string>({
                 setSelectedId(document.id);
               }}
             >
-              <span className="text-body-sm font-semibold">{typeLabel(document.type)}</span>
+              <span className="text-body-sm font-medium">{typeLabel(document.type)}</span>
               <span className="flex items-center gap-2 text-caption text-text-secondary">
                 <StatusBadge status={document.status} label={tStatus(document.status)} />
                 {formatDateTime(document.created_at)}
@@ -70,7 +70,7 @@ export function DocumentViewer<Type extends string>({
       </ul>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-body-sm font-semibold">{typeLabel(selected.type)}</span>
+          <span className="text-body-sm font-medium">{typeLabel(selected.type)}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={onRefresh}>
               {t("refreshLinks")}

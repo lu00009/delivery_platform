@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { FieldError } from "@adamago/ui/components/field";
 import { Button } from "@adamago/ui/components/button";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { Thumb } from "@adamago/ui/components/thumb";
@@ -16,7 +18,7 @@ import { CART_QUERY_KEY, type CartProblem, useCart } from "@/lib/cart/use-cart";
 import { QuantityStepper } from "./add-to-cart";
 import { merchantHref, OpenBadge, Price } from "./cards";
 import { useLoginDialog } from "./login-dialog";
-import { EmptyState, LoadError } from "./states";
+import { LoadError } from "./states";
 
 export function CartView() {
   const t = useTranslations("cart");
@@ -68,11 +70,11 @@ export function CartView() {
   const busy = cart.setQuantity.isPending || cart.remove.isPending;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {view.groups.map((group) => (
-        <section key={group.merchantId} className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-3 sm:p-4">
+        <section key={group.merchantId} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
           <header className="flex flex-wrap items-center justify-between gap-2">
-            <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="text-title hover:text-action">
+            <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="font-display text-title hover:underline">
               {group.merchantName}
             </Link>
             {group.isOpenNow !== null ? <OpenBadge open={group.isOpenNow} /> : null}
@@ -82,7 +84,7 @@ export function CartView() {
               <li key={line.id} className="flex flex-wrap gap-3 py-3" data-testid="cart-line">
                 <Thumb src={line.imageUrl} iconKey={line.iconKey} alt="" className="size-16 shrink-0 rounded-input" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-title">{line.name}</span>
+                  <span className="text-label">{line.name}</span>
                   {line.optionNames.length > 0 ? (
                     <span className="text-body-sm text-text-secondary">{line.optionNames.join(", ")}</span>
                   ) : null}
@@ -90,7 +92,7 @@ export function CartView() {
                   {line.problems.map((problem) => (
                     <ProblemNote key={problem} problem={problem} />
                   ))}
-                  <Price santim={line.lineTotalSantim} className="font-medium" />
+                  <Price santim={line.lineTotalSantim} className="text-body-sm" />
                 </div>
                 <div className="flex w-full items-center justify-between sm:w-auto sm:flex-col sm:items-end">
                   <QuantityStepper
@@ -116,7 +118,7 @@ export function CartView() {
               </li>
             ))}
           </ul>
-          <p className="flex justify-between text-body-sm">
+          <p className="flex justify-between border-t border-border pt-3 text-body-sm">
             <span>{t("merchantSubtotal")}</span>
             <Price santim={group.subtotalSantim} />
           </p>
@@ -128,13 +130,13 @@ export function CartView() {
           <span>{t("subtotal", { count: view.itemCount })}</span>
           <Price santim={view.subtotalSantim} />
         </p>
-        <p className="text-caption text-text-secondary">{t("feesAtCheckout")}</p>
+        <p className="text-caption font-normal text-text-secondary">{t("feesAtCheckout")}</p>
         {view.hasProblems ? (
-          <p role="alert" className="text-body-sm text-error">
+          <FieldError>
             {t("fixProblems")}
-          </p>
+          </FieldError>
         ) : null}
-        <Button onClick={checkout} disabled={view.hasProblems || continuing} data-testid="go-to-checkout">
+        <Button size="lg" onClick={checkout} disabled={view.hasProblems || continuing} data-testid="go-to-checkout">
           {cart.signedIn ? t("checkout") : t("signInToCheckout")}
         </Button>
       </div>

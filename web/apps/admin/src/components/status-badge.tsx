@@ -1,41 +1,48 @@
-import { cn } from "@adamago/ui/lib/cn";
-import { CircleCheck } from "lucide-react";
-
-type Tone = "neutral" | "info" | "success" | "warning" | "error";
-
-const TONES: Record<Tone, string> = {
-  neutral: "bg-surface text-text-secondary ring-1 ring-inset ring-current",
-  info: "bg-surface text-info ring-1 ring-inset ring-current",
-  success: "bg-surface text-success ring-1 ring-inset ring-current",
-  warning: "bg-warning/20 text-text",
-  error: "bg-surface text-error ring-1 ring-inset ring-current",
-};
+import { Badge, type Tone } from "@adamago/ui/components/badge";
 
 const STATUS_TONES: Record<string, Tone> = {
-  draft: "neutral",
-  submitted: "info",
+  // Waiting for someone to act.
+  submitted: "warning",
+  pending: "warning",
+  pending_payment: "warning",
+  payment_confirmed: "warning",
+  searching_courier: "warning",
+  requested: "warning",
+  manual_required: "warning",
+  open: "warning",
+  // Under way.
+  offered: "info",
+  initiated: "info",
+  running: "info",
+  in_progress: "info",
+  accepted: "info",
+  preparing: "info",
+  ready_for_pickup: "info",
+  courier_assigned: "info",
+  courier_at_pickup: "info",
+  picked_up: "info",
+  on_the_way: "info",
+  at_dropoff: "info",
+  returning: "info",
+  // Done, or in good standing.
   approved: "success",
   active: "success",
+  verified: "success",
   delivered: "success",
+  succeeded: "success",
+  paid: "success",
+  processed: "success",
+  ready: "success",
+  resolved: "success",
+  // Went wrong.
   rejected: "error",
   suspended: "error",
-  cancelled: "error",
   failed: "error",
-  deleted: "neutral",
+  refused_at_pickup: "error",
+  // Everything else (draft, cancelled, expired, refunded, …) is over or not started: neutral.
 };
 
-/** A status chip; `label` is the human text, `status` picks the colour. */
+/** A status badge; `label` is the human text, `status` picks the dot's color. */
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  const tone = STATUS_TONES[status] ?? "neutral";
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-chip px-2 py-1 text-caption font-semibold",
-        TONES[tone],
-      )}
-    >
-      {tone === "success" ? <CircleCheck className="size-3" aria-hidden /> : null}
-      {label}
-    </span>
-  );
+  return <Badge tone={STATUS_TONES[status] ?? "neutral"}>{label}</Badge>;
 }

@@ -7,9 +7,9 @@ import { Button } from "../components/button";
 export function NotFoundState({ homeHref = "/" }: { homeHref?: string }) {
   const t = useTranslations();
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-12 text-center">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center">
       <h1 className="font-display text-h1">{t("states.notFoundTitle")}</h1>
-      <p className="text-body text-text-secondary">{t("states.notFoundBody")}</p>
+      <p className="text-body-sm text-text-secondary">{t("states.notFoundBody")}</p>
       <Button asChild variant="secondary">
         <Link href={homeHref}>{t("common.backHome")}</Link>
       </Button>

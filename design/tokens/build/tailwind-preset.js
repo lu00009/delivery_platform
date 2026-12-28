@@ -26,6 +26,7 @@ module.exports = {
         "surface": 'rgb(var(--ag-color-surface-rgb) / <alpha-value>)',
         "surface-2": 'rgb(var(--ag-color-surface-2-rgb) / <alpha-value>)',
         "border": 'rgb(var(--ag-color-border-rgb) / <alpha-value>)',
+        "border-strong": 'rgb(var(--ag-color-border-strong-rgb) / <alpha-value>)',
         "text": 'rgb(var(--ag-color-text-rgb) / <alpha-value>)',
         "text-secondary": 'rgb(var(--ag-color-text-secondary-rgb) / <alpha-value>)',
         "success": 'rgb(var(--ag-color-success-rgb) / <alpha-value>)',
@@ -57,6 +58,10 @@ module.exports = {
         "title": [
           'var(--ag-text-title-size)',
           { lineHeight: 'var(--ag-text-title-line-height)', fontWeight: 'var(--ag-text-title-weight)' },
+        ],
+        "label": [
+          'var(--ag-text-label-size)',
+          { lineHeight: 'var(--ag-text-label-line-height)', fontWeight: 'var(--ag-text-label-weight)' },
         ],
         "body": [
           'var(--ag-text-body-size)',
@@ -91,7 +96,6 @@ module.exports = {
         "chip": 'var(--ag-radius-chip)',
       },
       boxShadow: {
-        "card": 'var(--ag-shadow-card)',
         "float": 'var(--ag-shadow-float)',
       },
     },

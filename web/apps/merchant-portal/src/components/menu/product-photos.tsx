@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@adamago/ui/components/button";
+import { IconButton } from "@adamago/ui/components/icon-button";
+import { FieldError } from "@adamago/ui/components/field";
 import { Thumb } from "@adamago/ui/components/thumb";
 import { cn } from "@adamago/ui/lib/cn";
 import { ArrowLeft, ArrowRight, ImagePlus, RefreshCw, Trash2 } from "lucide-react";
@@ -149,16 +150,12 @@ export function ProductPhotos({
                 ) : null}
               </div>
               <span className="flex justify-between">
-                <Button type="button" size="sm" variant="ghost" className="px-2" aria-label={t("moveLeft")} disabled={uploading || index === 0} onClick={() => { move(index, -1); }}>
+                <IconButton size="sm" label={t("moveLeft")} disabled={uploading || index === 0} onClick={() => { move(index, -1); }}>
                   <ArrowLeft aria-hidden />
-                </Button>
-                <Button
-                  type="button"
+                </IconButton>
+                <IconButton
                   size="sm"
-                  variant="ghost"
-                  className="px-2"
-                  aria-label={t("replaceImage")}
-                  title={t("replaceImage")}
+                  label={t("replaceImage")}
                   disabled={uploading}
                   onClick={() => {
                     setReplacing(photo.key);
@@ -166,24 +163,20 @@ export function ProductPhotos({
                   }}
                 >
                   <RefreshCw aria-hidden />
-                </Button>
-                <Button
-                  type="button"
+                </IconButton>
+                <IconButton
                   size="sm"
-                  variant="ghost"
-                  className="px-2"
-                  aria-label={t("removeImage")}
-                  title={t("removeImage")}
+                  label={t("removeImage")}
                   disabled={uploading}
                   onClick={() => {
                     onChange((current) => current.filter((p) => p.key !== photo.key));
                   }}
                 >
                   <Trash2 aria-hidden />
-                </Button>
-                <Button type="button" size="sm" variant="ghost" className="px-2" aria-label={t("moveRight")} disabled={uploading || index === photos.length - 1} onClick={() => { move(index, 1); }}>
+                </IconButton>
+                <IconButton size="sm" label={t("moveRight")} disabled={uploading || index === photos.length - 1} onClick={() => { move(index, 1); }}>
                   <ArrowRight aria-hidden />
-                </Button>
+                </IconButton>
               </span>
             </li>
           );
@@ -206,13 +199,13 @@ export function ProductPhotos({
               {...drop}
               onClick={() => addInput.current?.click()}
               className={cn(
-                "flex w-full flex-col items-center justify-center gap-2 rounded-input border-2 border-dashed border-border p-3 text-center hover:border-action hover:bg-primary-soft",
+                "flex w-full flex-col items-center justify-center gap-2 rounded-input border border-dashed border-border-strong p-3 text-center transition-colors hover:border-action hover:bg-bg",
                 photos.length === 0 ? "h-full min-h-40" : "aspect-square",
                 dragging && "border-action bg-primary-soft",
               )}
             >
-              <ImagePlus aria-hidden className="size-6 text-action" />
-              <span className="text-body-sm font-semibold">{photos.length === 0 ? t("dropPhotos") : t("addImage")}</span>
+              <ImagePlus aria-hidden className="size-5 text-text-secondary" />
+              <span className="text-label">{photos.length === 0 ? t("dropPhotos") : t("addImage")}</span>
               {photos.length === 0 ? <span className="text-caption text-text-secondary">{t("photoTypes")}</span> : null}
             </button>
           </li>
@@ -221,9 +214,9 @@ export function ProductPhotos({
 
       {progress !== null ? <UploadProgress progress={progress} onCancel={cancel} /> : null}
       {error ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {error}
-        </p>
+        </FieldError>
       ) : null}
     </div>
   );

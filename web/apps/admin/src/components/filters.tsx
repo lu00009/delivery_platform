@@ -2,7 +2,8 @@
 
 import { Input } from "@adamago/ui/components/input";
 import { Label } from "@adamago/ui/components/label";
-import { cn } from "@adamago/ui/lib/cn";
+import { Select } from "@adamago/ui/components/select";
+import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useState } from "react";
 
@@ -12,7 +13,7 @@ const SEARCH_DELAY_MS = 350;
 
 /** A row of filters above a table. */
 export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-3">{children}</div>;
+  return <div className="flex flex-wrap items-end gap-x-3 gap-y-2">{children}</div>;
 }
 
 /** Free-text filter written to the URL param `name` after the admin stops typing. */
@@ -41,17 +42,24 @@ export function SearchFilter({ name = "q", label, placeholder }: { name?: string
   }, [value, current, name, set]);
 
   return (
-    <div className="flex min-w-64 flex-1 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="search"
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => {
-          setValue(event.target.value);
-        }}
-      />
+    <div className="flex w-full flex-col gap-1 sm:w-72">
+      <Label htmlFor={id} className="text-caption text-text-secondary">{label}</Label>
+      <span className="relative">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-text-secondary"
+        />
+        <Input
+          id={id}
+          type="search"
+          className="pl-8"
+          value={value}
+          placeholder={placeholder}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
+        />
+      </span>
     </div>
   );
 }
@@ -77,11 +85,10 @@ export function SelectFilter({
   const id = useId();
   const { get, set } = useUrlState();
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      <select
+    <div className="flex min-w-36 flex-1 flex-col gap-1 sm:flex-none">
+      <Label htmlFor={id} className="text-caption text-text-secondary">{label}</Label>
+      <Select
         id={id}
-        className={selectClass}
         value={get(name) ?? ""}
         onChange={(event) => {
           set({ [name]: event.target.value || null });
@@ -93,7 +100,7 @@ export function SelectFilter({
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -103,12 +110,11 @@ export function DateFilter({ name, label }: { name: string; label: string }) {
   const id = useId();
   const { get, set } = useUrlState();
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="flex min-w-36 flex-1 flex-col gap-1 sm:flex-none">
+      <Label htmlFor={id} className="text-caption text-text-secondary">{label}</Label>
       <Input
         id={id}
         type="date"
-        className="w-auto"
         value={get(name) ?? ""}
         onChange={(event) => {
           set({ [name]: event.target.value || null });
@@ -117,8 +123,3 @@ export function DateFilter({ name, label }: { name: string; label: string }) {
     </div>
   );
 }
-
-export const selectClass = cn(
-  "min-h-12 rounded-input border border-border bg-surface px-3 text-body text-text",
-  "disabled:cursor-not-allowed disabled:opacity-40",
-);

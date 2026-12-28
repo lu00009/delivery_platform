@@ -154,7 +154,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     : l.checkoutPay(formatMoney(context, quote.total)),
                 icon: AgIcons.creditCard,
                 size: AgButtonSize.pay,
-                pill: true,
                 expand: true,
                 loading: s.paying,
                 onPressed: s.canPay ? () => unawaited(_pay()) : null,

@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -11,9 +13,8 @@ export function RequirePermission({ permission, children }: { permission: Permis
   const { can } = usePermissions();
   if (can(permission)) return children;
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-card border border-border bg-surface shadow-card p-6">
-      <h1 className="font-display text-h2">{t("deniedTitle")}</h1>
-      <p className="text-body text-text-secondary">{t("deniedBody", { permission })}</p>
+    <div role="alert">
+      <EmptyState icon={Lock} title={t("deniedTitle")} body={t("deniedBody", { permission })} />
     </div>
   );
 }

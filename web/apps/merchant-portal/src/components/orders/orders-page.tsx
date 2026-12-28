@@ -1,13 +1,17 @@
 "use client";
 
+import { Tab, TabList } from "@adamago/ui/components/tabs";
+import { CountBadge } from "@adamago/ui/components/badge";
+import { EmptyState } from "@adamago/ui/components/states";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { cn } from "@adamago/ui/lib/cn";
+import { ClipboardList } from "lucide-react";
 import { useQueries } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/page-header";
-import { EmptyState, ListSkeleton, QueryError } from "@/components/query-state";
+import { PageHeader } from "@adamago/ui/components/page-header";
+import { ListSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { adamaToday, useFormat } from "@/lib/format";
 import { useMerchant } from "@/lib/merchant";
@@ -25,8 +29,8 @@ const TABS = {
   ready: { statuses: ["ready_for_pickup", "courier_assigned"], today: false },
   completed: { statuses: ["picked_up", "on_the_way", "delivered"], today: true },
 } as const satisfies Record<string, { statuses: readonly OrderStatus[]; today: boolean }>;
-type Tab = keyof typeof TABS;
-const TAB_KEYS = Object.keys(TABS) as Tab[];
+type TabKey = keyof typeof TABS;
+const TAB_KEYS = Object.keys(TABS) as TabKey[];
 // Without the live connection, look for new orders every 30 s instead.
 const FALLBACK_REFETCH_MS = 30_000;
 
@@ -38,7 +42,7 @@ export function OrdersPage() {
   const t = useTranslations("orders");
   const { merchantId } = useMerchant();
   const { status: live } = useRealtime();
-  const [tab, setTab] = useState<Tab>("new");
+  const [tab, setTab] = useState<TabKey>("new");
   const [selected, setSelected] = useState<string | null>(null);
   const today = adamaToday();
 
@@ -58,7 +62,7 @@ export function OrdersPage() {
     })),
   });
 
-  const byTab = (key: Tab) => {
+  const byTab = (key: TabKey) => {
     const indexes = statuses.flatMap((s, i) => (s.key === key ? [i] : []));
     const items = indexes.flatMap((i) => results[i]?.data?.items ?? []);
     const pending = indexes.some((i) => results[i]?.isPending);
@@ -73,41 +77,28 @@ export function OrdersPage() {
   const current = byTab(tab);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader title={t("title")} />
-      <div role="tablist" aria-label={t("tabs")} className="flex flex-wrap gap-2">
+      <TabList aria-label={t("tabs")}>
         {TAB_KEYS.map((key) => {
           const count = byTab(key).items.length;
           return (
-            <button
+            <Tab
               key={key}
-              role="tab"
-              type="button"
-              aria-selected={tab === key}
+              selected={tab === key}
               onClick={() => {
                 setTab(key);
                 setSelected(null);
               }}
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-4 py-2 text-body-sm",
-                tab === key ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
-              )}
             >
               {t(`tab.${key}`)}
-              <span
-                className={cn(
-                  "min-w-6 rounded-full px-2 text-caption",
-                  key === "new" && count > 0 ? "bg-accent text-on-accent" : "bg-surface-2",
-                )}
-              >
-                {count}
-              </span>
-            </button>
+              <CountBadge urgent={key === "new" && count > 0}>{count}</CountBadge>
+            </Tab>
           );
         })}
-      </div>
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <div role="tabpanel" className="flex flex-col gap-3 lg:w-96 lg:shrink-0">
+      </TabList>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <div role="tabpanel" className="flex flex-col gap-3 lg:w-80 lg:shrink-0 xl:w-96">
           {current.pending && current.items.length === 0 ? <ListSkeleton /> : null}
           {current.error && current.items.length === 0 ? <QueryError error={current.error} onRetry={current.retry} /> : null}
           {!current.pending && !current.error && current.items.length === 0 ? <EmptyState title={t(`empty.${tab}`)} /> : null}
@@ -135,9 +126,9 @@ export function OrdersPage() {
               }}
             />
           ) : (
-            <p className="hidden rounded-card border border-dashed border-border p-10 text-center text-body-sm text-text-secondary lg:block">
-              {t("selectOrder")}
-            </p>
+            <div className="hidden lg:block">
+              <EmptyState title={t("selectOrder")} icon={ClipboardList} />
+            </div>
           )}
         </div>
       </div>
@@ -155,13 +146,13 @@ function OrderCard({ order, active, onSelect }: { order: OrderSummary; active: b
       onClick={onSelect}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "flex w-full flex-col gap-1 rounded-card border bg-surface p-4 text-left",
-        active ? "border-action ring-2 ring-action/30" : "border-border hover:bg-surface-2",
+        "flex w-full flex-col gap-1 rounded-card border bg-surface px-4 py-3 text-left transition-colors",
+        active ? "border-action ring-1 ring-action" : "border-border hover:border-border-strong",
       )}
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="font-display text-title">#{order.short_code}</span>
-        <span className="text-body-sm font-semibold">{format.money(order.subtotal_santim)}</span>
+        <span className="text-label">#{order.short_code}</span>
+        <span className="text-body-sm tabular-nums">{format.money(order.subtotal_santim)}</span>
       </span>
       <span className="text-caption text-text-secondary">
         {ts(order.status)} · {t("items", { count: order.item_count })} · {t("placedAt", { time: format.time(order.created_at) })}

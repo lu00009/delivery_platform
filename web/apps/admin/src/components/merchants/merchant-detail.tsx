@@ -1,17 +1,16 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { DocumentViewer } from "@/components/document-viewer";
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -109,7 +108,7 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
           pending={mutation.isPending}
           onConfirm={run("suspend")}
           trigger={(open) => (
-            <Button variant="destructive" onClick={open}>
+            <Button variant="destructive-outline" onClick={open}>
               {t("suspend")}
             </Button>
           )}
@@ -137,21 +136,23 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
 
   return (
     <>
-      <Link href="/merchants" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
-      <PageHeader title={merchant.name} actions={actions} />
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={merchant.status} label={tStatus(merchant.status)} />
-        <span className="text-body-sm text-text-secondary">{tCategory(merchant.category)}</span>
-      </div>
+      <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/merchants" }]}
+        title={merchant.name}
+        badge={
+          <>
+            <StatusBadge status={merchant.status} label={tStatus(merchant.status)} />
+            <span className="text-body-sm text-text-secondary">{tCategory(merchant.category)}</span>
+          </>
+        }
+        actions={actions}
+      />
       {merchant.status === "rejected" && merchant.rejection_reason ? (
-        <p className="rounded-card border border-error/40 bg-error/10 p-4 text-body-sm">
+        <Notice tone="error">
           {t("rejectedBecause", { reason: merchant.rejection_reason })}
-        </p>
+        </Notice>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("info")}</CardTitle>

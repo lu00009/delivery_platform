@@ -1,3 +1,5 @@
+import { Notice } from "@adamago/ui/components/notice";
+import { EmptyState } from "@adamago/ui/components/states";
 import type { Schemas } from "@adamago/api-client";
 import { Thumb } from "@adamago/ui/components/thumb";
 import { storeIconKeys } from "@adamago/ui/lib/store-icons";
@@ -10,7 +12,7 @@ import { CategoryIcon, merchantHref, MerchantLogo, OpenBadge } from "@/component
 import { MenuSection } from "@/components/menu-section";
 import { MerchantDistance } from "@/components/merchant-distance";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { EmptyState, OfflineBanner } from "@/components/states";
+import { OfflineBanner } from "@/components/states";
 import { getMerchant } from "@/lib/public-fetch";
 
 export const revalidate = 60;
@@ -71,11 +73,11 @@ export default async function MerchantPage({ params }: { params: Params }) {
           />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <MerchantLogo merchant={merchant} className="size-14" />
+              <MerchantLogo merchant={merchant} className="size-10" />
               <h1 className="font-display text-h1">{merchant.name}</h1>
               <OpenBadge open={merchant.is_open_now} />
             </div>
-            {merchant.description ? <p className="text-body text-text-secondary">{merchant.description}</p> : null}
+            {merchant.description ? <p className="text-body-sm text-text-secondary">{merchant.description}</p> : null}
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-text-secondary">
               <span className="flex items-center gap-1">
                 <CategoryIcon category={merchant.category} className="size-4" />
@@ -105,9 +107,7 @@ export default async function MerchantPage({ params }: { params: Params }) {
         </header>
 
         {!merchant.is_open_now ? (
-          <p role="status" className="rounded-card bg-surface-2 px-4 py-3 text-body-sm">
-            {t("merchantClosedNotice")}
-          </p>
+          <Notice role="status">{t("merchantClosedNotice")}</Notice>
         ) : null}
 
         {merchant.sections.length === 0 ? (

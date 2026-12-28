@@ -1,14 +1,14 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
 import { ApiError, type Schemas, unwrap } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { Skeleton } from "@adamago/ui/components/skeleton";
-import { cn } from "@adamago/ui/lib/cn";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type SubmitEvent, useId, useState } from "react";
 
-import { Field } from "@/components/field";
+import { Field } from "@adamago/ui/components/field";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
 
@@ -182,15 +182,12 @@ function Form({
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-body-sm text-text-secondary">{t("hint")}</p>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-body-sm font-semibold">{t("method")}</legend>
+        <legend className="mb-1.5 text-label">{t("method")}</legend>
         <div className="flex flex-wrap gap-2">
           {methods.map((option) => (
             <label
               key={option.value}
-              className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-body-sm",
-                method === option.value ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
-              )}
+              className={choiceVariants({ selected: method === option.value })}
             >
               <input
                 type="radio"

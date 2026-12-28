@@ -1,5 +1,7 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { EmptyState } from "@adamago/ui/components/states";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { Skeleton } from "@adamago/ui/components/skeleton";
@@ -17,7 +19,7 @@ import { DEFAULT_LOCATION } from "@/lib/location";
 
 import { useDeliveryLocation } from "./address-picker";
 import { MerchantCard, OpenBadge, Price, productHref } from "./cards";
-import { EmptyState, LoadError } from "./states";
+import { LoadError } from "./states";
 
 type Category = Schemas["MerchantCategory"];
 const CATEGORIES: Category[] = ["food", "grocery_shop", "pharmacy"];
@@ -118,11 +120,7 @@ export function SearchView() {
     (p) => (!openNow || p.merchant.is_open_now) && (!category || listed.has(p.merchant.id)),
   );
 
-  const chip = (active: boolean) =>
-    cn(
-      "min-h-10 rounded-chip border px-3 text-body-sm",
-      active ? "border-action bg-primary-soft font-medium text-on-primary-soft" : "border-border bg-surface text-text-secondary",
-    );
+  const chip = (active: boolean) => choiceVariants({ shape: "chip", selected: active });
 
   return (
     <div className="flex flex-col gap-6">
@@ -131,7 +129,7 @@ export function SearchView() {
           {t("label")}
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-text-secondary" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-secondary" aria-hidden />
           <Input
             id={inputId}
             type="search"
@@ -139,7 +137,7 @@ export function SearchView() {
             enterKeyHint="search"
             maxLength={100}
             placeholder={t("placeholder")}
-            className="pl-10"
+            className="pl-9"
             value={text}
             onChange={(event) => {
               setText(event.target.value);
@@ -164,7 +162,7 @@ export function SearchView() {
 
       {searching ? (
         <section aria-labelledby="product-results" className="flex flex-col gap-3">
-          <h2 id="product-results" className="font-display text-h2">
+          <h2 id="product-results" className="font-display text-title">
             {t("products")}
           </h2>
           {products.isPending ? (
@@ -177,14 +175,14 @@ export function SearchView() {
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {productHits.map((p) => (
                 <li key={p.id}>
-                  <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3 hover:border-action">
+                  <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong">
                     <Thumb src={p.thumbnail_url} iconKey={p.icon_key} alt="" className="size-16 shrink-0 rounded-input" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-title">{p.name}</span>
+                      <span className="text-label">{p.name}</span>
                       <span className="flex flex-wrap items-center gap-2 text-body-sm text-text-secondary">
                         {p.merchant.name} <OpenBadge open={p.merchant.is_open_now} />
                       </span>
-                      <Price santim={p.price_santim} className="font-medium" />
+                      <Price santim={p.price_santim} className="text-body-sm" />
                     </span>
                   </Link>
                 </li>
@@ -195,7 +193,7 @@ export function SearchView() {
       ) : null}
 
       <section aria-labelledby="merchant-results" className="flex flex-col gap-3">
-        <h2 id="merchant-results" className="font-display text-h2">
+        <h2 id="merchant-results" className="font-display text-title">
           {t("merchants")}
         </h2>
         {merchants.isPending ? (

@@ -1,15 +1,16 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
+import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
 import { unwrap } from "@adamago/api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -56,13 +57,16 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
 
   return (
     <>
-      <Link href="/orders" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/orders" }]}
         title={t("orderTitle", { code: order.short_code })}
         description={t("placedAt", { time: formatDateTime(order.created_at) })}
+        badge={
+          <>
+            <StatusBadge status={order.status} label={tStatus(order.status)} />
+            <span className="text-body-sm text-text-secondary">{t(`dispatch.${order.dispatch_status}`)}</span>
+          </>
+        }
         actions={
           <>
             <LiveIndicator />
@@ -75,20 +79,15 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
           </>
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={order.status} label={tStatus(order.status)} />
-        <span className="text-body-sm text-text-secondary">{t(`dispatch.${order.dispatch_status}`)}</span>
-      </div>
       {order.needs_attention ? (
-        <div role="alert" className="flex gap-3 rounded-card border border-warning bg-warning/15 p-4 text-body-sm">
-          <TriangleAlert aria-hidden className="size-5 shrink-0" />
+        <Notice role="alert" tone="warning">
           <div className="flex flex-col gap-1">
-            <p className="font-semibold">
+            <p className="font-medium">
               {tAttention(order.attention ?? "other")} · {formatDateTime(order.needs_attention_at)}
             </p>
             {order.needs_attention_reason ? <p>{order.needs_attention_reason}</p> : null}
           </div>
-        </div>
+        </Notice>
       ) : null}
       {order.cancel_reason || order.settlement ? (
         <Card>
@@ -107,7 +106,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
           </CardContent>
         </Card>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>{t("customer")}</CardTitle>
@@ -191,7 +190,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
           label={t("dropoff")}
         />
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("items")}</CardTitle>
@@ -238,7 +237,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                 { label: t("refunded"), value: formatSantim(order.payment.refunded_santim) },
               ]}
             />
-            <h3 className="text-title">{t("attempts")}</h3>
+            <h3 className="text-label">{t("attempts")}</h3>
             {order.payment.attempts.length === 0 ? (
               <p className="text-body-sm text-text-secondary">{t("noAttempts")}</p>
             ) : (
@@ -259,7 +258,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                 ))}
               </ul>
             )}
-            <h3 className="text-title">{t("refunds")}</h3>
+            <h3 className="text-label">{t("refunds")}</h3>
             {order.payment.refunds.length === 0 ? (
               <p className="text-body-sm text-text-secondary">{t("noRefunds")}</p>
             ) : (
@@ -293,7 +292,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
           <ol className="flex flex-col gap-3 border-l border-border pl-4">
             {order.history.map((change, index) => (
               <li key={`${change.created_at}-${String(index)}`} className="flex flex-col gap-1 text-body-sm">
-                <span className="font-semibold">
+                <span className="font-medium">
                   {change.from_status ? `${tStatus(change.from_status)} → ` : ""}
                   {tStatus(change.to_status)}
                 </span>
@@ -315,41 +314,41 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
             <p className="text-body-sm text-text-secondary">{t("noOffers")}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-body-sm">
+              <Table>
                 <caption className="sr-only">{t("offers")}</caption>
-                <thead className="text-caption text-text-secondary">
+                <TableHead>
                   <tr>
-                    <th scope="col" className="py-2 pr-3">{t("round")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("courier")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("distance")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("status")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("offeredAt")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("respondedAt")}</th>
-                    <th scope="col" className="py-2 pr-3">{t("declineReason")}</th>
+                    <Th>{t("round")}</Th>
+                    <Th>{t("courier")}</Th>
+                    <Th>{t("distance")}</Th>
+                    <Th>{t("status")}</Th>
+                    <Th>{t("offeredAt")}</Th>
+                    <Th>{t("respondedAt")}</Th>
+                    <Th>{t("declineReason")}</Th>
                   </tr>
-                </thead>
+                </TableHead>
                 <tbody>
                   {order.offers.map((offer) => (
-                    <tr key={offer.id} className="border-t border-border">
-                      <td className="py-2 pr-3">{offer.round}</td>
-                      <td className="py-2 pr-3">
+                    <Tr key={offer.id}>
+                      <Td>{offer.round}</Td>
+                      <Td>
                         <Link className="underline" href={`/couriers/${offer.courier_id}`}>
                           {offer.courier_name}
                         </Link>
-                      </td>
-                      <td className="py-2 pr-3">
+                      </Td>
+                      <Td>
                         {formatDistance(offer.distance_m)} / {formatDistance(offer.radius_m)}
-                      </td>
-                      <td className="py-2 pr-3">
+                      </Td>
+                      <Td>
                         <StatusBadge status={offer.status} label={tOffer(offer.status)} />
-                      </td>
-                      <td className="py-2 pr-3">{formatDateTime(offer.created_at)}</td>
-                      <td className="py-2 pr-3">{formatDateTime(offer.responded_at)}</td>
-                      <td className="py-2 pr-3">{offer.decline_reason ?? "—"}</td>
-                    </tr>
+                      </Td>
+                      <Td>{formatDateTime(offer.created_at)}</Td>
+                      <Td>{formatDateTime(offer.responded_at)}</Td>
+                      <Td>{offer.decline_reason ?? "—"}</Td>
+                    </Tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           )}
         </CardContent>
@@ -365,7 +364,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
             <ul className="flex flex-col gap-3">
               {order.delivery_issues.map((issue) => (
                 <li key={issue.id} className="flex flex-col gap-1 text-body-sm">
-                  <span className="font-semibold">{tIssue(issue.type)}</span>
+                  <span className="font-medium">{tIssue(issue.type)}</span>
                   <span className="text-caption text-text-secondary">{formatDateTime(issue.created_at)}</span>
                   {issue.note ? <span>{issue.note}</span> : null}
                   {issue.photo_url ? (

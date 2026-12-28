@@ -479,7 +479,6 @@ class _AddToCartBarState extends ConsumerState<AddToCartBar> {
                     onPressed: widget.enabled ? _add : null,
                     loading: _adding,
                     size: AgButtonSize.pay,
-                    pill: true,
                     expand: true,
                   ),
                 ),

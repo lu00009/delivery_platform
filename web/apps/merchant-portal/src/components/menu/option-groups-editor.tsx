@@ -1,5 +1,7 @@
 "use client";
 
+import { IconButton } from "@adamago/ui/components/icon-button";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -89,13 +91,13 @@ function GroupCard({ merchantId, productId, group }: { merchantId: string; produ
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-border p-4">
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
       {editing ? (
         <GroupForm merchantId={merchantId} productId={productId} group={group} onDone={() => { setEditing(false); }} />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex flex-col">
-            <span className="text-title">{group.name}</span>
+            <span className="text-label">{group.name}</span>
             <span className="text-caption text-text-secondary">
               {t("rule", { min: group.min_select, max: group.max_select })} · {group.required ? t("required") : t("optional")}
             </span>
@@ -104,9 +106,9 @@ function GroupCard({ merchantId, productId, group }: { merchantId: string; produ
             <Button size="sm" variant="ghost" onClick={() => { setEditing(true); }}>
               {t("editGroup")}
             </Button>
-            <Button size="sm" variant="ghost" aria-label={t("deleteGroup", { name: group.name })} onClick={() => { setDeleting(true); }}>
+            <IconButton size="sm" label={t("deleteGroup", { name: group.name })} onClick={() => { setDeleting(true); }}>
               <Trash2 aria-hidden />
-            </Button>
+            </IconButton>
           </span>
         </div>
       )}
@@ -206,29 +208,26 @@ function GroupForm({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-1 flex-col gap-1 text-body-sm" htmlFor={`${id}-name`}>
-        {t("groupName")}
+      <Field id={`${id}-name`} label={t("groupName")} className="min-w-48 flex-1">
         <Input id={`${id}-name`} maxLength={100} placeholder={t("groupNamePlaceholder")} value={name} onChange={(e) => { setName(e.target.value); }} />
-      </label>
-      <label className="flex w-24 flex-col gap-1 text-body-sm" htmlFor={`${id}-min`}>
-        {t("min")}
+      </Field>
+      <Field id={`${id}-min`} label={t("min")} className="w-24">
         <Input id={`${id}-min`} inputMode="numeric" value={min} onChange={(e) => { setMin(e.target.value); }} />
-      </label>
-      <label className="flex w-24 flex-col gap-1 text-body-sm" htmlFor={`${id}-max`}>
-        {t("max")}
+      </Field>
+      <Field id={`${id}-max`} label={t("max")} className="w-24">
         <Input id={`${id}-max`} inputMode="numeric" value={max} onChange={(e) => { setMax(e.target.value); }} />
-      </label>
-      <Button type="button" variant="ghost" onClick={onDone}>
+      </Field>
+      <Button type="button" variant="secondary" onClick={onDone}>
         {tc("cancel")}
       </Button>
       <Button type="submit" disabled={save.isPending}>
         {tc("save")}
       </Button>
-      <p className="w-full text-caption text-text-secondary">{t("rangeHint")}</p>
+      <p className="w-full text-caption font-normal text-text-secondary">{t("rangeHint")}</p>
       {error ? (
-        <p role="alert" className="w-full text-body-sm text-error">
+        <FieldError className="w-full">
           {error}
-        </p>
+        </FieldError>
       ) : null}
     </form>
   );
@@ -324,14 +323,14 @@ function OptionRow({
         aria-label={option ? t("optionNameOf", { name: option.name }) : t("newOptionName")}
         placeholder={option ? undefined : t("newOptionName")}
         maxLength={100}
-        className="min-h-10 flex-1"
+        className="min-w-40 flex-1"
         value={name}
         onChange={(e) => { setName(e.target.value); }}
       />
       <Input
         aria-label={t("priceDelta")}
         inputMode="decimal"
-        className="min-h-10 w-28"
+        className="w-28"
         value={price}
         onChange={(e) => { setPrice(e.target.value); }}
       />
@@ -349,9 +348,9 @@ function OptionRow({
               {tc("save")}
             </Button>
           ) : null}
-          <Button type="button" size="sm" variant="ghost" aria-label={t("deleteOption", { name: option.name })} disabled={remove.isPending} onClick={() => { remove.mutate(); }}>
+          <IconButton size="sm" label={t("deleteOption", { name: option.name })} disabled={remove.isPending} onClick={() => { remove.mutate(); }}>
             <Trash2 aria-hidden />
-          </Button>
+          </IconButton>
         </>
       ) : (
         <Button type="submit" size="sm" variant="secondary" disabled={save.isPending}>
@@ -360,9 +359,9 @@ function OptionRow({
         </Button>
       )}
       {error ? (
-        <p role="alert" className="w-full text-body-sm text-error">
+        <FieldError className="w-full">
           {error}
-        </p>
+        </FieldError>
       ) : null}
     </form>
   );

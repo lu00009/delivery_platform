@@ -367,7 +367,7 @@ abstract final class AdamaGoTheme {
     );
     final OutlineInputBorder inputBorder = OutlineInputBorder(
       borderRadius: AdamaGoRadius.inputAll,
-      borderSide: BorderSide(color: c.border),
+      borderSide: BorderSide(color: c.borderStrong),
     );
 
     return ThemeData(
@@ -411,8 +411,10 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.action,
-          side: BorderSide(color: c.action),
+          // Neutral: the filled button is the only colored one.
+          foregroundColor: c.text,
+          backgroundColor: c.surface,
+          side: BorderSide(color: c.borderStrong),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -597,6 +599,7 @@ def build_tailwind(tokens: dict[str, Any]) -> str:
         "heading1": "h1",
         "heading2": "h2",
         "title": "title",
+        "label": "label",
         "body": "body",
         "bodySmall": "body-sm",
         "caption": "caption",

@@ -181,8 +181,8 @@ class BuildTest(unittest.TestCase):
         self.assertIn("height: 22 / 14,", dart)
 
     def test_dart_shadow_alpha(self) -> None:
-        # 0.08 * 255 = 20.4 -> 0x14
-        self.assertIn("color: Color(0x140F172A),", build_tokens.build_dart(self.tokens))
+        # 0.12 * 255 = 30.6 -> 0x1F
+        self.assertIn("color: Color(0x1F0F172A),", build_tokens.build_dart(self.tokens))
 
     def test_css_has_light_dark_and_system_dark(self) -> None:
         css = build_tokens.build_css(self.tokens)

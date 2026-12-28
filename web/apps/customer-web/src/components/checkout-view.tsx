@@ -137,7 +137,7 @@ export function CheckoutView() {
   const noAddresses = addresses.data.items.length === 0;
 
   return (
-    <div className="grid gap-5 md:grid-cols-[1fr_20rem]">
+    <div className="grid gap-5 md:grid-cols-[1fr_20rem] lg:grid-cols-[1fr_22rem] lg:gap-8">
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-labelledby="address-heading">
           <h2 id="address-heading" className="font-display text-title">
@@ -205,7 +205,7 @@ export function CheckoutView() {
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface p-4 md:sticky md:top-20" aria-labelledby="summary-heading">
+      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface p-4 md:sticky md:top-24" aria-labelledby="summary-heading">
         <h2 id="summary-heading" className="font-display text-title">
           {t("summary")}
         </h2>

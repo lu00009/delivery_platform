@@ -80,14 +80,14 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 
 - **60 % canvas and cards:** gray `bg` with white `surface` cards (slate in dark mode).
 - **30 % Deep Slate:** `text` for headings, prices, ratings and everyday icons; `text-secondary` for captions.
-- **10 % color:** emerald only for the main action, links and selected controls, the active tab, the live tracking line, progress and the small circles behind item icons. Tangerine only for hot-food icons and for deal and urgent badges.
+- **10 % color:** emerald only for the main action, links and selected controls, the active tab, the live tracking line, progress and the small circles behind item icons. Tangerine only for hot-food icons, the cover of a restaurant without a photo, and deal and urgent badges.
 
 ### Usage rules
 
 - **`primary` is not a color for normal text**, and never goes under small white text: it is 3.77:1 on white in light. Use it for the active tab icon, progress, the tracking line, the courier's marker and headings of 24 px and larger. For emerald text at any size, use `action`.
 - **`action` is the primary button fill**, with `on-action` for its label and icon. Use one primary button per screen; in the apps at the bottom within thumb reach, on the web in the page header or at the end of the form. Pressed: `action-pressed`. Disabled: 40% opacity, no shadow.
 - **Secondary button:** neutral: `surface` background, `border-strong` outline, `text` label. Everything that is not the main action, Cancel included. **Text link:** `action`, underlined in body text.
-- **`primary-soft` is a background only** (selected chips and rows), always with `on-primary-soft` for the label and check icon.
+- **`primary-soft` is a background only** (selected chips and rows, and the shop's banner on the home and sign-in pages), always with `on-primary-soft` for the text and check icon.
 - **`accent` is a badge fill** (deals, a store's new orders) and always carries `on-accent`, never white. For tangerine text, use `accent-text`. Never use tangerine for a button, a rating or decoration.
 - **Active navigation:** in the apps' tab bar a `primary` icon (filled weight) with an `action` label; in the web sidebar a `surface-2` row with a `text` label. Inactive items use `text-secondary` for both.
 - **Cart badge:** `text` fill with a `surface` count.
@@ -111,7 +111,8 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 - A file is a 256 × 256 WebP with a transparent background, at most 40 kB. The generator refuses anything else.
 - Most pictures are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) in the 3D style (MIT, `icons/LICENSE.txt`), alone or arranged together. The Ethiopian dishes (injera, fasting plate, shiro, kitfo, tibs) are our own, drawn by `item-art/dishes.py`. `item-art/build_item_art.py` (needs NumPy and Pillow) draws them all again.
 - To replace a picture, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the WebP and run `make tokens`; a test fails while the two lists differ.
-- The pictures look the same in both themes. Only the circle follows the theme: `surface-2`, so on a gray placeholder tile (covers, product tiles) the picture stands alone.
+- The pictures look the same in both themes. Only the circle follows the theme: `surface-2`, and in a placeholder box (covers, product tiles) the picture stands alone, without the circle.
+- On the customer site a store without a photo gets a cover tinted by its type: 15 % `accent` for restaurants, `primary` for shops, `info` for pharmacies (`CATEGORY_TINT`). No text goes on the tint.
 - Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: a dark `icon-selected-bg` circle and a bold label, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
 - Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the shopping bags for a key they do not know yet.
 
@@ -119,7 +120,7 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 
 | Token (Dart / Tailwind) | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
-| `display` / `text-display` | Plus Jakarta Sans, tabular figures | 32 / 40 | 700 | Prices on checkout, OTP and delivery codes |
+| `display` / `text-display` | Plus Jakarta Sans, tabular figures | 32 / 40 | 700 | Prices on checkout, OTP and delivery codes; page titles on the customer site |
 | `heading1` / `text-h1` | Plus Jakarta Sans | 22 / 28 | 600 | Screen and page titles |
 | `heading2` / `text-h2` | Plus Jakarta Sans | 18 / 24 | 600 | App bar and dialog titles, figures in statistics |
 | `title` / `text-title` | Plus Jakarta Sans | 16 / 24 | 600 | Section and card titles; button labels in the apps |

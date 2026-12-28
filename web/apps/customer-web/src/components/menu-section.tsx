@@ -8,8 +8,9 @@ import { useTranslations } from "next-intl";
 
 import { browserApi } from "@/lib/browser-api";
 
-import { type MerchantRef, ProductRow } from "./add-to-cart";
-import { productHref } from "./cards";
+import { type MerchantRef, ProductCard } from "./add-to-cart";
+import { PRODUCT_GRID, productHref } from "./cards";
+import { sectionAnchor } from "./section-nav";
 import { LoadError } from "./states";
 
 /**
@@ -46,21 +47,25 @@ export function MenuSection({
   const hasMore = rendered && !query.data ? section.next_cursor !== null : query.hasNextPage;
 
   return (
-    <section aria-labelledby={`section-${section.id}`} className="flex flex-col gap-3">
-      <h2 id={`section-${section.id}`} className="font-display text-title">
-        {section.name} <span className="text-body-sm text-text-secondary">({section.product_count})</span>
+    <section
+      id={sectionAnchor(section.id)}
+      aria-labelledby={`section-${section.id}`}
+      className="flex scroll-mt-32 flex-col gap-4"
+    >
+      <h2 id={`section-${section.id}`} className="font-display text-h1">
+        {section.name}
       </h2>
       {query.isError && products.length === 0 ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ul className={PRODUCT_GRID}>
           {products.map((product) => (
-            <ProductRow key={product.id} product={product} merchant={merchant} href={productHref(merchant, product.id)} />
+            <ProductCard key={product.id} product={product} merchant={merchant} href={productHref(merchant, product.id)} />
           ))}
           {query.isPending && !rendered
             ? Array.from({ length: Math.min(4, section.product_count) }, (_, i) => (
                 <li key={i}>
-                  <Skeleton className="h-28 w-full rounded-card" />
+                  <Skeleton className="aspect-[4/3] w-full rounded-card" />
                 </li>
               ))
             : null}
@@ -69,6 +74,7 @@ export function MenuSection({
       {hasMore ? (
         <Button
           variant="secondary"
+          className="self-center"
           disabled={query.isFetching}
           onClick={() => {
             // With no page loaded yet, this fetches initialPageParam: the server page's next_cursor.

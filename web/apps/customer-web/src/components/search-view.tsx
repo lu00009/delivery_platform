@@ -5,7 +5,6 @@ import { EmptyState } from "@adamago/ui/components/states";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { Skeleton } from "@adamago/ui/components/skeleton";
-import { Thumb } from "@adamago/ui/components/thumb";
 import { cn } from "@adamago/ui/lib/cn";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -18,7 +17,7 @@ import { browserApi } from "@/lib/browser-api";
 import { DEFAULT_LOCATION } from "@/lib/location";
 
 import { useDeliveryLocation } from "./address-picker";
-import { MerchantCard, OpenBadge, Price, productHref } from "./cards";
+import { MERCHANT_GRID, MerchantCard, OpenBadge, PRODUCT_GRID, productHref, ProductTile } from "./cards";
 import { LoadError } from "./states";
 
 type Category = Schemas["MerchantCategory"];
@@ -123,13 +122,13 @@ export function SearchView() {
   const chip = (active: boolean) => choiceVariants({ shape: "chip", selected: active });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <label htmlFor={inputId} className="sr-only">
           {t("label")}
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-secondary" aria-hidden />
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-secondary" aria-hidden />
           <Input
             id={inputId}
             type="search"
@@ -137,14 +136,14 @@ export function SearchView() {
             enterKeyHint="search"
             maxLength={100}
             placeholder={t("placeholder")}
-            className="pl-9"
+            className="h-14 pl-12 text-body"
             value={text}
             onChange={(event) => {
               setText(event.target.value);
             }}
           />
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("filters")}>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t("filters")}>
           <button type="button" className={chip(category === null)} aria-pressed={category === null} onClick={() => { setFilter("category", null); }}>
             {t("all")}
           </button>
@@ -161,29 +160,26 @@ export function SearchView() {
       </div>
 
       {searching ? (
-        <section aria-labelledby="product-results" className="flex flex-col gap-3">
-          <h2 id="product-results" className="font-display text-title">
+        <section aria-labelledby="product-results" className="flex flex-col gap-4">
+          <h2 id="product-results" className="font-display text-h1">
             {t("products")}
           </h2>
           {products.isPending ? (
-            <ResultSkeleton />
+            <ResultSkeleton grid={PRODUCT_GRID} />
           ) : products.isError ? (
             <LoadError error={products.error} onRetry={() => void products.refetch()} />
           ) : productHits.length === 0 ? (
             <EmptyState title={t("noProducts")} />
           ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <ul className={PRODUCT_GRID}>
               {productHits.map((p) => (
                 <li key={p.id}>
-                  <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong">
-                    <Thumb src={p.thumbnail_url} iconKey={p.icon_key} alt="" className="size-16 shrink-0 rounded-input" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-label">{p.name}</span>
+                  <Link href={productHref(p.merchant, p.id)} className="group flex h-full flex-col gap-3 rounded-card">
+                    <ProductTile name={p.name} priceSantim={p.price_santim} imageUrl={p.thumbnail_url} iconKey={p.icon_key}>
                       <span className="flex flex-wrap items-center gap-2 text-body-sm text-text-secondary">
-                        {p.merchant.name} <OpenBadge open={p.merchant.is_open_now} />
+                        {p.merchant.name} {p.merchant.is_open_now ? null : <OpenBadge open={false} />}
                       </span>
-                      <Price santim={p.price_santim} className="text-body-sm" />
-                    </span>
+                    </ProductTile>
                   </Link>
                 </li>
               ))}
@@ -192,18 +188,18 @@ export function SearchView() {
         </section>
       ) : null}
 
-      <section aria-labelledby="merchant-results" className="flex flex-col gap-3">
-        <h2 id="merchant-results" className="font-display text-title">
+      <section aria-labelledby="merchant-results" className="flex flex-col gap-4">
+        <h2 id="merchant-results" className="font-display text-h1">
           {t("merchants")}
         </h2>
         {merchants.isPending ? (
-          <ResultSkeleton />
+          <ResultSkeleton grid={MERCHANT_GRID} />
         ) : merchants.isError ? (
           <LoadError error={merchants.error} onRetry={() => void merchants.refetch()} />
         ) : merchants.data.items.length === 0 ? (
           <EmptyState title={t("noMerchants")} body={t("noMerchantsBody")} />
         ) : (
-          <ul className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3", merchants.isPlaceholderData && "opacity-60")}>
+          <ul className={cn(MERCHANT_GRID, merchants.isPlaceholderData && "opacity-60")}>
             {merchants.data.items.map((m) => (
               <li key={m.id}>
                 <MerchantCard merchant={m} />
@@ -216,11 +212,11 @@ export function SearchView() {
   );
 }
 
-function ResultSkeleton() {
+function ResultSkeleton({ grid }: { grid: string }) {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy="true">
+    <div className={grid} aria-busy="true">
       {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-24 w-full rounded-card" />
+        <Skeleton key={i} className="aspect-[4/3] w-full rounded-card" />
       ))}
     </div>
   );

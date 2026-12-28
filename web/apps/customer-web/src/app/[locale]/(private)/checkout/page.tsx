@@ -11,8 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckoutPage() {
   const t = await getTranslations("checkout");
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="font-display text-h1">{t("title")}</h1>
+    <div className="flex flex-col gap-5">
+      <h1 className="font-display text-display">{t("title")}</h1>
       <CheckoutView />
     </div>
   );

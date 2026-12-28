@@ -8,8 +8,7 @@ import { getTranslations } from "next-intl/server";
 
 import { AddToCartForm } from "@/components/add-to-cart";
 import { merchantHref, OpenBadge, Price, productHref } from "@/components/cards";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { OfflineBanner } from "@/components/states";
+import { SitePage } from "@/components/site-page";
 import { getProduct } from "@/lib/public-fetch";
 
 export const revalidate = 60;
@@ -58,17 +57,15 @@ export default async function ProductPage({ params }: { params: Params }) {
   }
 
   return (
-    <>
-      <SiteHeader />
-      <OfflineBanner />
-      <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 md:grid-cols-2">
+    <SitePage>
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
         <Thumb
           src={product.image_urls[0]}
           alt={product.name}
           priority
           iconKey={product.icon_key}
-          iconSize={200}
-          className="aspect-square w-full rounded-card"
+          iconSize={280}
+          className="aspect-[4/3] w-full rounded-card border border-border bg-surface md:aspect-square"
         />
         <div className="flex flex-col gap-4">
           <nav className="text-body-sm">
@@ -77,11 +74,11 @@ export default async function ProductPage({ params }: { params: Params }) {
             </Link>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-h1">{product.name}</h1>
+            <h1 className="font-display text-h1 sm:text-display">{product.name}</h1>
             <OpenBadge open={merchant.is_open_now} />
           </div>
-          <Price santim={product.price_santim} className="font-display text-title" />
-          {product.description ? <p className="text-body-sm text-text-secondary">{product.description}</p> : null}
+          <Price santim={product.price_santim} className="font-display text-h1" />
+          {product.description ? <p className="text-body text-text-secondary">{product.description}</p> : null}
           {product.requires_prescription ? (
             <Notice tone="warning">{t("prescriptionNotice")}</Notice>
           ) : null}
@@ -90,8 +87,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             merchant={{ id: merchant.id, slug: merchant.slug, name: merchant.name, isOpenNow: merchant.is_open_now }}
           />
         </div>
-      </main>
-      <SiteFooter />
-    </>
+      </div>
+    </SitePage>
   );
 }

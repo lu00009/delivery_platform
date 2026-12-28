@@ -65,7 +65,7 @@ export function AddressButton() {
         onClick={() => {
           setOpen(true);
         }}
-        className="flex min-h-control w-full min-w-0 items-center gap-2 overflow-hidden rounded-input px-2 text-left text-body-sm hover:bg-surface-2"
+        className="flex min-h-control w-full min-w-0 items-center gap-2 overflow-hidden rounded-input px-1 text-left sm:px-2 text-body-sm hover:bg-surface-2"
       >
         <MapPin className="size-4 shrink-0 text-text-secondary" aria-hidden />
         <span className="min-w-0 flex-1">

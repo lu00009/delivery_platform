@@ -12,9 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrdersPage() {
   const t = await getTranslations("orders");
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-h1">{t("title")}</h1>
+        <h1 className="font-display text-display">{t("title")}</h1>
         <Link href="/account" className="text-body-sm text-action underline-offset-4 hover:underline">
           {t("account")}
         </Link>

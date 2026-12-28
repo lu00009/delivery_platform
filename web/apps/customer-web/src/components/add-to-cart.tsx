@@ -7,7 +7,6 @@ import { Field, FieldError } from "@adamago/ui/components/field";
 import type { Schemas } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Thumb } from "@adamago/ui/components/thumb";
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -15,7 +14,7 @@ import { toast } from "sonner";
 
 import { useCart } from "@/lib/cart/use-cart";
 
-import { Price } from "./cards";
+import { Price, ProductTile } from "./cards";
 
 type Product = Schemas["PublicProductOut"];
 type OptionGroup = Schemas["OptionGroupOut"];
@@ -230,26 +229,29 @@ export function AddToCartForm({
   );
 }
 
-/** A product row on the merchant page; opens the options dialog. */
-export function ProductRow({ product, merchant, href }: { product: Product; merchant: MerchantRef; href: string }) {
+/** A product on the merchant page; opens the options dialog. */
+export function ProductCard({ product, merchant, href }: { product: Product; merchant: MerchantRef; href: string }) {
   const t = useTranslations("shop");
   const [open, setOpen] = useState(false);
   return (
-    <li className="flex gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong">
-      <a href={href} className="flex min-w-0 flex-1 gap-3" onClick={(event) => {
-        // Plain click: options in a dialog; new-tab clicks follow the shareable product link.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault();
-        setOpen(true);
-      }}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className="text-label">{product.name}</h3>
-          {product.description ? (
-            <p className="line-clamp-2 text-body-sm text-text-secondary">{product.description}</p>
-          ) : null}
-          <Price santim={product.price_santim} className="mt-auto text-body-sm" />
-        </div>
-        <Thumb src={product.thumbnail_url} iconKey={product.icon_key} iconSize={72} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
+    <li>
+      <a
+        href={href}
+        className="group flex h-full flex-col gap-3 rounded-card"
+        onClick={(event) => {
+          // Plain click: options in a dialog; new-tab clicks follow the shareable product link.
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          setOpen(true);
+        }}
+      >
+        <ProductTile
+          name={product.name}
+          priceSantim={product.price_santim}
+          imageUrl={product.thumbnail_url}
+          iconKey={product.icon_key}
+          description={product.description}
+        />
       </a>
       <Dialog
         size="md"

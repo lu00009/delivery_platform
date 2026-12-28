@@ -37,7 +37,8 @@ function ThumbPhoto({ src, alt, className, iconKey, iconSize = 56, priority = fa
   if (!src || status === "failed") {
     return (
       <span className={cn("flex items-center justify-center overflow-hidden bg-surface-2", className)} aria-hidden>
-        <ItemIcon iconKey={iconKey ?? "item-default"} size={iconSize} />
+        {/* The box is the background: no circle, whatever color `className` gives the box. */}
+        <ItemIcon iconKey={iconKey ?? "item-default"} size={iconSize} className="!bg-transparent" />
       </span>
     );
   }

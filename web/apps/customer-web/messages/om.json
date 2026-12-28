@@ -37,6 +37,7 @@
     "closedToday": "Har'a cufaa dha",
     "hoursToday": "Har'a {opens}–{closes}",
     "merchantClosedNotice": "Daldalaan kun amma cufaa dha. Sa'aatii hojii isaa keessa ajajni deebi'ee banama.",
+    "menuSections": "Kutaalee baafata nyaataa",
     "emptyMenu": "Ammaaf oomishni hin jiru.",
     "productAt": "{merchant} irraa AdamaGo irratti ajajadhaa.",
     "prescriptionNotice": "Oomishni kun ajaja ogeessa fayyaa barbaada."
@@ -85,7 +86,7 @@
   "search": {
     "title": "Barbaadi",
     "label": "Daldaltootaa fi oomishaalee barbaadi",
-    "placeholder": "Baargarii, aannan, paaraasitaamoolii…",
+    "placeholder": "Baargarii, aannan, daabboo…",
     "filters": "Calaltuu",
     "all": "Hunda",
     "openNow": "Amma banaa",

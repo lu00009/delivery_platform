@@ -13,6 +13,7 @@ dishes.py. Run `make tokens` after adding a key.
 from __future__ import annotations
 
 import os
+import ssl
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from http.client import HTTPSConnection
@@ -98,7 +99,9 @@ KEYS = sorted([*ART, *DISHES, "grocery-default"])
 
 def emoji(name: str) -> Image.Image:
     file = name.lower().replace(" ", "_") + "_3d.png"
-    connection = HTTPSConnection(HOST, timeout=30)
+    # The rule is about Python before 3.4.3, which did not verify certificates.
+    # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
+    connection = HTTPSConnection(HOST, timeout=30, context=ssl.create_default_context())
     try:
         connection.request("GET", f"{ASSETS}/{quote(name)}/3D/{file}")
         response = connection.getresponse()

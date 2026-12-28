@@ -6,7 +6,6 @@ import { unwrap } from "@adamago/api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 

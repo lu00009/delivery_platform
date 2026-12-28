@@ -5,7 +5,6 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@adamago/ui/components/icon-button";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -10,8 +11,8 @@ import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Dialog } from "@/components/dialog";
-import { Field } from "@/components/field";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
+import { Field } from "@adamago/ui/components/field";
 import { ListSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
@@ -76,29 +77,29 @@ export function SectionsPanel({
   const sections = query.data?.items ?? [];
 
   return (
-    <aside className="flex flex-col gap-3 lg:w-64 lg:shrink-0" aria-label={t("sections")}>
+    <aside className="flex flex-col gap-3 lg:w-56 lg:shrink-0" aria-label={t("sections")}>
       <div className="flex items-center justify-between">
-        <h2 className="text-title">{t("sections")}</h2>
-        <Button size="sm" variant="ghost" aria-label={t("addSection")} onClick={() => { setEditing("new"); }}>
+        <h2 className="text-label">{t("sections")}</h2>
+        <IconButton size="sm" label={t("addSection")} onClick={() => { setEditing("new"); }}>
           <Plus aria-hidden />
-        </Button>
+        </IconButton>
       </div>
       {query.isPending ? <ListSkeleton rows={3} /> : null}
       {query.isError ? <QueryError error={query.error} onRetry={() => { void query.refetch(); }} /> : null}
       {query.isSuccess ? (
-        <ul className="flex flex-col gap-1">
-          <li>
+        <ul className="flex flex-col gap-0.5">
+          <li className="flex">
             <SectionButton active={selected === null} label={t("allSections")} onClick={() => { onSelect(null); }} />
           </li>
           {sections.map((section) => (
             <li key={section.id} className="group flex items-center gap-1">
               <SectionButton active={selected === section.id} label={section.name} onClick={() => { onSelect(section.id); }} />
-              <Button size="sm" variant="ghost" aria-label={t("renameSection", { name: section.name })} onClick={() => { setEditing(section); }}>
+              <IconButton size="sm" label={t("renameSection", { name: section.name })} onClick={() => { setEditing(section); }}>
                 <Pencil aria-hidden />
-              </Button>
-              <Button size="sm" variant="ghost" aria-label={t("deleteSection", { name: section.name })} onClick={() => { setDeleting(section); }}>
+              </IconButton>
+              <IconButton size="sm" label={t("deleteSection", { name: section.name })} onClick={() => { setDeleting(section); }}>
                 <Trash2 aria-hidden />
-              </Button>
+              </IconButton>
             </li>
           ))}
         </ul>
@@ -141,8 +142,8 @@ function SectionButton({ active, label, onClick }: { active: boolean; label: str
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex-1 truncate rounded-input px-3 py-2 text-left text-body-sm",
-        active ? "bg-primary-soft text-on-primary-soft font-semibold" : "text-text-secondary hover:bg-surface-2 hover:text-text",
+        "min-h-control flex-1 truncate rounded-input px-3 text-left text-body-sm transition-colors",
+        active ? "bg-surface-2 font-medium text-text" : "text-text-secondary hover:bg-surface-2 hover:text-text",
       )}
     >
       {label}
@@ -191,14 +192,14 @@ function SectionDialog({
         <Field id={`${id}-order`} label={t("sortOrder")} hint={t("sortOrderHint")}>
           <Input id={`${id}-order`} inputMode="numeric" value={order} onChange={(e) => { setOrder(e.target.value); }} />
         </Field>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel}>
+        <DialogFooter>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             {tc("cancel")}
           </Button>
           <Button type="submit" disabled={pending}>
             {tc("save")}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );

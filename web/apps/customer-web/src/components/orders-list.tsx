@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Skeleton } from "@adamago/ui/components/skeleton";
@@ -11,7 +12,7 @@ import { browserApi } from "@/lib/browser-api";
 
 import { Price } from "./cards";
 import { StatusBadge } from "./order-status";
-import { EmptyState, LoadError } from "./states";
+import { LoadError } from "./states";
 
 export function OrdersList() {
   const t = useTranslations("orders");
@@ -50,15 +51,15 @@ export function OrdersList() {
   }
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
         {orders.map((order) => (
           <li key={order.id}>
             <Link
               href={`/orders/${order.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface shadow-card p-4 hover:border-action"
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-bg focus-visible:-outline-offset-2"
             >
               <span className="flex flex-col gap-1">
-                <span className="text-title">{order.merchant_name}</span>
+                <span className="text-label">{order.merchant_name}</span>
                 <span className="text-body-sm text-text-secondary">
                   {order.short_code} · {format.dateTime(new Date(order.created_at), { dateStyle: "medium", timeStyle: "short" })} ·{" "}
                   {t("items", { count: order.item_count })}

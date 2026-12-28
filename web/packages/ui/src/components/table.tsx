@@ -16,15 +16,18 @@ import { cn } from "../lib/cn";
 export function TableCard({
   className,
   footer,
+  bare = false,
   children,
 }: {
   className?: string;
+  /** Inside a card: no frame of its own, only a line above and below. */
+  bare?: boolean;
   /** Under the rows, outside the scrolling part: the pagination. */
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-surface">
+    <div className={cn("overflow-hidden border-border bg-surface", bare ? "border-y" : "rounded-card border")}>
       <div className={cn("overflow-x-auto", className)}>{children}</div>
       {footer ? <div className="border-t border-border px-3 py-2">{footer}</div> : null}
     </div>

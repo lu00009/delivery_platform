@@ -562,7 +562,8 @@
     "methods": {
       "bank_transfer": "የባንክ ዝውውር",
       "telebirr": "ቴሌብር"
-    }
+    },
+    "pages": "ገጾች"
   },
   "merchantErrors": {
     "invalidMerchantStatus": "ሱቅዎ አሁን ባለበት ሁኔታ ይህ ሊደረግ አይችልም።",

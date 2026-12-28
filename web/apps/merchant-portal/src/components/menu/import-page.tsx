@@ -1,15 +1,18 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
+import { FieldError } from "@adamago/ui/components/field";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
 import { ApiError, type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileUp } from "lucide-react";
+import { Download, FileUp } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { Section } from "@/components/section";
 import { api, idempotencyKey } from "@/lib/api";
 import {
@@ -108,32 +111,28 @@ export function ImportPage() {
   const canImport = parsed && parsed.fileErrors.length === 0 && errors.length === 0 && parsed.rows.length > 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link href="/menu" className="flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
-      <PageHeader title={t("title")} description={t("subtitle", { max: IMPORT_LIMITS.rows })} />
+    <div className="flex max-w-4xl flex-col gap-5">
+      <PageHeader breadcrumbs={[{ label: t("back"), href: "/menu" }]} title={t("title")} description={t("subtitle", { max: IMPORT_LIMITS.rows })} />
 
       <Section title={t("formatTitle")} description={t("formatHint")}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-body-sm">
-            <thead className="text-caption text-text-secondary">
+        <TableCard bare>
+          <Table>
+            <TableHead>
               <tr>
-                <th scope="col" className="py-1 pr-4">{t("column")}</th>
-                <th scope="col" className="py-1">{t("meaning")}</th>
+                <Th>{t("column")}</Th>
+                <Th>{t("meaning")}</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {importColumns(merchant.category).map((column) => (
-                <tr key={column} className="border-t border-border">
-                  <td className="py-1 pr-4 font-mono">{column}</td>
-                  <td className="py-1">{t(`columns.${column}`)}</td>
-                </tr>
+                <Tr key={column}>
+                  <Td className="font-mono">{column}</Td>
+                  <Td>{t(`columns.${column}`)}</Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Table>
+        </TableCard>
         <Button variant="secondary" className="self-start" onClick={downloadTemplate}>
           <Download aria-hidden />
           {t("template")}
@@ -157,72 +156,74 @@ export function ImportPage() {
           <FileUp aria-hidden />
           {loaded ? t("chooseAnother") : t("chooseFile")}
         </Button>
-        {fileError ? <p role="alert" className="text-body-sm text-error">{fileError}</p> : null}
+        {fileError ? <FieldError>{fileError}</FieldError> : null}
         {loaded ? <p className="text-body-sm">{t("loaded", { name: loaded.fileName, count: parsed?.rows.length ?? 0 })}</p> : null}
 
         {parsed && parsed.fileErrors.length > 0 ? (
-          <ul role="alert" className="flex flex-col gap-1 rounded-input border border-error bg-error/5 p-4 text-body-sm">
+          <Notice tone="error" role="alert">
+            <ul className="flex flex-col gap-1">
             {parsed.fileErrors.map((error) => (
               <li key={`${error.code}-${error.column ?? ""}`}>
                 {t(`fileErrors.${error.code}`, { column: error.column ?? "", max: IMPORT_LIMITS.rows })}
               </li>
             ))}
           </ul>
+          </Notice>
         ) : null}
 
         {errors.length > 0 ? (
           <div role="alert" className="flex flex-col gap-2">
-            <p className="text-body-sm font-semibold text-error">{t("rowErrors", { count: errors.length })}</p>
-            <div className="max-h-96 overflow-auto rounded-input border border-error">
-              <table className="w-full text-left text-body-sm">
-                <thead className="sticky top-0 bg-surface text-caption text-text-secondary">
+            <p className="text-body-sm font-medium text-error">{t("rowErrors", { count: errors.length })}</p>
+            <TableCard bare className="max-h-96 overflow-y-auto">
+              <Table>
+                <TableHead>
                   <tr>
-                    <th scope="col" className="px-3 py-2">{t("line")}</th>
-                    <th scope="col" className="px-3 py-2">{t("column")}</th>
-                    <th scope="col" className="px-3 py-2">{t("problem")}</th>
+                    <Th>{t("line")}</Th>
+                    <Th>{t("column")}</Th>
+                    <Th>{t("problem")}</Th>
                   </tr>
-                </thead>
+                </TableHead>
                 <tbody>
                   {errors.map((error) => (
                     <tr key={`${error.line}-${error.column}-${error.code}`} className="border-t border-border">
-                      <td className="px-3 py-1">{error.line}</td>
-                      <td className="px-3 py-1 font-mono">{error.column}</td>
-                      <td className="px-3 py-1">{t(`rowErrorCodes.${error.code}`)}</td>
+                      <Td>{error.line}</Td>
+                      <Td className="font-mono">{error.column}</Td>
+                      <Td>{t(`rowErrorCodes.${error.code}`)}</Td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            </TableCard>
             <p className="text-body-sm text-text-secondary">{t("nothingImported")}</p>
           </div>
         ) : null}
 
         {canImport ? (
           <div className="flex flex-col gap-3">
-            <div className="overflow-x-auto rounded-input border border-border">
-              <table className="w-full text-left text-body-sm">
-                <thead className="text-caption text-text-secondary">
+            <TableCard bare>
+              <Table>
+                <TableHead>
                   <tr>
-                    <th scope="col" className="px-3 py-2">{t("line")}</th>
-                    <th scope="col" className="px-3 py-2">{t("columns.section")}</th>
-                    <th scope="col" className="px-3 py-2">{t("columns.name")}</th>
-                    <th scope="col" className="px-3 py-2">{t("columns.price")}</th>
-                    <th scope="col" className="px-3 py-2">{t("columns.stock")}</th>
+                    <Th>{t("line")}</Th>
+                    <Th>{t("columns.section")}</Th>
+                    <Th>{t("columns.name")}</Th>
+                    <Th numeric>{t("columns.price")}</Th>
+                    <Th numeric>{t("columns.stock")}</Th>
                   </tr>
-                </thead>
+                </TableHead>
                 <tbody>
                   {parsed.rows.slice(0, PREVIEW_ROWS).map((row, index) => (
-                    <tr key={parsed.lines[index]} className="border-t border-border">
-                      <td className="px-3 py-1">{parsed.lines[index]}</td>
-                      <td className="px-3 py-1">{row.section}</td>
-                      <td className="px-3 py-1">{row.name}</td>
-                      <td className="px-3 py-1">{format.money(row.price_santim)}</td>
-                      <td className="px-3 py-1">{row.stock_qty ?? "—"}</td>
-                    </tr>
+                    <Tr key={parsed.lines[index]}>
+                      <Td>{parsed.lines[index]}</Td>
+                      <Td>{row.section}</Td>
+                      <Td>{row.name}</Td>
+                      <Td numeric>{format.money(row.price_santim)}</Td>
+                      <Td numeric>{row.stock_qty ?? "—"}</Td>
+                    </Tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            </TableCard>
             {parsed.rows.length > PREVIEW_ROWS ? (
               <p className="text-caption text-text-secondary">{t("more", { count: parsed.rows.length - PREVIEW_ROWS })}</p>
             ) : null}
@@ -240,7 +241,7 @@ export function ImportPage() {
 
         {result ? (
           <div role="status" className="flex flex-col gap-2 rounded-input border border-success bg-success/5 p-4">
-            <p className="text-body-sm font-semibold">{t("done", { count: result.created_count })}</p>
+            <p className="text-body-sm font-medium">{t("done", { count: result.created_count })}</p>
             {result.sections_created.length > 0 ? (
               <p className="text-body-sm">{t("sectionsCreated", { names: result.sections_created.map((s) => s.name).join(", ") })}</p>
             ) : null}

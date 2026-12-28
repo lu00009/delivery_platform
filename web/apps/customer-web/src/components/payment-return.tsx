@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { FieldError } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,7 +14,7 @@ import { browserApi, newIdempotencyKey } from "@/lib/browser-api";
 import { type PendingPayment, savePendingPayment, usePendingPayment } from "@/lib/pending-payment";
 import { useShopErrorText } from "@/lib/shop-errors";
 
-import { EmptyState, LoadError } from "./states";
+import { LoadError } from "./states";
 
 const POLL_MS = 2_000;
 const SLOW_POLL_MS = 10_000;
@@ -86,9 +88,9 @@ export function PaymentReturn() {
   if (outcome === "succeeded") {
     return (
       <div className="flex flex-col items-center gap-4 text-center" data-testid="payment-result" data-status={outcome}>
-        <CheckCircle2 className="size-12 text-success" aria-hidden />
-        <h2 className="font-display text-h2">{t("succeeded")}</h2>
-        <p className="text-body text-text-secondary">{t("succeededBody")}</p>
+        <CheckCircle2 className="size-8 text-success" aria-hidden />
+        <h2 className="font-display text-title">{t("succeeded")}</h2>
+        <p className="text-body-sm text-text-secondary">{t("succeededBody")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {pending.orderIds.map((id, index) => (
             <Button key={id} asChild>
@@ -103,13 +105,13 @@ export function PaymentReturn() {
   }
   return (
     <div className="flex flex-col items-center gap-4 text-center" data-testid="payment-result" data-status={outcome}>
-      <XCircle className="size-12 text-error" aria-hidden />
-      <h2 className="font-display text-h2">{t("failed")}</h2>
-      <p className="text-body text-text-secondary">{t("failedBody")}</p>
+      <XCircle className="size-8 text-error" aria-hidden />
+      <h2 className="font-display text-title">{t("failed")}</h2>
+      <p className="text-body-sm text-text-secondary">{t("failedBody")}</p>
       {retry.isError ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {shopError(retry.error)}
-        </p>
+        </FieldError>
       ) : null}
       <div className="flex flex-wrap justify-center gap-2">
         <Button disabled={retry.isPending} onClick={() => { retry.mutate(pending); }}>
@@ -126,8 +128,8 @@ export function PaymentReturn() {
 function Waiting({ label }: { label: string }) {
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-8 text-center">
-      <Loader2 className="size-10 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
-      <p className="text-title">{label}</p>
+      <Loader2 className="size-6 animate-spin text-text-secondary motion-reduce:animate-none" aria-hidden />
+      <p className="text-label">{label}</p>
     </div>
   );
 }

@@ -47,7 +47,7 @@ export function MenuSection({
 
   return (
     <section aria-labelledby={`section-${section.id}`} className="flex flex-col gap-3">
-      <h2 id={`section-${section.id}`} className="font-display text-h2">
+      <h2 id={`section-${section.id}`} className="font-display text-title">
         {section.name} <span className="text-body-sm text-text-secondary">({section.product_count})</span>
       </h2>
       {query.isError && products.length === 0 ? (

@@ -1,8 +1,9 @@
+import { Badge } from "@adamago/ui/components/badge";
 import type { Schemas } from "@adamago/api-client";
 import { ItemIcon } from "@adamago/ui/components/item-icon";
 import { Thumb } from "@adamago/ui/components/thumb";
 import { storeIconKeys } from "@adamago/ui/lib/store-icons";
-import { CircleCheck, Pill, Star, UtensilsCrossed, ShoppingBasket } from "lucide-react";
+import { Pill, Star, UtensilsCrossed, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -59,7 +60,7 @@ export function MerchantCard({
   return (
     <Link
       href={merchantHref(merchant)}
-      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card hover:border-action"
+      className="group flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface transition-colors hover:border-border-strong"
     >
       <Thumb
         src={merchant.cover_url}
@@ -70,10 +71,10 @@ export function MerchantCard({
         priority={priority}
       />
       <div className="flex gap-3 p-3">
-        <MerchantLogo merchant={merchant} className="size-12" />
+        <MerchantLogo merchant={merchant} className="size-10" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-title group-hover:text-action">{merchant.name}</h3>
+            <h3 className="text-label group-hover:underline">{merchant.name}</h3>
             <OpenBadge open={merchant.is_open_now} />
           </div>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-text-secondary">
@@ -98,16 +99,7 @@ export function MerchantCard({
 
 export function OpenBadge({ open }: { open: boolean }) {
   const t = useTranslations("shop");
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-chip bg-surface px-2 py-0.5 text-caption font-medium ring-1 ring-inset ring-current ${
-        open ? "text-success" : "text-text-secondary"
-      }`}
-    >
-      {open ? <CircleCheck className="size-3" aria-hidden /> : null}
-      {open ? t("open") : t("closed")}
-    </span>
-  );
+  return <Badge tone={open ? "success" : "neutral"}>{open ? t("open") : t("closed")}</Badge>;
 }
 
 export function Price({ santim, className }: { santim: number; className?: string }) {

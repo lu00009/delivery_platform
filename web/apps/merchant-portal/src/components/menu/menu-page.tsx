@@ -1,19 +1,20 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { Thumb } from "@adamago/ui/components/thumb";
 import { toast } from "@adamago/ui/components/toaster";
-import { cn } from "@adamago/ui/lib/cn";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/page-header";
-import { EmptyState, ListSkeleton, QueryError } from "@/components/query-state";
+import { PageHeader } from "@adamago/ui/components/page-header";
+import { ListSkeleton, QueryError } from "@/components/query-state";
 import { Switch } from "@/components/switch";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
@@ -67,7 +68,7 @@ export function MenuPage() {
   const noSections = sections.isSuccess && sections.data.items.length === 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
@@ -90,7 +91,7 @@ export function MenuPage() {
           </>
         }
       />
-      <div className="flex flex-col gap-6 lg:flex-row">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <SectionsPanel
           merchantId={merchantId}
           query={sections}
@@ -102,8 +103,8 @@ export function MenuPage() {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {selected.size > 0 ? (
-            <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-action bg-primary-soft text-on-primary-soft px-4 py-3">
-              <span className="flex-1 text-body-sm font-semibold">{t("selected", { count: selected.size })}</span>
+            <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-card border border-action bg-primary-soft px-4 py-2 text-on-primary-soft">
+              <span className="flex-1 text-body-sm font-medium">{t("selected", { count: selected.size })}</span>
               <Button size="sm" variant="secondary" disabled={bulk.isPending} onClick={() => { bulk.mutate(true); }}>
                 {t("markAvailable")}
               </Button>
@@ -124,11 +125,11 @@ export function MenuPage() {
             />
           ) : null}
           {items.length > 0 ? (
-            <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-              <table className="w-full text-left text-body-sm">
-                <thead className="border-b border-border text-caption text-text-secondary">
+            <TableCard>
+              <Table caption={t("title")}>
+                <TableHead>
                   <tr>
-                    <th scope="col" className="w-10 px-3 py-2">
+                    <Th className="w-10">
                       <input
                         type="checkbox"
                         aria-label={t("selectAll")}
@@ -137,13 +138,13 @@ export function MenuPage() {
                           setSelected(allSelected ? new Set() : new Set(items.map((p) => p.id)));
                         }}
                       />
-                    </th>
-                    <th scope="col" className="px-3 py-2">{t("product")}</th>
-                    <th scope="col" className="px-3 py-2">{t("price")}</th>
-                    <th scope="col" className="px-3 py-2">{t("stock")}</th>
-                    <th scope="col" className="px-3 py-2">{t("available")}</th>
+                    </Th>
+                    <Th>{t("product")}</Th>
+                    <Th numeric>{t("price")}</Th>
+                    <Th>{t("stock")}</Th>
+                    <Th>{t("available")}</Th>
                   </tr>
-                </thead>
+                </TableHead>
                 <tbody>
                   {items.map((product) => (
                     <ProductRow
@@ -157,8 +158,8 @@ export function MenuPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            </TableCard>
           ) : null}
           {products.hasNextPage ? (
             <Button
@@ -224,29 +225,29 @@ function ProductRow({
 
   const soldOut = !product.is_available || product.stock_qty === 0;
   return (
-    <tr className={cn("border-b border-border last:border-0", selected && "bg-primary-soft")}>
-      <td className="px-3 py-2">
+    <Tr className={selected ? "bg-primary-soft hover:bg-primary-soft" : undefined}>
+      <Td>
         <input type="checkbox" aria-label={t("selectProduct", { name: product.name })} checked={selected} onChange={onSelect} />
-      </td>
-      <td className="px-3 py-2">
-        <Link href={`/menu/products/${product.id}`} className="flex items-center gap-3 hover:underline">
-          <Thumb src={product.thumbnail_url} alt="" iconKey={product.icon_key} iconSize={40} className="size-14 shrink-0 rounded-input" />
+      </Td>
+      <Td>
+        <Link href={`/menu/products/${product.id}`} className="flex min-w-44 items-center gap-3 hover:underline">
+          <Thumb src={product.thumbnail_url} alt="" iconKey={product.icon_key} iconSize={24} className="size-10 shrink-0 rounded-input" />
           <span className="flex flex-col">
-            <span className="font-semibold">{product.name}</span>
-            <span className="text-caption text-text-secondary">
+            <span className="font-medium">{product.name}</span>
+            <span className="text-caption font-normal text-text-secondary">
               {!product.is_active ? t("hidden") : soldOut ? t("soldOut") : t("onSale")}
               {product.option_groups.length > 0 ? ` · ${t("optionGroups", { count: product.option_groups.length })}` : ""}
             </span>
           </span>
         </Link>
-      </td>
-      <td className="whitespace-nowrap px-3 py-2">{format.money(product.price_santim)}</td>
-      <td className="px-3 py-2">
+      </Td>
+      <Td numeric>{format.money(product.price_santim)}</Td>
+      <Td>
         <Input
           aria-label={t("stockOf", { name: product.name })}
           inputMode="numeric"
           placeholder={t("notTracked")}
-          className="min-h-10 w-28"
+          className="min-h-control-sm w-28"
           value={stock}
           aria-invalid={stockError || undefined}
           onChange={(event) => {
@@ -257,8 +258,8 @@ function ProductRow({
             if (event.key === "Enter") saveStock();
           }}
         />
-      </td>
-      <td className="px-3 py-2">
+      </Td>
+      <Td>
         <Switch
           checked={product.is_available}
           disabled={availability.isPending}
@@ -267,7 +268,7 @@ function ProductRow({
             availability.mutate({ is_available: isAvailable });
           }}
         />
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }

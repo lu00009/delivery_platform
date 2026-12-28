@@ -23,7 +23,7 @@ const control = {
 const preset = {
   presets: [tokens],
   content: [],
-  theme: { extend: { minHeight: control, height: control, width: control } },
+  theme: { extend: { minHeight: control, height: control, width: control, size: control } },
   plugins: [
     plugin(({ addVariant }) => {
       // `coarse:text-body`: only on touch screens, e.g. 16 px inputs, which keep iOS from zooming in.

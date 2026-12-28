@@ -78,19 +78,19 @@ export function ReviewStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-display text-h2">{t("steps.review")}</h2>
-      <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
+      <h2 className="font-display text-title">{t("steps.review")}</h2>
+      <ul className="flex flex-col divide-y divide-border border-y border-border">
         {checks.map((check) => (
-          <li key={check.label} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <span className="flex items-center gap-2">
+          <li key={check.label} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <span className="flex items-center gap-3">
               {check.ok ? (
-                <CheckCircle2 aria-label={t("complete")} className="size-5 text-success" />
+                <CheckCircle2 aria-label={t("complete")} className="size-4 shrink-0 text-success" />
               ) : (
-                <CircleAlert aria-label={t("missing")} className="size-5 text-error" />
+                <CircleAlert aria-label={t("missing")} className="size-4 shrink-0 text-error" />
               )}
               <span className="flex flex-col">
-                <span className="text-body-sm font-semibold">{check.label}</span>
-                <span className="text-caption text-text-secondary">{check.value ?? t("missing")}</span>
+                <span className="text-body-sm font-medium">{check.label}</span>
+                <span className="text-caption font-normal text-text-secondary">{check.value ?? t("missing")}</span>
               </span>
             </span>
             <Button

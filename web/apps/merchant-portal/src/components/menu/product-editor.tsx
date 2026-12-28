@@ -1,20 +1,22 @@
 "use client";
 
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Field, selectClass, textareaClass } from "@/components/field";
-import { PageHeader } from "@/components/page-header";
+import { Field } from "@adamago/ui/components/field";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { Section } from "@/components/section";
 import { Switch } from "@/components/switch";
@@ -155,53 +157,50 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link href="/menu" className="flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
+    <div className="flex max-w-4xl flex-col gap-5">
       <PageHeader
         title={product ? product.name : t("newTitle")}
+        breadcrumbs={[{ label: t("back"), href: "/menu" }]}
         actions={
           product ? (
-            <Button variant="ghost" onClick={() => { setConfirmDelete(true); }}>
+            <Button variant="destructive-outline" onClick={() => { setConfirmDelete(true); }}>
               <Trash2 aria-hidden />
               {tc("delete")}
             </Button>
           ) : null
         }
       />
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <Section title={t("details")}>
           <Field id={`${id}-section`} label={t("section")} error={errors.section}>
-            <select id={`${id}-section`} className={selectClass} value={form.sectionId} onChange={set("sectionId")} aria-invalid={errors.section ? true : undefined}>
+            <Select id={`${id}-section`} value={form.sectionId} onChange={set("sectionId")} aria-invalid={errors.section ? true : undefined}>
               <option value="">{t("chooseSection")}</option>
               {sections.data?.items.map((section) => (
                 <option key={section.id} value={section.id}>
                   {section.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field id={`${id}-name`} label={t("name")} error={errors.name}>
             <Input id={`${id}-name`} maxLength={150} value={form.name} onChange={set("name")} aria-invalid={errors.name ? true : undefined} />
           </Field>
           <Field id={`${id}-description`} label={t("description")}>
-            <textarea id={`${id}-description`} maxLength={1000} className={textareaClass} value={form.description} onChange={set("description")} />
+            <Textarea id={`${id}-description`} maxLength={1000} value={form.description} onChange={set("description")} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id={`${id}-price`} label={t("price")} hint={t("priceHint")} error={errors.price}>
               <Input id={`${id}-price`} inputMode="decimal" placeholder="250.00" value={form.price} onChange={set("price")} aria-invalid={errors.price ? true : undefined} />
             </Field>
             <Field id={`${id}-category`} label={t("category")} hint={t("categoryHint")}>
-              <select id={`${id}-category`} className={selectClass} value={form.categoryId} onChange={set("categoryId")}>
+              <Select id={`${id}-category`} value={form.categoryId} onChange={set("categoryId")}>
                 <option value="">{t("noCategory")}</option>
                 {categories.data?.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
           <Field id={`${id}-order`} label={t("sortOrder")} hint={t("sortOrderHint")} error={errors.sortOrder}>
@@ -236,7 +235,7 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
         </Section>
 
         <div className="flex justify-end gap-2">
-          <Button asChild variant="ghost">
+          <Button asChild variant="secondary">
             <Link href="/menu">{tc("cancel")}</Link>
           </Button>
           <Button type="submit" disabled={save.isPending || uploading}>
@@ -269,8 +268,8 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: st
   return (
     <div className="flex items-start justify-between gap-4">
       <span className="flex flex-col">
-        <span className="text-body-sm font-semibold">{label}</span>
-        <span className="text-caption text-text-secondary">{hint}</span>
+        <span className="text-body-sm font-medium">{label}</span>
+        <span className="text-caption font-normal text-text-secondary">{hint}</span>
       </span>
       <Switch checked={checked} onChange={onChange} label={label} />
     </div>

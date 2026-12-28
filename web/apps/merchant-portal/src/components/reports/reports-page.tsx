@@ -1,16 +1,21 @@
 "use client";
 
+import { Stat } from "@adamago/ui/components/card";
+import { EmptyState } from "@adamago/ui/components/states";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Select } from "@adamago/ui/components/select";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
+import { Pager as PagerButtons } from "@adamago/ui/components/pager";
 import { cn } from "@adamago/ui/lib/cn";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Field, selectClass } from "@/components/field";
-import { PageHeader } from "@/components/page-header";
-import { EmptyState, ListSkeleton, QueryError } from "@/components/query-state";
+import { Field, FieldError } from "@adamago/ui/components/field";
+import { PageHeader } from "@adamago/ui/components/page-header";
+import { ListSkeleton, QueryError } from "@/components/query-state";
 import { Section } from "@/components/section";
 import { api } from "@/lib/api";
 import { adamaToday, addDays, useFormat } from "@/lib/format";
@@ -43,19 +48,17 @@ export function ReportsPage() {
   const customInvalid = period === "custom" && (custom.from > custom.to || !custom.from || !custom.to);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-48">
-          <Field id="report-period" label={t("period")}>
-            <select id="report-period" className={selectClass} value={period} onChange={(e) => { setPeriod(e.target.value as Period); }}>
+        <Field id="report-period" label={t("period")} className="w-48">
+            <Select id="report-period" value={period} onChange={(e) => { setPeriod(e.target.value as Period); }}>
               <option value="7">{t("periods.7")}</option>
               <option value="30">{t("periods.30")}</option>
               <option value="month">{t("periods.month")}</option>
               <option value="custom">{t("periods.custom")}</option>
-            </select>
+            </Select>
           </Field>
-        </div>
         {period === "custom" ? (
           <>
             <Field id="report-from" label={t("from")}>
@@ -67,7 +70,7 @@ export function ReportsPage() {
           </>
         ) : null}
       </div>
-      {customInvalid ? <p role="alert" className="text-body-sm text-error">{t("rangeInvalid")}</p> : <DailyReport from={range.from} to={range.to} />}
+      {customInvalid ? <FieldError>{t("rangeInvalid")}</FieldError> : <DailyReport from={range.from} to={range.to} />}
       <MonthlyReport />
       <CompletedOrders />
       <Payouts />
@@ -96,15 +99,11 @@ function Tiles({ totals, pending, requested }: { totals: Totals; pending: number
     { label: t("pendingPayout"), value: format.money(pending), hint: requested > 0 ? t("requested", { amount: format.money(requested) }) : null },
   ];
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
       {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-col gap-1 rounded-card border border-border bg-surface shadow-card p-4">
-          <dt className="text-caption text-text-secondary">{tile.label}</dt>
-          <dd className="font-display text-h2">{tile.value}</dd>
-          {tile.hint ? <dd className="text-caption text-text-secondary">{tile.hint}</dd> : null}
-        </div>
+        <Stat key={tile.label} label={tile.label} value={tile.value} hint={tile.hint} />
       ))}
-    </dl>
+    </div>
   );
 }
 
@@ -127,7 +126,7 @@ function DailyReport({ from, to }: { from: string; to: string }) {
     ],
   }));
   return (
-    <div className={cn("flex flex-col gap-6", query.isPlaceholderData && "opacity-60")}>
+    <div className={cn("flex flex-col gap-5", query.isPlaceholderData && "opacity-60")}>
       <Tiles totals={data.totals} pending={data.pending_payout_santim} requested={data.requested_payout_santim} />
       <Section title={t("dailyTitle")} description={t("dailyHint")}>
         <SalesChart points={points} label={t("dailyTitle")} />
@@ -152,17 +151,15 @@ function MonthlyReport() {
   const months = query.data ? monthlyTotals(query.data.days) : [];
   return (
     <Section title={t("monthlyTitle")} description={t("monthlyHint")}>
-      <div className="w-40">
-        <Field id="report-year" label={t("year")}>
-          <select id="report-year" className={selectClass} value={year} onChange={(e) => { setYear(Number(e.target.value)); }}>
+      <Field id="report-year" label={t("year")} className="w-32">
+          <Select id="report-year" value={year} onChange={(e) => { setYear(Number(e.target.value)); }}>
             {[0, 1, 2].map((back) => (
               <option key={back} value={thisYear - back}>
                 {thisYear - back}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
-      </div>
       {query.isPending ? <ListSkeleton rows={2} /> : null}
       {query.isError ? <QueryError error={query.error} onRetry={() => { void query.refetch(); }} /> : null}
       {query.isSuccess ? (
@@ -187,34 +184,34 @@ function TotalsTable({ rows, firstColumn }: { rows: (Totals & { key: string; lab
   const t = useTranslations("reports");
   const format = useFormat();
   return (
-    <div className="max-h-96 overflow-auto rounded-input border border-border">
-      <table className="w-full text-right text-body-sm">
-        <thead className="sticky top-0 bg-surface text-caption text-text-secondary">
+    <TableCard bare className="max-h-96 overflow-y-auto">
+      <Table>
+        <TableHead className="sticky top-0">
           <tr>
-            <th scope="col" className="px-3 py-2 text-left">{firstColumn}</th>
-            <th scope="col" className="px-3 py-2">{t("completedOrders")}</th>
-            <th scope="col" className="px-3 py-2">{t("sales")}</th>
-            <th scope="col" className="px-3 py-2">{t("commission")}</th>
-            <th scope="col" className="px-3 py-2">{t("refunds")}</th>
-            <th scope="col" className="px-3 py-2">{t("net")}</th>
-            <th scope="col" className="px-3 py-2">{t("paidOut")}</th>
+            <Th>{firstColumn}</Th>
+            <Th numeric>{t("completedOrders")}</Th>
+            <Th numeric>{t("sales")}</Th>
+            <Th numeric>{t("commission")}</Th>
+            <Th numeric>{t("refunds")}</Th>
+            <Th numeric>{t("net")}</Th>
+            <Th numeric>{t("paidOut")}</Th>
           </tr>
-        </thead>
+        </TableHead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key} className="border-t border-border">
-              <th scope="row" className="px-3 py-1 text-left font-normal">{row.label}</th>
-              <td className="px-3 py-1">{format.count(row.order_count)}</td>
-              <td className="px-3 py-1">{format.money(row.gross_santim)}</td>
-              <td className="px-3 py-1">{format.money(row.commission_santim)}</td>
-              <td className="px-3 py-1">{format.money(row.refunds_santim)}</td>
-              <td className="px-3 py-1 font-semibold">{format.money(row.net_santim)}</td>
-              <td className="px-3 py-1">{format.money(row.payouts_santim)}</td>
-            </tr>
+            <Tr key={row.key}>
+              <Th scope="row" className="h-11 text-body-sm font-normal">{row.label}</Th>
+              <Td numeric>{format.count(row.order_count)}</Td>
+              <Td numeric>{format.money(row.gross_santim)}</Td>
+              <Td numeric>{format.money(row.commission_santim)}</Td>
+              <Td numeric>{format.money(row.refunds_santim)}</Td>
+              <Td numeric className="font-medium">{format.money(row.net_santim)}</Td>
+              <Td numeric>{format.money(row.payouts_santim)}</Td>
+            </Tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      </Table>
+    </TableCard>
   );
 }
 
@@ -222,15 +219,12 @@ function Pager({ page, hasNext, onPage }: { page: number; hasNext: boolean; onPa
   const t = useTranslations("reports");
   if (page === 1 && !hasNext) return null;
   return (
-    <div className="flex items-center justify-end gap-2">
-      <Button size="sm" variant="ghost" disabled={page === 1} onClick={() => { onPage(page - 1); }}>
-        {t("previous")}
-      </Button>
-      <span className="text-caption text-text-secondary">{t("page", { page })}</span>
-      <Button size="sm" variant="ghost" disabled={!hasNext} onClick={() => { onPage(page + 1); }}>
-        {t("next")}
-      </Button>
-    </div>
+    <PagerButtons
+      page={page}
+      hasNext={hasNext}
+      onPage={onPage}
+      labels={{ nav: t("pages"), page: t("page", { page }), previous: t("previous"), next: t("next") }}
+    />
   );
 }
 
@@ -260,30 +254,30 @@ function CompletedOrders() {
       </div>
       {query.isPending ? <ListSkeleton rows={3} /> : null}
       {query.isError ? <QueryError error={query.error} onRetry={() => { void query.refetch(); }} /> : null}
-      {query.isSuccess && query.data.items.length === 0 ? <EmptyState title={t("noCompleted")} /> : null}
+      {query.isSuccess && query.data.items.length === 0 ? <EmptyState bare title={t("noCompleted")} /> : null}
       {query.isSuccess && query.data.items.length > 0 ? (
-        <div className="overflow-x-auto rounded-input border border-border">
-          <table className="w-full text-left text-body-sm">
-            <thead className="text-caption text-text-secondary">
+        <TableCard bare>
+          <Table>
+            <TableHead>
               <tr>
-                <th scope="col" className="px-3 py-2">{t("order")}</th>
-                <th scope="col" className="px-3 py-2">{t("placed")}</th>
-                <th scope="col" className="px-3 py-2 text-right">{t("itemsCol")}</th>
-                <th scope="col" className="px-3 py-2 text-right">{t("sales")}</th>
+                <Th>{t("order")}</Th>
+                <Th>{t("placed")}</Th>
+                <Th numeric>{t("itemsCol")}</Th>
+                <Th numeric>{t("sales")}</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {query.data.items.map((order) => (
-                <tr key={order.id} className="border-t border-border">
-                  <td className="px-3 py-1 font-semibold">#{order.short_code}</td>
-                  <td className="px-3 py-1">{format.dateTime(order.created_at)}</td>
-                  <td className="px-3 py-1 text-right">{format.count(order.item_count)}</td>
-                  <td className="px-3 py-1 text-right">{format.money(order.subtotal_santim)}</td>
-                </tr>
+                <Tr key={order.id}>
+                  <Td className="font-medium">#{order.short_code}</Td>
+                  <Td>{format.dateTime(order.created_at)}</Td>
+                  <Td numeric>{format.count(order.item_count)}</Td>
+                  <Td numeric>{format.money(order.subtotal_santim)}</Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Table>
+        </TableCard>
       ) : null}
       {query.data ? <Pager page={page} hasNext={query.data.has_next} onPage={setPage} /> : null}
     </Section>
@@ -305,35 +299,35 @@ function Payouts() {
     <Section title={t("payoutsTitle")} description={t("payoutsHint")}>
       {query.isPending ? <ListSkeleton rows={3} /> : null}
       {query.isError ? <QueryError error={query.error} onRetry={() => { void query.refetch(); }} /> : null}
-      {query.isSuccess && query.data.items.length === 0 ? <EmptyState title={t("noPayouts")} /> : null}
+      {query.isSuccess && query.data.items.length === 0 ? <EmptyState bare title={t("noPayouts")} /> : null}
       {query.isSuccess && query.data.items.length > 0 ? (
-        <div className="overflow-x-auto rounded-input border border-border">
-          <table className="w-full text-left text-body-sm">
-            <thead className="text-caption text-text-secondary">
+        <TableCard bare>
+          <Table>
+            <TableHead>
               <tr>
-                <th scope="col" className="px-3 py-2">{t("payoutPeriod")}</th>
-                <th scope="col" className="px-3 py-2 text-right">{t("amount")}</th>
-                <th scope="col" className="px-3 py-2">{t("payoutStatus")}</th>
-                <th scope="col" className="px-3 py-2">{t("method")}</th>
-                <th scope="col" className="px-3 py-2">{t("reference")}</th>
+                <Th>{t("payoutPeriod")}</Th>
+                <Th numeric>{t("amount")}</Th>
+                <Th>{t("payoutStatus")}</Th>
+                <Th>{t("method")}</Th>
+                <Th>{t("reference")}</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {query.data.items.map((payout) => (
-                <tr key={payout.id} className="border-t border-border">
-                  <td className="px-3 py-1">{t("periodRange", { from: format.day(payout.period_start), to: format.day(payout.period_end) })}</td>
-                  <td className="px-3 py-1 text-right font-semibold">{format.money(payout.amount_santim)}</td>
-                  <td className="px-3 py-1">
+                <Tr key={payout.id}>
+                  <Td>{t("periodRange", { from: format.day(payout.period_start), to: format.day(payout.period_end) })}</Td>
+                  <Td numeric className="font-medium">{format.money(payout.amount_santim)}</Td>
+                  <Td>
                     {t(`payoutStatuses.${payout.status}`)}
                     {payout.paid_at ? ` · ${format.dateTime(payout.paid_at)}` : ""}
-                  </td>
-                  <td className="px-3 py-1">{payout.method ? t(`methods.${payout.method}`) : "—"}</td>
-                  <td className="px-3 py-1 font-mono text-caption">{payout.reference ?? "—"}</td>
-                </tr>
+                  </Td>
+                  <Td>{payout.method ? t(`methods.${payout.method}`) : "—"}</Td>
+                  <Td className="font-mono">{payout.reference ?? "—"}</Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Table>
+        </TableCard>
       ) : null}
       {query.data ? <Pager page={page} hasNext={query.data.has_next} onPage={setPage} /> : null}
     </Section>

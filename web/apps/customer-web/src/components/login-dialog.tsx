@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@adamago/ui/components/dialog";
 import { PhoneLoginForm } from "@adamago/ui/app/phone-login-form";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,7 +9,6 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef
 import { useRefreshSession } from "@/lib/session";
 
 import { useSiteConfig } from "./site-config";
-import { Modal } from "./modal";
 
 type OpenLogin = (onSignedIn?: () => void) => void;
 
@@ -37,8 +37,7 @@ export function LoginDialogProvider({ children }: { children: ReactNode }) {
   return (
     <LoginDialogContext.Provider value={value}>
       {children}
-      <Modal open={open} onClose={() => { setOpen(false); }} title={t("signInTitle")}>
-        <p className="text-body-sm text-text-secondary">{t("signInSubtitle")}</p>
+      <Dialog closeOnBackdrop open={open} onClose={() => { setOpen(false); }} title={t("signInTitle")} description={t("signInSubtitle")}>
         <PhoneLoginForm
           next={null}
           homePath="/"
@@ -51,7 +50,7 @@ export function LoginDialogProvider({ children }: { children: ReactNode }) {
             });
           }}
         />
-      </Modal>
+      </Dialog>
     </LoginDialogContext.Provider>
   );
 }

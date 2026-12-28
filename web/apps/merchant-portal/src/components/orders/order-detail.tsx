@@ -1,24 +1,27 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { IconButton } from "@adamago/ui/components/icon-button";
+import { Badge } from "@adamago/ui/components/badge";
+import { Textarea } from "@adamago/ui/components/textarea";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
-import { cn } from "@adamago/ui/lib/cn";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
-import { Dialog } from "@/components/dialog";
-import { Field, textareaClass } from "@/components/field";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
 import { useMerchant } from "@/lib/merchant";
 
-import { Countdown, orderKeys } from "./shared";
+import { Countdown, orderKeys, orderTone } from "./shared";
 
 type Order = Schemas["MerchantOrderDetailOut"];
 type RejectCode = Schemas["RejectReasonCode"];
@@ -49,32 +52,33 @@ export function OrderDetail({ orderId, onClose }: { orderId: string; onClose: ()
   const order = query.data;
 
   return (
-    <article className="flex flex-col gap-4 rounded-card border border-border bg-surface shadow-card p-6">
+    <article className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4 sm:p-5">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-h2">#{order.short_code}</h2>
-          <p className="text-body-sm text-text-secondary">
-            {ts(order.status)} · {t("placedAt", { time: format.dateTime(order.created_at) })}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-display text-h2">#{order.short_code}</h2>
+            <Badge tone={orderTone(order.status)}>{ts(order.status)}</Badge>
+          </div>
+          <p className="text-body-sm text-text-secondary">{t("placedAt", { time: format.dateTime(order.created_at) })}</p>
           {order.status === "payment_confirmed" && order.accept_deadline_at ? (
             <Countdown deadline={order.accept_deadline_at} />
           ) : null}
           {order.cancel_reason ? <p className="text-body-sm text-error">{t("reason", { reason: order.cancel_reason })}</p> : null}
         </div>
-        <Button variant="ghost" size="icon" aria-label={t("close")} onClick={onClose}>
+        <IconButton label={t("close")} onClick={onClose}>
           <X aria-hidden />
-        </Button>
+        </IconButton>
       </header>
 
       <Actions order={order} />
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-title">{t("itemsTitle")}</h3>
-        <ul className="flex flex-col divide-y divide-border rounded-input border border-border">
+        <h3 className="text-label">{t("itemsTitle")}</h3>
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {order.items.map((item) => (
-            <li key={item.id} className="flex justify-between gap-3 px-3 py-2">
+            <li key={item.id} className="flex justify-between gap-3 py-2">
               <span className="flex flex-col">
-                <span className="text-body-sm font-semibold">
+                <span className="text-body-sm font-medium">
                   {item.quantity} × {item.product_name}
                 </span>
                 {item.options.map((option) => (
@@ -84,22 +88,22 @@ export function OrderDetail({ orderId, onClose }: { orderId: string; onClose: ()
                 ))}
                 {item.note ? <span className="text-caption italic">{t("note", { note: item.note })}</span> : null}
               </span>
-              <span className="whitespace-nowrap text-body-sm">{format.money(item.line_total_santim)}</span>
+              <span className="whitespace-nowrap text-body-sm tabular-nums">{format.money(item.line_total_santim)}</span>
             </li>
           ))}
         </ul>
         <dl className="grid grid-cols-2 gap-1 text-body-sm">
           <dt className="text-text-secondary">{t("subtotal")}</dt>
-          <dd className="text-right">{format.money(order.subtotal_santim)}</dd>
+          <dd className="text-right tabular-nums">{format.money(order.subtotal_santim)}</dd>
           <dt className="text-text-secondary">{t("commission")}</dt>
-          <dd className="text-right">−{format.money(order.commission_santim)}</dd>
-          <dt className="font-semibold">{t("youEarn")}</dt>
-          <dd className="text-right font-semibold">{format.money(order.subtotal_santim - order.commission_santim)}</dd>
+          <dd className="text-right tabular-nums">−{format.money(order.commission_santim)}</dd>
+          <dt className="font-medium">{t("youEarn")}</dt>
+          <dd className="text-right font-medium tabular-nums">{format.money(order.subtotal_santim - order.commission_santim)}</dd>
         </dl>
       </section>
 
       <section className="flex flex-col gap-1 text-body-sm">
-        <h3 className="text-title">{t("customer")}</h3>
+        <h3 className="text-label">{t("customer")}</h3>
         <p>{t("customerPhone", { phone: order.customer_phone_masked })}</p>
         {order.delivery_address ? (
           <>
@@ -113,8 +117,8 @@ export function OrderDetail({ orderId, onClose }: { orderId: string; onClose: ()
       </section>
 
       <section className="flex flex-col gap-1">
-        <h3 className="text-title">{t("history")}</h3>
-        <ol className="flex flex-col gap-1 text-caption text-text-secondary">
+        <h3 className="text-label">{t("history")}</h3>
+        <ol className="flex flex-col gap-1 text-caption font-normal text-text-secondary">
           {order.history.map((change) => (
             <li key={`${change.to_status}-${change.created_at}`}>
               {format.dateTime(change.created_at)} · {ts(change.to_status)}
@@ -155,7 +159,7 @@ function Actions({ order }: { order: Order }) {
     return (
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => { setDialog("accept"); }}>{t("accept")}</Button>
-        <Button variant="secondary" onClick={() => { setDialog("reject"); }}>
+        <Button variant="destructive-outline" onClick={() => { setDialog("reject"); }}>
           {t("reject")}
         </Button>
         <AcceptDialog
@@ -249,10 +253,7 @@ function AcceptDialog({
             type="button"
             aria-pressed={value === choice}
             onClick={() => { setMinutes(String(choice)); }}
-            className={cn(
-              "rounded-full border px-4 py-2 text-body-sm",
-              value === choice ? "border-action bg-primary-soft text-on-primary-soft font-semibold" : "border-border",
-            )}
+            className={choiceVariants({ shape: "chip", selected: value === choice })}
           >
             {t("minutes", { minutes: choice })}
           </button>
@@ -261,14 +262,14 @@ function AcceptDialog({
       <Field id={`${id}-minutes`} label={t("prepCustom")} error={valid ? null : t("prepInvalid")}>
         <Input id={`${id}-minutes`} inputMode="numeric" className="w-32" value={minutes} onChange={(e) => { setMinutes(e.target.value); }} />
       </Field>
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel}>
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           {tc("cancel")}
         </Button>
         <Button disabled={!valid || pending} onClick={() => { onAccept(value); }}>
           {t("acceptWithTime", { minutes: valid ? value : "–" })}
         </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }
@@ -308,24 +309,24 @@ function RejectDialog({
         <fieldset className="flex flex-col gap-2">
           <legend className="sr-only">{t("rejectTitle")}</legend>
           {REJECT_CODES.map((value) => (
-            <label key={value} className="flex items-center gap-2 text-body-sm">
+            <label key={value} className="flex min-h-control-sm cursor-pointer items-center gap-2 text-body-sm">
               <input type="radio" name="reason" checked={code === value} onChange={() => { setCode(value); setError(null); }} />
               {t(`rejectReasons.${value}`)}
             </label>
           ))}
         </fieldset>
         <Field id={`${id}-note`} label={t("rejectNote")}>
-          <textarea id={`${id}-note`} maxLength={500} className={textareaClass} value={note} onChange={(e) => { setNote(e.target.value); }} />
+          <Textarea id={`${id}-note`} maxLength={500} value={note} onChange={(e) => { setNote(e.target.value); }} />
         </Field>
-        {error ? <p role="alert" className="text-body-sm text-error">{error}</p> : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel}>
+        {error ? <FieldError>{error}</FieldError> : null}
+        <DialogFooter>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             {tc("cancel")}
           </Button>
           <Button type="submit" variant="destructive" disabled={pending}>
             {t("rejectConfirm")}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );

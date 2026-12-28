@@ -32,7 +32,7 @@ export default async function PrivateLayout({ children }: { children: ReactNode 
           brand={t("title")}
           controls={
             <>
-              <span className="hidden truncate text-body-sm text-text-secondary md:inline">
+              <span className="truncate text-body-sm text-text-secondary">
                 {me.full_name ?? me.email}
                 {me.role ? ` · ${t("roleName", { name: me.role.name })}` : ` · ${t("noRole")}`}
               </span>

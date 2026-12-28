@@ -562,7 +562,8 @@
     "methods": {
       "bank_transfer": "Dabarsa baankii",
       "telebirr": "Telebirr"
-    }
+    },
+    "pages": "Fuulota"
   },
   "merchantErrors": {
     "invalidMerchantStatus": "Haala suuqiin kee amma keessa jiruun kun hin danda'amu.",

@@ -32,7 +32,7 @@ interface AppShellProps {
   navHeader?: ReactNode;
   /** Left side of the top bar. */
   toolbar?: ReactNode;
-  /** Right side of the top bar: account, language, theme, sign out. */
+  /** Account, language, theme, sign out: right side of the top bar, on small screens in the drawer. */
   controls?: ReactNode;
   children: ReactNode;
 }
@@ -95,7 +95,7 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
             <span className="font-display text-label">{brand}</span>
           )}
           {toolbar}
-          <div className="ml-auto flex items-center gap-2">{controls}</div>
+          <div className={cn("ml-auto items-center gap-2", hasNav ? "hidden lg:flex" : "flex")}>{controls}</div>
         </header>
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-5 lg:px-6">{children}</main>
       </div>
@@ -117,6 +117,9 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
               </IconButton>
             </div>
             <ShellNav label={navLabel} groups={nav} onNavigate={close} />
+            {controls ? (
+              <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">{controls}</div>
+            ) : null}
           </div>
         ) : null}
       </dialog>

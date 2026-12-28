@@ -1,9 +1,12 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { cn } from "@adamago/ui/lib/cn";
+import { Dialog } from "@adamago/ui/components/dialog";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
 import { Crosshair, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -20,7 +23,6 @@ import {
 } from "@/lib/location";
 import { useSession } from "@/lib/session";
 
-import { Modal } from "./modal";
 
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), { ssr: false });
 
@@ -63,12 +65,12 @@ export function AddressButton() {
         onClick={() => {
           setOpen(true);
         }}
-        className="flex min-h-12 w-full min-w-0 items-center gap-1 overflow-hidden rounded-input px-2 text-left text-body-sm hover:bg-surface-2"
+        className="flex min-h-control w-full min-w-0 items-center gap-2 overflow-hidden rounded-input px-2 text-left text-body-sm hover:bg-surface-2"
       >
-        <MapPin className="size-5 shrink-0 text-text" aria-hidden />
+        <MapPin className="size-4 shrink-0 text-text-secondary" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-caption text-text-secondary">{t("deliverTo")}</span>
-          <span className="block truncate font-medium">
+          <span className="block truncate text-caption font-normal text-text-secondary">{t("deliverTo")}</span>
+          <span className="block truncate leading-tight">
             {location ? (location.label ?? t("pinnedLocation")) : t("defaultLocation")}
           </span>
         </span>
@@ -88,10 +90,10 @@ type GeoState = "idle" | "locating" | "denied" | "unavailable";
 export function AddressPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations("location");
   return (
-    <Modal open={open} onClose={onClose} title={t("title")}>
+    <Dialog size="md" closeOnBackdrop open={open} onClose={onClose} title={t("title")}>
       {/* Mounted only while open: it starts from the current location each time. */}
       <PickerBody onClose={onClose} />
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -139,14 +141,17 @@ function PickerBody({ onClose }: { onClose: () => void }) {
     <>
       {addresses.data && addresses.data.items.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h3 className="text-title">{t("savedAddresses")}</h3>
+          <h3 className="text-label">{t("savedAddresses")}</h3>
           <ul className="flex flex-col gap-2">
             {addresses.data.items.map((address) => (
               <li key={address.id}>
                 <button
                   type="button"
                   aria-pressed={current?.lat === address.latitude && current.lng === address.longitude}
-                  className="w-full rounded-input border border-border px-3 py-2 text-left text-body-sm hover:bg-surface-2"
+                  className={cn(
+                    choiceVariants({ selected: current?.lat === address.latitude && current.lng === address.longitude }),
+                    "w-full text-left",
+                  )}
                   onClick={() => {
                     save({ lat: address.latitude, lng: address.longitude, label: address.address_text });
                   }}
@@ -164,9 +169,9 @@ function PickerBody({ onClose }: { onClose: () => void }) {
         {geo === "locating" ? t("locating") : t("useMyLocation")}
       </Button>
       {geo === "denied" || geo === "unavailable" ? (
-        <p role="alert" className="text-body-sm text-error">
+        <FieldError>
           {geo === "denied" ? t("geoDenied") : t("geoUnavailable")}
-        </p>
+        </FieldError>
       ) : null}
 
       <p className="text-body-sm text-text-secondary">{t("pinHint")}</p>
@@ -177,8 +182,7 @@ function PickerBody({ onClose }: { onClose: () => void }) {
         onPick={setPoint}
       />
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={labelId}>{t("labelField")}</Label>
+      <Field id={labelId} label={t("labelField")}>
         <Input
           id={labelId}
           maxLength={120}
@@ -188,7 +192,7 @@ function PickerBody({ onClose }: { onClose: () => void }) {
             setLabel(event.target.value);
           }}
         />
-      </div>
+      </Field>
 
       <Button
         type="button"

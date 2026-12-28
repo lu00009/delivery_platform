@@ -1,9 +1,12 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { cn } from "@adamago/ui/lib/cn";
+import { Dialog } from "@adamago/ui/components/dialog";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import type { Schemas } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
 import { Thumb } from "@adamago/ui/components/thumb";
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -13,7 +16,6 @@ import { toast } from "sonner";
 import { useCart } from "@/lib/cart/use-cart";
 
 import { Price } from "./cards";
-import { Modal } from "./modal";
 
 type Product = Schemas["PublicProductOut"];
 type OptionGroup = Schemas["OptionGroupOut"];
@@ -159,9 +161,9 @@ export function AddToCartForm({
         const invalid = showErrors && !groupValid(group, selected);
         return (
           <fieldset key={group.id} className="flex flex-col gap-2" aria-invalid={invalid || undefined}>
-            <legend className="mb-1 flex w-full items-baseline justify-between gap-2 text-title">
+            <legend className="mb-1.5 flex w-full items-baseline justify-between gap-2 text-label">
               {group.name}
-              <span className="text-caption text-text-secondary">
+              <span className="text-caption font-normal text-text-secondary">
                 {group.required ? t("required") : t("optional")}
                 {!single ? ` · ${t("chooseUpTo", { count: group.max_select })}` : ""}
               </span>
@@ -169,15 +171,17 @@ export function AddToCartForm({
             {group.options.map((option) => (
               <label
                 key={option.id}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-input border border-border px-3 ${
-                  option.is_available ? "cursor-pointer hover:bg-surface-2" : "opacity-50"
-                }`}
+                className={cn(
+                  choiceVariants({ selected: selected.includes(option.id) }),
+                  "justify-between",
+                  !option.is_available && "pointer-events-none opacity-50",
+                )}
               >
                 <span className="flex items-center gap-3">
                   <input
                     type={single ? "radio" : "checkbox"}
                     name={group.id}
-                    className="size-5 accent-[rgb(var(--ag-color-action-rgb))]"
+                    className="size-4 shrink-0 coarse:size-5"
                     checked={selected.includes(option.id)}
                     disabled={!option.is_available}
                     onChange={() => {
@@ -194,16 +198,15 @@ export function AddToCartForm({
               </label>
             ))}
             {invalid ? (
-              <p role="alert" className="text-body-sm text-error">
+              <FieldError>
                 {t("chooseOptions", { count: Math.max(1, group.min_select) })}
-              </p>
+              </FieldError>
             ) : null}
           </fieldset>
         );
       })}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={noteId}>{t("note")}</Label>
+      <Field id={noteId} label={t("note")}>
         <Input
           id={noteId}
           maxLength={200}
@@ -213,13 +216,13 @@ export function AddToCartForm({
             setNote(event.target.value);
           }}
         />
-      </div>
+      </Field>
 
       {!merchant.isOpenNow ? <p className="text-body-sm text-text-secondary">{t("closedCanStillAdd")}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <QuantityStepper value={quantity} onChange={setQuantity} label={t("quantity")} />
-        <Button type="submit" disabled={add.isPending} className="flex-1" data-testid="add-to-cart">
+        <Button type="submit" size="lg" disabled={add.isPending} className="flex-1" data-testid="add-to-cart">
           {t("addToCart")} · <Price santim={unit * quantity} />
         </Button>
       </div>
@@ -232,7 +235,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
   const t = useTranslations("shop");
   const [open, setOpen] = useState(false);
   return (
-    <li className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3">
+    <li className="flex gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong">
       <a href={href} className="flex min-w-0 flex-1 gap-3" onClick={(event) => {
         // Plain click: options in a dialog; new-tab clicks follow the shareable product link.
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -240,15 +243,17 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
         setOpen(true);
       }}>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className="text-title">{product.name}</h3>
+          <h3 className="text-label">{product.name}</h3>
           {product.description ? (
             <p className="line-clamp-2 text-body-sm text-text-secondary">{product.description}</p>
           ) : null}
-          <Price santim={product.price_santim} className="mt-auto font-medium" />
+          <Price santim={product.price_santim} className="mt-auto text-body-sm" />
         </div>
         <Thumb src={product.thumbnail_url} iconKey={product.icon_key} iconSize={72} alt="" className="size-20 shrink-0 rounded-input sm:size-24" />
       </a>
-      <Modal
+      <Dialog
+        size="md"
+        closeOnBackdrop
         open={open}
         onClose={() => {
           setOpen(false);
@@ -266,7 +271,7 @@ export function ProductRow({ product, merchant, href }: { product: Product; merc
         <a href={href} className="text-body-sm text-action underline-offset-4 hover:underline">
           {t("productDetails")}
         </a>
-      </Modal>
+      </Dialog>
     </li>
   );
 }

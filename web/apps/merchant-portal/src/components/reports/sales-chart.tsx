@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { ChartColumn } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -35,7 +37,7 @@ export function SalesChart({ points, label }: { points: ChartPoint[]; label: str
   const activePoint = active === null ? null : points[active];
 
   if (max === 0) {
-    return <p className="rounded-card border border-dashed border-border p-8 text-center text-body-sm text-text-secondary">{t("noSales")}</p>;
+    return <EmptyState bare icon={ChartColumn} title={t("noSales")} />;
   }
 
   return (
@@ -86,15 +88,15 @@ export function SalesChart({ points, label }: { points: ChartPoint[]; label: str
           {activePoint && active !== null ? (
             <div
               role="tooltip"
-              className="pointer-events-none absolute z-10 min-w-40 -translate-x-1/2 rounded-input border border-border bg-surface p-2 text-caption shadow"
+              className="pointer-events-none absolute z-10 min-w-40 -translate-x-1/2 rounded-input border border-border bg-surface p-2 text-caption shadow-float"
               style={{
                 left: `${Math.min(85, Math.max(15, ((active + 0.5) / points.length) * 100))}%`,
                 top: 0,
               }}
             >
-              <p className="font-semibold">{activePoint.label}</p>
+              <p className="font-medium">{activePoint.label}</p>
               {activePoint.details.map((line) => (
-                <p key={line}>{line}</p>
+                <p key={line} className="font-normal text-text-secondary">{line}</p>
               ))}
             </div>
           ) : null}

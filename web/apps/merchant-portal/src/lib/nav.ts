@@ -1,3 +1,13 @@
+import {
+  BadgeCheck,
+  ChartColumn,
+  ClipboardList,
+  type LucideIcon,
+  Settings,
+  Store,
+  UtensilsCrossed,
+} from "lucide-react";
+
 import type { MyMerchant } from "./merchant";
 
 export type NavKey = "orders" | "menu" | "reports" | "settings" | "status" | "register";
@@ -5,15 +15,16 @@ export type NavKey = "orders" | "menu" | "reports" | "settings" | "status" | "re
 export interface NavItem {
   key: NavKey;
   href: string;
+  icon: LucideIcon;
 }
 
 const ITEMS: Record<NavKey, NavItem> = {
-  orders: { key: "orders", href: "/orders" },
-  menu: { key: "menu", href: "/menu" },
-  reports: { key: "reports", href: "/reports" },
-  settings: { key: "settings", href: "/settings" },
-  status: { key: "status", href: "/status" },
-  register: { key: "register", href: "/register" },
+  orders: { key: "orders", href: "/orders", icon: ClipboardList },
+  menu: { key: "menu", href: "/menu", icon: UtensilsCrossed },
+  reports: { key: "reports", href: "/reports", icon: ChartColumn },
+  settings: { key: "settings", href: "/settings", icon: Settings },
+  status: { key: "status", href: "/status", icon: BadgeCheck },
+  register: { key: "register", href: "/register", icon: Store },
 };
 
 /** Whether the merchant can take orders (owners see the status; staff work only for approved stores). */

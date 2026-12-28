@@ -1,5 +1,7 @@
 "use client";
 
+import { IconButton } from "@adamago/ui/components/icon-button";
+import { FieldError } from "@adamago/ui/components/field";
 import { Button } from "@adamago/ui/components/button";
 import { LocateFixed, MapPin, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -168,11 +170,9 @@ export function LocationPicker({
           ) : null}
         </div>
         <div className="absolute right-2 top-2 flex flex-col gap-1">
-          <Button
-            type="button"
-            size="icon"
+          <IconButton
             variant="secondary"
-            aria-label={t("zoomIn")}
+            label={t("zoomIn")}
             disabled={zoom >= MAX_ZOOM}
             onPointerDown={(event) => {
               event.stopPropagation();
@@ -182,12 +182,10 @@ export function LocationPicker({
             }}
           >
             <Plus aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
+          </IconButton>
+          <IconButton
             variant="secondary"
-            aria-label={t("zoomOut")}
+            label={t("zoomOut")}
             disabled={zoom <= MIN_ZOOM}
             onPointerDown={(event) => {
               event.stopPropagation();
@@ -197,7 +195,7 @@ export function LocationPicker({
             }}
           >
             <Minus aria-hidden />
-          </Button>
+          </IconButton>
         </div>
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
@@ -212,9 +210,9 @@ export function LocationPicker({
           {t("useMyLocation")}
         </Button>
         {geoError ? (
-          <p role="alert" className="text-body-sm text-error">
+          <FieldError>
             {t("locationFailed")}
-          </p>
+          </FieldError>
         ) : null}
       </div>
     </figure>

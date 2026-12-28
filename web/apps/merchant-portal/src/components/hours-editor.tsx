@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldError } from "@adamago/ui/components/field";
 import type { Schemas } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { useTranslations } from "next-intl";
@@ -56,14 +57,14 @@ export function HoursEditor({
     onChange(value.map((day, i) => (i === index ? { ...day, ...patch } : day)));
   };
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex flex-col divide-y divide-border border-y border-border">
       <legend className="sr-only">{t("legend")}</legend>
       {value.map((day, index) => {
         const name = t(WEEKDAY_KEYS[index] ?? "monday");
         const invalid = invalidDay === index;
         return (
-          <div key={name} className="flex flex-wrap items-center gap-3 rounded-input border border-border px-3 py-2">
-            <span className="w-28 text-body-sm font-semibold">{name}</span>
+          <div key={name} className="flex flex-wrap items-center min-h-14 gap-x-4 gap-y-2 py-2">
+            <span className="w-28 text-body-sm font-medium">{name}</span>
             <Switch
               checked={day.open}
               label={t("openOn", { day: name })}
@@ -102,9 +103,9 @@ export function HoursEditor({
               <span className="text-body-sm text-text-secondary">{t("closed")}</span>
             )}
             {invalid ? (
-              <p role="alert" className="w-full text-body-sm text-error">
+              <FieldError className="w-full">
                 {t("invalid")}
-              </p>
+              </FieldError>
             ) : null}
           </div>
         );

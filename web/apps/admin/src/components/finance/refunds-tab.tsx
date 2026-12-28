@@ -2,7 +2,6 @@
 
 import { Field } from "@adamago/ui/components/field";
 import { Textarea } from "@adamago/ui/components/textarea";
-import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";

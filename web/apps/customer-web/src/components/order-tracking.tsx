@@ -1,9 +1,10 @@
 "use client";
 
+import { Dialog } from "@adamago/ui/components/dialog";
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bike, Phone, Radio } from "lucide-react";
@@ -16,7 +17,6 @@ import { type RealtimeMessage, type SocketState, useRealtime } from "@/lib/realt
 
 import { Price } from "./cards";
 import type { MapMarker } from "./map-view";
-import { Modal } from "./modal";
 import { StatusBadge, StatusTimeline, TERMINAL_STATUSES } from "./order-status";
 import { LoadError } from "./states";
 
@@ -96,11 +96,11 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
   ];
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
+    <div className="grid gap-5 md:grid-cols-[1fr_20rem]">
       <div className="flex flex-col gap-4">
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-h2">{data.merchant_name}</h2>
+            <h2 className="font-display text-title">{data.merchant_name}</h2>
             <span data-testid="order-status" data-status={data.status}>
               <StatusBadge status={data.status} />
             </span>
@@ -116,8 +116,8 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
           ) : null}
           {data.cancel_reason ? <p className="text-body-sm text-error">{data.cancel_reason}</p> : null}
           {data.delivery_otp && !terminal ? (
-            <p className="rounded-card bg-surface-2 px-3 py-2 text-body">
-              {t("deliveryCode")} <strong className="font-display tracking-widest">{data.delivery_otp}</strong>
+            <p className="flex items-center justify-between gap-3 border-y border-border py-3 text-body-sm">
+              {t("deliveryCode")} <strong className="font-display text-h2 tracking-widest tabular-nums">{data.delivery_otp}</strong>
             </p>
           ) : null}
           <StatusTimeline status={data.status} />
@@ -128,11 +128,11 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
         ) : null}
 
         {courier ? (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface shadow-card p-4">
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
             <span className="flex items-center gap-3">
-              <Bike className="size-6 text-text" aria-hidden />
+              <Bike className="size-5 text-text-secondary" aria-hidden />
               <span className="flex flex-col">
-                <span className="text-title">{courier.full_name}</span>
+                <span className="text-label">{courier.full_name}</span>
                 <span className="text-body-sm text-text-secondary">{t(`vehicle.${courier.vehicle_type}`)}</span>
               </span>
             </span>
@@ -151,8 +151,8 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
       </div>
 
       <aside className="flex flex-col gap-4 self-start">
-        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface shadow-card p-4 text-body-sm">
-          <h2 className="text-title">{t("items", { count: data.items.reduce((n, i) => n + i.quantity, 0) })}</h2>
+        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 text-body-sm">
+          <h2 className="font-display text-title">{t("items", { count: data.items.reduce((n, i) => n + i.quantity, 0) })}</h2>
           <ul className="flex flex-col gap-1">
             {data.items.map((item) => (
               <li key={item.id} className="flex justify-between gap-2">
@@ -181,7 +181,7 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
 
 function Row({ label, santim, strong = false }: { label: string; santim: number; strong?: boolean }) {
   return (
-    <div className={`flex justify-between gap-2 ${strong ? "text-title" : ""}`}>
+    <div className={`flex justify-between gap-2 ${strong ? "text-label" : ""}`}>
       <dt>{label}</dt>
       <dd>
         <Price santim={santim} />
@@ -210,10 +210,10 @@ function CancelOrder({ order, onCancelled }: { order: Schemas["OrderDetailOut"];
   });
   return (
     <>
-      <Button variant="ghost" onClick={() => { setOpen(true); }}>
+      <Button variant="destructive-outline" onClick={() => { setOpen(true); }}>
         {t("cancel")}
       </Button>
-      <Modal open={open} onClose={() => { setOpen(false); }} title={t("cancelTitle")}>
+      <Dialog size="md" closeOnBackdrop open={open} onClose={() => { setOpen(false); }} title={t("cancelTitle")}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -221,15 +221,14 @@ function CancelOrder({ order, onCancelled }: { order: Schemas["OrderDetailOut"];
             if (reason.trim()) cancel.mutate();
           }}
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={reasonId}>{t("cancelReason")}</Label>
+          <Field id={reasonId} label={t("cancelReason")}>
             <Input id={reasonId} required maxLength={500} value={reason} onChange={(event) => { setReason(event.target.value); }} />
-          </div>
+          </Field>
           <Button type="submit" variant="destructive" disabled={!reason.trim() || cancel.isPending}>
             {t("confirmCancel")}
           </Button>
         </form>
-      </Modal>
+      </Dialog>
     </>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 
+import { choiceVariants } from "@adamago/ui/components/choice";
+import { cn } from "@adamago/ui/lib/cn";
+import { EmptyState } from "@adamago/ui/components/states";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { type Schemas, toApiError, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -17,7 +20,7 @@ import { useShopErrorText } from "@/lib/shop-errors";
 
 import { AddressForm } from "./address-form";
 import { Price } from "./cards";
-import { EmptyState, LoadError } from "./states";
+import { LoadError } from "./states";
 
 type PaymentMethod = Schemas["PaymentMethod"];
 const METHODS: PaymentMethod[] = ["telebirr", "cbe_birr", "chapa"];
@@ -134,10 +137,10 @@ export function CheckoutView() {
   const noAddresses = addresses.data.items.length === 0;
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
-      <div className="flex flex-col gap-6">
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4" aria-labelledby="address-heading">
-          <h2 id="address-heading" className="text-h2 font-display">
+    <div className="grid gap-5 md:grid-cols-[1fr_20rem]">
+      <div className="flex flex-col gap-5">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-labelledby="address-heading">
+          <h2 id="address-heading" className="font-display text-title">
             {t("deliveryAddress")}
           </h2>
           {noAddresses || adding ? (
@@ -153,42 +156,42 @@ export function CheckoutView() {
               <ul className="flex flex-col gap-2" role="radiogroup" aria-labelledby="address-heading">
                 {addresses.data.items.map((address) => (
                   <li key={address.id}>
-                    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-input border border-border p-3 hover:bg-surface-2">
+                    <label className={cn(choiceVariants({ selected: addressId === address.id }), "items-start")}>
                       <input
                         type="radio"
                         name="address"
-                        className="mt-1 size-5"
+                        className="mt-0.5 size-4 shrink-0 coarse:size-5"
                         checked={addressId === address.id}
                         onChange={() => {
                           setAddressId(address.id);
                         }}
                       />
                       <span className="flex flex-col">
-                        <span className="text-body">{address.address_text}</span>
-                        {address.landmark ? <span className="text-body-sm text-text-secondary">{address.landmark}</span> : null}
+                        <span>{address.address_text}</span>
+                        {address.landmark ? <span className="font-normal text-text-secondary">{address.landmark}</span> : null}
                       </span>
                     </label>
                   </li>
                 ))}
               </ul>
-              <Button variant="ghost" size="sm" className="self-start" onClick={() => { setAdding(true); }}>
+              <Button variant="secondary" size="sm" className="self-start" onClick={() => { setAdding(true); }}>
                 {t("addAddress")}
               </Button>
             </>
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface shadow-card p-4" aria-labelledby="pay-heading">
-          <h2 id="pay-heading" className="text-h2 font-display">
+        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-labelledby="pay-heading">
+          <h2 id="pay-heading" className="font-display text-title">
             {t("paymentMethod")}
           </h2>
           <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="pay-heading">
             {METHODS.map((value) => (
-              <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-input border border-border px-3 hover:bg-surface-2">
+              <label key={value} className={choiceVariants({ selected: method === value })}>
                 <input
                   type="radio"
                   name="method"
-                  className="size-5"
+                  className="size-4 shrink-0 coarse:size-5"
                   checked={method === value}
                   onChange={() => {
                     setMethod(value);
@@ -198,12 +201,12 @@ export function CheckoutView() {
               </label>
             ))}
           </div>
-          <p className="text-caption text-text-secondary">{t("digitalOnly")}</p>
+          <p className="text-caption font-normal text-text-secondary">{t("digitalOnly")}</p>
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface shadow-card p-4 md:sticky md:top-20" aria-labelledby="summary-heading">
-        <h2 id="summary-heading" className="text-h2 font-display">
+      <aside className="flex flex-col gap-4 self-start rounded-card border border-border bg-surface p-4 md:sticky md:top-20" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" className="font-display text-title">
           {t("summary")}
         </h2>
         <form
@@ -213,11 +216,10 @@ export function CheckoutView() {
             setPromo(promoInput.trim() ? promoInput.trim().toUpperCase() : null);
           }}
         >
-          <div className="flex flex-1 flex-col gap-1">
-            <Label htmlFor={promoId}>{t("promo")}</Label>
+          <Field id={promoId} label={t("promo")} className="flex-1">
             <Input id={promoId} maxLength={32} value={promoInput} onChange={(event) => { setPromoInput(event.target.value); }} />
-          </div>
-          <Button type="submit" variant="secondary" size="sm">
+          </Field>
+          <Button type="submit" variant="secondary">
             {t("apply")}
           </Button>
         </form>
@@ -248,11 +250,12 @@ export function CheckoutView() {
         )}
 
         {place.isError ? (
-          <p role="alert" className="text-body-sm text-error">
+          <FieldError>
             {shopError(place.error)}
-          </p>
+          </FieldError>
         ) : null}
         <Button
+          size="lg"
           data-testid="place-order"
           disabled={!quote.data || quote.isFetching || place.isPending || place.isSuccess}
           onClick={() => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
+import { Textarea } from "@adamago/ui/components/textarea";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { Thumb } from "@adamago/ui/components/thumb";
@@ -9,10 +11,10 @@ import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
-import { Field, textareaClass } from "@/components/field";
+import { Field } from "@adamago/ui/components/field";
 import { type DayHours, HoursEditor, toDayHours, toHoursIn } from "@/components/hours-editor";
 import { type LatLng, LocationPicker } from "@/components/location-picker";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { PayoutAccountForm } from "@/components/payout-account-form";
 import { usePortalConfig } from "@/components/portal-shell";
 import { useUpdateMerchant } from "@/components/register/register-wizard";
@@ -32,12 +34,12 @@ export function SettingsPage() {
   if (!owner) return null;
   const locked = owner.status === "submitted";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-5">
       <PageHeader title={t("title")} description={t("subtitle")} />
       {locked ? (
-        <p role="status" className="rounded-card border border-warning bg-warning/10 p-4 text-body-sm">
+        <Notice tone="warning" role="status">
           {t("lockedInReview")}
-        </p>
+        </Notice>
       ) : null}
       <StoreSection merchant={owner} refresh={refresh} locked={locked} />
       <ProfileSection key={`profile-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
@@ -125,7 +127,7 @@ function StoreSection({ merchant, refresh, locked }: SectionProps) {
           {t("save")}
         </Button>
       </form>
-      <p className="text-caption text-text-secondary">{t("prepHint")}</p>
+      <p className="text-caption font-normal text-text-secondary">{t("prepHint")}</p>
     </Section>
   );
 }
@@ -191,7 +193,7 @@ function ProfileSection({ merchant, refresh, locked }: SectionProps) {
             <Input id={`${id}-category`} value={tc(merchant.category)} readOnly disabled />
           </Field>
           <Field id={`${id}-description`} label={tr("description")}>
-            <textarea id={`${id}-description`} maxLength={1000} className={textareaClass} value={form.description} onChange={set("description")} />
+            <Textarea id={`${id}-description`} maxLength={1000} value={form.description} onChange={set("description")} />
           </Field>
           <Field id={`${id}-phone`} label={tr("phone")} error={errors.phone}>
             <Input id={`${id}-phone`} type="tel" value={form.phone} onChange={set("phone")} aria-invalid={errors.phone ? true : undefined} />
@@ -220,7 +222,7 @@ function ImagesSection({ merchant, refresh, locked }: SectionProps) {
   ] as const;
   return (
     <Section title={t("images")} description={t("imagesHint")}>
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {images.map(({ field, ...image }) => (
           <ImageField
             key={field}
@@ -255,7 +257,7 @@ function ImageField({
   const [preview, setPreview] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body-sm font-semibold">{label}</p>
+      <p className="text-label">{label}</p>
       <Thumb
         src={preview ?? url}
         alt={label}

@@ -1,3 +1,4 @@
+import { Notice } from "@adamago/ui/components/notice";
 import { Thumb } from "@adamago/ui/components/thumb";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
@@ -79,10 +80,10 @@ export default async function ProductPage({ params }: { params: Params }) {
             <h1 className="font-display text-h1">{product.name}</h1>
             <OpenBadge open={merchant.is_open_now} />
           </div>
-          <Price santim={product.price_santim} className="text-h2" />
-          {product.description ? <p className="text-body text-text-secondary">{product.description}</p> : null}
+          <Price santim={product.price_santim} className="font-display text-title" />
+          {product.description ? <p className="text-body-sm text-text-secondary">{product.description}</p> : null}
           {product.requires_prescription ? (
-            <p className="rounded-card bg-warning/15 px-3 py-2 text-body-sm">{t("prescriptionNotice")}</p>
+            <Notice tone="warning">{t("prescriptionNotice")}</Notice>
           ) : null}
           <AddToCartForm
             product={product}

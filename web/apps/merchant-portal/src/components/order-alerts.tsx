@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { Button } from "@adamago/ui/components/button";
 import { toast } from "@adamago/ui/components/toaster";
 import { BellRing, Volume2 } from "lucide-react";
@@ -94,37 +95,51 @@ export function OrderAlerts() {
   const banners = [];
   if (!soundReady) {
     banners.push(
-      <div key="sound" className="flex flex-wrap items-center gap-3 rounded-card border border-warning bg-warning/10 px-4 py-3">
-        <Volume2 aria-hidden className="size-5 shrink-0" />
-        <p className="flex-1 text-body-sm">{t("soundOff")}</p>
-        <Button size="sm" variant="secondary" onClick={unlockSound}>
-          {t("soundOn")}
-        </Button>
-      </div>,
+      <Notice
+        key="sound"
+        tone="warning"
+        icon={Volume2}
+        action={
+          <Button size="sm" variant="secondary" onClick={unlockSound}>
+            {t("soundOn")}
+          </Button>
+        }
+      >
+        {t("soundOff")}
+      </Notice>,
     );
   }
   if (permission === "default") {
     banners.push(
-      <div key="notify" className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface shadow-card px-4 py-3">
-        <BellRing aria-hidden className="size-5 shrink-0" />
-        <p className="flex-1 text-body-sm">{t("notificationsAsk")}</p>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            void requestNotifications().then(setAnswered);
-          }}
-        >
-          {t("notificationsAllow")}
-        </Button>
-      </div>,
+      <Notice
+        key="notify"
+        icon={BellRing}
+        action={
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              void requestNotifications().then(setAnswered);
+            }}
+          >
+            {t("notificationsAllow")}
+          </Button>
+        }
+      >
+        {t("notificationsAsk")}
+      </Notice>,
     );
   }
   if (waiting.length > 0) {
     banners.push(
-      <div key="ringing" role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-accent bg-accent px-4 text-on-accent py-3">
-        <BellRing aria-hidden className="size-5 shrink-0 animate-pulse" />
-        <p className="flex-1 text-body-sm font-semibold">{t("title", { count: waiting.length })}</p>
+      // The one loud thing in the portal: a customer is waiting and the clock runs.
+      <div
+        key="ringing"
+        role="alert"
+        className="flex flex-wrap items-center gap-3 rounded-card bg-accent px-4 py-3 text-on-accent"
+      >
+        <BellRing aria-hidden className="size-4 shrink-0" />
+        <p className="flex-1 text-label">{t("title", { count: waiting.length })}</p>
         <Button
           size="sm"
           variant="secondary"

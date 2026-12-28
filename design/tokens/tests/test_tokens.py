@@ -120,7 +120,7 @@ class CheckContrastTest(unittest.TestCase):
             ("info", "surface", 4.5),
             ("primary", "surface", 3),
             ("icon-line", "icon-bg", 3),
-            ("icon-selected-line", "icon-selected-bg", 3),
+            ("icon-selected-bg", "bg", 3),
         }
         self.assertLessEqual(required, listed)
         both = [p for p in load_json(PAIRS_FILE)["pairs"] if (p["fg"], p["bg"], p["min"]) in required]
@@ -192,9 +192,6 @@ class BuildTest(unittest.TestCase):
         self.assertIn(':root:not([data-theme="light"])', css)
         self.assertEqual(css.count("--ag-color-primary: #10B981;"), 2)
         self.assertIn(":lang(am)", css)
-        # Set in every theme block, so a nested data-theme changes the icons too.
-        self.assertEqual(css.count("--icon-line: var(--ag-color-icon-line);"), 3)
-        self.assertEqual(css.count("--icon-accent: var(--ag-color-icon-accent);"), 3)
 
     def test_tailwind_uses_css_variables(self) -> None:
         preset = build_tokens.build_tailwind(self.tokens)
@@ -207,10 +204,14 @@ class BuildTest(unittest.TestCase):
             build_tokens.build_readme(self.tokens, "no markers here")
 
 
-SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <path fill="var(--icon-accent)" d="M8 8h32v32H8z"/>
-  <g stroke="var(--icon-line)" stroke-width="2"><circle cx="24" cy="24" r="9"/></g>
-</svg>"""
+def webp(chunk: bytes, body: bytes) -> bytes:
+    data = b"WEBP" + chunk + len(body).to_bytes(4, "little") + body
+    return b"RIFF" + len(data).to_bytes(4, "little") + data
+
+
+def vp8x(width: int = 256, height: int = 256, *, alpha: bool = True, extra: int = 0) -> bytes:
+    size = (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    return webp(b"VP8X", bytes([0x10 if alpha else 0, 0, 0, 0]) + size + bytes(extra))
 
 
 class ItemIconsTest(unittest.TestCase):
@@ -220,41 +221,31 @@ class ItemIconsTest(unittest.TestCase):
         keys = openapi["components"]["schemas"]["IconKey"]["enum"]
         self.assertEqual(set(item_icons.load_icons()), set(keys))
 
-    def test_accepts_the_two_variables(self) -> None:
-        item_icons.parse_icon("ok.svg", SVG)
+    def test_accepts_a_transparent_square_webp(self) -> None:
+        item_icons.check_picture("ok.webp", vp8x())
+        lossless = 255 | 255 << 14 | 1 << 28
+        body = b"\x2f" + lossless.to_bytes(4, "little") + bytes(8)
+        item_icons.check_picture("ok.webp", webp(b"VP8L", body))
 
     def test_refuses_anything_else(self) -> None:
-        for old, new in (
-            ("var(--icon-line)", "#0F172A"),
-            ("var(--icon-line)", "black"),
-            ("var(--icon-line)", "var(--icon-accent)"),
-            ("var(--icon-accent)", "none"),
-            ("0 0 48 48", "0 0 24 24"),
-            ('fill="none"', 'fill="none" style="color:red"'),
-            ("<circle", '<circle style="fill:red"'),
-            ("<circle", '<circle onclick="x()"'),
-            ("<circle", "<script></script><circle"),
-            ("<circle", "<text>Hi</text><circle"),
-            ("<circle", '<circle transform="url(#x)"'),
-            ("</g>", ""),
-            ("</svg>", ""),
-            ("</svg>", "</svg><svg></svg>"),
-        ):
-            with self.subTest(new=new), self.assertRaises(TokenError):
-                item_icons.parse_icon("bad.svg", SVG.replace(old, new, 1))
+        for name, data in {
+            "not webp": b"\x89PNG" + bytes(40),
+            "cut off": vp8x()[:-1],
+            "opaque": vp8x(alpha=False),
+            "opaque lossy": webp(b"VP8 ", bytes(20)),
+            "too small": vp8x(128, 128),
+            "not square": vp8x(256, 200),
+            "too heavy": vp8x(extra=item_icons.MAX_BYTES),
+        }.items():
+            with self.subTest(name), self.assertRaises(TokenError):
+                item_icons.check_picture("bad.webp", data)
 
     def test_generated_files_have_every_icon(self) -> None:
         icons = item_icons.load_icons()
         dart, tsx = item_icons.build_dart(icons, ""), item_icons.build_tsx(icons, "")
         for key in icons:
-            self.assertIn(f"    '{key}',\n", dart)
-            self.assertIn(f'  "{key}": (', tsx)
-        self.assertNotIn("var(--", dart)
-        self.assertIn('strokeWidth="2"', tsx)
-        self.assertEqual(dart.count("hotFood: true,"), len(item_icons.HOT_FOOD))
-        self.assertIn('  "burger",\n', tsx)
-        self.assertNotIn('  "vitamins",\n', tsx)
-        self.assertNotIn("stroke-width", tsx)
+            self.assertIn(f"('{key}')", dart)
+            self.assertIn(f'from "./item-icons/{key}.webp";', tsx)
 
 
 if __name__ == "__main__":

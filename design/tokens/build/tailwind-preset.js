@@ -33,11 +33,8 @@ module.exports = {
         "error": 'rgb(var(--ag-color-error-rgb) / <alpha-value>)',
         "info": 'rgb(var(--ag-color-info-rgb) / <alpha-value>)',
         "icon-line": 'rgb(var(--ag-color-icon-line-rgb) / <alpha-value>)',
-        "icon-accent": 'rgb(var(--ag-color-icon-accent-rgb) / <alpha-value>)',
-        "icon-accent-muted": 'rgb(var(--ag-color-icon-accent-muted-rgb) / <alpha-value>)',
         "icon-bg": 'rgb(var(--ag-color-icon-bg-rgb) / <alpha-value>)',
         "icon-selected-bg": 'rgb(var(--ag-color-icon-selected-bg-rgb) / <alpha-value>)',
-        "icon-selected-line": 'rgb(var(--ag-color-icon-selected-line-rgb) / <alpha-value>)',
       },
       fontFamily: {
         "display": ['var(--ag-font-display)'],

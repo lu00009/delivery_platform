@@ -13,6 +13,8 @@ export interface LocalCartLine {
   merchantName: string;
   name: string;
   imageUrl: string | null;
+  /** Missing on lines saved before icons were kept. */
+  iconKey?: string;
   /** Product price plus the chosen options, in santim, when it was added. */
   unitPriceSantim: number;
   quantity: number;

@@ -111,6 +111,7 @@ services:
         - web/**
         - design/tokens/build/**
         - design/fonts/**
+        - design/icons/**
     envVars:
       - fromGroup: adamago-web
       - key: API_BASE_URL
@@ -129,6 +130,7 @@ services:
         - web/**
         - design/tokens/build/**
         - design/fonts/**
+        - design/icons/**
     envVars:
       - fromGroup: adamago-web
       - key: API_BASE_URL
@@ -152,6 +154,7 @@ services:
         - web/**
         - design/tokens/build/**
         - design/fonts/**
+        - design/icons/**
     envVars:
       - fromGroup: adamago-web
       - key: API_BASE_URL

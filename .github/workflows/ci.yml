@@ -66,12 +66,14 @@ jobs:
               # packages/ui copies its tokens and fonts from design/.
               - 'design/tokens/build/**'
               - 'design/fonts/**'
+              - 'design/icons/**'
             mobile:
               - *workflow
               - 'mobile/**'
               # packages/core copies its tokens and fonts from design/.
               - 'design/tokens/build/**'
               - 'design/fonts/**'
+              - 'design/icons/**'
             infra:
               - *workflow
               - 'infra/**'

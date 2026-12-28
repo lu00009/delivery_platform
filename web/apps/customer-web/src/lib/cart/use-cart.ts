@@ -27,6 +27,8 @@ export interface CartLine {
   productId: string;
   name: string;
   imageUrl: string | null;
+  /** The picture to show without an image; undefined on older lines of a browser cart. */
+  iconKey: string | undefined;
   quantity: number;
   optionNames: string[];
   note: string | null;
@@ -55,7 +57,7 @@ export interface CartView {
 }
 
 export interface AddToCartInput {
-  product: { id: string; name: string; imageUrl: string | null; priceSantim: number };
+  product: { id: string; name: string; imageUrl: string | null; iconKey: string; priceSantim: number };
   merchant: { id: string; slug: string | null; name: string };
   quantity: number;
   options: { id: string; name: string; priceDeltaSantim: number }[];
@@ -85,6 +87,7 @@ function fromLocal(lines: readonly LocalCartLine[]): CartView {
       productId: line.productId,
       name: line.name,
       imageUrl: line.imageUrl,
+      iconKey: line.iconKey,
       quantity: line.quantity,
       optionNames: line.optionNames,
       note: line.note,
@@ -119,6 +122,7 @@ function fromServer(cart: CartOut): CartView {
         productId: item.product_id,
         name: item.product_name,
         imageUrl: item.image_url,
+        iconKey: item.icon_key,
         quantity: item.quantity,
         optionNames: item.options.map((o) => o.name),
         note: item.note,
@@ -166,6 +170,7 @@ export function useCart() {
           merchantName: input.merchant.name,
           name: input.product.name,
           imageUrl: input.product.imageUrl,
+          iconKey: input.product.iconKey,
           unitPriceSantim:
             input.product.priceSantim + input.options.reduce((n, o) => n + o.priceDeltaSantim, 0),
           quantity: input.quantity,

@@ -2,6 +2,7 @@
 packages/core/lib/fonts/
 packages/core/lib/src/theme/adamago_tokens.dart
 packages/core/lib/src/theme/adamago_item_icons.dart
+packages/core/assets/item_icons/
 packages/core/lib/src/l10n/gen/
 *.g.dart
 *.freezed.dart

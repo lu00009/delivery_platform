@@ -1,7 +1,7 @@
 {
   "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
   "name": "AdamaGo",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "color": {
     "primary": {
       "light": "#059669",
@@ -36,7 +36,7 @@
     "accent": {
       "light": "#F97316",
       "dark": "#FB923C",
-      "usage": "Fill of deal and urgent badges, hot-food icon accents. Never for buttons or other decoration."
+      "usage": "Fill of deal and urgent badges. Never for buttons or other decoration."
     },
     "on-accent": {
       "light": "#0F172A",
@@ -101,32 +101,17 @@
     "icon-line": {
       "light": "#FFFFFF",
       "dark": "#0F172A",
-      "usage": "Item icons: the strokes that carry the shape, on icon-bg."
-    },
-    "icon-accent": {
-      "light": "#F97316",
-      "dark": "#FB923C",
-      "usage": "Item icons of hot food: decorative fill only, never the only thing that shows the shape."
-    },
-    "icon-accent-muted": {
-      "light": "#44B08F",
-      "dark": "#0E9067",
-      "usage": "Item icons of everything else: the same decorative fill in a softer green."
+      "usage": "Line icon in an icon-bg circle, e.g. on empty and error states."
     },
     "icon-bg": {
       "light": "#059669",
       "dark": "#10B981",
-      "usage": "The circle behind an item icon: the green of the active tab. Never a whole cover or card: those stay surface-2."
+      "usage": "The circle behind a line icon on empty and error states: the green of the active tab. Item icons sit on surface-2 instead."
     },
     "icon-selected-bg": {
       "light": "#065F46",
       "dark": "#047857",
-      "usage": "The circle of a selected item icon, darker than the others, with a bold label. On bg only."
-    },
-    "icon-selected-line": {
-      "light": "#FFFFFF",
-      "dark": "#FFFFFF",
-      "usage": "Item icons: the strokes on icon-selected-bg."
+      "usage": "The circle of a selected item icon, with a bold label. On bg only."
     }
   },
   "typography": {
@@ -205,7 +190,17 @@
       }
     }
   },
-  "spacing": [4, 8, 12, 16, 20, 24, 32, 40, 48],
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48
+  ],
   "radius": {
     "input": 8,
     "button": 12,

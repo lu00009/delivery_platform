@@ -86,6 +86,8 @@ void main() {
       );
       final submit = find.text('Submit for approval');
       await tester.scrollUntilVisible(submit, 200);
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(api.calls, contains('submit'));

@@ -94,7 +94,7 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
           ) : (
             <span className="font-display text-label">{brand}</span>
           )}
-          {toolbar}
+          {toolbar ?? (hasNav ? <span className="font-display text-label lg:hidden">{brand}</span> : null)}
           <div className={cn("ml-auto items-center gap-2", hasNav ? "hidden lg:flex" : "flex")}>{controls}</div>
         </header>
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-5 lg:px-6">{children}</main>

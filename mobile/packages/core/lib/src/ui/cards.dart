@@ -16,8 +16,8 @@ import 'item_visuals.dart';
 import 'money_text.dart';
 import 'skeleton.dart';
 
-/// Card surface: `surface`, `border` outline, radius 12, ripple, and in light
-/// mode the soft card shadow that lifts it off the gray canvas.
+/// Card surface: `surface` with a thin `border` outline and a ripple. No shadow:
+/// only what floats over the content has one.
 class AgCard extends StatelessWidget {
   const AgCard({
     super.key,
@@ -37,7 +37,7 @@ class AgCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
-    final card = Card(
+    return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AdamaGoRadius.cardAll,
@@ -50,15 +50,6 @@ class AgCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(padding: padding, child: child),
       ),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AdamaGoRadius.cardAll,
-        boxShadow: Theme.of(context).brightness == Brightness.light
-            ? AdamaGoShadow.card
-            : null,
-      ),
-      child: card,
     );
   }
 }

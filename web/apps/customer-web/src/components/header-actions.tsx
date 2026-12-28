@@ -24,7 +24,7 @@ export function CartButton() {
     >
       <ShoppingBag aria-hidden />
       {count > 0 ? (
-        <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-chip bg-action px-1 text-caption leading-4 text-on-action">
+        <span className="absolute right-0 top-0 flex min-w-4 coarse:right-1 coarse:top-1 items-center justify-center rounded-chip bg-action px-1 text-caption leading-4 text-on-action">
           {count}
         </span>
       ) : null}

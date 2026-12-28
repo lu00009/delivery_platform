@@ -8,8 +8,8 @@ import 'chips_and_pills.dart';
 import 'icons.dart';
 
 /// Banner: offline, closed merchant, outside zone, refund in progress…
-/// Info / warning / error / success, with an icon, optional action and an
-/// optional dismiss button.
+/// Info / warning / error / success: the tone colors only its icon. With an
+/// optional action and an optional dismiss button.
 class AgBanner extends StatelessWidget {
   const AgBanner({
     super.key,
@@ -45,10 +45,7 @@ class AgBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: AdamaGoRadius.cardAll,
-          border: Border(left: BorderSide(color: color, width: 4)),
-          boxShadow: Theme.of(context).brightness == Brightness.light
-              ? AdamaGoShadow.float
-              : null,
+          border: Border.all(color: c.border),
         ),
         padding: const EdgeInsets.fromLTRB(
           AdamaGoSpace.s12,

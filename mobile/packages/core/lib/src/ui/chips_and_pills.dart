@@ -52,8 +52,9 @@ IconData categoryIcon(MerchantCategory category) => switch (category) {
 
 enum StatusTone { neutral, info, success, warning, error }
 
-/// Small label with an icon and a tone color, e.g. "Open", "Delivered".
-/// Color is never the only signal: there is always an icon and text.
+/// Small status badge, e.g. "Open", "Delivered": neutral text in a thin
+/// outline, with the tone color on its icon only. Color is never the only
+/// signal: there is always an icon and text.
 class AgStatusPill extends StatelessWidget {
   const AgStatusPill({
     super.key,
@@ -84,7 +85,7 @@ class AgStatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: AdamaGoRadius.chipAll,
-        border: Border.all(color: color),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -95,7 +96,7 @@ class AgStatusPill extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelSmall!
-                  .copyWith(color: color),
+                  .copyWith(color: c.text),
             ),
           ),
         ],

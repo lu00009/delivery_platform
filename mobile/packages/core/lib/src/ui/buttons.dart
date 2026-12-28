@@ -9,7 +9,7 @@ enum AgButtonVariant {
   /// Filled `action`: the single most important action on a screen.
   primary,
 
-  /// Outlined `action`.
+  /// Neutral outline: everything that is not the main action.
   secondary,
 
   /// Text only.
@@ -47,7 +47,6 @@ class AgButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = false,
-    this.pill = false,
   });
 
   final String label;
@@ -59,9 +58,6 @@ class AgButton extends StatelessWidget {
 
   /// Full width. Always true for [AgButtonSize.large].
   final bool expand;
-
-  /// Fully rounded ends: the floating action at the bottom of a screen.
-  final bool pill;
 
   @override
   Widget build(BuildContext context) {
@@ -107,12 +103,6 @@ class AgButton extends StatelessWidget {
     final style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(minimum),
       textStyle: WidgetStatePropertyAll(textStyle),
-      shape: pill ? const WidgetStatePropertyAll(StadiumBorder()) : null,
-      padding: pill
-          ? const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: AdamaGoSpace.s12),
-            )
-          : null,
     );
     final Widget button = switch (variant) {
       AgButtonVariant.primary => FilledButton(
@@ -172,11 +162,7 @@ class AgActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final i = icon;
     final style = AdamaGoText.tabular(AdamaGoText.title);
-    // A pill at the normal height that stays readable when large text makes
-    // it taller.
-    const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(28)),
-    );
+    const shape = RoundedRectangleBorder(borderRadius: AdamaGoRadius.buttonAll);
     final floats =
         onPressed != null && Theme.of(context).brightness == Brightness.light;
     return DecoratedBox(

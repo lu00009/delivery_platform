@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
+import { Select } from "../components/select";
 import { cn } from "../lib/cn";
 import { parseTheme, THEME_COOKIE, themeAttribute, THEMES, type ThemePreference } from "../lib/theme";
 
@@ -20,7 +21,7 @@ export function ThemeToggle({ initial, className }: { initial: ThemePreference; 
       <label htmlFor={id} className="sr-only">
         {t("label")}
       </label>
-      <select
+      <Select
         id={id}
         value={theme}
         onChange={(event) => {
@@ -31,14 +32,13 @@ export function ThemeToggle({ initial, className }: { initial: ThemePreference; 
           if (attribute) document.documentElement.dataset.theme = attribute;
           else delete document.documentElement.dataset.theme;
         }}
-        className="min-h-12 rounded-input border border-border bg-surface px-3 text-body-sm text-text"
       >
         {THEMES.map((value) => (
           <option key={value} value={value}>
             {t(value)}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

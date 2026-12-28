@@ -4,13 +4,12 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -59,12 +58,10 @@ export function CustomerDetail({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/customers" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/customers" }]}
         title={name}
+        badge={<StatusBadge status={customer.status} label={tStatus(customer.status)} />}
         actions={
           <Can permission="customers.manage">
             {customer.status === "active" ? (
@@ -77,7 +74,7 @@ export function CustomerDetail({ id }: { id: string }) {
                 pending={mutation.isPending}
                 onConfirm={(reason) => mutation.mutateAsync({ suspend: true, reason })}
                 trigger={(open) => (
-                  <Button variant="destructive" onClick={open}>
+                  <Button variant="destructive-outline" onClick={open}>
                     {t("suspend")}
                   </Button>
                 )}
@@ -95,10 +92,7 @@ export function CustomerDetail({ id }: { id: string }) {
           </Can>
         }
       />
-      <div>
-        <StatusBadge status={customer.status} label={tStatus(customer.status)} />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("info")}</CardTitle>
@@ -163,7 +157,7 @@ function OrderHistory({ customerId }: { customerId: string }) {
 
   return (
     <section aria-labelledby="order-history" className="flex flex-col gap-3">
-      <h2 id="order-history" className="font-display text-h2">
+      <h2 id="order-history" className="font-display text-title">
         {t("orderHistory")}
       </h2>
       <DataTable

@@ -1,5 +1,7 @@
 "use client";
 
+import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
@@ -9,7 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
-import { Field, FormDialog } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { api } from "@/lib/api";
 
 import { formatHundredths, parseHundredths } from "./settings-fields";
@@ -207,14 +209,14 @@ export function ParcelSettings({ current, queryKey }: { current: Settings; query
             <label className="flex items-center gap-3 text-body-sm">
               <input
                 type="checkbox"
-                className="size-5"
+                className="size-4 shrink-0 coarse:size-5"
                 checked={draft[ENABLED] === "true"}
                 onChange={(event) => {
                   setDraft({ ...draft, [ENABLED]: String(event.target.checked) });
                 }}
               />
               <span className="flex flex-col">
-                <span className="font-semibold">{tp("field.enabled")}</span>
+                <span className="font-medium">{tp("field.enabled")}</span>
                 <span className="text-caption text-text-secondary">{tp("enabledHint")}</span>
               </span>
             </label>
@@ -222,8 +224,8 @@ export function ParcelSettings({ current, queryKey }: { current: Settings; query
               {ENTRIES.filter((entry) => !entry.size).map(input)}
             </div>
             {SIZES.map((size) => (
-              <fieldset key={size} className="flex flex-col gap-3 rounded-card border border-border p-3">
-                <legend className="px-1 text-body-sm font-semibold">{tp("sizePricing", { size: tSize(size) })}</legend>
+              <fieldset key={size} className="flex flex-col gap-3 border-t border-border pt-4">
+                <legend className="float-left mb-3 w-full text-label">{tp("sizePricing", { size: tSize(size) })}</legend>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {ENTRIES.filter((entry) => entry.size === size).map(input)}
                 </div>
@@ -258,27 +260,27 @@ export function ParcelSettings({ current, queryKey }: { current: Settings; query
         open={confirming}
         onOpenChange={setConfirming}
       >
-        <table className="w-full text-left text-body-sm">
+        <Table>
           <caption className="sr-only">{t("changes")}</caption>
-          <thead className="text-caption text-text-secondary">
+          <TableHead>
             <tr>
-              <th scope="col" className="py-2 pr-3">{t("setting")}</th>
-              <th scope="col" className="py-2 pr-3">{t("before")}</th>
-              <th scope="col" className="py-2">{t("after")}</th>
+              <Th>{t("setting")}</Th>
+              <Th>{t("before")}</Th>
+              <Th>{t("after")}</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {changed.map((key) => (
-              <tr key={key} className="border-t border-border">
-                <th scope="row" className="py-2 pr-3 font-normal">
+              <Tr key={key}>
+                <Th scope="row" className="h-11 text-body-sm font-normal">
                   {label(key)}
-                </th>
-                <td className="py-2 pr-3 text-text-secondary line-through">{show(key, initial[key])}</td>
-                <td className="py-2 font-semibold">{show(key, draft[key])}</td>
-              </tr>
+                </Th>
+                <Td className="text-text-secondary line-through">{show(key, initial[key])}</Td>
+                <Td className="font-medium">{show(key, draft[key])}</Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </FormDialog>
     </>
   );

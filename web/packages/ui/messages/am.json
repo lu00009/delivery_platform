@@ -5,7 +5,10 @@
     "continue": "ቀጥል",
     "signOut": "ውጣ",
     "loading": "በመጫን ላይ…",
-    "backHome": "ወደ መነሻ ተመለስ"
+    "backHome": "ወደ መነሻ ተመለስ",
+    "close": "ዝጋ",
+    "openMenu": "ምናሌ ክፈት",
+    "breadcrumb": "የገጽ ዱካ"
   },
   "errors": {
     "noConnection": "ከኢንተርኔት ጋር አልተገናኙም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",

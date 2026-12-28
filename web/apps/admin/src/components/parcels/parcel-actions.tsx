@@ -1,5 +1,8 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -7,8 +10,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { EntityPicker } from "@/components/entity-picker";
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog, textareaClass } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { api } from "@/lib/api";
 import { formatSantim, parseEtb } from "@/lib/format";
 import { courierName, searchCouriers } from "@/lib/pickers";
@@ -42,11 +44,10 @@ function ReasonField({
   return (
     <Field label={label ?? t("reason")} hint={t("reasonHint")} error={error}>
       {(props) => (
-        <textarea
+        <Textarea
           {...props}
           rows={3}
           maxLength={REASON_MAX}
-          className={textareaClass}
           value={value}
           onChange={(event) => {
             onChange(event.target.value);
@@ -249,7 +250,7 @@ export function ReassignParcelDialog({ parcel, pending, run }: ParcelActionProps
       trigger={(open) => <Button onClick={open}>{t("reassign")}</Button>}
     >
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-body-sm font-semibold">{t("courierChoice")}</legend>
+        <legend className="text-body-sm font-medium">{t("courierChoice")}</legend>
         <label className="flex items-start gap-2 text-body-sm">
           <input
             type="radio"
@@ -260,7 +261,7 @@ export function ReassignParcelDialog({ parcel, pending, run }: ParcelActionProps
             }}
           />
           <span className="flex flex-col">
-            <span className="font-semibold">{t("auto")}</span>
+            <span className="font-medium">{t("auto")}</span>
             <span className="text-caption text-text-secondary">{t("autoHint")}</span>
           </span>
         </label>
@@ -274,7 +275,7 @@ export function ReassignParcelDialog({ parcel, pending, run }: ParcelActionProps
             }}
           />
           <span className="flex flex-col">
-            <span className="font-semibold">{t("pick")}</span>
+            <span className="font-medium">{t("pick")}</span>
             <span className="text-caption text-text-secondary">{t("pickHint")}</span>
           </span>
         </label>
@@ -369,7 +370,7 @@ export function FailParcelDialog({ parcel, pending, run }: ParcelActionProps) {
         );
       }}
       trigger={(open) => (
-        <Button variant="destructive" onClick={open}>
+        <Button variant="destructive-outline" onClick={open}>
           {t("fail")}
         </Button>
       )}
@@ -377,7 +378,7 @@ export function FailParcelDialog({ parcel, pending, run }: ParcelActionProps) {
       <ReasonField value={reason} onChange={setReason} error={errors.reason} />
       {held > 0 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-body-sm font-semibold">{t("refund")}</legend>
+          <legend className="text-body-sm font-medium">{t("refund")}</legend>
           {REFUND_CHOICES.map((value) => (
             <label key={value} className="flex items-center gap-2 text-body-sm">
               <input
@@ -404,15 +405,14 @@ export function FailParcelDialog({ parcel, pending, run }: ParcelActionProps) {
       ) : null}
       {needsSettlement ? (
         <fieldset className="flex flex-col gap-3 rounded-card border border-border p-3">
-          <legend className="px-1 text-body-sm font-semibold">{t("settlement")}</legend>
+          <legend className="px-1 text-body-sm font-medium">{t("settlement")}</legend>
           <p className="text-caption text-text-secondary">
             {t("settlementHint", { earning: formatSantim(parcel.courier_earning_santim) })}
           </p>
           <Field label={t("settlementChoice")} error={errors.choice}>
             {(props) => (
-              <select
+              <Select
                 {...props}
-                className={selectClass}
                 value={choice}
                 onChange={(event) => {
                   setChoice(event.target.value as SettlementChoice | "");
@@ -424,7 +424,7 @@ export function FailParcelDialog({ parcel, pending, run }: ParcelActionProps) {
                     {t(`settlementOption.${value}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <ReasonField
@@ -490,7 +490,7 @@ export function RefundParcelDialog({ parcel, pending, run }: ParcelActionProps) 
       )}
     >
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-body-sm font-semibold">{t("refundHow")}</legend>
+        <legend className="text-body-sm font-medium">{t("refundHow")}</legend>
         <label className="flex items-center gap-2 text-body-sm">
           <input
             type="radio"

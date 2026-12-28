@@ -1,5 +1,8 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -7,8 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog, textareaClass } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { api } from "@/lib/api";
 import { formatDateTime, formatDistance, formatSantim, parseEtb } from "@/lib/format";
 
@@ -50,11 +52,10 @@ function ReasonField({
   return (
     <Field label={label ?? t("reason")} hint={t("reasonHint")} error={error}>
       {(props) => (
-        <textarea
+        <Textarea
           {...props}
           rows={3}
           maxLength={REASON_MAX}
-          className={textareaClass}
           value={value}
           onChange={(event) => {
             onChange(event.target.value);
@@ -82,13 +83,12 @@ function SettlementFields({
   const t = useTranslations("orderActions");
   return (
     <fieldset className="flex flex-col gap-3 rounded-card border border-border p-3">
-      <legend className="px-1 text-body-sm font-semibold">{t("settlement")}</legend>
+      <legend className="px-1 text-body-sm font-medium">{t("settlement")}</legend>
       <p className="text-caption text-text-secondary">{t("settlementHint")}</p>
       <Field label={t("settlementChoice")} error={errors.choice}>
         {(props) => (
-          <select
+          <Select
             {...props}
-            className={selectClass}
             value={choice}
             onChange={(event) => {
               onChoice(event.target.value as SettlementChoice | "");
@@ -100,7 +100,7 @@ function SettlementFields({
                 {t(`settlementOption.${value}`)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <ReasonField label={t("settlementReason")} value={reason} onChange={onReason} error={errors.reason} />
@@ -198,7 +198,7 @@ export function CancelOrderDialog({ order, pending, run }: ActionProps) {
         );
       }}
       trigger={(open) => (
-        <Button variant="destructive" onClick={open}>
+        <Button variant="destructive-outline" onClick={open}>
           {t("cancel")}
         </Button>
       )}
@@ -206,7 +206,7 @@ export function CancelOrderDialog({ order, pending, run }: ActionProps) {
       <ReasonField value={reason} onChange={setReason} error={errors.reason} />
       {held > 0 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-body-sm font-semibold">{t("refund")}</legend>
+          <legend className="text-body-sm font-medium">{t("refund")}</legend>
           {REFUND_CHOICES.map((value) => (
             <label key={value} className="flex items-center gap-2 text-body-sm">
               <input
@@ -385,9 +385,8 @@ export function ReassignDialog({ order, pending, run }: ActionProps) {
     >
       <Field label={t("radius")}>
         {(props) => (
-          <select
+          <Select
             {...props}
-            className={selectClass}
             value={radius}
             onChange={(event) => {
               setRadius(Number(event.target.value));
@@ -398,11 +397,11 @@ export function ReassignDialog({ order, pending, run }: ActionProps) {
                 {formatDistance(value)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <fieldset className="flex max-h-80 flex-col gap-1 overflow-y-auto rounded-card border border-border p-2">
-        <legend className="px-1 text-body-sm font-semibold">{t("courierChoice")}</legend>
+        <legend className="px-1 text-body-sm font-medium">{t("courierChoice")}</legend>
         <label className="flex items-start gap-2 rounded-input p-2 text-body-sm hover:bg-surface-2">
           <input
             type="radio"
@@ -413,7 +412,7 @@ export function ReassignDialog({ order, pending, run }: ActionProps) {
             }}
           />
           <span className="flex flex-col">
-            <span className="font-semibold">{t("auto")}</span>
+            <span className="font-medium">{t("auto")}</span>
             <span className="text-caption text-text-secondary">{t("autoHint")}</span>
           </span>
         </label>
@@ -444,7 +443,7 @@ export function ReassignDialog({ order, pending, run }: ActionProps) {
               }}
             />
             <span className="flex flex-col">
-              <span className="font-semibold">
+              <span className="font-medium">
                 {courier.full_name} · {formatDistance(courier.distance_m)}
               </span>
               <span className="text-caption text-text-secondary">

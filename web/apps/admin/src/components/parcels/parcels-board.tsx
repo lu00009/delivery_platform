@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityFilter } from "@/components/entity-picker";
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -79,7 +79,7 @@ export function ParcelsBoard() {
       key: "code",
       header: t("code"),
       cell: (p) => (
-        <Link href={`/parcels/${p.id}`} className="font-mono font-semibold hover:underline">
+        <Link href={`/parcels/${p.id}`} className="font-mono font-medium hover:underline">
           {p.short_code}
         </Link>
       ),
@@ -92,7 +92,7 @@ export function ParcelsBoard() {
             header: t("attention"),
             cell: (p: Parcel) => (
               <span className="flex flex-col gap-1">
-                <span className="font-semibold">{tAttention(p.attention ?? "other")}</span>
+                <span className="font-medium">{tAttention(p.attention ?? "other")}</span>
                 {p.needs_attention_reason ? (
                   <span className="text-caption text-text-secondary">{p.needs_attention_reason}</span>
                 ) : null}
@@ -114,8 +114,8 @@ export function ParcelsBoard() {
       ),
     },
     { key: "courier", header: t("courier"), cell: (p) => (p.courier_id ? t("assigned") : t("noCourier")) },
-    { key: "total", header: t("total"), className: "text-right", cell: (p) => formatSantim(p.total_santim) },
-    { key: "created", header: t("created"), cell: (p) => formatDateTime(p.created_at) },
+    { key: "total", header: t("total"), numeric: true, cell: (p) => formatSantim(p.total_santim) },
+    { key: "created", secondary: true, header: t("created"), cell: (p) => formatDateTime(p.created_at) },
   ];
 
   return (

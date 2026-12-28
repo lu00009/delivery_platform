@@ -64,8 +64,8 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
   if (value !== null) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="text-body-sm font-medium">{label}</span>
-        <span className="inline-flex min-h-12 items-center gap-2 rounded-input border border-border bg-surface-2 px-3 text-body-sm">
+        <span className="text-caption text-text-secondary">{label}</span>
+        <span className="inline-flex min-h-control items-center gap-2 rounded-input border border-border-strong bg-surface-2 pl-3 pr-1 text-body-sm">
           <span className="truncate">{selected.data ?? (selected.isError ? value : t("loading"))}</span>
           <button
             type="button"
@@ -88,7 +88,7 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
   const showList = term.length > 0;
   return (
     <div className="relative flex min-w-56 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-caption text-text-secondary">{label}</Label>
       <Input
         id={id}
         type="search"
@@ -103,7 +103,7 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
       {showList ? (
         <ul
           id={listId}
-          className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-border bg-surface shadow-lg"
+          className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-border bg-surface py-1 shadow-float"
         >
           {results.isPending ? <li className="px-3 py-2 text-body-sm text-text-secondary">{t("searching")}</li> : null}
           {results.isError ? <li className="px-3 py-2 text-body-sm text-error">{t("error")}</li> : null}
@@ -114,7 +114,7 @@ export function EntityPicker({ label, placeholder, value, onChange, kind, search
             <li key={option.id}>
               <button
                 type="button"
-                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-2"
+                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-bg"
                 onClick={() => {
                   setText("");
                   setTerm("");

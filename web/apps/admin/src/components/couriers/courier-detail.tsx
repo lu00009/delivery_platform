@@ -1,16 +1,16 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { DocumentViewer } from "@/components/document-viewer";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -73,12 +73,15 @@ export function CourierDetail({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/couriers" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/couriers" }]}
         title={courier.full_name}
+        badge={
+          <>
+            <StatusBadge status={courier.status} label={tStatus(courier.status)} />
+            <span className="text-body-sm text-text-secondary">{courier.is_online ? t("online") : t("offline")}</span>
+          </>
+        }
         actions={
           <Can permission="couriers.approve">
             {courier.status === "submitted" ? (
@@ -116,7 +119,7 @@ export function CourierDetail({ id }: { id: string }) {
                 pending={mutation.isPending}
                 onConfirm={run("suspend")}
                 trigger={(open) => (
-                  <Button variant="destructive" onClick={open}>
+                  <Button variant="destructive-outline" onClick={open}>
                     {t("suspend")}
                   </Button>
                 )}
@@ -135,16 +138,12 @@ export function CourierDetail({ id }: { id: string }) {
           </Can>
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={courier.status} label={tStatus(courier.status)} />
-        <span className="text-body-sm text-text-secondary">{courier.is_online ? t("online") : t("offline")}</span>
-      </div>
       {courier.status === "rejected" && courier.rejection_reason ? (
-        <p className="rounded-card border border-error/40 bg-error/10 p-4 text-body-sm">
+        <Notice tone="error">
           {t("rejectedBecause", { reason: courier.rejection_reason })}
-        </p>
+        </Notice>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("info")}</CardTitle>
@@ -183,7 +182,7 @@ export function CourierDetail({ id }: { id: string }) {
                     insuranceUntil === null ? (
                       "—"
                     ) : insuranceExpired ? (
-                      <span className="font-semibold text-error">
+                      <span className="font-medium text-error">
                         {t("insuranceExpired", { date: formatDate(insuranceUntil) })}
                       </span>
                     ) : (

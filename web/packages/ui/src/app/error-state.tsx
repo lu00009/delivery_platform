@@ -30,11 +30,11 @@ export function ErrorState({
   }, [error]);
 
   return (
-    <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-12 text-center">
+    <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center">
       <h1 className="font-display text-h1">{t("states.errorTitle")}</h1>
-      <p className="text-body text-text-secondary">{message}</p>
+      <p className="text-body-sm text-text-secondary">{message}</p>
       {shownReference ? <p className="text-caption text-text-secondary">{shownReference}</p> : null}
-      <Button onClick={reset}>{t("common.retry")}</Button>
+      <Button variant="secondary" onClick={reset}>{t("common.retry")}</Button>
     </div>
   );
 }

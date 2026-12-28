@@ -35,6 +35,22 @@
   unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F, U+1E7E0-1E7FF;
 }
 
+/* Control heights (Tailwind: min-h-control, …). Dense for a mouse; at least
+ * 40 px for small and 48 px for normal controls on touch screens. */
+:root {
+  --ag-control-sm: 2rem;
+  --ag-control: 2.25rem;
+  --ag-control-lg: 2.75rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --ag-control-sm: 2.5rem;
+    --ag-control: 3rem;
+    --ag-control-lg: 3rem;
+  }
+}
+
 html {
   background-color: var(--ag-color-bg);
   color: var(--ag-color-text);
@@ -47,6 +63,23 @@ html {
 :focus-visible {
   outline: 2px solid var(--ag-color-action);
   outline-offset: 2px;
+}
+
+/* Dialogs and drawers fade in; reduced motion turns it off below. */
+dialog[open] {
+  animation: ag-fade-in 120ms ease-out;
+}
+
+@keyframes ag-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Checkboxes and radio buttons in the action color. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ag-color-action);
 }
 
 /* ItemIcon: selecting fades its circle (the rule below turns it off). */

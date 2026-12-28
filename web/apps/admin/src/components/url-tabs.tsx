@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@adamago/ui/lib/cn";
+import { Tab, TabList } from "@adamago/ui/components/tabs";
 
 import { oneOf, useUrlState } from "@/lib/url-state";
 
@@ -27,17 +27,11 @@ export function UrlTabs<T extends string>({
   const { set } = useUrlState();
   const current = useUrlTab(tabs);
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
+    <TabList aria-label={label}>
       {tabs.map((value) => (
-        <button
+        <Tab
           key={value}
-          type="button"
-          role="tab"
-          aria-selected={current === value}
-          className={cn(
-            "-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-body-sm",
-            current === value ? "border-action font-semibold" : "border-transparent text-text-secondary",
-          )}
+          selected={current === value}
           onClick={() => {
             if (value === current) return;
             const patch: Record<string, null | string> = Object.fromEntries(resetParams.map((name) => [name, null]));
@@ -45,8 +39,8 @@ export function UrlTabs<T extends string>({
           }}
         >
           {tabLabel(value)}
-        </button>
+        </Tab>
       ))}
-    </div>
+    </TabList>
   );
 }

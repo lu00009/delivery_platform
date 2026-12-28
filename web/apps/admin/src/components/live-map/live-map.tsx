@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { Skeleton } from "@adamago/ui/components/skeleton";
@@ -10,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 import { useLeaflet, popupContent } from "@/components/map/use-leaflet";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -64,16 +65,16 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
         </p>
       ) : null}
       {data?.truncated ? (
-        <p role="status" className="rounded-card border border-warning bg-warning/15 p-3 text-body-sm">
+        <Notice role="status" tone="warning">
           {t("truncated")}
-        </p>
+        </Notice>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
         <div className="flex flex-col gap-2">
           {tileHost ? (
             <MapView tileHost={tileHost} data={data} />
           ) : (
-            <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm">{t("noTiles")}</p>
+            <p className="rounded-card border border-border bg-surface p-6 text-body-sm">{t("noTiles")}</p>
           )}
           <Legend />
         </div>
@@ -88,13 +89,13 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
               ) : (
                 <dl className="grid grid-cols-2 gap-3 text-body-sm">
                   <dt className="text-text-secondary">{t("couriersOnline")}</dt>
-                  <dd className="text-right font-semibold">{data?.couriers.length ?? 0}</dd>
+                  <dd className="text-right font-medium">{data?.couriers.length ?? 0}</dd>
                   <dt className="text-text-secondary">{t("couriersIdle")}</dt>
-                  <dd className="text-right font-semibold">{idle}</dd>
+                  <dd className="text-right font-medium">{idle}</dd>
                   <dt className="text-text-secondary">{t("deliveries")}</dt>
-                  <dd className="text-right font-semibold">{data?.deliveries.length ?? 0}</dd>
+                  <dd className="text-right font-medium">{data?.deliveries.length ?? 0}</dd>
                   <dt className="text-text-secondary">{t("needsAttention")}</dt>
-                  <dd className="text-right font-semibold">{attention.length}</dd>
+                  <dd className="text-right font-medium">{attention.length}</dd>
                 </dl>
               )}
             </CardContent>
@@ -112,7 +113,7 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
                 <ul className="flex flex-col gap-2">
                   {attention.map((delivery) => (
                     <li key={delivery.order_id} className="text-body-sm">
-                      <Link className="font-mono font-semibold underline" href={`/orders/${delivery.order_id}`}>
+                      <Link className="font-mono font-medium underline" href={`/orders/${delivery.order_id}`}>
                         {delivery.short_code}
                       </Link>{" "}
                       · {delivery.merchant_name}

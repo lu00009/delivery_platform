@@ -27,7 +27,13 @@
     "settings": "Settings",
     "zones": "Delivery zones",
     "categories": "Categories",
-    "promoCodes": "Promo codes"
+    "promoCodes": "Promo codes",
+    "group": {
+      "work": "Operations",
+      "people": "Accounts",
+      "money": "Finance",
+      "setup": "Configuration"
+    }
   },
   "access": {
     "deniedTitle": "Not available for your role",
@@ -40,7 +46,8 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
-    "all": "All"
+    "all": "All",
+    "clearFilters": "Clear filters"
   },
   "actions": {
     "cancel": "Cancel",
@@ -170,7 +177,6 @@
     "reactivate": "Reactivate",
     "reactivateTitle": "Reactivate {name}?",
     "rejectedBecause": "Rejected: {reason}",
-    "back": "All merchants",
     "info": "Details",
     "address": "Address",
     "description": "Description",
@@ -259,7 +265,6 @@
     "reactivateTitle": "Reactivate {name}?",
     "reactivateBody": "The courier stays offline until they go online themselves.",
     "rejectedBecause": "Rejected: {reason}",
-    "back": "All couriers",
     "info": "Details",
     "nationalId": "National ID number",
     "rating": "Rating",
@@ -314,7 +319,6 @@
     "searchPlaceholder": "0911…, name or email",
     "empty": "No customers match these filters.",
     "saved": "Customer updated.",
-    "back": "All customers",
     "suspend": "Suspend",
     "suspendTitle": "Suspend {name}?",
     "suspendBody": "They are signed out everywhere and cannot sign in or order. Orders already placed carry on. The reason is kept in the audit log.",
@@ -516,7 +520,6 @@
     "emptyAttention": "Nothing needs attention right now.",
     "empty": "No orders match these filters.",
     "saved": "Order updated.",
-    "back": "All orders",
     "orderTitle": "Order {code}",
     "placedAt": "Placed {time}",
     "dispatch": {
@@ -659,7 +662,6 @@
     "to": "To",
     "empty": "No parcels match these filters.",
     "emptyAttention": "No parcel needs attention right now.",
-    "back": "All parcels",
     "parcelTitle": "Parcel {code}",
     "createdAt": "Created {time}",
     "saved": "Done: the parcel is updated.",
@@ -994,7 +996,6 @@
     "deleted": "Zone deleted.",
     "nameRequired": "Enter a name.",
     "shapeRequired": "Draw at least 3 corners.",
-    "back": "All zones",
     "deleteTitle": "Delete {name}?",
     "deleteBody": "Customers in this area can no longer order unless another zone covers it.",
     "delete": "Delete zone",
@@ -1123,7 +1124,6 @@
     "empty": "No complaints match these filters.",
     "saved": "Complaint updated.",
     "noteRequired": "Write a note.",
-    "back": "All complaints",
     "filedBy": "Filed by a {role}, {time}",
     "takeIt": "Assign to me",
     "filer": "Filed by",

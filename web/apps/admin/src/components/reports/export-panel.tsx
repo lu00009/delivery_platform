@@ -83,7 +83,7 @@ export function ExportPanel({ params }: { params: ReportParams }) {
     return (
       <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
         <span className="flex flex-col">
-          <span className="font-semibold">
+          <span className="font-medium">
             {t(`report.${item.report}`)} · {item.params.from_date ?? ""} – {item.params.to_date ?? ""}
           </span>
           <span className="text-caption text-text-secondary">
@@ -93,7 +93,7 @@ export function ExportPanel({ params }: { params: ReportParams }) {
           </span>
         </span>
         <span className="flex items-center gap-2">
-          <StatusBadge status={item.status === "ready" ? "active" : item.status} label={tStatus(item.status)} />
+          <StatusBadge status={item.status} label={tStatus(item.status)} />
           {item.status === "ready" ? (
             <Button
               size="sm"
@@ -113,8 +113,8 @@ export function ExportPanel({ params }: { params: ReportParams }) {
   }
 
   return (
-    <details className="rounded-card border border-border bg-surface shadow-card p-4">
-      <summary className="cursor-pointer text-body-sm font-semibold">{t("exports")}</summary>
+    <details className="rounded-card border border-border bg-surface p-4">
+      <summary className="cursor-pointer text-body-sm font-medium">{t("exports")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Button

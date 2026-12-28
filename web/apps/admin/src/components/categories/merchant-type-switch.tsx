@@ -59,12 +59,12 @@ export function MerchantTypeSwitch({ merchantCategory }: { merchantCategory: Mer
       aria-label={t("label", { name })}
       className={
         state.is_active
-          ? "flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface shadow-card p-4"
+          ? "flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4"
           : "flex flex-wrap items-center gap-3 rounded-card border border-error bg-surface p-4"
       }
     >
-      <div className="flex min-w-48 flex-1 flex-col">
-        <span className="font-semibold">{state.is_active ? t("on", { name }) : t("off", { name })}</span>
+      <div className="flex min-w-48 flex-1 flex-col text-body-sm">
+        <span className="font-medium">{state.is_active ? t("on", { name }) : t("off", { name })}</span>
         <span className="text-body-sm text-text-secondary">
           {state.is_active ? t("onHint", { merchants }) : t("offHint", { merchants })}
         </span>

@@ -3,6 +3,7 @@
 import { postAuth } from "@adamago/api-client/next/browser";
 import { safeNextPath } from "@adamago/api-client/next/config";
 import { Button } from "@adamago/ui/components/button";
+import { FieldError } from "@adamago/ui/components/field";
 import { Input } from "@adamago/ui/components/input";
 import { Label } from "@adamago/ui/components/label";
 import { useApiErrorText } from "@adamago/ui/lib/use-api-error-toast";
@@ -44,7 +45,7 @@ export function AdminLoginForm({ next }: { next: string | null }) {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4" aria-describedby={error ? errorId : undefined}>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor={emailId}>{t("emailLabel")}</Label>
         <Input
           id={emailId}
@@ -57,7 +58,7 @@ export function AdminLoginForm({ next }: { next: string | null }) {
           }}
         />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor={passwordId}>{t("passwordLabel")}</Label>
         <Input
           id={passwordId}
@@ -71,11 +72,9 @@ export function AdminLoginForm({ next }: { next: string | null }) {
         />
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="text-body-sm text-error">
-          {error}
-        </p>
+        <FieldError id={errorId}>{error}</FieldError>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {t("signIn")}
       </Button>
     </form>

@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { compact } from "@/lib/query";
@@ -98,7 +98,7 @@ export function AuditLogList() {
             set({ actor_user_id: e.actor.id, actor: null });
           }}
         >
-          <span className="font-semibold">{e.actor.full_name ?? e.actor.email ?? e.actor.id}</span>
+          <span className="font-medium">{e.actor.full_name ?? e.actor.email ?? e.actor.id}</span>
           {e.actor.full_name && e.actor.email ? (
             <span className="text-caption text-text-secondary">{e.actor.email}</span>
           ) : null}
@@ -135,7 +135,7 @@ export function AuditLogList() {
       },
     },
     { key: "change", header: t("change"), cell: (e) => <Change entry={e} /> },
-    { key: "ip", header: t("ip"), cell: (e) => e.ip ?? "—" },
+    { key: "ip", secondary: true, header: t("ip"), cell: (e) => e.ip ?? "—" },
   ];
 
   const filtered = ["actor", "actor_user_id", "entity_type", "entity_id", "action", "from", "to"].some((name) =>

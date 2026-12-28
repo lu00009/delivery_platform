@@ -1,5 +1,7 @@
 "use client";
 
+import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
@@ -9,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Field, FormDialog } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatDateTime, formatSantim, parseEtb } from "@/lib/format";
@@ -71,36 +73,36 @@ function BonusTable({ bonuses, more }: { bonuses: Bonus[]; more: boolean }) {
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full text-body-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-text-secondary">
-              <th scope="col" className="py-2 pr-4 font-medium">
+        <Table>
+          <TableHead>
+            <tr>
+              <Th>
                 {t("date")}
-              </th>
-              <th scope="col" className="py-2 pr-4 text-right font-medium">
+              </Th>
+              <Th numeric>
                 {t("amount")}
-              </th>
-              <th scope="col" className="py-2 pr-4 font-medium">
+              </Th>
+              <Th>
                 {t("reason")}
-              </th>
-              <th scope="col" className="py-2 font-medium">
+              </Th>
+              <Th>
                 {t("grantedBy")}
-              </th>
+              </Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {bonuses.map((bonus) => (
-              <tr key={bonus.id} className="border-b border-border last:border-0">
-                <td className="py-2 pr-4 whitespace-nowrap">{formatDateTime(bonus.created_at)}</td>
-                <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
+              <Tr key={bonus.id}>
+                <Td>{formatDateTime(bonus.created_at)}</Td>
+                <Td numeric>
                   {formatSantim(bonus.amount_santim)}
-                </td>
-                <td className="py-2 pr-4">{bonus.reason}</td>
-                <td className="py-2">{bonus.granted_by_name ?? t("unknownAdmin")}</td>
-              </tr>
+                </Td>
+                <Td>{bonus.reason}</Td>
+                <Td>{bonus.granted_by_name ?? t("unknownAdmin")}</Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
       {more ? <p className="text-caption text-text-secondary">{t("latestOnly", { count: PAGE_SIZE })}</p> : null}
     </>

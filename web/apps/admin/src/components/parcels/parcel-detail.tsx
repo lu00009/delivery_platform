@@ -1,15 +1,16 @@
 "use client";
 
+import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lock, TriangleAlert } from "lucide-react";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -72,7 +73,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
   const attempts = (used: number) => t("attemptsUsed", { used, max: MAX_CODE_ATTEMPTS });
   const locked = (used: number) =>
     used >= MAX_CODE_ATTEMPTS ? (
-      <span className="inline-flex items-center gap-1 font-semibold text-error">
+      <span className="inline-flex items-center gap-1 font-medium text-error">
         <Lock aria-hidden className="size-4" />
         {t("locked")}
       </span>
@@ -80,13 +81,18 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
 
   return (
     <>
-      <Link href="/parcels" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/parcels" }]}
         title={t("parcelTitle", { code: parcel.short_code })}
         description={t("createdAt", { time: formatDateTime(parcel.created_at) })}
+        badge={
+          <>
+            <StatusBadge status={parcel.status} label={tStatus(parcel.status)} />
+            <span className="text-body-sm text-text-secondary">
+          {tSize(parcel.size)} · {formatDistance(parcel.distance_m)}
+        </span>
+          </>
+        }
         actions={
           <Can permission="orders.manage">
             {can.has("resolve") ? <ResolveParcelDialog {...actionProps} /> : null}
@@ -98,22 +104,15 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
           </Can>
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={parcel.status} label={tStatus(parcel.status)} />
-        <span className="text-body-sm text-text-secondary">
-          {tSize(parcel.size)} · {formatDistance(parcel.distance_m)}
-        </span>
-      </div>
       {parcel.needs_attention ? (
-        <div role="alert" className="flex gap-3 rounded-card border border-warning bg-warning/15 p-4 text-body-sm">
-          <TriangleAlert aria-hidden className="size-5 shrink-0" />
+        <Notice role="alert" tone="warning">
           <div className="flex flex-col gap-1">
-            <p className="font-semibold">
+            <p className="font-medium">
               {tAttention(parcel.attention ?? "other")} · {formatDateTime(parcel.needs_attention_at)}
             </p>
             {parcel.needs_attention_reason ? <p>{parcel.needs_attention_reason}</p> : null}
           </div>
-        </div>
+        </Notice>
       ) : null}
       {parcel.cancel_reason || parcel.refusal_reason || parcel.settlement || typeof parcel.return_fee_santim === "number" ? (
         <Card>
@@ -141,7 +140,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
           </CardContent>
         </Card>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>{t("sender")}</CardTitle>
@@ -210,7 +209,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
         </Card>
       </div>
       {tileHost ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <LocationMap
             latitude={parcel.pickup.latitude}
             longitude={parcel.pickup.longitude}
@@ -225,7 +224,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
           />
         </div>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("item")}</CardTitle>
@@ -239,7 +238,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
                 { label: t("prohibitedConfirmed"), value: formatDateTime(parcel.prohibited_items_confirmed_at) },
               ]}
             />
-            <h3 className="text-title">{t("photos")}</h3>
+            <h3 className="text-label">{t("photos")}</h3>
             {parcel.photo_urls.length === 0 && !parcel.pickup_photo_url ? (
               <p className="text-body-sm text-text-secondary">{t("noPhotos")}</p>
             ) : (
@@ -287,7 +286,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
           </CardContent>
         </Card>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("money")}</CardTitle>
@@ -305,7 +304,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
                 { label: t("refundable"), value: formatSantim(parcel.refundable_santim) },
               ]}
             />
-            <h3 className="text-title">{t("refunds")}</h3>
+            <h3 className="text-label">{t("refunds")}</h3>
             {parcel.refunds.length === 0 ? (
               <p className="text-body-sm text-text-secondary">{t("noRefunds")}</p>
             ) : (
@@ -342,7 +341,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
                 {parcel.waits.map((wait) => (
                   <li key={`${wait.stop}-${wait.arrived_at}`} className="flex flex-wrap justify-between gap-2 text-body-sm">
                     <span className="flex flex-col">
-                      <span className="font-semibold">{tStop(wait.stop)}</span>
+                      <span className="font-medium">{tStop(wait.stop)}</span>
                       <span className="text-caption text-text-secondary">
                         {formatDateTime(wait.arrived_at)} → {formatDateTime(wait.ended_at)}
                       </span>
@@ -373,7 +372,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
             <ul className="flex flex-col gap-3">
               {parcel.issues.map((issue) => (
                 <li key={issue.id} className="flex flex-col gap-1 text-body-sm">
-                  <span className="font-semibold">{tIssue(issue.type)}</span>
+                  <span className="font-medium">{tIssue(issue.type)}</span>
                   <span className="text-caption text-text-secondary">{formatDateTime(issue.created_at)}</span>
                   {issue.note ? <span>{issue.note}</span> : null}
                   {issue.photo_url ? <Photo url={issue.photo_url} alt={tIssue(issue.type)} /> : null}
@@ -391,7 +390,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
           <ol className="flex flex-col gap-3 border-l border-border pl-4">
             {parcel.history.map((change, index) => (
               <li key={`${change.created_at}-${String(index)}`} className="flex flex-col gap-1 text-body-sm">
-                <span className="font-semibold">
+                <span className="font-medium">
                   {change.from_status ? `${tStatus(change.from_status)} → ` : ""}
                   {tStatus(change.to_status)}
                 </span>

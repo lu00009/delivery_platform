@@ -1,5 +1,8 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -9,8 +12,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { EntityPicker } from "@/components/entity-picker";
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog, textareaClass } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { api } from "@/lib/api";
 import { addDays, formatSantim, parseEtb, santimToEtbText, todayLocal } from "@/lib/format";
 import { courierName, merchantName, searchCouriers, searchMerchants } from "@/lib/pickers";
@@ -103,9 +105,8 @@ export function CreatePayoutDialog({ party, triggerLabel }: { party?: PayoutPart
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("partyType")}>
             {(props) => (
-              <select
+              <Select
                 {...props}
-                className={selectClass}
                 value={partyType}
                 onChange={(event) => {
                   setPartyType(event.target.value as PartyType);
@@ -117,7 +118,7 @@ export function CreatePayoutDialog({ party, triggerLabel }: { party?: PayoutPart
                     {tParty(value)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <div className="flex flex-col gap-1">
@@ -180,11 +181,10 @@ export function CreatePayoutDialog({ party, triggerLabel }: { party?: PayoutPart
       </div>
       <Field label={t("noteOptional")}>
         {(props) => (
-          <textarea
+          <Textarea
             {...props}
             rows={2}
             maxLength={NOTE_MAX}
-            className={textareaClass}
             value={note}
             onChange={(event) => {
               setNote(event.target.value);

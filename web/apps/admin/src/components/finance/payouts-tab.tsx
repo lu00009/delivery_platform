@@ -1,5 +1,7 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -11,8 +13,8 @@ import { useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityFilter } from "@/components/entity-picker";
-import { FilterBar, selectClass, SelectFilter } from "@/components/filters";
-import { Field, FormDialog } from "@/components/form-dialog";
+import { FilterBar, SelectFilter } from "@/components/filters";
+import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDate, formatDateTime, formatSantim } from "@/lib/format";
@@ -57,13 +59,13 @@ export function PayoutsTab() {
       header: t("party"),
       cell: (p) => (
         <span className="flex flex-col">
-          <span className="font-semibold">{p.party_name ?? p.party_id}</span>
+          <span className="font-medium">{p.party_name ?? p.party_id}</span>
           <span className="text-caption text-text-secondary">{tParty(p.party_type)}</span>
         </span>
       ),
     },
     { key: "payTo", header: t("payTo"), cell: (p) => <PayoutAccountInfo account={p.payout_account} /> },
-    { key: "amount", header: t("amount"), className: "text-right", cell: (p) => formatSantim(p.amount_santim) },
+    { key: "amount", header: t("amount"), numeric: true, cell: (p) => formatSantim(p.amount_santim) },
     {
       key: "period",
       header: t("period"),
@@ -85,14 +87,14 @@ export function PayoutsTab() {
         </span>
       ),
     },
-    { key: "created", header: t("created"), cell: (p) => formatDateTime(p.paid_at ?? p.created_at) },
+    { key: "created", secondary: true, header: t("created"), cell: (p) => formatDateTime(p.paid_at ?? p.created_at) },
     {
       key: "actions",
-      header: t("actions"),
+      header: t("actions"), actions: true,
       cell: (p) =>
         p.status === "requested" ? (
           <Can permission="finance.payout">
-            <span className="flex flex-wrap gap-2">
+            <span className="flex gap-1">
               <MarkPaidDialog payout={p} />
               <CancelPayoutDialog payout={p} />
             </span>
@@ -184,7 +186,7 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
         return mutation.mutateAsync();
       }}
       trigger={(open) => (
-        <Button size="sm" onClick={open}>
+        <Button size="sm" variant="secondary" onClick={open}>
           {t("markPaid")}
         </Button>
       )}
@@ -195,9 +197,8 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
       </div>
       <Field label={t("method")}>
         {(props) => (
-          <select
+          <Select
             {...props}
-            className={selectClass}
             value={method}
             onChange={(event) => {
               setMethod(event.target.value as Method);
@@ -208,7 +209,7 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
                 {tMethod(value)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label={t("paymentReference")} hint={t("paymentReferenceHint")} error={error}>

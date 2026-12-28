@@ -11,5 +11,7 @@ describe("cn", () => {
     expect(cn("text-body", "text-caption")).toBe("text-caption");
     expect(cn("rounded-input", "rounded-card")).toBe("rounded-card");
     expect(cn("bg-action", "bg-error")).toBe("bg-error");
+    expect(cn("min-h-control", "min-h-control-sm")).toBe("min-h-control-sm");
+    expect(cn("text-label text-text", "text-error")).toBe("text-label text-error");
   });
 });

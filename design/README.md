@@ -55,7 +55,7 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `action` | `#047857` | `#10B981` | Primary button fill; links, focus ring and the selected state of controls. |
 | `on-action` | `#FFFFFF` | `#0F172A` | Label and icon on an action or error fill. |
 | `action-pressed` | `#065F46` | `#34D399` | Pressed and hovered primary button. |
-| `primary-soft` | `#ECFDF5` | `#064E3B` | Selected chips and rows. Background only. |
+| `primary-soft` | `#ECFDF5` | `#064E3B` | Selected chips and options. Background only, never for navigation. |
 | `on-primary-soft` | `#065F46` | `#F1F5F9` | Label and check icon on primary-soft. |
 | `accent` | `#F97316` | `#FB923C` | Fill of deal and urgent badges. Never for buttons or other decoration. |
 | `on-accent` | `#0F172A` | `#0F172A` | Text and icons on an accent fill, in both themes. Never white. |
@@ -63,7 +63,8 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 | `bg` | `#F8FAFC` | `#0F172A` | App and page background (the gray canvas). |
 | `surface` | `#FFFFFF` | `#1E293B` | Cards, sheets, inputs. |
 | `surface-2` | `#F1F5F9` | `#334155` | Grouped sections, raised sections, skeletons. |
-| `border` | `#E2E8F0` | `#334155` | Dividers and input outlines. Decorative only, never the only sign of focus or state. |
+| `border` | `#E2E8F0` | `#334155` | Dividers, cards and tables. Decorative only, never the only sign of focus or state. |
+| `border-strong` | `#CBD5E1` | `#475569` | Outline of inputs, selects and secondary buttons, and of a card under the pointer. Decorative only. |
 | `text` | `#0F172A` | `#F1F5F9` | Headings, body text, prices and everyday icons. |
 | `text-secondary` | `#475569` | `#94A3B8` | Captions, meta, placeholders, inactive tab labels. On bg and surface only. |
 | `success` | `#047857` | `#34D399` | Delivered, paid, open now. Always with a check icon and text. |

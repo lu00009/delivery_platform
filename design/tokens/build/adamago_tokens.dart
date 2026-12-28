@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 3.0.0.
+// AdamaGo tokens 4.0.0.
 
 import 'package:flutter/material.dart';
 
@@ -23,6 +23,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     required this.surface,
     required this.surface2,
     required this.border,
+    required this.borderStrong,
     required this.text,
     required this.textSecondary,
     required this.success,
@@ -46,7 +47,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Pressed and hovered primary button.
   final Color actionPressed;
 
-  /// Selected chips and rows. Background only.
+  /// Selected chips and options. Background only, never for navigation.
   final Color primarySoft;
 
   /// Label and check icon on primary-soft.
@@ -70,8 +71,11 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   /// Grouped sections, raised sections, skeletons.
   final Color surface2;
 
-  /// Dividers and input outlines. Decorative only, never the only sign of focus or state.
+  /// Dividers, cards and tables. Decorative only, never the only sign of focus or state.
   final Color border;
+
+  /// Outline of inputs, selects and secondary buttons, and of a card under the pointer. Decorative only.
+  final Color borderStrong;
 
   /// Headings, body text, prices and everyday icons.
   final Color text;
@@ -114,6 +118,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     surface: Color(0xFFFFFFFF),
     surface2: Color(0xFFF1F5F9),
     border: Color(0xFFE2E8F0),
+    borderStrong: Color(0xFFCBD5E1),
     text: Color(0xFF0F172A),
     textSecondary: Color(0xFF475569),
     success: Color(0xFF047857),
@@ -139,6 +144,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     surface: Color(0xFF1E293B),
     surface2: Color(0xFF334155),
     border: Color(0xFF334155),
+    borderStrong: Color(0xFF475569),
     text: Color(0xFFF1F5F9),
     textSecondary: Color(0xFF94A3B8),
     success: Color(0xFF34D399),
@@ -173,6 +179,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
     Color? surface,
     Color? surface2,
     Color? border,
+    Color? borderStrong,
     Color? text,
     Color? textSecondary,
     Color? success,
@@ -197,6 +204,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       surface: surface ?? this.surface,
       surface2: surface2 ?? this.surface2,
       border: border ?? this.border,
+      borderStrong: borderStrong ?? this.borderStrong,
       text: text ?? this.text,
       textSecondary: textSecondary ?? this.textSecondary,
       success: success ?? this.success,
@@ -228,6 +236,7 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
       surface: Color.lerp(surface, other.surface, t)!,
       surface2: Color.lerp(surface2, other.surface2, t)!,
       border: Color.lerp(border, other.border, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
       text: Color.lerp(text, other.text, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       success: Color.lerp(success, other.success, t)!,
@@ -274,34 +283,45 @@ abstract final class AdamaGoText {
     fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
   );
 
-  /// 24/32, 700. Screen titles.
+  /// 22/28, 600. Screen and page titles.
   static const TextStyle heading1 = TextStyle(
     fontFamily: AdamaGoFonts.display,
     fontFamilyFallback: AdamaGoFonts.fallback,
-    fontSize: 24,
-    height: 32 / 24,
-    leadingDistribution: TextLeadingDistribution.even,
-    fontWeight: FontWeight.w700,
-    fontVariations: <FontVariation>[FontVariation('wght', 700)],
-  );
-
-  /// 20/28, 600. Section titles, app bar titles.
-  static const TextStyle heading2 = TextStyle(
-    fontFamily: AdamaGoFonts.display,
-    fontFamilyFallback: AdamaGoFonts.fallback,
-    fontSize: 20,
-    height: 28 / 20,
+    fontSize: 22,
+    height: 28 / 22,
     leadingDistribution: TextLeadingDistribution.even,
     fontWeight: FontWeight.w600,
     fontVariations: <FontVariation>[FontVariation('wght', 600)],
   );
 
-  /// 16/24, 600. Card and list-item titles, button labels.
+  /// 18/24, 600. Section titles, app bar and dialog titles.
+  static const TextStyle heading2 = TextStyle(
+    fontFamily: AdamaGoFonts.display,
+    fontFamilyFallback: AdamaGoFonts.fallback,
+    fontSize: 18,
+    height: 24 / 18,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontWeight: FontWeight.w600,
+    fontVariations: <FontVariation>[FontVariation('wght', 600)],
+  );
+
+  /// 16/24, 600. Card and list-item titles; button labels in the mobile apps.
   static const TextStyle title = TextStyle(
     fontFamily: AdamaGoFonts.display,
     fontFamilyFallback: AdamaGoFonts.fallback,
     fontSize: 16,
     height: 24 / 16,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontWeight: FontWeight.w600,
+    fontVariations: <FontVariation>[FontVariation('wght', 600)],
+  );
+
+  /// 14/20, 600. Button labels and tabs on the web, small buttons on mobile.
+  static const TextStyle label = TextStyle(
+    fontFamily: AdamaGoFonts.display,
+    fontFamilyFallback: AdamaGoFonts.fallback,
+    fontSize: 14,
+    height: 20 / 14,
     leadingDistribution: TextLeadingDistribution.even,
     fontWeight: FontWeight.w600,
     fontVariations: <FontVariation>[FontVariation('wght', 600)],
@@ -419,9 +439,9 @@ abstract final class AdamaGoSpace {
 /// Corner radii.
 abstract final class AdamaGoRadius {
   static const double input = 8;
-  static const double button = 12;
-  static const double card = 12;
-  static const double sheet = 16;
+  static const double button = 8;
+  static const double card = 8;
+  static const double sheet = 12;
   static const double chip = 999;
 
   static const BorderRadius inputAll = BorderRadius.all(Radius.circular(input));
@@ -440,16 +460,7 @@ abstract final class AdamaGoRadius {
 
 /// Shadows. Light theme only; in dark mode use a lighter surface instead.
 abstract final class AdamaGoShadow {
-  /// Cards on the gray canvas.
-  static const List<BoxShadow> card = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x140F172A),
-      offset: Offset(0, 2),
-      blurRadius: 8,
-      spreadRadius: 0,
-    ),
-  ];
-  /// Floating elements (cart bar, bottom sheets).
+  /// The only shadow: elements over the content (menus, dialogs, cart bar, bottom sheets).
   static const List<BoxShadow> float = <BoxShadow>[
     BoxShadow(
       color: Color(0x1F0F172A),
@@ -527,7 +538,7 @@ abstract final class AdamaGoTheme {
     );
     final OutlineInputBorder inputBorder = OutlineInputBorder(
       borderRadius: AdamaGoRadius.inputAll,
-      borderSide: BorderSide(color: c.border),
+      borderSide: BorderSide(color: c.borderStrong),
     );
 
     return ThemeData(
@@ -571,8 +582,10 @@ abstract final class AdamaGoTheme {
           minimumSize: minButton,
           shape: buttonShape,
           textStyle: label,
-          foregroundColor: c.action,
-          side: BorderSide(color: c.action),
+          // Neutral: the filled button is the only colored one.
+          foregroundColor: c.text,
+          backgroundColor: c.surface,
+          side: BorderSide(color: c.borderStrong),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

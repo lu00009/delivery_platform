@@ -1,16 +1,17 @@
 "use client";
 
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Label } from "@adamago/ui/components/label";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { useMutation } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type SubmitEvent, useId, useRef, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { toast } from "@adamago/ui/components/toaster";
 
-import { selectClass } from "@/components/filters";
 import { api } from "@/lib/api";
 
 type Role = Schemas["AdminRoleOut"];
@@ -23,9 +24,7 @@ export function CreateAdminDialog({ roles, onCreated }: { roles: Role[]; onCreat
   const t = useTranslations("admins");
   const tAdmin = useTranslations("admin");
   const tActions = useTranslations("actions");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const ids = { name: useId(), email: useId(), phone: useId(), password: useId(), role: useId() };
+  const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +43,7 @@ export function CreateAdminDialog({ roles, onCreated }: { roles: Role[]; onCreat
       ),
     onSuccess: async (admin) => {
       toast.success(t("created", { email: admin.email ?? "" }));
-      dialog.current?.close();
+      setOpen(false);
       await onCreated();
     },
   });
@@ -75,66 +74,65 @@ export function CreateAdminDialog({ roles, onCreated }: { roles: Role[]; onCreat
         onClick={() => {
           setForm({ ...EMPTY, role_id: roles.find((r) => r.name === "support")?.id ?? "" });
           setError(null);
-          dialog.current?.showModal();
+          setOpen(true);
         }}
         disabled={roles.length === 0}
       >
         <UserPlus aria-hidden />
         {t("create")}
       </Button>
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
-        className="w-full max-w-md rounded-card border border-border bg-surface p-0 text-text backdrop:bg-text/40"
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={t("createTitle")}
       >
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4 p-6">
-          <h2 id={titleId} className="font-display text-h2">
-            {t("createTitle")}
-          </h2>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.name}>{t("name")}</Label>
-            <Input id={ids.name} value={form.full_name} onChange={update("full_name")} autoComplete="off" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.email}>{t("email")}</Label>
-            <Input id={ids.email} type="email" value={form.email} onChange={update("email")} autoComplete="off" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.phone}>{t("phone")}</Label>
-            <Input id={ids.phone} type="tel" value={form.phone} onChange={update("phone")} placeholder="0911223344" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.password}>{t("initialPassword")}</Label>
-            <Input
-              id={ids.password}
-              type="password"
-              value={form.password}
-              onChange={update("password")}
-              autoComplete="new-password"
-            />
-            <p className="text-caption text-text-secondary">{t("passwordHint", { min: MIN_PASSWORD })}</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ids.role}>{t("role")}</Label>
-            <select id={ids.role} className={selectClass} value={form.role_id} onChange={update("role_id")}>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {tAdmin("roleName", { name: role.name })}
-                </option>
-              ))}
-            </select>
-          </div>
-          {error ? (
-            <p role="alert" className="text-body-sm text-error">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex justify-end gap-2">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <Field label={t("name")} required>
+            {(props) => (
+              <Input {...props} value={form.full_name} onChange={update("full_name")} autoComplete="off" />
+            )}
+          </Field>
+          <Field label={t("email")} required>
+            {(props) => (
+              <Input {...props} type="email" value={form.email} onChange={update("email")} autoComplete="off" />
+            )}
+          </Field>
+          <Field label={t("phone")} required>
+            {(props) => (
+              <Input {...props} type="tel" value={form.phone} onChange={update("phone")} placeholder="0911223344" />
+            )}
+          </Field>
+          <Field label={t("initialPassword")} required hint={t("passwordHint", { min: MIN_PASSWORD })}>
+            {(props) => (
+              <Input
+                {...props}
+                type="password"
+                value={form.password}
+                onChange={update("password")}
+                autoComplete="new-password"
+              />
+            )}
+          </Field>
+          <Field label={t("role")} required>
+            {(props) => (
+              <Select {...props} value={form.role_id} onChange={update("role_id")}>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {tAdmin("roleName", { name: role.name })}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {error ? <FieldError>{error}</FieldError> : null}
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               onClick={() => {
-                dialog.current?.close();
+                setOpen(false);
               }}
             >
               {tActions("cancel")}
@@ -142,9 +140,9 @@ export function CreateAdminDialog({ roles, onCreated }: { roles: Role[]; onCreat
             <Button type="submit" disabled={create.isPending}>
               {t("create")}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </dialog>
+      </Dialog>
     </>
   );
 }

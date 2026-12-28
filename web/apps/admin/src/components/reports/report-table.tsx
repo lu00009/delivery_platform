@@ -1,3 +1,5 @@
+import { EmptyState } from "@adamago/ui/components/states";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
 import type { ReactNode } from "react";
 
 export interface ReportColumn<Row> {
@@ -26,53 +28,49 @@ export function ReportTable<Row>({
   totalLabel?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-      <table className="w-full border-collapse text-left text-body-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="bg-surface-2">
+    <TableCard>
+      <Table caption={caption}>
+        <TableHead>
           <tr>
             {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className={`px-3 py-2 text-caption font-semibold text-text ${column.numeric ? "text-right" : ""}`}
-              >
+              <Th key={column.key} numeric={column.numeric}>
                 {column.header}
-              </th>
+              </Th>
             ))}
           </tr>
-        </thead>
+        </TableHead>
         <tbody>
           {rows.length === 0 ? (
-            <tr className="border-t border-border">
-              <td colSpan={columns.length} className="px-3 py-8 text-center text-text-secondary">
-                {emptyText}
+            <tr>
+              <td colSpan={columns.length}>
+                <EmptyState bare title={emptyText} />
               </td>
             </tr>
           ) : (
             rows.map((row, index) => (
-              <tr key={rowKey(row, index)} className="border-t border-border">
-                {columns.map((column) => (
-                  <td key={column.key} className={`px-3 py-2 ${column.numeric ? "text-right tabular-nums" : ""}`}>
+              <Tr key={rowKey(row, index)}>
+                {columns.map((column, position) => (
+                  // The first column names the row: a date or a store, never broken over lines.
+                  <Td key={column.key} numeric={column.numeric} className={position === 0 ? "whitespace-nowrap" : undefined}>
                     {column.cell(row)}
-                  </td>
+                  </Td>
                 ))}
-              </tr>
+              </Tr>
             ))
           )}
         </tbody>
         {totals && rows.length > 0 ? (
-          <tfoot>
-            <tr className="border-t-2 border-border font-semibold">
+          <tfoot className="border-t border-border-strong bg-bg font-medium">
+            <tr>
               {columns.map((column, index) => (
-                <td key={column.key} className={`px-3 py-2 ${column.numeric ? "text-right tabular-nums" : ""}`}>
+                <Td key={column.key} numeric={column.numeric}>
                   {index === 0 ? totalLabel : column.numeric ? column.cell(totals) : null}
-                </td>
+                </Td>
               ))}
             </tr>
           </tfoot>
         ) : null}
-      </table>
-    </div>
+      </Table>
+    </TableCard>
   );
 }

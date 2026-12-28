@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@adamago/ui/components/states";
+import { IconButton } from "@adamago/ui/components/icon-button";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Skeleton } from "@adamago/ui/components/skeleton";
@@ -9,7 +11,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -114,35 +116,31 @@ export function CategoriesTree() {
       <ul className={depth > 0 ? "ml-6 border-l border-border pl-3" : "flex flex-col"}>
         {siblings.map((category, index) => (
           <li key={category.id} className="flex flex-col">
-            <div className="flex flex-wrap items-center gap-3 border-b border-border py-2">
-              <div className="flex gap-1">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  aria-label={t("moveUp", { name: category.name_en })}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-1.5">
+              <div className="flex">
+                <IconButton
+                  size="sm"
+                  label={t("moveUp", { name: category.name_en })}
                   disabled={index === 0 || reorder.isPending}
                   onClick={() => {
                     move(siblings, index, -1);
                   }}
                 >
                   <ArrowUp aria-hidden />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  aria-label={t("moveDown", { name: category.name_en })}
+                </IconButton>
+                <IconButton
+                  size="sm"
+                  label={t("moveDown", { name: category.name_en })}
                   disabled={index === siblings.length - 1 || reorder.isPending}
                   onClick={() => {
                     move(siblings, index, 1);
                   }}
                 >
                   <ArrowDown aria-hidden />
-                </Button>
+                </IconButton>
               </div>
-              <div className="flex min-w-48 flex-1 flex-col">
-                <span className={category.is_active ? "font-semibold" : "font-semibold text-text-secondary line-through"}>
+              <div className="flex min-w-48 flex-1 flex-col text-body-sm">
+                <span className={category.is_active ? "font-medium" : "font-medium text-text-secondary line-through"}>
                   {category.name_en}
                 </span>
                 <span className="text-caption text-text-secondary">
@@ -152,7 +150,7 @@ export function CategoriesTree() {
               <label className="flex items-center gap-2 text-body-sm">
                 <input
                   type="checkbox"
-                  className="size-5"
+                  className="size-4 shrink-0 coarse:size-5"
                   checked={category.is_active}
                   disabled={toggle.isPending}
                   onChange={() => {
@@ -215,9 +213,9 @@ export function CategoriesTree() {
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : all.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface shadow-card p-6 text-body-sm text-text-secondary">{t("empty")}</p>
+        <EmptyState title={t("empty")} />
       ) : (
-        <div className="rounded-card border border-border bg-surface shadow-card px-4">{renderLevel(null, 0)}</div>
+        <div className="rounded-card border border-border bg-surface px-4 [&>ul>li:last-child>div:last-child]:border-b-0">{renderLevel(null, 0)}</div>
       )}
     </>
   );

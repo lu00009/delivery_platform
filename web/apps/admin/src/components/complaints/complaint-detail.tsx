@@ -1,20 +1,21 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
 import { EntityPicker } from "@/components/entity-picker";
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog, textareaClass } from "@/components/form-dialog";
-import { PageHeader } from "@/components/page-header";
+import { FormDialog } from "@/components/form-dialog";
+import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -87,13 +88,11 @@ export function ComplaintDetail({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/complaints" className="inline-flex items-center gap-1 text-body-sm text-text-secondary hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        {t("back")}
-      </Link>
       <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/complaints" }]}
         title={tCategory(complaint.category)}
         description={t("filedBy", { role: tRole(complaint.created_by_role), time: formatDateTime(complaint.created_at) })}
+        badge={<StatusBadge status={complaint.status} label={tStatus(complaint.status)} />}
         actions={
           <>
             {complaint.assigned_admin_id !== adminId ? (
@@ -116,16 +115,13 @@ export function ComplaintDetail({ id }: { id: string }) {
           </>
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={complaint.status} label={tStatus(complaint.status)} />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("complaint")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="whitespace-pre-wrap text-body">{complaint.description}</p>
+            <p className="whitespace-pre-wrap text-body-sm">{complaint.description}</p>
             <Fields
               items={[
                 {
@@ -170,11 +166,10 @@ export function ComplaintDetail({ id }: { id: string }) {
           <form noValidate onSubmit={addNote} className="flex flex-col gap-2">
             <Field label={t("addNote")} hint={t("noteHint")} error={noteError}>
               {(props) => (
-                <textarea
+                <Textarea
                   {...props}
                   rows={3}
                   maxLength={NOTE_MAX}
-                  className={textareaClass}
                   value={note}
                   onChange={(event) => {
                     setNote(event.target.value);
@@ -191,7 +186,7 @@ export function ComplaintDetail({ id }: { id: string }) {
           <ol className="flex flex-col gap-3 border-l border-border pl-4">
             {[...complaint.events].reverse().map((event, index) => (
               <li key={`${event.created_at}-${String(index)}`} className="flex flex-col gap-1 text-body-sm">
-                <span className="font-semibold">
+                <span className="font-medium">
                   {event.event_type === "status_changed" && event.to_status
                     ? t("event.status_changed", { status: tStatus(event.to_status) })
                     : t(`event.${event.event_type}`)}
@@ -313,9 +308,8 @@ function StatusDialog({ complaint, pending, run }: DialogProps) {
     >
       <Field label={t("newStatus")}>
         {(props) => (
-          <select
+          <Select
             {...props}
-            className={selectClass}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as Status);
@@ -326,17 +320,16 @@ function StatusDialog({ complaint, pending, run }: DialogProps) {
                 {tStatus(value)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       {closing ? (
         <Field label={t("resolution")} hint={t("resolutionHint")} error={error}>
           {(props) => (
-            <textarea
+            <Textarea
               {...props}
               rows={4}
               maxLength={NOTE_MAX}
-              className={textareaClass}
               value={note}
               onChange={(event) => {
                 setNote(event.target.value);
@@ -415,7 +408,7 @@ function LinkOrderDialog({ complaint, pending, run }: DialogProps) {
       >
         {isCustomer ? (
           <fieldset className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-card border border-border p-2">
-            <legend className="px-1 text-body-sm font-semibold">{t("recentOrders")}</legend>
+            <legend className="px-1 text-body-sm font-medium">{t("recentOrders")}</legend>
             {recent.isPending ? <p className="p-2 text-body-sm text-text-secondary">{t("loadingOrders")}</p> : null}
             {recent.isError ? (
               <p role="alert" className="p-2 text-body-sm text-error">
@@ -436,7 +429,7 @@ function LinkOrderDialog({ complaint, pending, run }: DialogProps) {
                     setTyped("");
                   }}
                 />
-                <span className="font-mono font-semibold">{order.short_code}</span>
+                <span className="font-mono font-medium">{order.short_code}</span>
                 <span>
                   {order.merchant_name} · {tStatus(order.status)} · {formatSantim(order.total_santim)} ·{" "}
                   {formatDateTime(order.created_at)}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -8,8 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { selectClass } from "@/components/filters";
-import { Field, FormDialog } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { api } from "@/lib/api";
 
 type Category = Schemas["CategoryAdminOut"];
@@ -178,9 +179,8 @@ export function CategoryDialog({
       </Field>
       <Field label={t("parent")}>
         {(props) => (
-          <select
+          <Select
             {...props}
-            className={selectClass}
             value={parent}
             onChange={(event) => {
               setParent(event.target.value);
@@ -192,13 +192,13 @@ export function CategoryDialog({
                 {c.name_en}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <label className="flex items-center gap-3 text-body-sm">
         <input
           type="checkbox"
-          className="size-5"
+          className="size-4 shrink-0 coarse:size-5"
           checked={active}
           onChange={(event) => {
             setActive(event.target.checked);

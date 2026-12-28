@@ -1,5 +1,8 @@
 "use client";
 
+import { Field } from "@adamago/ui/components/field";
+import { Textarea } from "@adamago/ui/components/textarea";
+import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
@@ -11,7 +14,7 @@ import { useState } from "react";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SelectFilter } from "@/components/filters";
-import { Field, FormDialog, textareaClass } from "@/components/form-dialog";
+import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime, formatSantim } from "@/lib/format";
@@ -42,7 +45,7 @@ export function RefundsTab() {
   });
 
   const columns: Column<Refund>[] = [
-    { key: "created", header: t("created"), cell: (r) => formatDateTime(r.created_at) },
+    { key: "created", secondary: true, header: t("created"), cell: (r) => formatDateTime(r.created_at) },
     {
       key: "order",
       header: t("order"),
@@ -56,7 +59,7 @@ export function RefundsTab() {
         ),
     },
     { key: "reason", header: t("reason"), cell: (r) => r.reason },
-    { key: "amount", header: t("amount"), className: "text-right", cell: (r) => formatSantim(r.amount_santim) },
+    { key: "amount", header: t("amount"), numeric: true, cell: (r) => formatSantim(r.amount_santim) },
     {
       key: "status",
       header: t("status"),
@@ -70,7 +73,7 @@ export function RefundsTab() {
     },
     {
       key: "actions",
-      header: t("actions"),
+      header: t("actions"), actions: true,
       cell: (r) =>
         r.status === "manual_required" ? (
           <Can permission="finance.payout">
@@ -174,11 +177,10 @@ function MarkRefundedDialog({ refund }: { refund: Refund }) {
       </Field>
       <Field label={t("note")} hint={t("refundNoteHint")} error={errors.note}>
         {(props) => (
-          <textarea
+          <Textarea
             {...props}
             rows={3}
             maxLength={NOTE_MAX}
-            className={textareaClass}
             value={note}
             onChange={(event) => {
               setNote(event.target.value);

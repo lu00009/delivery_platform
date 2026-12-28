@@ -24,6 +24,10 @@ function put(
   signal?: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Upload cancelled", "AbortError"));
+      return;
+    }
     const request = new XMLHttpRequest();
     request.open("PUT", url);
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
@@ -49,25 +53,33 @@ function put(
 
 /**
  * Presign, upload straight to storage, and confirm. The result's object key is
- * then attached (logo, document, product image) with another call.
+ * then attached (logo, document, product image) with another call. A
+ * `thumbnail` (the small copy lists show) is uploaded beside the file.
  */
 export async function uploadFile({
   purpose,
   file,
+  thumbnail,
   onProgress = () => undefined,
   signal,
 }: {
   purpose: UploadPurpose;
   file: Blob;
+  thumbnail?: Blob;
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
 }): Promise<UploadResult> {
   const presigned = await unwrap(
     api.POST("/api/v1/uploads/presign", {
-      body: { purpose, content_type: file.type, size: file.size },
+      body: { purpose, content_type: file.type, size: file.size, thumbnail_size: thumbnail?.size },
     }),
   );
-  await put(presigned.upload_url, presigned.headers, file, onProgress, signal);
+  await Promise.all([
+    put(presigned.upload_url, presigned.headers, file, onProgress, signal),
+    ...(thumbnail && presigned.thumbnail_upload_url
+      ? [put(presigned.thumbnail_upload_url, presigned.headers, thumbnail, () => undefined, signal)]
+      : []),
+  ]);
   onProgress(1);
   const confirmed = await unwrap(
     api.POST("/api/v1/uploads/confirm", { body: { object_key: presigned.object_key } }),

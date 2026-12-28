@@ -455,6 +455,27 @@ async def test_search_finds_burger_from_typo(
     assert hit["price_santim"] == 25000
 
 
+async def test_cards_and_hits_use_small_images_and_the_store_page_the_full_cover(
+    client: AsyncClient, db_session: AsyncSession, owner: User, set_now: SetNow
+) -> None:
+    merchant = await insert_merchant(db_session, owner, name="Photo Burgers", slug="photo")
+    merchant.logo_key, merchant.cover_key = "merchant-logos/l_t.webp", "merchant-logos/c_t.webp"
+    section = await insert_section(db_session, merchant)
+    await insert_product(db_session, section, "Photo Burger", image_keys=["product-images/p_t.jpg"])
+
+    found = (await client.get(SEARCH_URL, params={**HERE, "q": "photo"})).json()
+    detail = (await client.get(f"{API}/merchants/photo")).json()
+
+    base = "https://storage.test/public"
+    [card], [hit] = found["merchants"], found["products"]
+    assert card["logo_url"] == f"{base}/merchant-logos/l_t_small.webp"
+    assert card["cover_url"] == f"{base}/merchant-logos/c_t_small.webp"
+    assert hit["thumbnail_url"] == f"{base}/product-images/p_t_small.jpg"
+    assert hit["image_urls"] == [f"{base}/product-images/p_t.jpg"]
+    assert detail["logo_url"] == card["logo_url"]
+    assert detail["cover_url"] == f"{base}/merchant-logos/c_t.webp"
+
+
 async def test_search_matches_descriptions(
     client: AsyncClient, search_data: None, set_now: SetNow
 ) -> None:

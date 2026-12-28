@@ -3,11 +3,10 @@
 import { Button } from "@adamago/ui/components/button";
 import { Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 
-import { useErrorText } from "@/lib/errors";
-import { IMAGE_TYPES, resizeImage } from "@/lib/image";
-import { MAX_IMAGE_BYTES, MAX_PDF_BYTES, uploadFile, type UploadPurpose, type UploadResult } from "@/lib/upload";
+import type { UploadPurpose, UploadResult } from "@/lib/upload";
+import { acceptedTypes, useUpload } from "@/lib/use-upload";
 
 /**
  * Pick a file, (for images) shrink it to 1600 px in the browser, upload it with
@@ -19,48 +18,23 @@ export function UploadButton({
   allowPdf = false,
   disabled,
   onUploaded,
+  onPreview,
 }: {
   purpose: UploadPurpose;
   label: string;
   allowPdf?: boolean;
   disabled?: boolean;
   onUploaded: (result: UploadResult) => Promise<unknown> | undefined;
+  /** The chosen image while it is being uploaded (an object URL), then null. */
+  onPreview?: (url: string | null) => void;
 }) {
-  const t = useTranslations("upload");
-  const errorText = useErrorText();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const abort = useRef<AbortController | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const accept = [...IMAGE_TYPES, ...(allowPdf ? ["application/pdf"] : [])];
+  const { upload, cancel, progress, preview, error } = useUpload({ purpose, allowPdf, onUploaded });
 
-  async function upload(file: File) {
-    setError(null);
-    const isPdf = file.type === "application/pdf";
-    if (!accept.includes(file.type)) {
-      setError(t(allowPdf ? "typeWithPdf" : "typeImage"));
-      return;
-    }
-    const controller = new AbortController();
-    abort.current = controller;
-    setProgress(0);
-    try {
-      const body = isPdf ? file : await resizeImage(file);
-      if (body.size > (isPdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES)) {
-        setError(t(isPdf ? "tooLargePdf" : "tooLargeImage"));
-        return;
-      }
-      const result = await uploadFile({ purpose, file: body, onProgress: setProgress, signal: controller.signal });
-      await onUploaded(result);
-    } catch (caught) {
-      if (!(caught instanceof DOMException && caught.name === "AbortError")) setError(errorText(caught).message);
-    } finally {
-      setProgress(null);
-      abort.current = null;
-      if (input.current) input.current.value = "";
-    }
-  }
+  useEffect(() => {
+    onPreview?.(preview);
+  }, [onPreview, preview]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,11 +42,12 @@ export function UploadButton({
         ref={input}
         id={inputId}
         type="file"
-        accept={accept.join(",")}
+        accept={acceptedTypes(allowPdf).join(",")}
         className="sr-only"
         disabled={disabled || progress !== null}
         onChange={(event) => {
           const file = event.target.files?.[0];
+          event.target.value = ""; // so the same file can be chosen again
           if (file) void upload(file);
         }}
       />
@@ -89,26 +64,33 @@ export function UploadButton({
           {label}
         </Button>
       ) : (
-        <div className="flex items-center gap-3">
-          <progress
-            className="h-2 w-48 overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-primary"
-            value={progress}
-            max={1}
-            aria-label={t("progress")}
-          />
-          <span className="text-caption text-text-secondary" aria-live="polite">
-            {t("percent", { percent: Math.round(progress * 100) })}
-          </span>
-          <Button type="button" variant="ghost" size="sm" aria-label={t("cancel")} onClick={() => abort.current?.abort()}>
-            <X aria-hidden />
-          </Button>
-        </div>
+        <UploadProgress progress={progress} onCancel={cancel} />
       )}
       {error ? (
         <p role="alert" className="text-body-sm text-error">
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+export function UploadProgress({ progress, onCancel }: { progress: number; onCancel: () => void }) {
+  const t = useTranslations("upload");
+  return (
+    <div className="flex items-center gap-3">
+      <progress
+        className="h-2 w-48 min-w-0 shrink overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-primary"
+        value={progress}
+        max={1}
+        aria-label={t("progress")}
+      />
+      <span className="text-caption text-text-secondary" aria-live="polite">
+        {t("percent", { percent: Math.round(progress * 100) })}
+      </span>
+      <Button type="button" variant="ghost" size="sm" aria-label={t("cancel")} onClick={onCancel}>
+        <X aria-hidden />
+      </Button>
     </div>
   );
 }

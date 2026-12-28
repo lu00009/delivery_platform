@@ -235,6 +235,7 @@ async def test_create_product(
     assert body["price_santim"] == 28000
     assert body["image_keys"] == [image]
     assert body["image_urls"][0].endswith(image)
+    assert body["thumbnail_url"] == body["image_urls"][0]
     assert body["stock_qty"] == 5
     assert body["is_available"] is True and body["is_active"] is True
     assert body["requires_prescription"] is False

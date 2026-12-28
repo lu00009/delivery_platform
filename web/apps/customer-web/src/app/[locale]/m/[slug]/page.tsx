@@ -1,10 +1,12 @@
 import type { Schemas } from "@adamago/api-client";
+import { Thumb } from "@adamago/ui/components/thumb";
+import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { Clock, MapPin, Star } from "lucide-react";
 import type { Metadata } from "next";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
-import { CategoryIcon, categoryIconKeys, merchantHref, OpenBadge, Thumb } from "@/components/cards";
+import { CategoryIcon, merchantHref, MerchantLogo, OpenBadge } from "@/components/cards";
 import { MenuSection } from "@/components/menu-section";
 import { MerchantDistance } from "@/components/merchant-distance";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -60,15 +62,16 @@ export default async function MerchantPage({ params }: { params: Params }) {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <Thumb
-            src={merchant.cover_url ?? merchant.logo_url}
+            src={merchant.cover_url}
             alt=""
             priority
-            iconKey={categoryIconKeys[merchant.category]}
+            iconKey={storeIconKeys[merchant.category]}
             iconSize={128}
             className="aspect-[16/9] w-full rounded-card sm:w-72"
           />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
+              <MerchantLogo merchant={merchant} className="size-14" />
               <h1 className="font-display text-h1">{merchant.name}</h1>
               <OpenBadge open={merchant.is_open_now} />
             </div>

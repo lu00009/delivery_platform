@@ -51,6 +51,31 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('each product shows its photo, or its picture without one', (
+    tester,
+  ) async {
+    fakes.api.productList = [
+      product('p1', 'Burger').copyWith(
+        iconKey: 'burger',
+        thumbnailUrl: 'https://img.test/small.webp',
+      ),
+      product('p2', 'Mango juice').copyWith(iconKey: 'juice'),
+    ];
+    await pumpStore(tester, fakes);
+    await openProducts(tester);
+
+    AgItemImage imageOf(String name) => tester.widget(
+      find.descendant(
+        of: find.widgetWithText(SwitchListTile, name),
+        matching: find.byType(AgItemImage),
+      ),
+    );
+    expect(imageOf('Burger').url, 'https://img.test/small.webp');
+    expect(imageOf('Mango juice').url, isNull);
+    expect(imageOf('Mango juice').icon, ItemIconKey.fromWire('juice'));
+    await unmount(tester);
+  });
+
   testWidgets('search narrows the list; "all shown" sends only those', (
     tester,
   ) async {

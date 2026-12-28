@@ -87,6 +87,7 @@ from app.modules.merchants.errors import MerchantNotFound
 from app.modules.merchants.models import Merchant, MerchantCategory
 from app.modules.uploads import service as uploads_service
 from app.modules.uploads.models import UploadPurpose
+from app.modules.uploads.thumbnails import thumbnail_url
 from app.modules.users.models import User
 
 AUDIT_ENTITY_TYPE = "platform_category"
@@ -169,6 +170,11 @@ def image_urls(storage: Storage, keys: Sequence[str]) -> list[str]:
     return [storage.public_url(key) for key in keys]
 
 
+def first_thumbnail_url(storage: Storage, keys: Sequence[str]) -> str | None:
+    """What lists show for a product: its first photo, small when there is a small copy."""
+    return thumbnail_url(storage, keys[0]) if keys else None
+
+
 async def load_product_icons(
     session: AsyncSession, products: Sequence[Product]
 ) -> dict[uuid.UUID, ProductIcon]:
@@ -201,6 +207,7 @@ def _product_out(
         price_santim=product.price_santim,
         image_keys=list(product.image_keys),
         image_urls=image_urls(storage, product.image_keys),
+        thumbnail_url=first_thumbnail_url(storage, product.image_keys),
         icon_key=icon.icon_key,
         suggested_icon_key=icon.suggested,
         icon_is_auto=product.icon_key is None,

@@ -22,6 +22,7 @@ abstract class Product with _$Product {
     required bool requiresPrescription,
     required List<OptionGroup> optionGroups,
     String? iconKey,
+    String? thumbnailUrl,
   }) = _Product;
 
   factory Product.fromJson(Map<String, Object?> json) =>
@@ -31,6 +32,9 @@ abstract class Product with _$Product {
 
   /// Shown when there is no photo.
   ItemIconKey get icon => ItemIconKey.fromWire(iconKey);
+
+  /// The first photo, small, for lists. An older API sends only full photos.
+  String? get listImageUrl => thumbnailUrl ?? imageUrls.firstOrNull;
 }
 
 /// `OptionGroupOut`, e.g. "Size", choose 1.

@@ -3,6 +3,7 @@
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { Skeleton } from "@adamago/ui/components/skeleton";
+import { Thumb } from "@adamago/ui/components/thumb";
 import { cn } from "@adamago/ui/lib/cn";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -15,7 +16,7 @@ import { browserApi } from "@/lib/browser-api";
 import { DEFAULT_LOCATION } from "@/lib/location";
 
 import { useDeliveryLocation } from "./address-picker";
-import { MerchantCard, OpenBadge, Price, productHref, Thumb } from "./cards";
+import { MerchantCard, OpenBadge, Price, productHref } from "./cards";
 import { EmptyState, LoadError } from "./states";
 
 type Category = Schemas["MerchantCategory"];
@@ -177,7 +178,7 @@ export function SearchView() {
               {productHits.map((p) => (
                 <li key={p.id}>
                   <Link href={productHref(p.merchant, p.id)} className="flex gap-3 rounded-card border border-border bg-surface shadow-card p-3 hover:border-action">
-                    <Thumb src={p.image_urls[0]} iconKey={p.icon_key} alt="" className="size-16 shrink-0 rounded-input" />
+                    <Thumb src={p.thumbnail_url} iconKey={p.icon_key} alt="" className="size-16 shrink-0 rounded-input" />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-title">{p.name}</span>
                       <span className="flex flex-wrap items-center gap-2 text-body-sm text-text-secondary">

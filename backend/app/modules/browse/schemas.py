@@ -22,8 +22,8 @@ class MerchantCardOut(BaseModel):
     name: str
     category: MerchantCategory
     description: str | None
-    logo_url: str | None
-    cover_url: str | None
+    logo_url: str | None = Field(description="Small copy, when there is one.")
+    cover_url: str | None = Field(description="Small copy, when there is one.")
     address_text: str | None
     latitude: float
     longitude: float
@@ -44,6 +44,9 @@ class PublicProductOut(BaseModel):
     description: str | None
     price_santim: int = Field(description="Integer santim (1 ETB = 100 santim).")
     image_urls: list[str]
+    thumbnail_url: str | None = Field(
+        description="The first photo, small, for lists; the photo itself if it has no small copy."
+    )
     icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
     requires_prescription: bool
     option_groups: list[OptionGroupOut] = Field(description="Only available options are listed.")
@@ -120,6 +123,9 @@ class ProductHitOut(BaseModel):
     description: str | None
     price_santim: int
     image_urls: list[str]
+    thumbnail_url: str | None = Field(
+        description="The first photo, small, for lists; the photo itself if it has no small copy."
+    )
     icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
     requires_prescription: bool
     merchant: MerchantRefOut

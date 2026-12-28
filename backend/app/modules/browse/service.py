@@ -46,6 +46,7 @@ from app.modules.merchants import repository as merchants_repository
 from app.modules.merchants.errors import MerchantNotFound
 from app.modules.merchants.models import Merchant, MerchantCategory
 from app.modules.merchants.schemas import HoursOut
+from app.modules.uploads.thumbnails import thumbnail_url
 
 SEARCH_RADIUS_M = 15_000
 SEARCH_LIMIT_PER_GROUP = 20
@@ -83,8 +84,8 @@ def _card_out(
         name=merchant.name,
         category=merchant.category,
         description=merchant.description,
-        logo_url=_url(storage, merchant.logo_key),
-        cover_url=_url(storage, merchant.cover_key),
+        logo_url=thumbnail_url(storage, merchant.logo_key),
+        cover_url=thumbnail_url(storage, merchant.cover_key),
         address_text=merchant.address_text,
         latitude=latitude,
         longitude=longitude,
@@ -254,7 +255,7 @@ async def get_merchant(
         name=merchant.name,
         category=merchant.category,
         description=merchant.description,
-        logo_url=_url(storage, merchant.logo_key),
+        logo_url=thumbnail_url(storage, merchant.logo_key),
         cover_url=_url(storage, merchant.cover_key),
         address_text=merchant.address_text,
         latitude=latitude,
@@ -338,7 +339,7 @@ async def get_product(
             slug=merchant.slug,
             name=merchant.name,
             category=merchant.category,
-            logo_url=_url(storage, merchant.logo_key),
+            logo_url=thumbnail_url(storage, merchant.logo_key),
             is_open_now=is_open,
         ),
     )
@@ -355,6 +356,7 @@ def _public_product_out(
         description=product.description,
         price_santim=product.price_santim,
         image_urls=catalog_service.image_urls(storage, product.image_keys),
+        thumbnail_url=catalog_service.first_thumbnail_url(storage, product.image_keys),
         icon_key=icon_key,
         requires_prescription=product.requires_prescription,
         option_groups=groups,
@@ -403,6 +405,7 @@ async def search(
                 description=p.description,
                 price_santim=p.price_santim,
                 image_urls=catalog_service.image_urls(storage, p.image_keys),
+                thumbnail_url=catalog_service.first_thumbnail_url(storage, p.image_keys),
                 icon_key=icons[p.id].icon_key,
                 requires_prescription=p.requires_prescription,
                 merchant=MerchantRefOut(

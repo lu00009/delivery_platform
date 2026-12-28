@@ -243,6 +243,11 @@ class _ProductRow extends StatelessWidget {
     return SwitchListTile(
       value: product.isAvailable,
       onChanged: onChanged,
+      secondary: AgItemImage(
+        url: product.thumbnailUrl,
+        icon: product.icon,
+        size: 56,
+      ),
       title: Text(product.name, style: AdamaGoText.title),
       subtitle: Text(
         '${product.isAvailable ? l.storeProductAvailable : l.storeProductSoldOut}'

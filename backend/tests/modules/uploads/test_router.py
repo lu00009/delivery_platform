@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import InMemoryStorage
 from app.modules.uploads.models import Upload, UploadStatus
+from app.modules.uploads.thumbnails import thumbnail_key
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
 
@@ -208,6 +209,108 @@ async def test_presign_roles(
     else:
         assert response.status_code == 403
         assert error_code(response) == "FORBIDDEN"
+
+
+# ---------------------------------------------------------------------------
+# Small copies (thumbnails) of public images
+
+KB = 1024
+
+
+def image_body(**overrides: Any) -> dict[str, Any]:
+    return presign_body(
+        purpose="product_image", content_type="image/webp", thumbnail_size=40 * KB, **overrides
+    )
+
+
+async def presign_image(client: AsyncClient, headers: dict[str, str]) -> tuple[str, str]:
+    """A presigned image with a small copy: (object key, key of the small copy)."""
+    response = await client.post(PRESIGN_URL, json=image_body(), headers=headers)
+    assert response.status_code == 201, response.text
+    key: str = response.json()["object_key"]
+    small = thumbnail_key(key)
+    assert small is not None
+    return key, small
+
+
+async def test_presign_with_a_small_copy(client: AsyncClient, headers: dict[str, str]) -> None:
+    response = await client.post(PRESIGN_URL, json=image_body(), headers=headers)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    key, small = body["object_key"], thumbnail_key(body["object_key"])
+    assert small is not None and small != key and small.endswith(".webp")
+    assert body["upload_url"].startswith(f"https://storage.test/public/{key}?")
+    assert body["thumbnail_upload_url"].startswith(f"https://storage.test/public/{small}?")
+
+
+async def test_presign_without_a_small_copy(client: AsyncClient, headers: dict[str, str]) -> None:
+    body = await presign(client, headers, purpose="product_image", content_type="image/webp")
+
+    assert body["thumbnail_upload_url"] is None
+    assert thumbnail_key(body["object_key"]) is None
+
+
+@pytest.mark.parametrize(
+    ("overrides", "code"),
+    [
+        ({"thumbnail_size": 300 * KB + 1}, "FILE_TOO_LARGE"),
+        ({"thumbnail_size": 0}, "VALIDATION_FAILED"),
+        # Private documents are never shown in lists.
+        ({"purpose": "merchant_doc"}, "VALIDATION_FAILED"),
+    ],
+)
+async def test_presign_rejects_a_bad_small_copy(
+    client: AsyncClient, headers: dict[str, str], overrides: dict[str, Any], code: str
+) -> None:
+    response = await client.post(PRESIGN_URL, json={**image_body(), **overrides}, headers=headers)
+
+    assert response.status_code == 422
+    assert error_code(response) == code
+
+
+async def test_confirm_checks_the_small_copy_too(
+    client: AsyncClient, headers: dict[str, str], storage: InMemoryStorage
+) -> None:
+    key, small = await presign_image(client, headers)
+    storage.put("public", key, size=1000, content_type="image/webp")
+
+    missing = await client.post(CONFIRM_URL, json={"object_key": key}, headers=headers)
+    storage.put("public", small, size=40 * KB, content_type="image/webp")
+    complete = await client.post(CONFIRM_URL, json={"object_key": key}, headers=headers)
+
+    assert missing.status_code == 409
+    assert error_code(missing) == "UPLOAD_NOT_RECEIVED"
+    assert complete.status_code == 200, complete.text
+    assert complete.json()["public_url"] == f"https://storage.test/public/{key}"
+
+
+@pytest.mark.parametrize(
+    ("image_size", "small_size", "small_type"),
+    [
+        (1000, 300 * KB + 1, "image/webp"),
+        (1000, 40 * KB, "text/html"),
+        (1000, 40 * KB, None),
+        (1001, 40 * KB, "image/webp"),
+    ],
+)
+async def test_confirm_mismatch_deletes_both_files(
+    client: AsyncClient,
+    headers: dict[str, str],
+    storage: InMemoryStorage,
+    image_size: int,
+    small_size: int,
+    small_type: str | None,
+) -> None:
+    key, small = await presign_image(client, headers)
+    storage.put("public", key, size=image_size, content_type="image/webp")
+    storage.put("public", small, size=small_size, content_type=small_type)
+
+    response = await client.post(CONFIRM_URL, json={"object_key": key}, headers=headers)
+
+    assert response.status_code == 422
+    assert error_code(response) == "UPLOAD_MISMATCH"
+    assert storage.objects == {}
 
 
 # ---------------------------------------------------------------------------

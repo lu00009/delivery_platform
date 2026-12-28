@@ -4,8 +4,9 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
+import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Trash2, X } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,21 +18,14 @@ import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { Section } from "@/components/section";
 import { Switch } from "@/components/switch";
-import { UploadButton } from "@/components/upload-button";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
 import { useMerchant } from "@/lib/merchant";
 import { parseEtb, santimToInput } from "@/lib/money";
 
 import { OptionGroupsEditor } from "./option-groups-editor";
+import { MAX_PHOTOS, type ProductPhoto, ProductPhotos } from "./product-photos";
 import { menuKeys, type Product, useCategoryChoices, useProduct, useSections } from "./queries";
-
-const MAX_IMAGES = 5;
-
-interface Image {
-  key: string;
-  url: string | null;
-}
 
 /** /menu/products/[id]: load the product, then edit it. */
 export function EditProduct({ productId }: { productId: string }) {
@@ -81,9 +75,10 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
     prescription: product?.requires_prescription ?? false,
     sortOrder: String(product?.sort_order ?? 0),
   });
-  const [images, setImages] = useState<Image[]>(
+  const [images, setImages] = useState<ProductPhoto[]>(
     product ? product.image_keys.map((key, i) => ({ key, url: product.image_urls[i] ?? null })) : [],
   );
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -129,6 +124,7 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading) return; // Enter in a field: the photo would be left out
     const found: Record<string, string> = {};
     if (!form.sectionId) found.section = t("sectionRequired");
     if (!form.name.trim()) found.name = t("nameRequired");
@@ -156,12 +152,6 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
 
   const set = (name: keyof typeof form) => (event: { target: { value: string } }) => {
     setForm({ ...form, [name]: event.target.value });
-  };
-  const move = (index: number, by: number) => {
-    const next = [...images];
-    const [image] = next.splice(index, 1);
-    if (image) next.splice(index + by, 0, image);
-    setImages(next);
   };
 
   return (
@@ -219,43 +209,13 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
           </Field>
         </Section>
 
-        <Section title={t("images")} description={t("imagesHint", { max: MAX_IMAGES })}>
-          {images.length > 0 ? (
-            <ul className="flex flex-wrap gap-3">
-              {images.map((image, index) => (
-                <li key={image.key} className="flex flex-col items-center gap-1">
-                  {image.url ? (
-                    // Product images from the storage host (CSP img-src).
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={image.url} alt={t("imageN", { n: index + 1 })} className="size-24 rounded-input border border-border object-cover" />
-                  ) : (
-                    <span className="size-24 rounded-input bg-surface-2" />
-                  )}
-                  <span className="flex">
-                    <Button type="button" size="sm" variant="ghost" aria-label={t("moveLeft")} disabled={index === 0} onClick={() => { move(index, -1); }}>
-                      <ArrowLeft aria-hidden />
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" aria-label={t("removeImage")} onClick={() => { setImages(images.filter((_, i) => i !== index)); }}>
-                      <X aria-hidden />
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" aria-label={t("moveRight")} disabled={index === images.length - 1} onClick={() => { move(index, 1); }}>
-                      <ArrowRight aria-hidden />
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {images.length < MAX_IMAGES ? (
-            <UploadButton
-              purpose="product_image"
-              label={t("addImage")}
-              onUploaded={(upload) => {
-                setImages((current) => [...current, { key: upload.objectKey, url: upload.publicUrl }]);
-                return undefined;
-              }}
-            />
-          ) : null}
+        <Section title={t("images")} description={t("imagesHint", { max: MAX_PHOTOS })}>
+          <ProductPhotos
+            photos={images}
+            onChange={setImages}
+            iconKey={product?.icon_key ?? storeIconKeys[merchant.category]}
+            onUploading={setUploading}
+          />
           {product && images.map((i) => i.key).join() !== product.image_keys.join() ? (
             <p className="text-caption text-text-secondary">{t("imagesUnsaved")}</p>
           ) : null}
@@ -279,7 +239,7 @@ function ProductForm({ product, initialSection = null }: { product: Product | nu
           <Button asChild variant="ghost">
             <Link href="/menu">{tc("cancel")}</Link>
           </Button>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" disabled={save.isPending || uploading}>
             {product ? tc("save") : t("create")}
           </Button>
         </div>

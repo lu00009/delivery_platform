@@ -368,6 +368,9 @@ class ProductOut(BaseModel):
     price_santim: int
     image_keys: list[str]
     image_urls: list[str]
+    thumbnail_url: str | None = Field(
+        description="The first photo, small, for lists; the photo itself if it has no small copy."
+    )
     icon_key: IconKey = Field(description="Icon to show when the product has no photo.")
     suggested_icon_key: IconKey = Field(
         description="The automatic icon, from the name, section and category."

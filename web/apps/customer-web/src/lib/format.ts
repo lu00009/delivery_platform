@@ -1,8 +1,11 @@
 // Money is integer santim everywhere (AGENTS.md section 3); it becomes ETB only here, for display.
 
-/** "ETB 250.00" in the page's locale. */
+/**
+ * "ETB 250.00" in the page's locale. Afaan Oromo uses the English form: browsers have no
+ * data for it but Node.js does, so the price would change ("Br", then "ETB") as the page loads.
+ */
 export function formatEtb(santim: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "en" ? "en-ET" : locale, {
+  return new Intl.NumberFormat(locale === "am" ? locale : "en-ET", {
     style: "currency",
     currency: "ETB",
     minimumFractionDigits: 2,

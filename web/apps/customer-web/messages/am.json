@@ -37,6 +37,7 @@
     "closedToday": "ዛሬ ዝግ ነው",
     "hoursToday": "ዛሬ {opens}–{closes}",
     "merchantClosedNotice": "ይህ ነጋዴ አሁን ዝግ ነው። በሥራ ሰዓቱ ትዕዛዝ እንደገና ይከፈታል።",
+    "menuSections": "የምናሌ ክፍሎች",
     "emptyMenu": "እስካሁን ምርት የለም።",
     "productAt": "ከ{merchant} በAdamaGo ይዘዙ።",
     "prescriptionNotice": "ይህ ምርት የሐኪም ማዘዣ ያስፈልገዋል።"
@@ -85,7 +86,7 @@
   "search": {
     "title": "ፍለጋ",
     "label": "ነጋዴዎችን እና ምርቶችን ፈልግ",
-    "placeholder": "በርገር፣ ወተት፣ ፓራሲታሞል…",
+    "placeholder": "በርገር፣ ወተት፣ ዳቦ…",
     "filters": "ማጣሪያዎች",
     "all": "ሁሉም",
     "openNow": "አሁን ክፍት",

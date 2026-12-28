@@ -1,12 +1,17 @@
+import { ItemIcon } from "@adamago/ui/components/item-icon";
 import { EmptyState } from "@adamago/ui/components/states";
+import { cn } from "@adamago/ui/lib/cn";
+import { storeIconKeys } from "@adamago/ui/lib/store-icons";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { notFound } from "next/navigation";
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
-import { CategoryCircle, MerchantCard } from "@/components/cards";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { OfflineBanner } from "@/components/states";
+import { MERCHANT_GRID, MerchantCard } from "@/components/cards";
+import { CONTAINER } from "@/components/container";
+import { HeroPictures } from "@/components/hero-pictures";
+import { SearchBox } from "@/components/search-box";
+import { SitePage } from "@/components/site-page";
 import { DEFAULT_LOCATION, parseCell } from "@/lib/location";
 import { publicApi } from "@/lib/public-api";
 
@@ -31,6 +36,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const location = parseCell(at);
   if (!location) notFound();
   const t = await getTranslations("shop");
+  const tCustomer = await getTranslations("customer");
 
   const [merchants, categories, active] = await Promise.all([
     unwrap(
@@ -48,37 +54,50 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const isDefault = location === DEFAULT_LOCATION;
 
   return (
-    <>
-      <SiteHeader />
-      <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-5">
-        <section aria-labelledby="categories" className="flex flex-col gap-3">
-          <h1 id="categories" className="font-display text-h1">
-            {t("homeTitle")}
-          </h1>
-          <ul className="grid grid-cols-3 gap-2 sm:gap-4">
-            {merchantCategories.map((category) => {
-              const children = categories.items.filter((c) => c.merchant_category === category);
-              return (
-                <li key={category}>
-                  <a
-                    href={`/search?category=${category}`}
-                    className="flex h-full flex-col items-center gap-1 rounded-card border border-border bg-surface p-3 text-center transition-colors hover:border-border-strong sm:items-start sm:text-left"
-                  >
-                    <CategoryCircle category={category} />
-                    <span className="text-label">{t(`category.${category}`)}</span>
-                    <span className="hidden text-caption font-normal text-text-secondary sm:line-clamp-2">
+    <SitePage bleed search={false}>
+      <div className="bg-primary-soft text-on-primary-soft">
+        <div className={cn(CONTAINER, "flex items-center justify-between gap-8 py-8 md:py-6")}>
+          <div className="flex w-full max-w-xl flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <h1 className="font-display text-display">{t("homeTitle")}</h1>
+              <p className="text-body">{tCustomer("tagline")}</p>
+            </div>
+            <SearchBox size="lg" />
+          </div>
+          <HeroPictures className="hidden shrink-0 md:block" />
+        </div>
+      </div>
+
+      <div className={cn(CONTAINER, "flex flex-col gap-10 py-8")}>
+        <ul
+          className={cn(
+            "grid gap-3 sm:gap-5",
+            merchantCategories.length === 3 ? "grid-cols-3" : merchantCategories.length === 2 ? "grid-cols-2" : "grid-cols-1",
+          )}
+        >
+          {merchantCategories.map((category) => {
+            const children = categories.items.filter((c) => c.merchant_category === category);
+            return (
+              <li key={category}>
+                <a
+                  href={`/search?category=${category}`}
+                  className="flex h-full flex-col items-center gap-2 rounded-card border border-border bg-surface p-3 text-center transition-colors hover:border-border-strong sm:flex-row sm:gap-4 sm:p-4 sm:text-left"
+                >
+                  <ItemIcon iconKey={storeIconKeys[category]} size={72} className="!bg-transparent" />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-display text-label sm:text-title">{t(`category.${category}`)}</span>
+                    <span className="hidden text-body-sm text-text-secondary sm:line-clamp-1">
                       {children.map((c) => categoryName(c, locale)).join(", ")}
                     </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
 
-        <section aria-labelledby="nearby" className="flex flex-col gap-3">
-          <h2 id="nearby" className="font-display text-title">
+        <section aria-labelledby="nearby" className="flex flex-col gap-4">
+          <h2 id="nearby" className="font-display text-h1">
             {isDefault ? t("nearAdama") : t("nearYou")}
           </h2>
           {merchants.items.length === 0 ? (
@@ -86,7 +105,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
           ) : (
             <>
               {open.length === 0 ? <p className="text-body-sm text-text-secondary">{t("allClosed")}</p> : null}
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className={MERCHANT_GRID}>
                 {[...open, ...closed].map((merchant, index) => (
                   <li key={merchant.id}>
                     <MerchantCard merchant={merchant} priority={index < 2} />
@@ -96,8 +115,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             </>
           )}
         </section>
-      </main>
-      <SiteFooter />
-    </>
+      </div>
+    </SitePage>
   );
 }

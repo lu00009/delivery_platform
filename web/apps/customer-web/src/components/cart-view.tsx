@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { mergeLocalCart } from "@/lib/cart/cart-merge";
 import { CART_QUERY_KEY, type CartProblem, useCart } from "@/lib/cart/use-cart";
+import { useHydrated } from "@/lib/hydrated";
 
 import { QuantityStepper } from "./add-to-cart";
 import { merchantHref, OpenBadge, Price } from "./cards";
@@ -26,10 +27,11 @@ export function CartView() {
   const client = useQueryClient();
   const openLogin = useLoginDialog();
   const cart = useCart();
+  const hydrated = useHydrated();
   const [continuing, setContinuing] = useState(false);
 
   if (cart.error && !cart.view) return <LoadError error={cart.error} onRetry={() => void cart.refetch()} />;
-  if (cart.isLoading || !cart.view) {
+  if (!hydrated || cart.isLoading || !cart.view) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         <Skeleton className="h-24 w-full rounded-card" />
@@ -70,62 +72,64 @@ export function CartView() {
   const busy = cart.setQuantity.isPending || cart.remove.isPending;
 
   return (
-    <div className="flex flex-col gap-5">
-      {view.groups.map((group) => (
-        <section key={group.merchantId} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-          <header className="flex flex-wrap items-center justify-between gap-2">
-            <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="font-display text-title hover:underline">
-              {group.merchantName}
-            </Link>
-            {group.isOpenNow !== null ? <OpenBadge open={group.isOpenNow} /> : null}
-          </header>
-          <ul className="flex flex-col divide-y divide-border">
-            {group.lines.map((line) => (
-              <li key={line.id} className="flex flex-wrap gap-3 py-3" data-testid="cart-line">
-                <Thumb src={line.imageUrl} iconKey={line.iconKey} alt="" className="size-16 shrink-0 rounded-input" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-label">{line.name}</span>
-                  {line.optionNames.length > 0 ? (
-                    <span className="text-body-sm text-text-secondary">{line.optionNames.join(", ")}</span>
-                  ) : null}
-                  {line.note ? <span className="text-body-sm italic text-text-secondary">“{line.note}”</span> : null}
-                  {line.problems.map((problem) => (
-                    <ProblemNote key={problem} problem={problem} />
-                  ))}
-                  <Price santim={line.lineTotalSantim} className="text-body-sm" />
-                </div>
-                <div className="flex w-full items-center justify-between sm:w-auto sm:flex-col sm:items-end">
-                  <QuantityStepper
-                    label={t("quantityOf", { name: line.name })}
-                    value={line.quantity}
-                    disabled={busy}
-                    onChange={(quantity) => {
-                      cart.setQuantity.mutate({ id: line.id, quantity });
-                    }}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      cart.remove.mutate(line.id);
-                    }}
-                  >
-                    <Trash2 aria-hidden />
-                    {t("remove")}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="flex justify-between border-t border-border pt-3 text-body-sm">
-            <span>{t("merchantSubtotal")}</span>
-            <Price santim={group.subtotalSantim} />
-          </p>
-        </section>
-      ))}
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-5">
+        {view.groups.map((group) => (
+          <section key={group.merchantId} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <Link href={merchantHref({ id: group.merchantId, slug: group.merchantSlug })} className="font-display text-title hover:underline">
+                {group.merchantName}
+              </Link>
+              {group.isOpenNow !== null ? <OpenBadge open={group.isOpenNow} /> : null}
+            </header>
+            <ul className="flex flex-col divide-y divide-border">
+              {group.lines.map((line) => (
+                <li key={line.id} className="flex flex-wrap gap-3 py-3" data-testid="cart-line">
+                  <Thumb src={line.imageUrl} iconKey={line.iconKey} alt="" className="size-16 shrink-0 rounded-input" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-label">{line.name}</span>
+                    {line.optionNames.length > 0 ? (
+                      <span className="text-body-sm text-text-secondary">{line.optionNames.join(", ")}</span>
+                    ) : null}
+                    {line.note ? <span className="text-body-sm italic text-text-secondary">“{line.note}”</span> : null}
+                    {line.problems.map((problem) => (
+                      <ProblemNote key={problem} problem={problem} />
+                    ))}
+                    <Price santim={line.lineTotalSantim} className="text-body-sm" />
+                  </div>
+                  <div className="flex w-full items-center justify-between sm:w-auto sm:flex-col sm:items-end">
+                    <QuantityStepper
+                      label={t("quantityOf", { name: line.name })}
+                      value={line.quantity}
+                      disabled={busy}
+                      onChange={(quantity) => {
+                        cart.setQuantity.mutate({ id: line.id, quantity });
+                      }}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        cart.remove.mutate(line.id);
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                      {t("remove")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between border-t border-border pt-3 text-body-sm">
+              <span>{t("merchantSubtotal")}</span>
+              <Price santim={group.subtotalSantim} />
+            </p>
+          </section>
+        ))}
+      </div>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-border bg-surface px-4 py-4 sm:static sm:mx-0 sm:rounded-card sm:border">
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-border bg-surface px-4 py-4 sm:static sm:mx-0 sm:rounded-card sm:border lg:sticky lg:bottom-auto lg:top-24">
         <p className="flex justify-between text-title">
           <span>{t("subtotal", { count: view.itemCount })}</span>
           <Price santim={view.subtotalSantim} />

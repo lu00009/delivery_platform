@@ -96,7 +96,7 @@ export function OrderTracking({ orderId, wsUrl }: { orderId: string; wsUrl: stri
   ];
 
   return (
-    <div className="grid gap-5 md:grid-cols-[1fr_20rem]">
+    <div className="grid gap-5 md:grid-cols-[1fr_20rem] lg:grid-cols-[1fr_22rem] lg:gap-8">
       <div className="flex flex-col gap-4">
         <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

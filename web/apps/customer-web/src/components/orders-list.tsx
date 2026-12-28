@@ -65,9 +65,9 @@ export function OrdersList() {
                   {t("items", { count: order.item_count })}
                 </span>
               </span>
-              <span className="flex flex-col items-end gap-1">
+              <span className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end sm:gap-1">
                 <StatusBadge status={order.status} />
-                <Price santim={order.total_santim} className="text-body-sm" />
+                <Price santim={order.total_santim} className="text-label" />
               </span>
             </Link>
           </li>

@@ -37,6 +37,7 @@
     "closedToday": "Closed today",
     "hoursToday": "Today {opens}–{closes}",
     "merchantClosedNotice": "This merchant is closed now. Orders open again during its opening hours.",
+    "menuSections": "Menu sections",
     "emptyMenu": "No products yet.",
     "productAt": "Order it from {merchant} on AdamaGo.",
     "prescriptionNotice": "This product needs a prescription."
@@ -85,7 +86,7 @@
   "search": {
     "title": "Search",
     "label": "Search merchants and products",
-    "placeholder": "Burger, milk, paracetamol…",
+    "placeholder": "Burger, milk, bread…",
     "filters": "Filters",
     "all": "All",
     "openNow": "Open now",

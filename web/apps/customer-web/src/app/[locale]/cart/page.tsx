@@ -3,8 +3,7 @@ import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { CartView } from "@/components/cart-view";
-import { SiteHeader } from "@/components/site-header";
-import { OfflineBanner } from "@/components/states";
+import { SitePage } from "@/components/site-page";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -15,13 +14,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 export default async function CartPage() {
   const t = await getTranslations("cart");
   return (
-    <>
-      <SiteHeader />
-      <OfflineBanner />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-        <h1 className="font-display text-h1">{t("title")}</h1>
+    <SitePage className="flex flex-col gap-5">
+        <h1 className="font-display text-display">{t("title")}</h1>
         <CartView />
-      </main>
-    </>
+    </SitePage>
   );
 }

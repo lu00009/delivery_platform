@@ -84,6 +84,8 @@ This is `CLOUDINARY_URL` in step 2. It holds a secret: paste it only into Render
 4. **Apply.** The first build takes about 10 minutes. The API is ready when `https://adamago-api.onrender.com/api/v1/health` answers `{"status":"ok"}`.
 5. If Render gave a service a different URL, correct every value above that names it: open the service, then **Environment**, edit, then **Save, rebuild and deploy**. The web apps read their variables when they are built, so they need a rebuild, not just a restart.
 
+6. **Google sign-in** (skip it if you entered `none.apps.googleusercontent.com`). Google refuses sites it does not know: "Error 401: invalid_client, no registered origin". In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), in the project that owns the client ID, open **APIs & Services → Credentials**, then the OAuth client with that ID (type **Web application**). Under **Authorized JavaScript origins** add `https://adamago-web.onrender.com` and `https://adamago-merchant.onrender.com`, without a path or a slash at the end, and save. It can take from a few minutes to a few hours to work. Nothing needs a new deploy.
+
 Render generates the JWT and OTP secrets itself. They never appear in the repository.
 
 ## 3. First admin and test data

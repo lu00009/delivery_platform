@@ -121,6 +121,31 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     }
   }
 
+  /// Asks first: a slip here takes the whole menu off sale.
+  Future<void> _allSoldOut(List<String> ids) async {
+    final l = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.storeProductsSoldOutTitle),
+        content: Text(l.storeProductsSoldOutBody(ids.length)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.storeProductsSoldOutConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await _set(ids, available: false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -162,22 +187,22 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AdamaGoSpace.s8,
+                    horizontal: AdamaGoSpace.s16,
+                    vertical: AdamaGoSpace.s12,
                   ),
-                  child: Wrap(
-                    spacing: AdamaGoSpace.s8,
-                    children: [
-                      TextButton(
+                  child: _BulkButtons(
+                    buttons: [
+                      _BulkButton(
+                        label: l.storeProductsAllAvailable,
                         onPressed: shown.isEmpty
                             ? null
                             : () => _set(ids, available: true),
-                        child: Text(l.storeProductsAllAvailable),
                       ),
-                      TextButton(
+                      _BulkButton(
+                        label: l.storeProductsAllSoldOut,
                         onPressed: shown.isEmpty
                             ? null
-                            : () => _set(ids, available: false),
-                        child: Text(l.storeProductsAllSoldOut),
+                            : () => _allSoldOut(ids),
                       ),
                     ],
                   ),
@@ -222,6 +247,46 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       ),
     );
   }
+}
+
+/// Two buttons of the same size, or one under the other with large text.
+class _BulkButtons extends StatelessWidget {
+  const _BulkButtons({required this.buttons});
+
+  final List<_BulkButton> buttons;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AdamaGoSpace.s8,
+          children: buttons,
+        )
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AdamaGoSpace.s12,
+            children: [for (final b in buttons) Expanded(child: b)],
+          ),
+        );
+}
+
+/// "Mark all shown …": small text, as the label is long.
+class _BulkButton extends StatelessWidget {
+  const _BulkButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      textStyle: AdamaGoText.label,
+      padding: const EdgeInsets.all(AdamaGoSpace.s8),
+    ),
+    child: Text(label, textAlign: TextAlign.center),
+  );
 }
 
 class _ProductRow extends StatelessWidget {

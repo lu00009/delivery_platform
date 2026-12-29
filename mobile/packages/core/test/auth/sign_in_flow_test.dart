@@ -99,6 +99,11 @@ void main() {
     final container = await pumpApp(tester);
     final l = await CoreLocalizations.delegate.load(const Locale('en'));
 
+    // Which app this is: its name (the courier and merchant apps look the same
+    // below it).
+    expect(find.text('Test'), findsOneWidget);
+    expect(find.byIcon(AgIcons.motorcycle), findsOneWidget);
+
     // Signed out: the sign-in screen, without Google (not configured).
     expect(find.text(l.authSignInTitle), findsOneWidget);
     expect(find.text(l.authContinueWithGoogle), findsNothing);

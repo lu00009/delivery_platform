@@ -43,3 +43,18 @@ String formatDay(BuildContext context, DateTime day) =>
 /// [money] in the app's language.
 String moneyText(WidgetRef ref, Money money) =>
     money.format(languageCode: ref.watch(effectiveLanguageProvider).name);
+
+/// An amount at the end of a list row, as clear as the row's title.
+class AmountText extends StatelessWidget {
+  const AmountText(this.amount, {super.key});
+
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    amount,
+    style: AdamaGoText.tabular(
+      Theme.of(context).textTheme.titleMedium ?? AdamaGoText.title,
+    ),
+  );
+}

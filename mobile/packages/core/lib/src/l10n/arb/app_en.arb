@@ -1474,6 +1474,18 @@
   "@storeProductsAllAvailable": {},
   "storeProductsAllSoldOut": "Mark all shown sold out",
   "@storeProductsAllSoldOut": {},
+  "storeProductsSoldOutTitle": "Mark all shown sold out?",
+  "@storeProductsSoldOutTitle": {},
+  "storeProductsSoldOutBody": "Products: {count}. Customers can't order them until you turn them back on.",
+  "@storeProductsSoldOutBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeProductsSoldOutConfirm": "Mark sold out",
+  "@storeProductsSoldOutConfirm": {},
   "storeProductsSaveFailed": "Couldn't save. Try again.",
   "@storeProductsSaveFailed": {},
   "storeProductsEditInPortal": "Prices, photos and new products are edited in the web portal.",

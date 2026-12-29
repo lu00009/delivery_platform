@@ -292,29 +292,19 @@ class _ActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final Widget? actions = switch (order.status) {
-      OrderStatus.paymentConfirmed => Row(
-        children: [
-          Expanded(
-            child: AgButton(
-              label: l.storeReject,
-              icon: AgIcons.xCircle,
-              variant: AgButtonVariant.secondary,
-              size: AgButtonSize.large,
-              onPressed: busy ? null : onReject,
-            ),
-          ),
-          const SizedBox(width: AdamaGoSpace.s12),
-          Expanded(
-            flex: 2,
-            child: AgButton(
-              label: l.storeAccept,
-              icon: AgIcons.check,
-              size: AgButtonSize.large,
-              loading: busy,
-              onPressed: onAccept,
-            ),
-          ),
-        ],
+      OrderStatus.paymentConfirmed => AgAnswerButtons(
+        secondary: AgButton(
+          label: l.storeReject,
+          variant: AgButtonVariant.secondary,
+          size: AgButtonSize.large,
+          onPressed: busy ? null : onReject,
+        ),
+        primary: AgButton(
+          label: l.storeAccept,
+          size: AgButtonSize.large,
+          loading: busy,
+          onPressed: onAccept,
+        ),
       ),
       OrderStatus.accepted => AgButton(
         label: l.storeMarkPreparing,

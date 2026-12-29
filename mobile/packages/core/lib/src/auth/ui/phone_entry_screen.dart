@@ -160,6 +160,9 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
               if (customer) ...[
                 const _ItemRow(),
                 const SizedBox(height: AdamaGoSpace.s24),
+              ] else if (signIn) ...[
+                const _AppHeader(),
+                const SizedBox(height: AdamaGoSpace.s32),
               ],
               Text(
                 signIn ? l.authSignInTitle : l.authAddPhoneTitle,
@@ -226,6 +229,44 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Which app this is, above the sign-in form of the courier and merchant apps:
+/// both look the same below it.
+class _AppHeader extends ConsumerWidget {
+  const _AppHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = AdamaGoColors.of(context);
+    final config = ref.watch(appConfigProvider);
+    return Row(
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: c.action,
+            borderRadius: AdamaGoRadius.cardAll,
+          ),
+          child: Icon(
+            config.roleHint == RoleHint.courier
+                ? AgIcons.motorcycle
+                : AgIcons.storefront,
+            size: 32,
+            color: c.onAction,
+          ),
+        ),
+        const SizedBox(width: AdamaGoSpace.s12),
+        Expanded(
+          child: Text(
+            config.appName,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+      ],
     );
   }
 }

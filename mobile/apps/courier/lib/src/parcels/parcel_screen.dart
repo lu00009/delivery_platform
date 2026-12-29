@@ -140,7 +140,7 @@ class _ParcelBody extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(AgIcons.wallet),
           title: Text(s.earningLabel),
-          trailing: Text(moneyText(ref, parcel.earning)),
+          trailing: AmountText(moneyText(ref, parcel.earning)),
         ),
         AgButton(
           label: s.issueOpen,

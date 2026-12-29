@@ -222,4 +222,16 @@ void main() {
     expect(completedStatuses, contains(OrderStatus.pickedUp));
     expect(completedStatuses, isNot(contains(OrderStatus.readyForPickup)));
   });
+
+  testWidgets('the alarm lays out with 200 % text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final fakes = StoreFakes()..api.orderList = [summary('1')];
+    await pumpStore(tester, fakes);
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Auto-reject in'), findsWidgets);
+    expect(find.text('Stop the sound and view'), findsOneWidget);
+    await unmount(tester);
+  });
 }

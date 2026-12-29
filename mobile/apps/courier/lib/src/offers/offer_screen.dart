@@ -172,30 +172,22 @@ class _OfferActions extends ConsumerWidget {
     final controller = ref.read(offerControllerProvider.notifier);
     return Padding(
       padding: const EdgeInsets.all(AdamaGoSpace.s16),
-      child: Row(
-        children: [
-          Expanded(
-            child: AgButton(
-              key: const ValueKey('offer-decline'),
-              label: s.offerDecline,
-              variant: AgButtonVariant.secondary,
-              size: AgButtonSize.large,
-              loading: state.declining,
-              onPressed: state.busy ? null : () => _decline(context, ref),
-            ),
-          ),
-          const SizedBox(width: AdamaGoSpace.s12),
-          Expanded(
-            flex: 2,
-            child: AgButton(
-              key: const ValueKey('offer-accept'),
-              label: s.offerAccept,
-              size: AgButtonSize.large,
-              loading: state.accepting,
-              onPressed: state.busy ? null : controller.accept,
-            ),
-          ),
-        ],
+      child: AgAnswerButtons(
+        secondary: AgButton(
+          key: const ValueKey('offer-decline'),
+          label: s.offerDecline,
+          variant: AgButtonVariant.secondary,
+          size: AgButtonSize.large,
+          loading: state.declining,
+          onPressed: state.busy ? null : () => _decline(context, ref),
+        ),
+        primary: AgButton(
+          key: const ValueKey('offer-accept'),
+          label: s.offerAccept,
+          size: AgButtonSize.large,
+          loading: state.accepting,
+          onPressed: state.busy ? null : controller.accept,
+        ),
       ),
     );
   }

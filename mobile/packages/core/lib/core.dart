@@ -65,6 +65,7 @@ export 'src/ui/icons.dart';
 export 'src/ui/inputs.dart';
 export 'src/ui/item_visuals.dart';
 export 'src/ui/labels.dart';
+export 'src/ui/large_text.dart';
 export 'src/ui/money_text.dart';
 export 'src/ui/parcel_labels.dart';
 export 'src/ui/quantity_stepper.dart';

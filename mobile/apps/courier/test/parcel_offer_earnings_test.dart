@@ -126,4 +126,33 @@ void main() {
     expect(find.text('AS-9XW2M · Cancellation fee'), findsOneWidget);
     expect(find.textContaining('Refused at pickup'), findsOneWidget);
   });
+
+  part2Test('the three periods are boxes of one size', (tester) async {
+    await pumpPart2(
+      tester,
+      earningsPath,
+      await part2Overrides(api: FakeDeliveryApi()),
+    );
+    await settle(tester);
+
+    Size box(String key) =>
+        tester.getSize(find.byKey(ValueKey('earnings-$key')));
+    expect(box('week'), box('today'));
+    expect(box('month'), box('today'));
+  });
+
+  part2Test('earnings lay out with 200 % text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPart2(
+      tester,
+      earningsPath,
+      await part2Overrides(api: FakeDeliveryApi()),
+    );
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('earnings-month')), findsOneWidget);
+    expect(find.byType(TabBar), findsOneWidget);
+  });
 }

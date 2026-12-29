@@ -8,7 +8,6 @@ import '../l10n/locale_controller.dart';
 import '../l10n/localization.dart';
 import '../models/enums.dart';
 import '../theme/theme_controller.dart';
-import '../ui/icons.dart';
 
 /// Language picker: English, አማርኛ, Afaan Oromoo (each in its own language).
 /// Saves the choice and sends it to `PATCH /me`.
@@ -52,27 +51,27 @@ class ThemeModeSwitcher extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final mode = ref.watch(themeModeProvider);
-    return SegmentedButton<ThemeMode>(
-      segments: [
-        ButtonSegment(
-          value: ThemeMode.system,
-          icon: const Icon(AgIcons.deviceMobile),
-          label: Text(l.themeSystem),
-        ),
-        ButtonSegment(
-          value: ThemeMode.light,
-          icon: const Icon(AgIcons.sun),
-          label: Text(l.themeLight),
-        ),
-        ButtonSegment(
-          value: ThemeMode.dark,
-          icon: const Icon(AgIcons.moon),
-          label: Text(l.themeDark),
-        ),
-      ],
-      selected: {mode},
-      onSelectionChanged: (s) =>
-          unawaited(ref.read(themeModeProvider.notifier).set(s.first)),
+    return RadioGroup<ThemeMode>(
+      groupValue: mode,
+      onChanged: (value) {
+        if (value != null) {
+          unawaited(ref.read(themeModeProvider.notifier).set(value));
+        }
+      },
+      child: Column(
+        children: [
+          for (final (value, label) in [
+            (ThemeMode.system, l.themeSystem),
+            (ThemeMode.light, l.themeLight),
+            (ThemeMode.dark, l.themeDark),
+          ])
+            RadioListTile<ThemeMode>(
+              value: value,
+              title: Text(label),
+              contentPadding: EdgeInsets.zero,
+            ),
+        ],
+      ),
     );
   }
 }

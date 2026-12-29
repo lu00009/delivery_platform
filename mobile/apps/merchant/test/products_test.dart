@@ -87,7 +87,18 @@ void main() {
     expect(find.byType(SwitchListTile), findsNWidgets(2));
     expect(find.text('Mango juice'), findsNothing);
 
+    // Marking sold out asks first; Cancel changes nothing.
     await tester.tap(find.text('Mark all shown sold out'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Products: 2.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(fakes.api.calls, isEmpty);
+
+    await tester.tap(find.text('Mark all shown sold out'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Mark sold out'));
+    await tester.pump(const Duration(milliseconds: 300));
     await pumpABit(tester);
     expect(
       fakes.api.calls.single,

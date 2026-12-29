@@ -34,57 +34,68 @@ class EarningsScreen extends ConsumerWidget {
           ],
         ),
         body: ConnectivityBanner(
-          child: Column(
-            children: [
-              const _Summary(),
-              TabBar(
-                tabs: [
-                  Tab(text: s.earningsTabDeliveries),
-                  Tab(text: s.earningsTabParcels),
-                  Tab(text: s.earningsTabPayouts),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _PagedList<PastDelivery>(
-                      provider: pastDeliveriesProvider,
-                      emptyTitle: s.deliveriesEmpty,
-                      emptyIcon: AgIcons.package,
-                      onRefresh: () async {
-                        ref.invalidate(earningsSummaryProvider);
-                        await ref
-                            .read(pastDeliveriesProvider.notifier)
-                            .reload();
-                      },
-                      item: (d) => _DeliveryRow(delivery: d),
-                    ),
-                    _PagedList<ParcelEarning>(
-                      provider: parcelEarningsProvider,
-                      emptyTitle: s.parcelEarningsEmpty,
-                      emptyIcon: AgIcons.package,
-                      onRefresh: () async {
-                        ref.invalidate(earningsSummaryProvider);
-                        await ref
-                            .read(parcelEarningsProvider.notifier)
-                            .reload();
-                      },
-                      item: (e) => _ParcelEarningRow(earning: e),
-                    ),
-                    _PagedList<Payout>(
-                      provider: payoutsProvider,
-                      emptyTitle: s.payoutsEmpty,
-                      emptyIcon: AgIcons.wallet,
-                      onRefresh: () async {
-                        ref.invalidate(earningsSummaryProvider);
-                        await ref.read(payoutsProvider.notifier).reload();
-                      },
-                      item: (p) => _PayoutRow(payout: p),
-                    ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                // With large text it scrolls by itself, so the lists keep room.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: constraints.maxHeight / 2,
+                  ),
+                  child: const SingleChildScrollView(child: _Summary()),
+                ),
+                TabBar(
+                  // As wide as their names, which are long in Afaan Oromo.
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    Tab(text: s.earningsTabDeliveries),
+                    Tab(text: s.earningsTabParcels),
+                    Tab(text: s.earningsTabPayouts),
                   ],
                 ),
-              ),
-            ],
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _PagedList<PastDelivery>(
+                        provider: pastDeliveriesProvider,
+                        emptyTitle: s.deliveriesEmpty,
+                        emptyIcon: AgIcons.package,
+                        onRefresh: () async {
+                          ref.invalidate(earningsSummaryProvider);
+                          await ref
+                              .read(pastDeliveriesProvider.notifier)
+                              .reload();
+                        },
+                        item: (d) => _DeliveryRow(delivery: d),
+                      ),
+                      _PagedList<ParcelEarning>(
+                        provider: parcelEarningsProvider,
+                        emptyTitle: s.parcelEarningsEmpty,
+                        emptyIcon: AgIcons.package,
+                        onRefresh: () async {
+                          ref.invalidate(earningsSummaryProvider);
+                          await ref
+                              .read(parcelEarningsProvider.notifier)
+                              .reload();
+                        },
+                        item: (e) => _ParcelEarningRow(earning: e),
+                      ),
+                      _PagedList<Payout>(
+                        provider: payoutsProvider,
+                        emptyTitle: s.payoutsEmpty,
+                        emptyIcon: AgIcons.wallet,
+                        onRefresh: () async {
+                          ref.invalidate(earningsSummaryProvider);
+                          await ref.read(payoutsProvider.notifier).reload();
+                        },
+                        item: (p) => _PayoutRow(payout: p),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -111,27 +122,23 @@ class _Summary extends ConsumerWidget {
         data: (e) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
+            _Periods(
+              cards: [
                 for (final (key, label, total) in [
                   ('today', s.earningsToday, e.today),
                   ('week', s.earningsWeek, e.week),
                   ('month', s.earningsMonth, e.month),
-                ]) ...[
-                  if (key != 'today') const SizedBox(width: AdamaGoSpace.s8),
-                  Expanded(
-                    child: _PeriodCard(
-                      key: ValueKey('earnings-$key'),
-                      label: label,
-                      net: moneyText(ref, total.net),
-                      orders: [
-                        s.earningsDeliveryCount(total.orders),
-                        if (total.parcels > 0)
-                          s.earningsParcelCount(total.parcels),
-                      ].join(' · '),
-                    ),
+                ])
+                  _PeriodCard(
+                    key: ValueKey('earnings-$key'),
+                    label: label,
+                    net: moneyText(ref, total.net),
+                    orders: [
+                      s.earningsDeliveryCount(total.orders),
+                      if (total.parcels > 0)
+                        s.earningsParcelCount(total.parcels),
+                    ].join(' · '),
                   ),
-                ],
               ],
             ),
             const SizedBox(height: AdamaGoSpace.s8),
@@ -154,6 +161,29 @@ class _Summary extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The periods beside each other at the same height, or one under the other
+/// with large text.
+class _Periods extends StatelessWidget {
+  const _Periods({required this.cards});
+
+  final List<_PeriodCard> cards;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AdamaGoSpace.s8,
+          children: cards,
+        )
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AdamaGoSpace.s8,
+            children: [for (final c in cards) Expanded(child: c)],
+          ),
+        );
 }
 
 class _PeriodCard extends StatelessWidget {
@@ -282,7 +312,9 @@ class _DeliveryRow extends ConsumerWidget {
         '${formatAddisDateTime(context, delivery.deliveredAt)} · '
         '${s.distanceKm(kmText(delivery.deliveryDistanceM))}',
       ),
-      trailing: Text(moneyText(ref, Money(delivery.courierEarningSantim))),
+      trailing: AmountText(
+        moneyText(ref, Money(delivery.courierEarningSantim)),
+      ),
     );
   }
 }
@@ -315,7 +347,7 @@ class _ParcelEarningRow extends ConsumerWidget {
       subtitle: Text(
         '${formatAddisDateTime(context, earning.earnedAt)} · $outcome',
       ),
-      trailing: Text(moneyText(ref, Money(earning.amountSantim))),
+      trailing: AmountText(moneyText(ref, Money(earning.amountSantim))),
     );
   }
 }

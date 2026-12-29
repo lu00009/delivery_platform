@@ -327,7 +327,11 @@
   "@addressLabelWork": {},
   "addressLabelOther": "Other",
   "@addressLabelOther": {},
-  "homeSearchHint": "Search restaurants and shops",
+  "homeTitle": "What do you need today?",
+  "@homeTitle": {
+    "description": "Home: the question in the banner, above the search field."
+  },
+  "homeSearchHint": "Burger, milk, bread…",
   "@homeSearchHint": {},
   "categoryFood": "Food",
   "@categoryFood": {},
@@ -2057,13 +2061,5 @@
   "navOrders": "Orders",
   "@navOrders": {
     "description": "Bottom navigation: orders and packages."
-  },
-  "merchantPrepLabel": "Preparation time",
-  "@merchantPrepLabel": {
-    "description": "Store page: label under e.g. \"25 min\"."
-  },
-  "merchantDistanceLabel": "Distance",
-  "@merchantDistanceLabel": {
-    "description": "Store page: label under e.g. \"1.2 km\"."
   }
 }

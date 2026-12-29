@@ -79,7 +79,7 @@ void main() {
           textScale: scale,
           withLocation: true,
         );
-        expect(find.byType(AgMerchantCard), findsWidgets);
+        await reveal(tester, find.byType(AgMerchantCard));
         await scrollDown(tester);
       });
 
@@ -128,8 +128,15 @@ void main() {
           now: mondayNightAddis,
         );
         await reveal(tester, find.text('Burger'));
+        // To the middle, clear of the pinned bar and the screen's edge.
+        await Scrollable.ensureVisible(
+          tester.element(find.text('Burger')),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Burger'));
         await tester.pumpAndSettle();
+        expect(find.text('Size'), findsOneWidget);
         await scrollDown(tester);
       });
     }

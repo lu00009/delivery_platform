@@ -112,8 +112,8 @@ Emerald `primary` background with the white logo mark; the courier and merchant 
 - Most pictures are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) in the 3D style (MIT, `icons/LICENSE.txt`), alone or arranged together. The Ethiopian dishes (injera, fasting plate, shiro, kitfo, tibs) are our own, drawn by `item-art/dishes.py`. `item-art/build_item_art.py` (needs NumPy and Pillow) draws them all again.
 - To replace a picture, overwrite its file and run `make tokens`. To add a key, add it to `IconKey`, run `pnpm gen:api` in `web/`, add the WebP and run `make tokens`; a test fails while the two lists differ.
 - The pictures look the same in both themes. Only the circle follows the theme: `surface-2`, and in a placeholder box (covers, product tiles) the picture stands alone, without the circle.
-- On the customer site a store without a photo gets a cover tinted by its type: 15 % `accent` for restaurants, `primary` for shops, `info` for pharmacies (`CATEGORY_TINT`). No text goes on the tint.
-- Sizes: a 64 px circle in the category row, 40 px in lists and chips. Selected: a dark `icon-selected-bg` circle and a bold label, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
+- On the customer site and in the customer app a store without a photo gets a cover tinted by its type: 15 % `accent` for restaurants, `primary` for shops, `info` for pharmacies (`CATEGORY_TINT`, Dart `categoryTint`). No text goes on the tint.
+- Sizes: 72 px without the circle in the tiles of the category row, 40 px in lists and chips. A selected category tile is `primary-soft` with a 2 px `action` outline and a bold label; a selected icon elsewhere has a dark `icon-selected-bg` circle, faded in over 150 ms (at once with Reduce Motion). Closed or unavailable: the whole icon at 40 % opacity.
 - Flutter: `ItemIcon(ItemIconKey.fromWire(product.iconKey), size: 40)`. React: `<ItemIcon iconKey={product.icon_key} size={40} />` from `@adamago/ui/components/item-icon`. Both show the shopping bags for a key they do not know yet.
 
 ## Typography

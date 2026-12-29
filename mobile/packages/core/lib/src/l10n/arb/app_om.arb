@@ -120,7 +120,8 @@
   "addressLabelHome": "Mana",
   "addressLabelWork": "Hojii",
   "addressLabelOther": "Kan biraa",
-  "homeSearchHint": "Mana nyaataa fi suuqii barbaadi",
+  "homeTitle": "Har'a maal isin barbaachisa?",
+  "homeSearchHint": "Baargarii, aannan, daabboo…",
   "categoryFood": "Nyaata",
   "categoryGroceries": "Meeshaalee manaa",
   "categoryPharmacy": "Faarmaasii",
@@ -738,7 +739,5 @@
   "cartView": "Gaarii ilaali",
   "navHome": "Mana",
   "navSearch": "Barbaadi",
-  "navOrders": "Ajajawwan",
-  "merchantPrepLabel": "Yeroo qophii",
-  "merchantDistanceLabel": "Fageenya"
+  "navOrders": "Ajajawwan"
 }

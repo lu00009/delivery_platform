@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/localization.dart';
 import '../models/money.dart';
 import '../theme/adamago_tokens.dart';
+import 'large_text.dart';
 import 'money_text.dart';
 
 enum AgButtonVariant {
@@ -140,6 +141,35 @@ class AgButton extends StatelessWidget {
       child: button,
     );
   }
+}
+
+/// Two answers side by side, e.g. Decline and Accept, in equal halves so no
+/// label breaks. With large text they go one under the other, [primary] first.
+class AgAnswerButtons extends StatelessWidget {
+  const AgAnswerButtons({
+    super.key,
+    required this.primary,
+    required this.secondary,
+  });
+
+  final Widget primary;
+  final Widget secondary;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AdamaGoSpace.s8,
+          children: [primary, secondary],
+        )
+      : Row(
+          spacing: AdamaGoSpace.s12,
+          children: [
+            Expanded(child: secondary),
+            Expanded(child: primary),
+          ],
+        );
 }
 
 /// The floating bar at the bottom of a screen: what it does on one side, the

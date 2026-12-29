@@ -120,7 +120,7 @@ class _DeliveryBody extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(AgIcons.wallet),
           title: Text(s.earningLabel),
-          trailing: Text(moneyText(ref, delivery.earning)),
+          trailing: AmountText(moneyText(ref, delivery.earning)),
         ),
         const SizedBox(height: AdamaGoSpace.s8),
         AgButton(

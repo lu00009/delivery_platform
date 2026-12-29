@@ -50,13 +50,14 @@ class AlarmOverlay extends ConsumerWidget {
                         color: c.surface,
                         borderRadius: AdamaGoRadius.cardAll,
                       ),
-                      child: Row(
+                      // A Wrap: with large text the time goes under the code.
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: AdamaGoSpace.s12,
                         children: [
-                          Expanded(
-                            child: Text(
-                              l.orderTitle(o.shortCode),
-                              style: AdamaGoText.title.copyWith(color: c.text),
-                            ),
+                          Text(
+                            l.orderTitle(o.shortCode),
+                            style: AdamaGoText.title.copyWith(color: c.text),
                           ),
                           if (o.acceptDeadlineAt case final DateTime d)
                             AutoRejectCountdown(deadline: d),

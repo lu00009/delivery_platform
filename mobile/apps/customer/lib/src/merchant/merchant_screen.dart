@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../cart/cart_providers.dart';
 import '../product/product_sheet.dart';
 import '../providers.dart';
-import '../widgets/large_text.dart';
 import '../widgets/list_footer.dart';
 import '../widgets/nav_bar.dart';
 import 'menu_providers.dart';

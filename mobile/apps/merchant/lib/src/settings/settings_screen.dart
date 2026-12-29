@@ -88,14 +88,16 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => openWebPortal(context, ref),
             ),
           const Divider(),
-          const Padding(
-            padding: EdgeInsets.all(AdamaGoSpace.s16),
+          Padding(
+            padding: const EdgeInsets.all(AdamaGoSpace.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LanguageSwitcher(),
-                SizedBox(height: AdamaGoSpace.s16),
-                ThemeModeSwitcher(),
+                _Heading(l.settingsLanguage),
+                const LanguageSwitcher(),
+                const SizedBox(height: AdamaGoSpace.s16),
+                _Heading(l.settingsTheme),
+                const ThemeModeSwitcher(),
               ],
             ),
           ),
@@ -109,4 +111,16 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }

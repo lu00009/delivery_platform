@@ -55,6 +55,32 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the counts of the day are boxes of one size', (tester) async {
+    await pumpStore(tester, StoreFakes());
+    await tester.tap(find.text('Today').last);
+    await pumpABit(tester);
+    await pumpABit(tester);
+
+    Size box(String label) => tester.getSize(
+      find.ancestor(of: find.text(label), matching: find.byType(AgCard)).first,
+    );
+    expect(box('In progress'), box('Rejected or cancelled'));
+    await unmount(tester);
+  });
+
+  testWidgets('the appearance is chosen from a list and saved', (tester) async {
+    final (_, container) = await pumpStore(tester, StoreFakes());
+    await tester.tap(find.text('Settings'));
+    await pumpABit(tester);
+    await tester.drag(find.text('Language'), const Offset(0, -600));
+    await pumpABit(tester);
+    await tester.tap(find.text('Dark'));
+    await pumpABit(tester);
+
+    expect(container.read(themeModeProvider), ThemeMode.dark);
+    await unmount(tester);
+  });
+
   testWidgets('keep the screen on is saved and applied', (tester) async {
     final fakes = StoreFakes();
     final (_, container) = await pumpStore(tester, fakes);

@@ -11,7 +11,6 @@ import '../merchant/merchant_screen.dart';
 import '../parcels/parcel_paths.dart';
 import '../parcels/parcel_providers.dart';
 import '../parcels/parcel_widgets.dart';
-import '../widgets/large_text.dart';
 import '../widgets/list_footer.dart';
 import '../widgets/nav_bar.dart';
 import 'merchant_feed.dart';

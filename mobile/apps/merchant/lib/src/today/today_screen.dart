@@ -97,15 +97,14 @@ class TodayScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.all(AdamaGoSpace.s16),
                 children: [
-                  Wrap(
-                    spacing: AdamaGoSpace.s12,
-                    runSpacing: AdamaGoSpace.s12,
-                    children: [
-                      _Stat(
-                        label: l.storeTodaySales,
-                        value: formatMoney(context, sales.sales),
-                        emphasis: true,
-                      ),
+                  _Stat(
+                    label: l.storeTodaySales,
+                    value: formatMoney(context, sales.sales),
+                    emphasis: true,
+                  ),
+                  const SizedBox(height: AdamaGoSpace.s12),
+                  _StatRow(
+                    stats: [
                       _Stat(
                         label: l.storeTodayOrders,
                         value: '${sales.orderCount}',
@@ -216,6 +215,29 @@ class _Earnings extends StatelessWidget {
   }
 }
 
+/// Stats of the same size beside each other, their numbers in one line; one
+/// under the other with large text.
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.stats});
+
+  final List<_Stat> stats;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AdamaGoSpace.s12,
+          children: stats,
+        )
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AdamaGoSpace.s12,
+            children: [for (final s in stats) Expanded(child: s)],
+          ),
+        );
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.label,
@@ -225,32 +247,36 @@ class _Stat extends StatelessWidget {
 
   final String label;
   final String value;
+
+  /// A larger number.
   final bool emphasis;
 
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 150),
-      child: AgCard(
-        highlighted: emphasis,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AdamaGoText.bodySmall.copyWith(color: c.textSecondary),
-            ),
-            const SizedBox(height: AdamaGoSpace.s4),
-            Text(
+    return AgCard(
+      padding: const EdgeInsets.all(AdamaGoSpace.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: AdamaGoText.bodySmall.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: AdamaGoSpace.s4),
+          // An amount shrinks rather than break over two lines.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
               value,
               style: AdamaGoText.tabular(
-                (emphasis ? AdamaGoText.heading1 : AdamaGoText.heading2)
+                (emphasis ? AdamaGoText.display : AdamaGoText.heading1)
                     .copyWith(color: c.text),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

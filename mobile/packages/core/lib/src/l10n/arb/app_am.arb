@@ -120,7 +120,8 @@
   "addressLabelHome": "ቤት",
   "addressLabelWork": "ሥራ",
   "addressLabelOther": "ሌላ",
-  "homeSearchHint": "ምግብ ቤቶችንና ሱቆችን ይፈልጉ",
+  "homeTitle": "ዛሬ ምን ያስፈልግዎታል?",
+  "homeSearchHint": "በርገር፣ ወተት፣ ዳቦ…",
   "categoryFood": "ምግብ",
   "categoryGroceries": "ሸቀጣ ሸቀጥ",
   "categoryPharmacy": "ፋርማሲ",
@@ -738,7 +739,5 @@
   "cartView": "ጋሪውን ይመልከቱ",
   "navHome": "መነሻ",
   "navSearch": "ፈልግ",
-  "navOrders": "ትዕዛዞች",
-  "merchantPrepLabel": "የዝግጅት ጊዜ",
-  "merchantDistanceLabel": "ርቀት"
+  "navOrders": "ትዕዛዞች"
 }

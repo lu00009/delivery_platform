@@ -11,12 +11,14 @@ import '../merchant/merchant_screen.dart';
 import '../parcels/parcel_paths.dart';
 import '../parcels/parcel_providers.dart';
 import '../parcels/parcel_widgets.dart';
+import '../widgets/large_text.dart';
 import '../widgets/list_footer.dart';
 import '../widgets/nav_bar.dart';
 import 'merchant_feed.dart';
 
-/// Home: delivery address, search, categories, promo banners, sending a
-/// package and nearby merchants (infinite scroll, pull to refresh). The cart
+/// Home: a banner with the delivery address and search, then categories, promo
+/// banners, sending a package and nearby merchants (infinite scroll, pull to
+/// refresh). The address stays in place while the rest scrolls, and the cart
 /// floats above the bottom bar once it has something in it.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -111,76 +113,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       bottomNavigationBar: const CustomerNavBar(current: CustomerTab.home),
       body: ConnectivityBanner(
-        child: SafeArea(
-          bottom: false,
-          child: Stack(
-            children: [
-              RefreshIndicator(
-                onRefresh: () => _refresh(query),
-                child: CustomScrollView(
-                  controller: _scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AdamaGoSpace.s8,
-                          vertical: AdamaGoSpace.s8,
-                        ),
-                        child: Row(
-                          children: [
-                            AgRoundButton(
-                              icon: AgIcons.user,
-                              tooltip: context.l10n.profileTitle,
-                              onPressed: () => context.push('/profile'),
-                            ),
-                            Expanded(
-                              child: _AddressBar(
-                                location: location,
-                                onTap: () => context.push('/location'),
-                              ),
-                            ),
-                            const _CartButton(),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SliverToBoxAdapter(child: _SearchEntry()),
-                    SliverToBoxAdapter(
-                      child: _Categories(
-                        selected: _category,
-                        onChanged: (c) {
-                          setState(() => _category = c);
-                          if (_scroll.hasClients) {
-                            _scroll.jumpTo(0);
-                          }
-                        },
-                      ),
-                    ),
-                    if (banners.isNotEmpty)
-                      SliverToBoxAdapter(child: _PromoStrip(banners: banners)),
-                    if (canSend)
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AdamaGoSpace.s16,
-                          vertical: AdamaGoSpace.s8,
-                        ),
-                        sliver: SliverToBoxAdapter(
-                          child: SendPackageCard(
-                            onTap: () => context.push(sendPath),
+        child: Column(
+          children: [
+            _TopBar(location: location),
+            Expanded(
+              child: Stack(
+                children: [
+                  RefreshIndicator(
+                    onRefresh: () => _refresh(query),
+                    child: CustomScrollView(
+                      controller: _scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        const SliverToBoxAdapter(child: _Hero()),
+                        SliverToBoxAdapter(
+                          child: _Categories(
+                            selected: _category,
+                            onChanged: (c) {
+                              setState(() => _category = c);
+                              if (_scroll.hasClients) {
+                                _scroll.jumpTo(0);
+                              }
+                            },
                           ),
                         ),
-                      ),
-                    ..._feedSlivers(feed, query),
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: CartBar.clearance),
+                        if (banners.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: _PromoStrip(banners: banners),
+                          ),
+                        if (canSend)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AdamaGoSpace.s16,
+                              vertical: AdamaGoSpace.s8,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: SendPackageCard(
+                                onTap: () => context.push(sendPath),
+                              ),
+                            ),
+                          ),
+                        ..._feedSlivers(feed, query),
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: CartBar.clearance),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Align(
+                    alignment: Alignment.bottomCenter,
+                    child: CartBar(),
+                  ),
+                ],
               ),
-              const Align(alignment: Alignment.bottomCenter, child: CartBar()),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -225,7 +212,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               }
               final m = state.items[i];
               return Padding(
-                padding: const EdgeInsets.only(bottom: AdamaGoSpace.s16),
+                padding: const EdgeInsets.only(bottom: AdamaGoSpace.s24),
                 child: AgMerchantCard(
                   key: ValueKey(m.id),
                   merchant: m,
@@ -255,7 +242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         sliver: SliverList.builder(
           itemCount: 3,
           itemBuilder: (_, _) => Padding(
-            padding: const EdgeInsets.only(bottom: AdamaGoSpace.s16),
+            padding: const EdgeInsets.only(bottom: AdamaGoSpace.s24),
             child: AgMerchantCard.skeleton(),
           ),
         ),
@@ -271,7 +258,7 @@ class _NearbyHeading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
       AdamaGoSpace.s16,
-      AdamaGoSpace.s16,
+      AdamaGoSpace.s24,
       AdamaGoSpace.s16,
       AdamaGoSpace.s12,
     ),
@@ -279,10 +266,95 @@ class _NearbyHeading extends StatelessWidget {
       header: true,
       child: Text(
         context.l10n.homeNearby,
-        style: Theme.of(context).textTheme.titleLarge,
+        style: Theme.of(context).textTheme.headlineMedium,
       ),
     ),
   );
+}
+
+/// Account, delivery address and cart, on the banner's color.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.location});
+
+  final DeliveryLocation location;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AdamaGoColors.of(context).primarySoft,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.all(AdamaGoSpace.s8),
+        child: Row(
+          children: [
+            AgRoundButton(
+              icon: AgIcons.user,
+              tooltip: context.l10n.profileTitle,
+              onPressed: () => context.push('/profile'),
+            ),
+            Expanded(
+              child: _AddressBar(
+                location: location,
+                onTap: () => context.push('/location'),
+              ),
+            ),
+            const _CartButton(),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The banner: a question, a picture and the search field.
+class _Hero extends StatelessWidget {
+  const _Hero();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final text = Theme.of(context).textTheme;
+    // Large text needs the whole width, or long words break.
+    final large = hasLargeText(context);
+    return ColoredBox(
+      color: c.primarySoft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AdamaGoSpace.s16,
+          AdamaGoSpace.s8,
+          AdamaGoSpace.s16,
+          AdamaGoSpace.s20,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      context.l10n.homeTitle,
+                      style: (large ? text.headlineLarge! : text.displaySmall!)
+                          .copyWith(color: c.onPrimarySoft),
+                    ),
+                  ),
+                ),
+                if (!large)
+                  const ItemIcon(
+                    ItemIconKey.injeraCombo,
+                    size: 104,
+                    circle: false,
+                  ),
+              ],
+            ),
+            const SizedBox(height: AdamaGoSpace.s12),
+            const _SearchEntry(),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Opens the cart, with the number of items in it.
@@ -337,7 +409,7 @@ class _AddressBar extends StatelessWidget {
             children: [
               Text(
                 l.deliverTo,
-                style: text.labelSmall!.copyWith(color: c.textSecondary),
+                style: text.labelSmall!.copyWith(color: c.onPrimarySoft),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -347,11 +419,11 @@ class _AddressBar extends StatelessWidget {
                       detail == null ? title : '$title · $detail',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium,
+                      style: text.titleMedium!.copyWith(color: c.onPrimarySoft),
                     ),
                   ),
                   const SizedBox(width: AdamaGoSpace.s4),
-                  const Icon(AgIcons.caretDown, size: 20),
+                  Icon(AgIcons.caretDown, size: 20, color: c.onPrimarySoft),
                 ],
               ),
             ],
@@ -370,36 +442,33 @@ class _SearchEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = AdamaGoColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AdamaGoSpace.s16,
-        vertical: AdamaGoSpace.s8,
-      ),
-      child: Semantics(
-        button: true,
-        child: Material(
-          color: c.surface,
-          shape: StadiumBorder(side: BorderSide(color: c.border)),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: () => context.push('/search'),
-            child: Padding(
-              padding: const EdgeInsets.all(AdamaGoSpace.s16),
-              child: Row(
-                children: [
-                  const Icon(AgIcons.magnifyingGlass),
-                  const SizedBox(width: AdamaGoSpace.s8),
-                  Expanded(
-                    child: Text(
-                      l.homeSearchHint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium!
-                          .copyWith(color: c.textSecondary),
-                    ),
+    return Semantics(
+      button: true,
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AdamaGoRadius.inputAll,
+          side: BorderSide(color: c.borderStrong),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/search'),
+          child: Padding(
+            padding: const EdgeInsets.all(AdamaGoSpace.s16),
+            child: Row(
+              children: [
+                const Icon(AgIcons.magnifyingGlass),
+                const SizedBox(width: AdamaGoSpace.s12),
+                Expanded(
+                  child: Text(
+                    l.homeSearchHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium!
+                        .copyWith(color: c.textSecondary),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -415,8 +484,8 @@ final activeMerchantCategoriesProvider =
       (ref) => ref.watch(browseApiProvider).activeCategories(),
     );
 
-/// Food, Groceries, Pharmacy (those switched on). Tapping the selected one
-/// shows all again.
+/// Food, Groceries, Pharmacy (those switched on), sharing the full width.
+/// Tapping the selected one shows all again.
 class _Categories extends ConsumerWidget {
   const _Categories({required this.selected, required this.onChanged});
 
@@ -440,25 +509,38 @@ class _Categories extends ConsumerWidget {
       for (final c in _all)
         if (active.contains(c) || c == selected) c,
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AdamaGoSpace.s8,
-        vertical: AdamaGoSpace.s8,
+    if (categories.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    // Large text: one under the other, so no name breaks inside a word.
+    final stacked = hasLargeText(context);
+    final buttons = [
+      for (final category in categories)
+        AgCategoryButton(
+          key: ValueKey(category),
+          label: categoryLabel(l, category),
+          icon: categoryItemIcon(category),
+          selected: selected == category,
+          onSelected: (on) => onChanged(on ? category : null),
+          horizontal: stacked,
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AdamaGoSpace.s16,
+        AdamaGoSpace.s16,
+        AdamaGoSpace.s16,
+        AdamaGoSpace.s8,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final category in categories)
-            AgCategoryButton(
-              key: ValueKey(category),
-              label: categoryLabel(l, category),
-              icon: categoryItemIcon(category),
-              selected: selected == category,
-              onSelected: (on) => onChanged(on ? category : null),
+      child: stacked
+          ? Column(spacing: AdamaGoSpace.s8, children: buttons)
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AdamaGoSpace.s8,
+                children: [for (final b in buttons) Expanded(child: b)],
+              ),
             ),
-        ],
-      ),
     );
   }
 }

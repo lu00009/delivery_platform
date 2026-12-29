@@ -375,6 +375,26 @@ class _GalleryBodyState extends State<_GalleryBody> {
               ],
             ),
           ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: AgProductTile(
+                  name: 'Shiro Wat · ሽሮ ወጥ',
+                  description: 'Chickpea stew with injera, served hot.',
+                  price: const Money(18000),
+                  onAdd: () {},
+                ),
+              ),
+              const SizedBox(width: AdamaGoSpace.s16),
+              const Expanded(
+                child: AgProductTile(
+                  name: 'Special Kitfo',
+                  price: Money(42000),
+                ),
+              ),
+            ],
+          ),
           AgOrderCard(order: _order(OrderStatus.onTheWay), onTap: () {}),
           AgOrderCard(order: _order(OrderStatus.delivered), onTap: () {}),
         ]),

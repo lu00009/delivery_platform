@@ -46,11 +46,11 @@ void main() {
         ),
       ),
     );
-    // Cover, logo and menu row.
-    expect(icon(ItemIconKey.burger), findsNWidgets(3));
+    // Cover and menu tile.
+    expect(icon(ItemIconKey.burger), findsNWidgets(2));
     await tester.tap(find.text('Burger'));
     await tester.pumpAndSettle();
-    expect(icon(ItemIconKey.burger), findsNWidgets(4));
+    expect(icon(ItemIconKey.burger), findsNWidgets(3));
   });
 
   test('an unknown or missing icon key falls back to the default', () {

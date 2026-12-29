@@ -213,11 +213,15 @@ class AgRoundButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.compact = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+
+  /// Drawn at 36 dp, e.g. on a picture. The tap area stays 48 dp.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -225,14 +229,17 @@ class AgRoundButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: Icon(icon, size: compact ? 20 : null),
       style: IconButton.styleFrom(
-        fixedSize: const Size.square(48),
-        foregroundColor: c.text,
+        fixedSize: Size.square(compact ? 36 : 48),
+        minimumSize: compact ? const Size.square(36) : null,
+        padding: compact ? EdgeInsets.zero : null,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        foregroundColor: compact ? c.action : c.text,
         backgroundColor: c.surface,
         disabledForegroundColor: c.text.withValues(alpha: 0.4),
         disabledBackgroundColor: c.surface,
-        side: BorderSide(color: c.border),
+        side: BorderSide(color: compact ? c.borderStrong : c.border),
         shape: const CircleBorder(),
       ),
     );

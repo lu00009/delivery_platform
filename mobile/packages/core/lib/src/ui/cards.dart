@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/localization.dart';
+import '../models/enums.dart';
 import '../models/merchant.dart';
 import '../models/money.dart';
 import '../models/order.dart';
@@ -13,6 +14,7 @@ import 'buttons.dart';
 import 'chips_and_pills.dart';
 import 'icons.dart';
 import 'item_visuals.dart';
+import 'labels.dart';
 import 'money_text.dart';
 import 'skeleton.dart';
 
@@ -174,7 +176,91 @@ class _Tile extends StatelessWidget {
   );
 }
 
-/// Merchant card for browse lists.
+/// A store's rating, type, distance and preparation time on one line that
+/// wraps: "★ 4.3 (120) · Food · 1.3 km · 25 min".
+class AgStoreFacts extends StatelessWidget {
+  const AgStoreFacts({
+    super.key,
+    required this.category,
+    required this.prepMinutes,
+    required this.ratingAvg,
+    required this.ratingCount,
+    this.distanceM,
+    this.markNew = false,
+  });
+
+  final MerchantCategory category;
+  final int prepMinutes;
+  final double? ratingAvg;
+  final int ratingCount;
+  final int? distanceM;
+
+  /// Says "New" for a store without ratings; else nothing is said.
+  final bool markNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final l = context.l10n;
+    final style = AdamaGoText.tabular(
+      Theme.of(context).textTheme.bodySmall!.copyWith(color: c.textSecondary),
+    );
+    final distance = distanceM;
+    final rating = ratingAvg?.toStringAsFixed(1);
+    final facts = [
+      categoryLabel(l, category),
+      if (distance != null)
+        l.merchantDistanceKm((distance / 1000).toStringAsFixed(1)),
+      l.merchantPrepMinutes(prepMinutes),
+    ].join(' · ');
+    if (rating == null && !markNew) {
+      return Text(facts, style: style);
+    }
+    final ratingLabel = rating == null
+        ? l.merchantRatingNew
+        : l.merchantRatingLabel(rating, ratingCount);
+    return Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(AgIconsFill.star, size: 16, color: c.text),
+          ),
+          TextSpan(
+            // No-break spaces keep the star, rating and count together.
+            text: rating == null
+                ? '\u00A0${l.merchantRatingNew}'
+                : '\u00A0$rating\u00A0($ratingCount)',
+            style: AdamaGoText.withWeight(
+              style,
+              FontWeight.w500,
+            ).copyWith(color: c.text),
+          ),
+          TextSpan(text: ' · $facts'),
+        ],
+      ),
+      style: style,
+      semanticsLabel: '$ratingLabel · $facts',
+    );
+  }
+}
+
+/// "Open" or "Closed" for a store.
+class AgOpenPill extends StatelessWidget {
+  const AgOpenPill({super.key, required this.open});
+
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => AgStatusPill(
+    label: open ? context.l10n.merchantOpen : context.l10n.merchantClosed,
+    icon: open ? AgIcons.checkCircle : AgIcons.clock,
+    tone: open ? StatusTone.success : StatusTone.neutral,
+  );
+}
+
+/// A store in a browse list: its cover, and the name and facts under it (no
+/// frame around both).
 class AgMerchantCard extends StatelessWidget {
   const AgMerchantCard({super.key, required this.merchant, this.onTap});
 
@@ -184,85 +270,63 @@ class AgMerchantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AdamaGoColors.of(context);
-    final l = context.l10n;
-    final text = Theme.of(context).textTheme;
     final m = merchant;
-    final km = (m.distanceM / 1000).toStringAsFixed(1);
-    final rating = m.ratingAvg;
-    final meta = text.bodySmall!.copyWith(color: c.textSecondary);
-    return AgCard(
+    return InkWell(
       onTap: onTap,
-      padding: EdgeInsets.zero,
+      borderRadius: AdamaGoRadius.cardAll,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // A translucent veil dims closed merchants. Cheaper than Opacity,
-          // which would paint every card's image offscreen while scrolling.
-          Stack(
-            children: [
-              AgImage(
-                url: m.coverUrl,
-                placeholder: AgIconCover(icons: [categoryItemIcon(m.category)]),
-                aspectRatio: 2,
-                borderRadius: BorderRadius.zero,
-              ),
-              if (!m.isOpenNow)
-                Positioned.fill(
-                  child: ColoredBox(color: c.surface.withValues(alpha: 0.4)),
-                ),
-              PositionedDirectional(
-                top: AdamaGoSpace.s8,
-                start: AdamaGoSpace.s8,
-                child: AgStatusPill(
-                  label: m.isOpenNow ? l.merchantOpen : l.merchantClosed,
-                  icon: m.isOpenNow ? AgIcons.checkCircle : AgIcons.clock,
-                  tone: m.isOpenNow ? StatusTone.success : StatusTone.neutral,
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AdamaGoSpace.s12),
-            child: _withLogo(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          _Framed(
+            child: AspectRatio(
+              aspectRatio: 2,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Text(m.name, style: text.titleMedium)),
-                      if (rating != null) ...[
-                        const SizedBox(width: AdamaGoSpace.s8),
-                        Semantics(
-                          label: l.merchantRatingLabel(
-                            rating.toStringAsFixed(1),
-                            m.ratingCount,
-                          ),
-                          child: ExcludeSemantics(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(AgIconsFill.star, size: 16, color: c.text),
-                                const SizedBox(width: AdamaGoSpace.s4),
-                                Text(
-                                  '${rating.toStringAsFixed(1)} (${m.ratingCount})',
-                                  style: AdamaGoText.tabular(meta),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  AgImage.fill(
+                    url: m.coverUrl,
+                    placeholder: AgIconCover(
+                      icons: [categoryItemIcon(m.category)],
+                      iconSize: 168,
+                      background: categoryTint(c, m.category),
+                    ),
                   ),
-                  const SizedBox(height: AdamaGoSpace.s4),
-                  Text(
-                    '${l.merchantPrepMinutes(m.prepTimeDefaultMin)} · '
-                    '${l.merchantDistanceKm(km)}',
-                    style: meta,
-                  ),
+                  // A translucent veil dims closed merchants. Cheaper than
+                  // Opacity, which would paint every card's image offscreen
+                  // while scrolling.
+                  if (!m.isOpenNow)
+                    ColoredBox(color: c.bg.withValues(alpha: 0.4)),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: AdamaGoSpace.s12),
+          _withLogo(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        m.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: AdamaGoSpace.s8),
+                    AgOpenPill(open: m.isOpenNow),
+                  ],
+                ),
+                const SizedBox(height: AdamaGoSpace.s4),
+                AgStoreFacts(
+                  category: m.category,
+                  prepMinutes: m.prepTimeDefaultMin,
+                  ratingAvg: m.ratingAvg,
+                  ratingCount: m.ratingCount,
+                  distanceM: m.distanceM,
+                ),
+              ],
             ),
           ),
         ],
@@ -277,6 +341,7 @@ class AgMerchantCard extends StatelessWidget {
       return details;
     }
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AgItemImage(
           url: url,
@@ -293,28 +358,117 @@ class AgMerchantCard extends StatelessWidget {
   static Widget skeleton() => const _MerchantCardSkeleton();
 }
 
+/// Rounded corners and a thin outline drawn over a picture.
+class _Framed extends StatelessWidget {
+  const _Framed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      borderRadius: AdamaGoRadius.cardAll,
+      border: Border.all(color: AdamaGoColors.of(context).border),
+    ),
+    child: ClipRRect(borderRadius: AdamaGoRadius.cardAll, child: child),
+  );
+}
+
 class _MerchantCardSkeleton extends StatelessWidget {
   const _MerchantCardSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return const AgCard(
-      padding: EdgeInsets.zero,
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(aspectRatio: 2, child: AgSkeleton()),
+        SizedBox(height: AdamaGoSpace.s12),
+        AgSkeleton(width: 160, height: 20),
+        SizedBox(height: AdamaGoSpace.s8),
+        AgSkeleton(width: 220, height: 14),
+      ],
+    );
+  }
+}
+
+/// A product in a grid: a large picture with a round "+" on it, then the
+/// price, name and short description. See [AgProductRow] for lists.
+class AgProductTile extends StatelessWidget {
+  const AgProductTile({
+    super.key,
+    required this.name,
+    required this.price,
+    this.description,
+    this.imageUrl,
+    this.onAdd,
+    this.onTap,
+    this.icon = ItemIconKey.itemDefault,
+  });
+
+  final String name;
+  final Money price;
+  final String? description;
+  final String? imageUrl;
+
+  /// The "+"; it shows disabled when null.
+  final VoidCallback? onAdd;
+  final VoidCallback? onTap;
+
+  /// Shown when there is no photo or it fails.
+  final ItemIconKey icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final desc = description;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AdamaGoRadius.cardAll,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(aspectRatio: 2, child: AgSkeleton(radius: 0)),
-          Padding(
-            padding: EdgeInsets.all(AdamaGoSpace.s12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AgSkeleton(width: 160, height: 20),
-                SizedBox(height: AdamaGoSpace.s8),
-                AgSkeleton(width: 220, height: 14),
-              ],
-            ),
+          Stack(
+            children: [
+              _Framed(
+                child: AgImage(
+                  url: imageUrl,
+                  borderRadius: BorderRadius.zero,
+                  placeholder: AgIconCover(
+                    icons: [icon],
+                    iconSize: 120,
+                    background: c.surface,
+                  ),
+                ),
+              ),
+              // 8 dp from the corner: the tap area is 6 dp larger all round.
+              PositionedDirectional(
+                bottom: 2,
+                end: 2,
+                child: AgRoundButton(
+                  icon: AgIcons.plus,
+                  tooltip: context.l10n.productAdd,
+                  onPressed: onAdd,
+                  compact: true,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: AdamaGoSpace.s8),
+          MoneyText(price, style: text.titleMedium),
+          Text(
+            name,
+            style: AdamaGoText.withWeight(text.bodyMedium!, FontWeight.w500),
+          ),
+          if (desc != null && desc.isNotEmpty)
+            Text(
+              desc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall!.copyWith(color: c.textSecondary),
+            ),
         ],
       ),
     );

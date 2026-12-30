@@ -108,11 +108,6 @@ class ParcelSettingsValues(BaseModel):
 
     enabled: bool = Field(description="Off: customers cannot quote or send parcels (403).")
     sizes: ParcelSizesPricing
-    on_foot_max_km: Kilometres = Field(
-        ge=0,
-        le=MAX_DELIVERY_DISTANCE_KM,
-        description="Couriers on foot are eligible only up to this road distance.",
-    )
     free_wait_min: int = Field(ge=0, le=MAX_FREE_WAIT_MIN)
     wait_fee_per_min_santim: FeeSantim = Field(description="Charged after free_wait_min.")
     cancellation_fee_santim: FeeSantim

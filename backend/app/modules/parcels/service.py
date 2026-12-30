@@ -158,7 +158,7 @@ async def quote(
         courier_earning_santim=price.courier_earning_santim,
         commission_santim=price.commission_santim,
         settings_version=settings.version,
-        eligible_vehicle_types=eligible_vehicle_types(distance_m, data.size, settings.parcels),
+        eligible_vehicle_types=eligible_vehicle_types(data.size),
     )
     await quote_store.save(redis, stored)
     return ParcelQuoteOut(

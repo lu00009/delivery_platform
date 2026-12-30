@@ -210,12 +210,13 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               spacing: AdamaGoSpace.s8,
               runSpacing: AdamaGoSpace.s8,
               children: [
-                for (final v in const [
-                  VehicleType.motorbike,
-                  VehicleType.bajaj,
+                for (final v in [
                   VehicleType.bicycle,
+                  VehicleType.motorbike,
                   VehicleType.car,
-                  VehicleType.onFoot,
+                  // No longer offered, but kept for a courier who has one.
+                  if (widget.profile?.vehicleType == VehicleType.bajaj)
+                    VehicleType.bajaj,
                 ])
                   AgChip(
                     label: vehicleLabel(l, v),

@@ -76,7 +76,6 @@ PARCEL_DEFAULT_VALUES: dict[str, object] = {
         for size, fields in PARCEL_SIZE_DEFAULTS.items()
         for field, value in fields.items()
     },
-    "parcel_on_foot_max_km": Decimal("3.0"),
     "parcel_free_wait_min": 10,
     "parcel_wait_fee_per_min_santim": 200,
     "parcel_cancellation_fee_santim": 3_000,
@@ -102,10 +101,6 @@ def _parcel_checks() -> tuple[tuple[str, str], ...]:
         ]
     return (
         *checks,
-        (
-            "parcel_on_foot_max_km_range",
-            f"parcel_on_foot_max_km BETWEEN 0 AND {MAX_DELIVERY_DISTANCE_KM}",
-        ),
         ("parcel_free_wait_min_range", f"parcel_free_wait_min BETWEEN 0 AND {MAX_FREE_WAIT_MIN}"),
         (
             "parcel_wait_fee_per_min_santim_range",
@@ -262,8 +257,6 @@ class PlatformSettings(IdTimestampMixin, Base):
     parcel_large_max_fee_santim: Mapped[int] = _parcel_column(
         BigInteger, "parcel_large_max_fee_santim"
     )
-    # Couriers on foot are offered parcels only up to this road distance.
-    parcel_on_foot_max_km: Mapped[Decimal] = _parcel_column(Numeric(5, 2), "parcel_on_foot_max_km")
     # Waiting at pickup or drop-off is free for this long, then costs per minute.
     parcel_free_wait_min: Mapped[int] = _parcel_column(Integer, "parcel_free_wait_min")
     parcel_wait_fee_per_min_santim: Mapped[int] = _parcel_column(

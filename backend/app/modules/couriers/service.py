@@ -14,8 +14,8 @@ Status machine (admin actions are audited)::
 - Required to submit: a national ID number; for a motor vehicle (motorbike,
   bajaj or car) a plate number and the insurance policy number and expiry
   date, which must not have passed (today in Africa/Addis_Ababa); ``id_card``
-  and ``photo`` documents, a ``vehicle_photo`` for any vehicle (everyone but
-  couriers on foot), plus a ``driving_license``, a ``vehicle_registration``
+  and ``photo`` documents and a ``vehicle_photo`` for every vehicle, plus a
+  ``driving_license``, a ``vehicle_registration``
   (the libre) and an ``insurance`` certificate for a motor vehicle
   (``REQUIRED_DOCUMENTS``); and a payout account
   (``PUT /couriers/me/payout-account``), so finance knows where to pay.
@@ -85,7 +85,13 @@ INSURANCE_FIELDS = ("insurance_policy_number", "insurance_expires_on")
 
 EDITABLE_STATUSES = frozenset({CourierStatus.DRAFT, CourierStatus.REJECTED})
 
-BASE_DOCUMENTS = frozenset({CourierDocumentType.ID_CARD, CourierDocumentType.PHOTO})
+BASE_DOCUMENTS = frozenset(
+    {
+        CourierDocumentType.ID_CARD,
+        CourierDocumentType.PHOTO,
+        CourierDocumentType.VEHICLE_PHOTO,
+    }
+)
 MOTOR_DOCUMENTS = frozenset(
     {
         CourierDocumentType.DRIVING_LICENSE,
@@ -96,12 +102,7 @@ MOTOR_DOCUMENTS = frozenset(
 
 
 def _required_documents(vehicle: VehicleType) -> frozenset[CourierDocumentType]:
-    required = BASE_DOCUMENTS
-    if vehicle != VehicleType.ON_FOOT:
-        required |= {CourierDocumentType.VEHICLE_PHOTO}
-    if vehicle in MOTOR_VEHICLES:
-        required |= MOTOR_DOCUMENTS
-    return required
+    return BASE_DOCUMENTS | MOTOR_DOCUMENTS if vehicle in MOTOR_VEHICLES else BASE_DOCUMENTS
 
 
 REQUIRED_DOCUMENTS: dict[VehicleType, frozenset[CourierDocumentType]] = {
@@ -224,7 +225,7 @@ async def _get(
 def _apply_fields(courier: Courier, fields: dict[str, Any]) -> None:
     """Set the sent fields (``model_dump(exclude_unset=True)``) and keep the vehicle consistent.
 
-    A plate or insurance sent for a vehicle without them (a bicycle, on foot)
+    A plate or insurance sent for a vehicle without them (a bicycle)
     is a 422; changing to such a vehicle clears the stored ones.
     """
     vehicle_type: VehicleType = fields.get("vehicle_type") or courier.vehicle_type

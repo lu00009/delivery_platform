@@ -95,13 +95,10 @@ async def test_create_twice_conflicts(client: AsyncClient, headers: dict[str, st
     assert error_code(response) == "COURIER_ALREADY_EXISTS"
 
 
-@pytest.mark.parametrize("vehicle_type", ["bicycle", "on_foot"])
 async def test_create_plate_not_allowed_without_motor_vehicle(
-    client: AsyncClient, headers: dict[str, str], vehicle_type: str
+    client: AsyncClient, headers: dict[str, str]
 ) -> None:
-    response = await client.post(
-        ME_URL, json=courier_body(vehicle_type=vehicle_type), headers=headers
-    )
+    response = await client.post(ME_URL, json=courier_body(vehicle_type="bicycle"), headers=headers)
 
     assert response.status_code == 422
     assert error_code(response) == "PLATE_NUMBER_NOT_ALLOWED"
@@ -114,6 +111,7 @@ async def test_create_plate_not_allowed_without_motor_vehicle(
         {"full_name": "Abebe"},
         {"full_name": "", "vehicle_type": "car"},
         courier_body(vehicle_type="truck"),
+        courier_body(vehicle_type="on_foot", plate_number=None),
         courier_body(national_id_number="12"),
         courier_body(national_id_number="12<script>"),
         courier_body(plate_number="A" * 21),
@@ -198,7 +196,7 @@ async def test_changing_to_bicycle_clears_plate(
 
 
 async def test_changing_to_car_with_plate(client: AsyncClient, headers: dict[str, str]) -> None:
-    await create_courier(client, headers, vehicle_type="on_foot", plate_number=None)
+    await create_courier(client, headers, vehicle_type="bicycle", plate_number=None)
 
     response = await client.patch(
         ME_URL, json={"vehicle_type": "car", "plate_number": "AA 3-C9999"}, headers=headers
@@ -206,6 +204,15 @@ async def test_changing_to_car_with_plate(client: AsyncClient, headers: dict[str
 
     assert response.status_code == 200, response.text
     assert response.json()["plate_number"] == "AA 3-C9999"
+
+
+async def test_changing_to_on_foot_is_refused(client: AsyncClient, headers: dict[str, str]) -> None:
+    await create_courier(client, headers)
+
+    response = await client.patch(ME_URL, json={"vehicle_type": "on_foot"}, headers=headers)
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_FAILED"
 
 
 async def test_update_plate_not_allowed_on_bicycle(
@@ -242,11 +249,10 @@ async def test_create_bajaj(client: AsyncClient, headers: dict[str, str]) -> Non
         {"insurance_expires_on": "2099-01-01"},
     ],
 )
-@pytest.mark.parametrize("vehicle_type", ["bicycle", "on_foot"])
 async def test_create_insurance_not_allowed_without_motor_vehicle(
-    client: AsyncClient, headers: dict[str, str], vehicle_type: str, insurance: dict[str, str]
+    client: AsyncClient, headers: dict[str, str], insurance: dict[str, str]
 ) -> None:
-    body = courier_body(vehicle_type=vehicle_type, plate_number=None, **insurance)
+    body = courier_body(vehicle_type="bicycle", plate_number=None, **insurance)
 
     response = await client.post(ME_URL, json=body, headers=headers)
 
@@ -485,16 +491,12 @@ ALL_DOCS = ["id_card", "photo", "vehicle_photo", *MOTOR_DOCS]
 @pytest.mark.parametrize(
     ("vehicle_type", "attached", "missing"),
     [
-        # On foot: ID card and photo, nothing else.
-        ("on_foot", ["id_card", "photo"], []),
-        ("on_foot", [], ["id_card", "photo"]),
-        # A bicycle: also a photo of the vehicle.
+        # A bicycle: ID card, photo and a photo of the vehicle.
         ("bicycle", ["id_card", "photo", "vehicle_photo"], []),
         ("bicycle", ["id_card", "photo"], ["vehicle_photo"]),
         ("bicycle", ["id_card"], ["photo", "vehicle_photo"]),
         # The other documents are not needed when not required, but allowed.
         ("bicycle", ALL_DOCS, []),
-        ("on_foot", ALL_DOCS, []),
         # Motorbike, bajaj and car: the vehicle photo, a driving licence, the
         # vehicle registration (libre) and the insurance certificate.
         ("motorbike", ALL_DOCS, []),
@@ -743,7 +745,7 @@ async def test_database_refuses_insurance_without_motor_vehicle(
     courier_user: User, db_session: AsyncSession
 ) -> None:
     courier = await insert_courier(
-        db_session, courier_user, status=CourierStatus.DRAFT, vehicle_type=VehicleType.ON_FOOT
+        db_session, courier_user, status=CourierStatus.DRAFT, vehicle_type=VehicleType.BICYCLE
     )
     with pytest.raises(IntegrityError, match="insurance_motor_only"):
         async with db_session.begin_nested():

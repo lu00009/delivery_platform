@@ -31,7 +31,7 @@ pytestmark = pytest.mark.usefixtures("fixed_now")
 
 @pytest.fixture
 async def platform(platform: PlatformSettings, db_session: AsyncSession) -> PlatformSettings:
-    """The parcel tests' platform with known fees, waits and on-foot limit."""
+    """The parcel tests' platform with known fees and waits."""
     return await set_parcel_settings(db_session, **FLOW_SETTINGS)
 
 

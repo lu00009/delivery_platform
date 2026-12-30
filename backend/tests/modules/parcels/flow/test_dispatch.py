@@ -2,13 +2,15 @@
 
 import json
 from collections.abc import Callable
+from pathlib import Path
 
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules import dispatch
 from app.modules.couriers.models import VehicleType
 from app.modules.dispatch.geo import CourierGeo
-from app.modules.dispatch.jobs import RETRY_INTERVAL, Outcome
+from app.modules.dispatch.jobs import Outcome
 from app.modules.dispatch.models import OfferStatus
 from app.modules.parcels import event_types as parcel_events
 from app.modules.parcels.models import ParcelStatus
@@ -17,7 +19,6 @@ from app.modules.users.models import User
 from tests.modules.parcels.flow.helpers import (
     COURIER_URL,
     CURRENT_PARCEL_URL,
-    NOW,
     PARCEL_OFFER_URL,
     accept_through_api,
     add_courier,
@@ -128,7 +129,6 @@ async def test_a_large_parcel_skips_a_nearer_bicycle(
 ) -> None:
     parcel_id = await paid_parcel(client, db_session, headers, fake, size="large")
     await add_courier(db_session, geo, vehicle=V.BICYCLE, km=0.2)
-    await add_courier(db_session, geo, vehicle=V.ON_FOOT, km=0.3)
     car = await add_courier(db_session, geo, vehicle=V.CAR, km=2)
 
     result = await run_engine(db_session, geo, parcel_id)
@@ -136,22 +136,7 @@ async def test_a_large_parcel_skips_a_nearer_bicycle(
     assert result.offer is not None and result.offer.courier_id == car.courier.id
 
 
-async def test_on_foot_takes_a_small_parcel_within_the_limit(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    headers: dict[str, str],
-    fake: FakeProvider,
-    geo: CourierGeo,
-) -> None:
-    parcel_id = await paid_parcel(client, db_session, headers, fake)
-    walker = await add_courier(db_session, geo, vehicle=V.ON_FOOT, km=0.2)
-
-    result = await run_engine(db_session, geo, parcel_id)
-
-    assert result.offer is not None and result.offer.courier_id == walker.courier.id
-
-
-async def test_on_foot_is_never_offered_beyond_the_limit(
+async def test_a_bicycle_takes_a_small_parcel_at_any_distance(
     client: AsyncClient,
     db_session: AsyncSession,
     headers: dict[str, str],
@@ -159,16 +144,20 @@ async def test_on_foot_is_never_offered_beyond_the_limit(
     geo: CourierGeo,
 ) -> None:
     parcel_id = await paid_parcel(client, db_session, headers, fake, dropoff=FAR_DROPOFF_POINT)
-    await add_courier(db_session, geo, vehicle=V.ON_FOOT, km=0.2)
+    bicycle = await add_courier(db_session, geo, vehicle=V.BICYCLE, km=0.2)
 
     result = await run_engine(db_session, geo, parcel_id)
 
-    assert result.offer is None
-    assert await offers_of(db_session, parcel_id) == []
-    bicycle = await add_courier(db_session, geo, vehicle=V.BICYCLE, km=0.4)
-    # The next round, after the pause that follows an empty one.
-    retried = await run_engine(db_session, geo, parcel_id, NOW + RETRY_INTERVAL)
-    assert retried.offer is not None and retried.offer.courier_id == bicycle.courier.id
+    assert result.offer is not None and result.offer.courier_id == bicycle.courier.id
+
+
+def test_dispatch_never_references_on_foot() -> None:
+    assert "on_foot" not in {vehicle.value for vehicle in V}
+    sources = list(Path(dispatch.__path__[0]).rglob("*.py"))
+    assert sources
+    for source in sources:
+        text = source.read_text().lower()
+        assert "on_foot" not in text and "on foot" not in text, source.name
 
 
 async def test_declining_moves_on(

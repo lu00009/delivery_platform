@@ -16,7 +16,6 @@ class VehicleType(StrEnum):
     BICYCLE = "bicycle"
     MOTORBIKE = "motorbike"
     CAR = "car"
-    ON_FOOT = "on_foot"
     BAJAJ = "bajaj"  # three-wheeled auto rickshaw
 
 

@@ -173,6 +173,52 @@ void main() {
       expect(find.text('Update and resubmit'), findsOneWidget);
     });
 
+    testWidgets('sent back to draft: shows the reason, offers three vehicles '
+        'and can resubmit', (tester) async {
+      final api = FakeCourierApi(
+        courierProfile(
+          status: CourierStatus.draft,
+          vehicle: VehicleType.bicycle,
+          rejectionReason: 'Please choose a vehicle type and resubmit',
+          uploaded: [CourierDocumentType.idCard, CourierDocumentType.photo],
+        ),
+      );
+      await pumpCourier(
+        tester,
+        const CourierGate(),
+        await courierOverrides(api: api),
+      );
+      expect(
+        find.text('Reason: Please choose a vehicle type and resubmit'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widgetList<AgChip>(find.byType(AgChip)).map((c) => c.label),
+        ['Bicycle', 'Motorbike', 'Car'],
+      );
+      await tester.tap(find.text('Car'));
+      await tester.pumpAndSettle();
+      final save = find.text('Save');
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.profile!.vehicleType, VehicleType.car);
+
+      final submit = find.text('Submit for approval');
+      await tester.scrollUntilVisible(submit, 200);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('submit'));
+      expect(find.text('Application under review'), findsOneWidget);
+    });
+
     testWidgets('suspended cannot go online', (tester) async {
       final api = FakeCourierApi(
         courierProfile(status: CourierStatus.suspended),

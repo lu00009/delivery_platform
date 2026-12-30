@@ -24,14 +24,12 @@ String vehicleLabel(CoreLocalizations l, VehicleType v) => switch (v) {
   VehicleType.motorbike => l.vehicleMotorbike,
   VehicleType.car => l.vehicleCar,
   VehicleType.bajaj => l.vehicleBajaj,
-  VehicleType.onFoot => l.vehicleOnFoot,
   VehicleType.unknown => l.orderCourierTitle,
 };
 
 IconData vehicleIcon(VehicleType v) => switch (v) {
   VehicleType.bicycle => AgIcons.bicycle,
   VehicleType.car => AgIcons.car,
-  VehicleType.onFoot => AgIcons.personSimpleWalk,
   // Phosphor has no auto rickshaw: a bajaj gets the motorcycle.
   VehicleType.motorbike ||
   VehicleType.bajaj ||

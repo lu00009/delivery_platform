@@ -945,7 +945,7 @@ export interface paths {
          *
          *     409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422
          *     ``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or
-         *     insurance on a bicycle or on foot.
+         *     insurance on a bicycle.
          */
         post: operations["create_my_courier_api_v1_couriers_me_post"];
         delete?: never;
@@ -955,7 +955,7 @@ export interface paths {
          * Update My Courier
          * @description Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.
          *
-         *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot
+         *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle
          *     clears the plate number and the insurance.
          */
         patch: operations["update_my_courier_api_v1_couriers_me_patch"];
@@ -999,8 +999,8 @@ export interface paths {
          *     or, for a motorbike, bajaj or car, a plate number and the insurance policy
          *     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
          *     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
-         *     (``details.missing``) without ``id_card`` and ``photo``, plus
-         *     ``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus
+         *     (``details.missing``) without ``id_card``, ``photo`` and
+         *     ``vehicle_photo``, plus
          *     ``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``
          *     for a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
          */
@@ -9950,7 +9950,7 @@ export interface components {
             settings_version: number;
             /**
              * Eligible Vehicle Types
-             * @description Courier vehicles that may carry this parcel this far.
+             * @description Courier vehicles that may carry this parcel.
              */
             eligible_vehicle_types: components["schemas"]["VehicleType"][];
         };
@@ -9965,11 +9965,6 @@ export interface components {
              */
             enabled: boolean;
             sizes: components["schemas"]["ParcelSizesPricing-Input"];
-            /**
-             * On Foot Max Km
-             * @description Couriers on foot are eligible only up to this road distance.
-             */
-            on_foot_max_km: number | string;
             /** Free Wait Min */
             free_wait_min: number;
             /**
@@ -10003,11 +9998,6 @@ export interface components {
              */
             enabled: boolean;
             sizes: components["schemas"]["ParcelSizesPricing-Output"];
-            /**
-             * On Foot Max Km
-             * @description Couriers on foot are eligible only up to this road distance.
-             */
-            on_foot_max_km: number;
             /** Free Wait Min */
             free_wait_min: number;
             /**
@@ -12004,7 +11994,7 @@ export interface components {
          * VehicleType
          * @enum {string}
          */
-        VehicleType: "bicycle" | "motorbike" | "car" | "on_foot" | "bajaj";
+        VehicleType: "bicycle" | "motorbike" | "car" | "bajaj";
         /**
          * WaitStop
          * @description Where the courier waited: the pickup point, the drop-off, or back at the sender.

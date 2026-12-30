@@ -169,7 +169,7 @@ class CourierApi {
     VehicleType.motorbike => 'motorbike',
     VehicleType.car => 'car',
     VehicleType.bajaj => 'bajaj',
-    VehicleType.onFoot || VehicleType.unknown => 'on_foot',
+    VehicleType.unknown => throw ArgumentError.value(v, 'vehicle type'),
   };
 
   static String documentValue(CourierDocumentType t) => switch (t) {

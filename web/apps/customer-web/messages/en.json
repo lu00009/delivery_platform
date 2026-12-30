@@ -202,7 +202,7 @@
     "polling": "Reconnecting… updates every few seconds",
     "deliveryCode": "Give the courier this code:",
     "mapLabel": "Map of your delivery",
-    "vehicle": { "bicycle": "Bicycle", "motorbike": "Motorbike", "car": "Car", "bajaj": "Bajaj", "on_foot": "On foot" },
+    "vehicle": { "bicycle": "Bicycle", "motorbike": "Motorbike", "car": "Car", "bajaj": "Bajaj" },
     "callCourier": "Call",
     "findingCourier": "Finding a courier…",
     "subtotal": "Subtotal",

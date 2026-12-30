@@ -196,11 +196,6 @@ abstract final class AgIcons {
     fontFamily: _regular,
     fontPackage: _package,
   );
-  static const personSimpleWalk = IconData(
-    0xe73a,
-    fontFamily: _regular,
-    fontPackage: _package,
-  );
   static const phone = IconData(
     0xe3b8,
     fontFamily: _regular,

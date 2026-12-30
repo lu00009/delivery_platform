@@ -18,9 +18,8 @@ from app.modules.platform_settings.schemas import ParcelSettingsValues, ParcelSi
 
 METERS_PER_KM = 1_000
 
-# Sizes a courier on foot or on a bicycle can carry. Every other vehicle
-# (motorbike, car and any type added later) carries every size.
-ON_FOOT_SIZES = frozenset({ParcelSize.ENVELOPE, ParcelSize.SMALL})
+# Sizes a courier on a bicycle can carry. Every other vehicle (motorbike, car
+# and any type added later) carries every size.
 BICYCLE_SIZES = frozenset({ParcelSize.ENVELOPE, ParcelSize.SMALL, ParcelSize.MEDIUM})
 
 
@@ -64,22 +63,13 @@ def price_parcel(distance_m: int, size: ParcelSize, settings: ParcelSettingsValu
     )
 
 
-def eligible_vehicle_types(
-    distance_m: int, size: ParcelSize, settings: ParcelSettingsValues
-) -> list[VehicleType]:
-    """The vehicle types that may carry the parcel, in ``VehicleType`` order.
+def eligible_vehicle_types(size: ParcelSize) -> list[VehicleType]:
+    """The vehicle types that may carry a ``size`` parcel, in ``VehicleType`` order.
 
-    On foot: envelopes and small parcels, up to ``on_foot_max_km`` by road.
     Bicycle: every size but large. Every other vehicle: every size.
     """
-    eligible = []
-    for vehicle in VehicleType:
-        if vehicle == VehicleType.ON_FOOT:
-            ok = size in ON_FOOT_SIZES and distance_m <= _km_to_m(settings.on_foot_max_km)
-        elif vehicle == VehicleType.BICYCLE:
-            ok = size in BICYCLE_SIZES
-        else:
-            ok = True
-        if ok:
-            eligible.append(vehicle)
-    return eligible
+    return [
+        vehicle
+        for vehicle in VehicleType
+        if vehicle != VehicleType.BICYCLE or size in BICYCLE_SIZES
+    ]

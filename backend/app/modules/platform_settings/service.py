@@ -54,7 +54,6 @@ def _values(row: PlatformSettings) -> dict[str, Any]:
 # Parcel settings field -> column, for the fields that are not per size.
 _PARCEL_COLUMNS = {
     "enabled": "parcels_enabled",
-    "on_foot_max_km": "parcel_on_foot_max_km",
     "free_wait_min": "parcel_free_wait_min",
     "wait_fee_per_min_santim": "parcel_wait_fee_per_min_santim",
     "cancellation_fee_santim": "parcel_cancellation_fee_santim",

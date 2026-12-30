@@ -293,8 +293,7 @@
     "bicycle": "Bicycle",
     "motorbike": "Motorbike",
     "car": "Car",
-    "bajaj": "Bajaj",
-    "on_foot": "On foot"
+    "bajaj": "Bajaj"
   },
   "courierDocument": {
     "id_card": "ID card",
@@ -969,7 +968,6 @@
     "field": {
       "enabled": "Parcels enabled",
       "courier_share_bps": "Courier's share of the fee",
-      "on_foot_max_km": "Longest trip for couriers on foot",
       "free_wait_min": "Free wait",
       "wait_fee_per_min_santim": "Wait fee per minute after that",
       "cancellation_fee_santim": "Cancellation fee (to the courier)",

@@ -3726,7 +3726,7 @@
           "couriers"
         ],
         "summary": "Create My Courier",
-        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or\ninsurance on a bicycle or on foot.",
+        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or\ninsurance on a bicycle.",
         "operationId": "create_my_courier_api_v1_couriers_me_post",
         "requestBody": {
           "content": {
@@ -3801,7 +3801,7 @@
           "couriers"
         ],
         "summary": "Update My Courier",
-        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot\nclears the plate number and the insurance.",
+        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle\nclears the plate number and the insurance.",
         "operationId": "update_my_courier_api_v1_couriers_me_patch",
         "requestBody": {
           "content": {
@@ -3975,7 +3975,7 @@
           "couriers"
         ],
         "summary": "Submit My Courier",
-        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card`` and ``photo``, plus\n``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus\n``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``\nfor a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
+        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card``, ``photo`` and\n``vehicle_photo``, plus\n``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``\nfor a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
         "operationId": "submit_my_courier_api_v1_couriers_me_submit_post",
         "responses": {
           "200": {
@@ -33170,7 +33170,7 @@
             },
             "type": "array",
             "title": "Eligible Vehicle Types",
-            "description": "Courier vehicles that may carry this parcel this far."
+            "description": "Courier vehicles that may carry this parcel."
           }
         },
         "type": "object",
@@ -33197,20 +33197,6 @@
           "sizes": {
             "$ref": "#/components/schemas/ParcelSizesPricing-Input"
           },
-          "on_foot_max_km": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "On Foot Max Km",
-            "description": "Couriers on foot are eligible only up to this road distance."
-          },
           "free_wait_min": {
             "type": "integer",
             "maximum": 120.0,
@@ -33256,7 +33242,6 @@
         "required": [
           "enabled",
           "sizes",
-          "on_foot_max_km",
           "free_wait_min",
           "wait_fee_per_min_santim",
           "cancellation_fee_santim",
@@ -33277,11 +33262,6 @@
           "sizes": {
             "$ref": "#/components/schemas/ParcelSizesPricing-Output"
           },
-          "on_foot_max_km": {
-            "type": "number",
-            "title": "On Foot Max Km",
-            "description": "Couriers on foot are eligible only up to this road distance."
-          },
           "free_wait_min": {
             "type": "integer",
             "maximum": 120.0,
@@ -33327,7 +33307,6 @@
         "required": [
           "enabled",
           "sizes",
-          "on_foot_max_km",
           "free_wait_min",
           "wait_fee_per_min_santim",
           "cancellation_fee_santim",
@@ -37836,7 +37815,6 @@
           "bicycle",
           "motorbike",
           "car",
-          "on_foot",
           "bajaj"
         ],
         "title": "VehicleType"

@@ -14,8 +14,9 @@ import 'document_upload.dart';
 import 'image_pipeline.dart';
 
 /// The application while draft or rejected: details, the payout account,
-/// one tile per required document, and "Submit for approval". The gate shows it for a draft; it is
-/// pushed at `/application` from the rejected screen.
+/// one tile per required document, and "Submit for approval". The gate shows it
+/// for a draft; it is pushed at `/application` from the rejected screen. A
+/// courier sent back to draft sees the reason at the top.
 class ApplicationScreen extends ConsumerStatefulWidget {
   const ApplicationScreen({super.key});
 
@@ -111,6 +112,14 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AdamaGoSpace.s16),
             children: [
+              if (profile.rejectionReason?.trim() case final reason?
+                  when reason.isNotEmpty) ...[
+                AgBanner(
+                  message: l.courierRejectedReason(reason),
+                  tone: StatusTone.warning,
+                ),
+                const SizedBox(height: AdamaGoSpace.s12),
+              ],
               _DetailsCard(profile: profile),
               const SizedBox(height: AdamaGoSpace.s12),
               _PayoutAccountCard(account: account),

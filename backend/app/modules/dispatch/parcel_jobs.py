@@ -2,9 +2,8 @@
 
 A parcel searches for a courier while it is ``searching_courier`` without a
 courier (its payment succeeded). The pickup point is the sender's; only
-couriers whose vehicle can carry the size may be offered it, and on foot only
-up to ``on_foot_max_km`` (``parcels.pricing.eligible_vehicle_types``, with
-the settings version the parcel was priced with). Assigning a courier moves
+couriers whose vehicle can carry the size may be offered it
+(``parcels.pricing.eligible_vehicle_types``). Assigning a courier moves
 it to ``courier_assigned``; taking the courier away (an admin) moves it back
 to ``searching_courier``.
 """
@@ -23,7 +22,6 @@ from app.modules.orders.state_machine import Actor
 from app.modules.parcels import event_types, repository, state_machine
 from app.modules.parcels.models import ParcelAttentionReason, ParcelOrder, ParcelStatus
 from app.modules.parcels.pricing import eligible_vehicle_types
-from app.modules.platform_settings.service import parcel_settings_of_version
 
 _EVENT_TYPES: Final = {
     JobEvent.OFFERED: event_types.COURIER_OFFERED,
@@ -65,13 +63,12 @@ class ParcelJobs(JobSource[ParcelOrder]):
 
     async def describe(self, session: AsyncSession, row: ParcelOrder) -> CourierJob:
         pickup_lat, pickup_lng, drop_lat, drop_lng = await repository.coordinates(session, row.id)
-        settings = await parcel_settings_of_version(session, row.settings_version)
         return CourierJob(
             id=row.id,
             kind=self.kind,
             pickup=GeoPoint(pickup_lat, pickup_lng),
             dropoff=GeoPoint(drop_lat, drop_lng),
-            vehicle_types=frozenset(eligible_vehicle_types(row.distance_m, row.size, settings)),
+            vehicle_types=frozenset(eligible_vehicle_types(row.size)),
             earning_santim=row.courier_earning_santim,
         )
 

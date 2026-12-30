@@ -56,14 +56,12 @@ CANCELLATION_FEE: Final = 3_000
 FREE_WAIT_MIN: Final = 10
 WAIT_FEE_PER_MIN: Final = 200
 RETURN_FEE_BPS: Final = 5_000
-ON_FOOT_MAX_KM: Final = 2
 FLOW_SETTINGS: Final[dict[str, Any]] = {
     "enabled": True,
     "cancellation_fee_santim": CANCELLATION_FEE,
     "free_wait_min": FREE_WAIT_MIN,
     "wait_fee_per_min_santim": WAIT_FEE_PER_MIN,
     "return_fee_bps": RETURN_FEE_BPS,
-    "on_foot_max_km": ON_FOOT_MAX_KM,
 }
 
 

@@ -68,8 +68,17 @@ async def create_test_database(test_url: str) -> None:
         await maintenance.dispose()
 
 
-def run_migrations(connection: Connection) -> None:
-    """``alembic upgrade head`` on ``connection`` (call via ``AsyncConnection.run_sync``)."""
+def _alembic_config(connection: Connection) -> Config:
     config = Config(BACKEND_DIR / "alembic.ini")
     config.attributes["connection"] = connection
-    command.upgrade(config, "head")
+    return config
+
+
+def run_migrations(connection: Connection, revision: str = "head") -> None:
+    """``alembic upgrade`` on ``connection`` (call via ``AsyncConnection.run_sync``)."""
+    command.upgrade(_alembic_config(connection), revision)
+
+
+def revert_migrations(connection: Connection, revision: str) -> None:
+    """``alembic downgrade`` on ``connection`` (call via ``AsyncConnection.run_sync``)."""
+    command.downgrade(_alembic_config(connection), revision)

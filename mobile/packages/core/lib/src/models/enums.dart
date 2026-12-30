@@ -153,7 +153,6 @@ enum VehicleType {
   bicycle,
   motorbike,
   car,
-  onFoot,
 
   /// A three-wheeled auto rickshaw.
   bajaj,
@@ -212,7 +211,7 @@ enum CourierDocumentType {
   /// The vehicle's insurance certificate.
   insurance,
 
-  /// A picture of the vehicle itself; every vehicle but on foot.
+  /// A picture of the vehicle itself.
   vehiclePhoto,
   @JsonValue('__unknown__')
   unknown,

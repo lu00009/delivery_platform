@@ -47,7 +47,6 @@ def parcel_body(**overrides: Any) -> dict[str, Any]:
             "medium": size(7_000, 2.0, 1_500, 35_000),
             "large": size(10_000, 2.0, 2_000, 50_000),
         },
-        "on_foot_max_km": 3.0,
         "free_wait_min": 10,
         "wait_fee_per_min_santim": 200,
         "cancellation_fee_santim": 3_000,
@@ -159,7 +158,7 @@ async def test_the_general_put_body_is_unchanged(
         {"return_fee_bps": -1},
         {"max_declared_value_santim": 10_000_001},
         {"free_wait_min": 121},
-        {"on_foot_max_km": 3.005},
+        {"on_foot_max_km": 3.0},  # removed: couriers on foot no longer exist
         {"enabled": None},
         {"surprise": 1},
         {

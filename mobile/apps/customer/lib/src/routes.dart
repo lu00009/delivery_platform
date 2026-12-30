@@ -33,7 +33,7 @@ import 'search/search_screen.dart';
 ///
 /// - `/welcome`: language, the first step on a new install;
 /// - `/location`: delivery location (GPS, map or saved address);
-/// - `/location/map`: map picker, returns a [GeoPoint];
+/// - `/location/map`: map picker, returns a [PickedPoint];
 /// - `/search`;
 /// - `/m/:idOrSlug`: a merchant and its menu;
 /// - `/cart`;
@@ -45,7 +45,7 @@ import 'search/search_screen.dart';
 ///   receipt, cancel, rating); `/orders/:id/complaint`: report a problem
 ///   (`extra` is the order's short code, if known);
 /// - `/send`: send a package (AdamaGo Send); `/send/map` picks a point and
-///   returns a [GeoPoint];
+///   returns a [PickedPoint];
 /// - `/parcels/:id`: one package (tracking, receipt, photos, cancel);
 /// - `/profile`: the account menu; `/profile/edit`, `/profile/addresses`,
 ///   `/profile/language`, `/profile/theme` and `/profile/help` (report a

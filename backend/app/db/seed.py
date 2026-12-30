@@ -8,9 +8,11 @@ Creates, in one transaction:
 - two approved couriers;
 - one customer on the dev test phone (+251900000000, OTP 000000 in dev) with
   a default address;
-- an active delivery zone covering central Adama, so checkout has a zone.
+- an active delivery zone covering central Adama, so checkout has a zone;
+- about 30 landmarks for place search, all flagged "to verify".
 
-Running it again changes nothing: it stops if the seed merchants exist.
+Running it again changes nothing: it stops if the seed merchants exist, and
+adds the landmarks only when there are none.
 Users are matched by phone, so a phone already used by someone with another
 role is an error rather than a silent role change.
 """
@@ -21,6 +23,7 @@ from datetime import date, time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.seed_landmarks import seed_landmarks
 from app.modules.addresses.models import Address, AddressLabel
 from app.modules.addresses.repository import point
 from app.modules.auth.service import DEV_TEST_PHONE
@@ -288,6 +291,8 @@ class SeedResult:
     couriers: int = 0
     customers: int = 0
     zones: int = 0
+    # Seeded on their own, so also when ``created`` is False.
+    landmarks: int = 0
 
 
 async def _user(session: AsyncSession, phone: str, role: UserRole, full_name: str) -> User:
@@ -470,9 +475,10 @@ async def _zone(session: AsyncSession) -> int:
 
 async def seed_dev(session: AsyncSession) -> SeedResult:
     """Insert the development data in ``session`` (the caller commits)."""
+    landmarks = await seed_landmarks(session)
     slugs = [m.slug for m in MERCHANTS]
     if await session.scalar(select(Merchant.id).where(Merchant.slug.in_(slugs))) is not None:
-        return SeedResult(created=False)
+        return SeedResult(created=False, landmarks=landmarks)
     categories = await _categories(session)
     products = 0
     for spec in MERCHANTS:
@@ -487,4 +493,5 @@ async def seed_dev(session: AsyncSession) -> SeedResult:
         couriers=couriers,
         customers=1,
         zones=zones,
+        landmarks=landmarks,
     )

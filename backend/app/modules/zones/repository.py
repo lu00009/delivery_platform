@@ -113,3 +113,35 @@ async def active_zone_name_at(
         .limit(1)
     )
     return name
+
+
+async def points_in_active_zones(
+    session: AsyncSession, points: Sequence[tuple[float, float]]
+) -> list[bool]:
+    """Whether each ``(latitude, longitude)`` is in an active zone."""
+
+    def covered(latitude: float, longitude: float) -> Any:
+        here: Any = cast(
+            func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), WGS84_SRID),
+            Geography(geometry_type="POINT", srid=WGS84_SRID),
+        )
+        return exists().where(
+            DeliveryZone.is_active.is_(True), func.ST_Covers(DeliveryZone.polygon, here)
+        )
+
+    row = (await session.execute(select(*(covered(lat, lng) for lat, lng in points)))).one()
+    return [bool(value) for value in row]
+
+
+async def active_bounds(session: AsyncSession) -> tuple[float, float, float, float] | None:
+    box = func.ST_Extent(func.geometry(DeliveryZone.polygon))
+    row = (
+        await session.execute(
+            select(
+                func.ST_XMin(box), func.ST_YMin(box), func.ST_XMax(box), func.ST_YMax(box)
+            ).where(DeliveryZone.is_active.is_(True))
+        )
+    ).one()
+    if row[0] is None:
+        return None
+    return (float(row[0]), float(row[1]), float(row[2]), float(row[3]))

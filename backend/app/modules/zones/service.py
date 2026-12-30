@@ -11,6 +11,7 @@ self-intersection). Edits and deletes lock the zone row.
 
 import json
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -169,3 +170,15 @@ async def check_point(session: AsyncSession, latitude: float, longitude: float) 
 async def area_name(session: AsyncSession, latitude: float, longitude: float) -> str | None:
     """A rough place name for the point (its active zone), safe to show before an address."""
     return await repository.active_zone_name_at(session, latitude, longitude)
+
+
+async def are_points_served(
+    session: AsyncSession, points: Sequence[tuple[float, float]]
+) -> list[bool]:
+    """``is_point_served`` for several ``(latitude, longitude)`` points, in one query."""
+    return await repository.points_in_active_zones(session, points) if points else []
+
+
+async def active_bounds(session: AsyncSession) -> tuple[float, float, float, float] | None:
+    """(west, south, east, north) around every active zone; None when there is none."""
+    return await repository.active_bounds(session)

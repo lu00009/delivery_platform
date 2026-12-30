@@ -25,6 +25,8 @@ GoogleAuthProvider = Literal["google", "fake"]
 PaymentProviderSetting = Literal["chapa", "fake"]
 # fcm: Firebase Cloud Messaging HTTP v1. fake: log and record pushes (dev only).
 PushProviderSetting = Literal["fcm", "fake"]
+# Place search besides our own landmarks (app/core/geocoder.py). none: no external search.
+GeocoderProviderSetting = Literal["photon", "maptiler", "google", "none"]
 
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
@@ -89,6 +91,13 @@ class Settings(BaseSettings):
     # its project_id names the Firebase project.
     fcm_service_account_json: SecretStr | None = None
 
+    geocoder_provider: GeocoderProviderSetting = "none"
+    # The public Photon server is for light use; point this at your own in production.
+    photon_base_url: str = "https://photon.komoot.io"
+    # Required for maptiler / google. Server-side keys: never put them in an app.
+    maptiler_api_key: SecretStr | None = None
+    google_geocoding_api_key: SecretStr | None = None
+
     storage_provider: StorageProvider = "s3"
     # Required when STORAGE_PROVIDER=cloudinary:
     # cloudinary://<api_key>:<api_secret>@<cloud_name>[/<folder>].
@@ -130,6 +139,8 @@ class Settings(BaseSettings):
         "chapa_webhook_secret",
         "fcm_service_account_json",
         "cloudinary_url",
+        "maptiler_api_key",
+        "google_geocoding_api_key",
         mode="before",
     )
     @classmethod
@@ -209,6 +220,14 @@ class Settings(BaseSettings):
         # The fake adapter never reaches a phone: fine for testing, never in production.
         if self.push_provider == "fake" and self.env == "prod":
             raise ValueError("PUSH_PROVIDER must not be 'fake' when ENV=prod")
+        return self
+
+    @model_validator(mode="after")
+    def _check_geocoder(self) -> "Settings":
+        if self.geocoder_provider == "maptiler" and self.maptiler_api_key is None:
+            raise ValueError("MAPTILER_API_KEY is required when GEOCODER_PROVIDER=maptiler")
+        if self.geocoder_provider == "google" and self.google_geocoding_api_key is None:
+            raise ValueError("GOOGLE_GEOCODING_API_KEY is required when GEOCODER_PROVIDER=google")
         return self
 
     @model_validator(mode="after")

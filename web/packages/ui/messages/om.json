@@ -78,5 +78,18 @@
     "system": "Akka meeshaa",
     "light": "Ifaa",
     "dark": "Dukkana"
+  },
+  "places": {
+    "label": "Bakka barbaadi",
+    "placeholder": "Yuunivarsiitii, hoteela, hospitaala…",
+    "signIn": "Bakka barbaaduuf seenaa. Kaartaa ammas fayyadamuu dandeessu.",
+    "searching": "Barbaadaa jira…",
+    "results": "Bakkeewwan argaman",
+    "recent": "Barbaacha dhiyoo",
+    "empty": "Bakki argame hin jiru. Maqaa biraa yaalaa, ykn mallattoo kaartaa irra kaa'aa.",
+    "retry": "Irra deebi'ii yaali",
+    "outside": "Naannoo geejjibaan ala",
+    "outsidePin": "Bakki kun naannoo itti geessinuun ala. Mallattoo gara keessaatti socho'saa.",
+    "near": "{name} bira"
   }
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { choiceVariants } from "@adamago/ui/components/choice";
-import { Field } from "@adamago/ui/components/field";
+import { Field, FieldError } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
+import { PlaceSearch } from "@adamago/ui/components/place-search";
+import { useInZone, usePinName } from "@adamago/ui/lib/use-places";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Crosshair } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -13,6 +15,7 @@ import { useId, useState } from "react";
 
 import { browserApi } from "@/lib/browser-api";
 import { DEFAULT_LOCATION } from "@/lib/location";
+import { useSession } from "@/lib/session";
 
 import { useDeliveryLocation } from "./address-picker";
 
@@ -24,7 +27,9 @@ const LABELS: Schemas["AddressLabel"][] = ["home", "work", "other"];
 export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas["AddressOut"]) => void; onCancel?: () => void }) {
   const t = useTranslations("address");
   const tLocation = useTranslations("location");
+  const tPlaces = useTranslations("places");
   const client = useQueryClient();
+  const session = useSession();
   const chosen = useDeliveryLocation();
   const [point, setPoint] = useState(chosen ?? DEFAULT_LOCATION);
   const [label, setLabel] = useState<Schemas["AddressLabel"]>("home");
@@ -32,6 +37,8 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
   const [landmark, setLandmark] = useState("");
   const [instructions, setInstructions] = useState("");
   const [showErrors, setShowErrors] = useState(false);
+  const pinName = usePinName(browserApi, point);
+  const inZone = useInZone(browserApi, point);
   const ids = { text: useId(), landmark: useId(), instructions: useId() };
 
   const save = useMutation({
@@ -84,6 +91,15 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
           </button>
         ))}
       </div>
+      <PlaceSearch
+        api={browserApi}
+        near={point}
+        userId={session.data?.user_id ?? null}
+        onSelect={(place) => {
+          setPoint({ lat: place.lat, lng: place.lng });
+          setText(place.name);
+        }}
+      />
       <Button
         type="button"
         variant="secondary"
@@ -105,10 +121,14 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
       <MapView
         label={tLocation("mapLabel")}
         center={point}
-        markers={[{ id: "pin", kind: "pin", lat: point.lat, lng: point.lng, label: tLocation("pinnedLocation") }]}
+        markers={[{ id: "pin", kind: "pin", lat: point.lat, lng: point.lng, label: pinName ?? tLocation("pinnedLocation") }]}
         onPick={setPoint}
       />
+      <p aria-live="polite" className="text-body-sm">
+        {pinName ?? tLocation("pinnedLocation")}
+      </p>
       <p className="text-caption text-text-secondary">{tLocation("pinHint")}</p>
+      {inZone === false ? <FieldError>{tPlaces("outsidePin")}</FieldError> : null}
       <Field id={ids.text} label={t("text")} error={showErrors && !text.trim() ? t("textRequired") : null}>
         <Input
           id={ids.text}
@@ -128,7 +148,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Schemas[
         <Input id={ids.instructions} maxLength={500} value={instructions} onChange={(event) => { setInstructions(event.target.value); }} />
       </Field>
       <div className="flex gap-2">
-        <Button type="submit" disabled={save.isPending} className="flex-1">
+        <Button type="submit" disabled={save.isPending || inZone === false} className="flex-1">
           {t("save")}
         </Button>
         {onCancel ? (

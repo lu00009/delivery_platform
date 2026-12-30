@@ -309,6 +309,30 @@
   "@locationCurrent": {},
   "locationPinned": "Pinned location",
   "@locationPinned": {},
+  "placeSearchLabel": "Search for a place",
+  "@placeSearchLabel": {},
+  "placeSearchHint": "University, hotel, hospital…",
+  "@placeSearchHint": {},
+  "placeSearchClear": "Clear search",
+  "@placeSearchClear": {},
+  "placeSearchSearching": "Searching…",
+  "@placeSearchSearching": {},
+  "placeSearchEmpty": "No places found. Try another name, or move the pin on the map.",
+  "@placeSearchEmpty": {},
+  "placeSearchRecent": "Recent searches",
+  "@placeSearchRecent": {},
+  "placeOutside": "Outside delivery area",
+  "@placeOutside": {},
+  "placePinOutside": "This point is outside our delivery area. Move the pin inside it.",
+  "@placePinOutside": {},
+  "placeNear": "Near {name}",
+  "@placeNear": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "locationMapTitle": "Pick delivery location",
   "@locationMapTitle": {},
   "locationMapHint": "Move the map to put the pin on your door.",
@@ -1694,8 +1718,6 @@
   "@parcelDropoffSetPin": {},
   "parcelDropoffChangePin": "Change the pin",
   "@parcelDropoffChangePin": {},
-  "parcelDropoffPinSet": "Pin set on the map",
-  "@parcelDropoffPinSet": {},
   "parcelDropoffPinRequired": "Set the drop-off point on the map.",
   "@parcelDropoffPinRequired": {},
   "parcelRecipient": "Recipient",

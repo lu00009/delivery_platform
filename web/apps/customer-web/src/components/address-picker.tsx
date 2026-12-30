@@ -7,6 +7,8 @@ import { Field, FieldError } from "@adamago/ui/components/field";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
+import { PlaceSearch } from "@adamago/ui/components/place-search";
+import { useInZone, usePinName } from "@adamago/ui/lib/use-places";
 import { useQuery } from "@tanstack/react-query";
 import { Crosshair, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -25,6 +27,9 @@ import { useSession } from "@/lib/session";
 
 
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), { ssr: false });
+
+/** The location cookie keeps this much of a name (lib/location.ts). */
+const LABEL_MAX = 120;
 
 const LOCATION_EVENT = "ag-location-change";
 
@@ -99,6 +104,7 @@ export function AddressPicker({ open, onClose }: { open: boolean; onClose: () =>
 
 function PickerBody({ onClose }: { onClose: () => void }) {
   const t = useTranslations("location");
+  const tPlaces = useTranslations("places");
   const router = useRouter();
   const session = useSession();
   const current = useDeliveryLocation();
@@ -106,6 +112,8 @@ function PickerBody({ onClose }: { onClose: () => void }) {
   const [label, setLabel] = useState(() => readLocationCookie()?.label ?? "");
   const [geo, setGeo] = useState<GeoState>("idle");
   const labelId = useId();
+  const pinName = usePinName(browserApi, point);
+  const inZone = useInZone(browserApi, point);
 
   const addresses = useQuery({
     queryKey: ["addresses"],
@@ -139,6 +147,16 @@ function PickerBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
+      <PlaceSearch
+        api={browserApi}
+        near={point}
+        userId={session.data?.user_id ?? null}
+        onSelect={(place) => {
+          setPoint({ lat: place.lat, lng: place.lng });
+          setLabel(place.name.slice(0, LABEL_MAX));
+        }}
+      />
+
       {addresses.data && addresses.data.items.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-label">{t("savedAddresses")}</h3>
@@ -178,14 +196,18 @@ function PickerBody({ onClose }: { onClose: () => void }) {
       <MapView
         label={t("mapLabel")}
         center={point}
-        markers={[{ id: "pin", kind: "pin", lat: point.lat, lng: point.lng, label: t("pinnedLocation") }]}
+        markers={[{ id: "pin", kind: "pin", lat: point.lat, lng: point.lng, label: pinName ?? t("pinnedLocation") }]}
         onPick={setPoint}
       />
+      <p aria-live="polite" className="text-body-sm">
+        {pinName ?? t("pinnedLocation")}
+      </p>
+      {inZone === false ? <FieldError>{tPlaces("outsidePin")}</FieldError> : null}
 
       <Field id={labelId} label={t("labelField")}>
         <Input
           id={labelId}
-          maxLength={120}
+          maxLength={LABEL_MAX}
           placeholder={t("labelPlaceholder")}
           value={label}
           onChange={(event) => {
@@ -196,8 +218,10 @@ function PickerBody({ onClose }: { onClose: () => void }) {
 
       <Button
         type="button"
+        disabled={inZone === false}
         onClick={() => {
-          save(label.trim() ? { ...point, label: label.trim() } : point);
+          const name = label.trim() || pinName;
+          save({ lat: point.lat, lng: point.lng, ...(name ? { label: name.slice(0, LABEL_MAX) } : {}) });
         }}
       >
         {t("save")}

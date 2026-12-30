@@ -16,6 +16,7 @@ from app.modules.couriers import models as couriers_models
 from app.modules.deliveries import models as deliveries_models
 from app.modules.devices import models as devices_models
 from app.modules.dispatch import models as dispatch_models
+from app.modules.geo import models as geo_models
 from app.modules.idempotency import models as idempotency_models
 from app.modules.ledger import models as ledger_models
 from app.modules.merchants import models as merchants_models
@@ -45,6 +46,7 @@ __all__ = [
     "deliveries_models",
     "devices_models",
     "dispatch_models",
+    "geo_models",
     "idempotency_models",
     "ledger_models",
     "merchants_models",

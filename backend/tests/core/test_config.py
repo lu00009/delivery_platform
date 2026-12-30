@@ -290,6 +290,23 @@ def test_fake_push_provider_allowed_outside_prod_without_a_service_account(env: 
     assert settings.fcm_service_account_json is None
 
 
+@pytest.mark.parametrize(
+    ("provider", "name"),
+    [("maptiler", "maptiler_api_key"), ("google", "google_geocoding_api_key")],
+)
+def test_geocoder_provider_requires_its_key(provider: str, name: str) -> None:
+    with pytest.raises(ValidationError, match=name.upper()):
+        make_settings(geocoder_provider=provider, **{name: ""})
+
+    assert make_settings(geocoder_provider=provider, **{name: "key"}).geocoder_provider == provider
+
+
+def test_geocoder_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GEOCODER_PROVIDER", raising=False)
+
+    assert make_settings().geocoder_provider == "none"
+
+
 def test_startup_error_names_each_missing_variable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OTP_HASH_SECRET", raising=False)
     monkeypatch.delenv("JWT_REFRESH_SECRET", raising=False)

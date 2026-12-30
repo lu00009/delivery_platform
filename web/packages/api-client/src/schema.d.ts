@@ -1682,6 +1682,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Places
+         * @description At most 8 places matching ``q``, small typos allowed; those near the point first.
+         *
+         *     Landmarks, then the user's saved addresses and recent drop-offs, then an
+         *     outside geocoder (skipped when it fails). Places outside the delivery area
+         *     come last with ``in_zone`` false. Names are in the ``Accept-Language``
+         *     (``am``, ``om``, ``en``), else the account's language. 30 per minute per user.
+         */
+        get: operations["search_places_api_v1_geo_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reverse Geocode
+         * @description A name for a pin: the nearest landmark, else the delivery zone. No authentication.
+         */
+        get: operations["reverse_geocode_api_v1_geo_reverse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/landmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Landmarks
+         * @description Every landmark, inactive ones included, by English name.
+         */
+        get: operations["list_landmarks_api_v1_admin_landmarks_get"];
+        put?: never;
+        /**
+         * Create Landmark
+         * @description 422 ``OUT_OF_RANGE`` for a point outside Ethiopia. Audited.
+         */
+        post: operations["create_landmark_api_v1_admin_landmarks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/landmarks/{landmark_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Landmark */
+        get: operations["get_landmark_api_v1_admin_landmarks__landmark_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Landmark
+         * @description Only the fields sent change. ``is_active`` false hides it from search. Audited.
+         */
+        patch: operations["update_landmark_api_v1_admin_landmarks__landmark_id__patch"];
+        trace?: never;
+    };
     "/api/v1/cart": {
         parameters: {
             query?: never;
@@ -7269,6 +7359,28 @@ export interface components {
          * @enum {string}
          */
         ExportStatus: "pending" | "running" | "ready" | "failed";
+        /** FoundPlaceOut */
+        FoundPlaceOut: {
+            /** Name */
+            name: string;
+            /**
+             * Area
+             * @description Where it is, e.g. the zone or neighbourhood.
+             */
+            area: string | null;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            source: components["schemas"]["PlaceSource"];
+            /** @description Landmarks only. */
+            category: components["schemas"]["LandmarkCategory"] | null;
+            /**
+             * In Zone
+             * @description False: outside every active delivery zone.
+             */
+            in_zone: boolean;
+        };
         /**
          * GeoJsonPolygon
          * @description A GeoJSON Polygon geometry (RFC 7946): the outer ring first, then any holes.
@@ -7454,6 +7566,98 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * LandmarkCategory
+         * @enum {string}
+         */
+        LandmarkCategory: "university" | "school" | "hospital" | "bus_station" | "train_station" | "hotel" | "market" | "government_office" | "bank" | "place_of_worship" | "area" | "other";
+        /** LandmarkCreateIn */
+        LandmarkCreateIn: {
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am?: string | null;
+            /** Name Om */
+            name_om?: string | null;
+            /**
+             * Aliases
+             * @default []
+             */
+            aliases: string[];
+            category: components["schemas"]["LandmarkCategory"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Needs Verification
+             * @default false
+             */
+            needs_verification: boolean;
+        };
+        /** LandmarkOut */
+        LandmarkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am: string | null;
+            /** Name Om */
+            name_om: string | null;
+            /** Aliases */
+            aliases: string[];
+            category: components["schemas"]["LandmarkCategory"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Needs Verification */
+            needs_verification: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * LandmarkUpdateIn
+         * @description Only the fields sent change. Null clears ``name_am`` and ``name_om``.
+         */
+        LandmarkUpdateIn: {
+            /** Name En */
+            name_en?: string | null;
+            /** Name Am */
+            name_am?: string | null;
+            /** Name Om */
+            name_om?: string | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            category?: components["schemas"]["LandmarkCategory"] | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Needs Verification */
+            needs_verification?: boolean | null;
         };
         /**
          * Language
@@ -9354,6 +9558,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[LandmarkOut] */
+        Page_LandmarkOut_: {
+            /** Items */
+            items: components["schemas"]["LandmarkOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[MerchantCardOut] */
         Page_MerchantCardOut_: {
             /** Items */
@@ -10649,6 +10870,24 @@ export interface components {
              */
             created_at: string;
         };
+        /** PlaceSearchOut */
+        PlaceSearchOut: {
+            /**
+             * Items
+             * @description At most 8; the places we deliver to first.
+             */
+            items: components["schemas"]["FoundPlaceOut"][];
+            /**
+             * Attribution
+             * @description Credit to show under the results when some come from an outside provider.
+             */
+            attribution: string | null;
+        };
+        /**
+         * PlaceSource
+         * @enum {string}
+         */
+        PlaceSource: "landmark" | "saved_address" | "recent" | "geocoder";
         /** PlatformSettingsOut */
         PlatformSettingsOut: {
             /**
@@ -11582,6 +11821,25 @@ export interface components {
          * @enum {string}
          */
         ReportKind: "sales" | "merchants" | "couriers" | "cancellations" | "commission" | "settlement";
+        /**
+         * ReverseOut
+         * @description ``name`` and ``source`` are null when nothing is known about the point.
+         */
+        ReverseOut: {
+            /** Name */
+            name: string | null;
+            source: components["schemas"]["ReverseSource"] | null;
+            /**
+             * Distance M
+             * @description To the landmark; null for an area.
+             */
+            distance_m: number | null;
+        };
+        /**
+         * ReverseSource
+         * @enum {string}
+         */
+        ReverseSource: "landmark" | "area";
         /** ReviewCreateIn */
         ReviewCreateIn: {
             /** @description Rate the order's merchant or its courier. */
@@ -17793,6 +18051,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZoneCheckOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_places_api_v1_geo_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                lat: number;
+                lng: number;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSearchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reverse_geocode_api_v1_geo_reverse_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReverseOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_landmarks_api_v1_admin_landmarks_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: components["schemas"]["LandmarkCategory"] | null;
+                is_active?: boolean | null;
+                needs_verification?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LandmarkOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_landmark_api_v1_admin_landmarks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandmarkCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_landmark_api_v1_admin_landmarks__landmark_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                landmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_landmark_api_v1_admin_landmarks__landmark_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                landmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandmarkUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Unprocessable Entity */

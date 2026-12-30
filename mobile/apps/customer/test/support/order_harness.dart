@@ -17,7 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'checkout_harness.dart'
-    show FakePaymentApi, FakePaymentLauncher, pumpABit, testConfig;
+    show FakePaymentApi, FakePaymentLauncher, FakeZoneApi, pumpABit, testConfig;
 import 'harness.dart';
 import 'parcel_harness.dart';
 
@@ -283,6 +283,9 @@ class OrderFakes {
     await events.close();
     await status.close();
   }
+
+  final geo = FakeGeoApi();
+  final zones = FakeZoneApi();
 }
 
 /// Pumps the customer routes at [location] with [fakes]. With [signedIn]
@@ -358,6 +361,8 @@ Future<(GoRouter, ProviderContainer)> pumpOrderApp(
     cartApiProvider.overrideWithValue(FakeCartApi()),
     parcelApiProvider.overrideWithValue(fakes.parcels),
     paymentApiProvider.overrideWithValue(fakes.payments),
+    geoApiProvider.overrideWithValue(fakes.geo),
+    zoneApiProvider.overrideWithValue(fakes.zones),
     paymentLauncherProvider.overrideWithValue(fakes.launcher),
     uploadApiProvider.overrideWithValue(fakes.uploads),
     contactPickerProvider.overrideWithValue(fakes.contacts),

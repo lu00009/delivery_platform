@@ -233,6 +233,22 @@ async def test_amount_mismatch_is_held_for_review(
 
 
 @respx.mock
+async def test_chapas_fee_on_top_is_not_a_mismatch(
+    db_session: AsyncSession,
+    db_sessionmaker: Sessions,
+    checkout: Checkout,
+    payment: Payment,
+    chapa: ChapaProvider,
+) -> None:
+    await _chapa_payment(db_session, payment)
+    _mock_verify(payment.tx_ref, amount=GROUP_TOTAL + 1_151, service_fee=1_151)
+    await service.verify_payment(db_sessionmaker, chapa, payment.id, datetime.now(UTC))
+    payment = await fresh(db_session, payment)
+    assert (payment.status, payment.amount_mismatch) == (PaymentStatus.SUCCEEDED, False)
+    assert payment.amount_santim == GROUP_TOTAL  # the fee is not our money
+
+
+@respx.mock
 async def test_wrong_currency_is_a_mismatch(
     db_session: AsyncSession,
     db_sessionmaker: Sessions,

@@ -32,11 +32,15 @@ docker compose -f infra/docker-compose.dev.yml --env-file .env exec api python -
 
 It starts a 10 ETB payment, prints the checkout URL, waits up to 10 minutes for you to pay, verifies the payment, refunds it and verifies the refund. Pay with a [test number](https://docs.chapa.global/docs/v2/testing/testing-mobile), such as telebirr `251900000000`. It accepts test keys only and writes nothing to the database.
 
+On 2026-12-30 these steps all worked with a test key; the refund succeeded at once.
+
 ## How a payment works
 
 1. `POST /payments/initiate` calls Chapa's `POST /payments/hosted` and returns `checkout_url`. Chapa counts in cents of a birr, which are our santim, so amounts are sent unchanged. Name, email and phone are sent only when known and valid.
 2. Two things can report a result: the webhook and the reconciliation job (every 2 minutes). Neither is believed. Each one only makes the worker call `GET /payments/{reference}/verify`.
-3. The payment becomes `succeeded` only if Chapa says `SUCCESS` for exactly our amount in ETB. Any other amount or currency is held with `amount_mismatch` for a person to review, and raises a Sentry alert.
+3. The payment becomes `succeeded` only if Chapa says `SUCCESS` for exactly our amount in ETB, or exactly our amount plus Chapa's fee (`service_fee`, see below). Any other amount or currency is held with `amount_mismatch` for a person to review, and raises a Sentry alert.
+
+**Chapa's fee** can be added to what the customer pays, so they are charged more than our app shows: a 10.00 ETB test payment was charged as 10.25, with a fee of 0.25. We record 10.00, and a refund returns 10.00, not the fee.
 
 Webhooks are stored, answered with 200 at once and processed in Celery. A repeated event changes nothing.
 
@@ -84,8 +88,9 @@ A signature of the secret alone does not prove what the body says. That is accep
 Chapa's docs do not settle these. Check them in test mode:
 
 - What a checkout that was opened but not paid is called. We keep `INCOMPLETE` open until our own 30-minute timeout, because the docs do not say whether the customer can still pay.
-- Whether the verified `amount` is always the amount we asked for, also when the customer pays Chapa's fee. If not, such a payment is held for review.
 - How long Chapa remembers an `Idempotency-Key`. Our retries happen within a minute.
 - How often and for how long a failed webhook is sent again.
-- Whether refunds in test mode ever move past `PENDING`.
+- Where to choose who pays Chapa's fee, the customer or us. Look in the dashboard's settings or ask Chapa.
+- Whether live refunds also succeed at once, as they do in test mode, or stay `PENDING` for a while. Both are handled.
+- What webhooks from Chapa really contain. None has been received yet; the code follows the docs.
 - Limits on the length of customer names, `customization[title]` and `customization[description]`.

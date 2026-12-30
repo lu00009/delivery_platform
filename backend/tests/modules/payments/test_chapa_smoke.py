@@ -16,7 +16,7 @@ REF_ID = "REF1766492180842"
 NOT_FOUND = {"status": "error", "message": "Payment not found", "error": {"code": "NOT_FOUND"}}
 
 
-def _mock_chapa(*, amount: int = 1000, refund_status: str = "PENDING") -> respx.Route:
+def _mock_chapa(*, amount: int = 1025, refund_status: str = "PENDING") -> respx.Route:
     respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
         200, json={"status": "success", "data": {"checkout_url": "https://checkout.test/CHsmoke"}}
     )
@@ -27,6 +27,7 @@ def _mock_chapa(*, amount: int = 1000, refund_status: str = "PENDING") -> respx.
             "status": "SUCCESS",
             "amount": amount,
             "currency": "ETB",
+            "service_fee": 25,
             "merchant_reference": request.url.path.split("/")[-2],
             "chapa_reference": "CHsmoke",
         }
@@ -50,7 +51,7 @@ async def test_smoke_pays_verifies_and_refunds(
     assert await run_chapa_smoke(chapa, wait_seconds=5, poll_seconds=0) == 0
     out = capsys.readouterr().out
     assert "https://checkout.test/CHsmoke" in out
-    assert "succeeded, 10.00 ETB, reference CHsmoke" in out
+    assert "succeeded, 10.25 ETB (Chapa's fee 0.25), reference CHsmoke" in out
     assert "verified: pending" in out
     assert refund.call_count == 1
 

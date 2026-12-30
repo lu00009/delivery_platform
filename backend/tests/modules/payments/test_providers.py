@@ -17,6 +17,7 @@ from app.modules.payments.providers import (
     FakeProvider,
     RefundResult,
     VerifiedStatus,
+    VerifyResult,
     match_chapa_signature,
     santim_to_etb,
     whole_santim,
@@ -56,6 +57,7 @@ def _verify_body(**data: object) -> dict[str, object]:
         "status": "SUCCESS",
         "amount": 46_050,
         "currency": "ETB",
+        "service_fee": 1_151,
         "chapa_reference": "CHfu4bAbF9Wn",
     }
     fields.update(data)
@@ -211,7 +213,31 @@ async def test_chapa_verify_success(chapa: ChapaProvider) -> None:
     assert result.status == VerifiedStatus.SUCCEEDED
     assert result.amount_santim == 46_050
     assert result.currency == "ETB"
+    assert result.fee_santim == 1_151
     assert result.provider_reference == "CHfu4bAbF9Wn"
+
+
+@pytest.mark.parametrize(
+    ("amount", "fee", "currency", "paid"),
+    [
+        (1000, None, "ETB", True),
+        (1000, 25, "ETB", True),  # we pay the fee
+        (1025, 25, "ETB", True),  # the customer pays it, as a real test payment showed
+        (1025, None, "ETB", False),
+        (1026, 25, "ETB", False),
+        (1001, 25, "ETB", False),
+        (975, 25, "ETB", False),
+        (None, 25, "ETB", False),
+        (1000, None, "USD", False),
+    ],
+)
+def test_only_the_exact_amount_or_that_plus_the_fee_pays(
+    amount: int | None, fee: int | None, currency: str, paid: bool
+) -> None:
+    result = VerifyResult(
+        VerifiedStatus.SUCCEEDED, amount_santim=amount, fee_santim=fee, currency=currency
+    )
+    assert result.pays(1000) is paid
 
 
 @respx.mock

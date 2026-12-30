@@ -197,16 +197,13 @@ async def run_chapa_smoke(
         await asyncio.sleep(poll_seconds)
         paid = await provider.verify(payment.tx_ref)
     amount = santim_to_etb(paid.amount_santim) if paid.amount_santim is not None else "?"
+    fee = santim_to_etb(paid.fee_santim or 0)
     print(
-        f"payment:  {paid.status.value}, {amount} {paid.currency}, "
+        f"payment:  {paid.status.value}, {amount} {paid.currency} (Chapa's fee {fee}), "
         f"reference {paid.provider_reference}"
     )
-    if (paid.status, paid.amount_santim, paid.currency) != (
-        VerifiedStatus.SUCCEEDED,
-        SMOKE_AMOUNT_SANTIM,
-        CURRENCY_ETB,
-    ):
-        print("Expected a successful payment of exactly 10.00 ETB.", file=sys.stderr)
+    if paid.status != VerifiedStatus.SUCCEEDED or not paid.pays(SMOKE_AMOUNT_SANTIM):
+        print("Expected a successful payment of 10.00 ETB, or that plus the fee.", file=sys.stderr)
         return 1
 
     payment.provider_reference = paid.provider_reference

@@ -70,8 +70,18 @@ class VerifyResult:
     # What the provider says was paid; None when it did not say (or not exactly).
     amount_santim: int | None = None
     currency: str | None = None
+    # The provider's own fee. Chapa adds it to the amount when the customer pays it.
+    fee_santim: int | None = None
     provider_reference: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
+
+    def pays(self, amount_santim: int) -> bool:
+        """Whether exactly ``amount_santim`` of ETB was paid, or that plus the provider's fee."""
+        return (
+            self.currency == CURRENCY_ETB
+            and self.amount_santim is not None
+            and self.amount_santim in (amount_santim, amount_santim + (self.fee_santim or 0))
+        )
 
 
 @dataclass(frozen=True)
@@ -337,6 +347,7 @@ class ChapaProvider:
             status=_CHAPA_STATUSES.get(_status(data), VerifiedStatus.PENDING),
             amount_santim=whole_santim(data.get("amount")),
             currency=str(currency) if currency is not None else None,
+            fee_santim=whole_santim(data.get("service_fee")),
             provider_reference=str(reference) if reference else None,
             raw=body,
         )

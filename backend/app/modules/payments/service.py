@@ -18,9 +18,9 @@ webhooks and reconciliation runs are harmless.
   ``pending_payment`` become ``payment_confirmed``; an order already
   cancelled (by the customer, or a timeout) is never revived: its total is
   refunded instead (``request_refund``).
-- Success for another amount: held in ``pending`` with ``amount_mismatch``
-  for manual review, an alert is logged (and sent to Sentry), nothing else
-  changes.
+- Success for another amount (the provider's fee on top is fine): held in
+  ``pending`` with ``amount_mismatch`` for manual review, an alert is logged
+  (and sent to Sentry), nothing else changes.
 - Failure: ``failed``; open orders are cancelled (``PAYMENT_FAILED``) and
   their tracked stock restored.
 
@@ -594,7 +594,7 @@ async def apply_verification(
 
     match result.status:
         case VerifiedStatus.SUCCEEDED:
-            if result.amount_santim != payment.amount_santim or result.currency != CURRENCY_ETB:
+            if not result.pays(payment.amount_santim):
                 if payment.status == PaymentStatus.INITIATED:
                     # A closed attempt stays closed: another may be the active one.
                     payment.status = PaymentStatus.PENDING

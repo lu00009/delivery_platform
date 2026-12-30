@@ -25,7 +25,6 @@ String documentLabel(CoreLocalizations l, CourierDocumentType t) => switch (t) {
   CourierDocumentType.idCard => l.courierDocIdCard,
   CourierDocumentType.drivingLicense => l.courierDocDrivingLicense,
   CourierDocumentType.vehicleRegistration => l.courierDocVehicleRegistration,
-  CourierDocumentType.insurance => l.courierDocInsurance,
   CourierDocumentType.vehiclePhoto => l.courierDocVehiclePhoto,
   CourierDocumentType.photo || CourierDocumentType.unknown => l.courierDocPhoto,
 };

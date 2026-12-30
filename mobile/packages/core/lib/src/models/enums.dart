@@ -159,8 +159,8 @@ enum VehicleType {
   @JsonValue('__unknown__')
   unknown;
 
-  /// Motor vehicles need a plate number, a driving licence, a vehicle
-  /// registration and insurance.
+  /// Motor vehicles need a plate number, a driving licence and a vehicle
+  /// registration.
   bool get isMotor => this == motorbike || this == car || this == bajaj;
 }
 
@@ -207,9 +207,6 @@ enum CourierDocumentType {
   drivingLicense,
   vehicleRegistration,
   photo,
-
-  /// The vehicle's insurance certificate.
-  insurance,
 
   /// A picture of the vehicle itself.
   vehiclePhoto,

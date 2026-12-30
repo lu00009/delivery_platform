@@ -21,16 +21,6 @@ class PlateNumberNotAllowed(ValidationFailed):
     default_message = "Only motorbikes, bajajs and cars have a plate number."
 
 
-class InsuranceNotAllowed(ValidationFailed):
-    default_code = "INSURANCE_NOT_ALLOWED"
-    default_message = "Only motorbikes, bajajs and cars have vehicle insurance."
-
-
-class InsuranceExpired(ValidationFailed):
-    default_code = "INSURANCE_EXPIRED"
-    default_message = "The vehicle insurance has expired. Renew it before submitting."
-
-
 class CourierIncomplete(ValidationFailed):
     default_code = "COURIER_INCOMPLETE"
     default_message = "Fill in the missing details before submitting."

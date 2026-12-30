@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.couriers.models import CourierStatus, VehicleType
-from app.modules.couriers.service import local_today
 from app.modules.uploads.models import UploadPurpose, UploadStatus
 from app.modules.users.models import User, UserRole, UserStatus
 from tests.factories import UserFactory
@@ -52,8 +51,6 @@ async def test_create_draft(client: AsyncClient, headers: dict[str, str]) -> Non
     assert body["vehicle_type"] == "motorbike"
     assert body["national_id_number"] == "1234 5678 9012"
     assert body["plate_number"] == "OR 3-A12345"  # stored in upper case
-    assert body["insurance_policy_number"] == "NIC/MTP-2026-0001"  # upper case too
-    assert body["insurance_expires_on"] == "2099-12-31"
     assert body["is_online"] is False
     assert body["rating_avg"] is None
     assert body["rating_count"] == 0
@@ -62,7 +59,6 @@ async def test_create_draft(client: AsyncClient, headers: dict[str, str]) -> Non
     assert body["required_documents"] == [
         "driving_license",
         "id_card",
-        "insurance",
         "photo",
         "vehicle_photo",
         "vehicle_registration",
@@ -190,8 +186,6 @@ async def test_changing_to_bicycle_clears_plate(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["plate_number"] is None
-    assert body["insurance_policy_number"] is None
-    assert body["insurance_expires_on"] is None
     assert body["required_documents"] == ["id_card", "photo", "vehicle_photo"]
 
 
@@ -231,61 +225,13 @@ async def test_create_bajaj(client: AsyncClient, headers: dict[str, str]) -> Non
 
     assert body["vehicle_type"] == "bajaj"
     assert body["plate_number"] == "OR 3-A12345"
-    assert body["insurance_policy_number"] == "NIC/MTP-2026-0001"
     assert body["required_documents"] == [
         "driving_license",
         "id_card",
-        "insurance",
         "photo",
         "vehicle_photo",
         "vehicle_registration",
     ]
-
-
-@pytest.mark.parametrize(
-    "insurance",
-    [
-        {"insurance_policy_number": "P-1"},
-        {"insurance_expires_on": "2099-01-01"},
-    ],
-)
-async def test_create_insurance_not_allowed_without_motor_vehicle(
-    client: AsyncClient, headers: dict[str, str], insurance: dict[str, str]
-) -> None:
-    body = courier_body(vehicle_type="bicycle", plate_number=None, **insurance)
-
-    response = await client.post(ME_URL, json=body, headers=headers)
-
-    assert response.status_code == 422
-    assert error_code(response) == "INSURANCE_NOT_ALLOWED"
-
-
-async def test_update_insurance_not_allowed_on_bicycle(
-    client: AsyncClient, headers: dict[str, str]
-) -> None:
-    await create_courier(client, headers, vehicle_type="bicycle", plate_number=None)
-
-    response = await client.patch(
-        ME_URL, json={"insurance_expires_on": "2099-01-01"}, headers=headers
-    )
-
-    assert response.status_code == 422
-    assert error_code(response) == "INSURANCE_NOT_ALLOWED"
-
-
-async def test_update_insurance(client: AsyncClient, headers: dict[str, str]) -> None:
-    await create_courier(client, headers, vehicle_type="car")
-
-    response = await client.patch(
-        ME_URL,
-        json={"insurance_policy_number": " awash/2027/77 ", "insurance_expires_on": "2027-06-30"},
-        headers=headers,
-    )
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["insurance_policy_number"] == "AWASH/2027/77"
-    assert body["insurance_expires_on"] == "2027-06-30"
 
 
 @pytest.mark.parametrize(
@@ -295,9 +241,8 @@ async def test_update_insurance(client: AsyncClient, headers: dict[str, str]) ->
         {"vehicle_type": None},
         {"vehicle_type": "truck"},
         {"status": "approved"},
-        {"insurance_expires_on": "not-a-date"},
-        {"insurance_policy_number": "P"},
-        {"insurance_policy_number": "P#1!"},
+        {"plate_number": "P"},
+        {"plate_number": "P#1!"},
     ],
 )
 async def test_update_validation_error(
@@ -484,7 +429,7 @@ async def test_add_document_locked_outside_draft_and_rejected(
 # ---------------------------------------------------------------------------
 # Submit: document requirements per vehicle type
 
-MOTOR_DOCS = ["driving_license", "vehicle_registration", "insurance"]
+MOTOR_DOCS = ["driving_license", "vehicle_registration"]
 ALL_DOCS = ["id_card", "photo", "vehicle_photo", *MOTOR_DOCS]
 
 
@@ -497,31 +442,26 @@ ALL_DOCS = ["id_card", "photo", "vehicle_photo", *MOTOR_DOCS]
         ("bicycle", ["id_card"], ["photo", "vehicle_photo"]),
         # The other documents are not needed when not required, but allowed.
         ("bicycle", ALL_DOCS, []),
-        # Motorbike, bajaj and car: the vehicle photo, a driving licence, the
-        # vehicle registration (libre) and the insurance certificate.
+        # Motorbike, bajaj and car: the vehicle photo, a driving licence and the
+        # vehicle registration (libre).
         ("motorbike", ALL_DOCS, []),
         ("bajaj", ALL_DOCS, []),
         ("car", ALL_DOCS, []),
         (
-            "motorbike",
-            ["id_card", "photo", "vehicle_photo", "driving_license", "vehicle_registration"],
-            ["insurance"],
-        ),
-        (
             "bajaj",
-            ["id_card", "photo", "vehicle_photo", "driving_license", "insurance"],
+            ["id_card", "photo", "vehicle_photo", "driving_license"],
             ["vehicle_registration"],
         ),
         (
             "car",
-            ["id_card", "photo", "vehicle_photo", "vehicle_registration", "insurance"],
+            ["id_card", "photo", "vehicle_photo", "vehicle_registration"],
             ["driving_license"],
         ),
         ("car", ["id_card", "photo", *MOTOR_DOCS], ["vehicle_photo"]),
         (
             "bajaj",
             ["id_card", "photo"],
-            ["driving_license", "insurance", "vehicle_photo", "vehicle_registration"],
+            ["driving_license", "vehicle_photo", "vehicle_registration"],
         ),
         ("car", MOTOR_DOCS, ["id_card", "photo", "vehicle_photo"]),
         (
@@ -530,7 +470,6 @@ ALL_DOCS = ["id_card", "photo", "vehicle_photo", *MOTOR_DOCS]
             [
                 "driving_license",
                 "id_card",
-                "insurance",
                 "photo",
                 "vehicle_photo",
                 "vehicle_registration",
@@ -571,12 +510,7 @@ async def test_switching_to_motorbike_adds_driving_license_requirement(
     )
     await client.patch(
         ME_URL,
-        json={
-            "vehicle_type": "motorbike",
-            "plate_number": "OR 1-1",
-            "insurance_policy_number": "P-1",
-            "insurance_expires_on": "2099-01-01",
-        },
+        json={"vehicle_type": "motorbike", "plate_number": "OR 1-1"},
         headers=headers,
     )
 
@@ -584,7 +518,7 @@ async def test_switching_to_motorbike_adds_driving_license_requirement(
 
     assert response.status_code == 422
     assert response.json()["error"]["details"] == {
-        "missing": ["driving_license", "insurance", "vehicle_registration"]
+        "missing": ["driving_license", "vehicle_registration"]
     }
 
 
@@ -597,12 +531,7 @@ async def test_switching_to_motorbike_adds_driving_license_requirement(
             {"vehicle_type": "car", "national_id_number": None, "plate_number": None},
             ["national_id_number", "plate_number"],
         ),
-        ({"insurance_policy_number": None}, ["insurance_policy_number"]),
-        ({"insurance_expires_on": None}, ["insurance_expires_on"]),
-        (
-            {"vehicle_type": "bajaj", "plate_number": None, "insurance_policy_number": None},
-            ["plate_number", "insurance_policy_number"],
-        ),
+        ({"vehicle_type": "bajaj", "plate_number": None}, ["plate_number"]),
     ],
 )
 async def test_submit_incomplete(
@@ -634,31 +563,6 @@ async def test_submit_needs_a_payout_account(
     assert response.status_code == 422
     assert error_code(response) == "COURIER_INCOMPLETE"
     assert response.json()["error"]["details"] == {"missing": ["payout_account"]}
-
-
-async def test_submit_with_expired_insurance(
-    client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
-) -> None:
-    await create_courier(client, headers, insurance_expires_on="2020-01-31")
-    await attach_documents(client, headers, db_session, courier_user, ALL_DOCS)
-
-    response = await client.post(SUBMIT_URL, headers=headers)
-
-    assert response.status_code == 422
-    assert error_code(response) == "INSURANCE_EXPIRED"
-    assert response.json()["error"]["details"] == {"insurance_expires_on": "2020-01-31"}
-
-
-async def test_submit_with_insurance_expiring_today(
-    client: AsyncClient, headers: dict[str, str], courier_user: User, db_session: AsyncSession
-) -> None:
-    await create_courier(client, headers, insurance_expires_on=local_today().isoformat())
-    await attach_documents(client, headers, db_session, courier_user, ALL_DOCS)
-
-    response = await client.post(SUBMIT_URL, headers=headers)
-
-    assert response.status_code == 200, response.text
-    assert response.json()["status"] == "submitted"
 
 
 async def test_submit_needs_verified_phone(
@@ -741,25 +645,12 @@ async def test_database_refuses_plate_without_motor_vehicle(
             await db_session.flush()
 
 
-async def test_database_refuses_insurance_without_motor_vehicle(
-    courier_user: User, db_session: AsyncSession
-) -> None:
-    courier = await insert_courier(
-        db_session, courier_user, status=CourierStatus.DRAFT, vehicle_type=VehicleType.BICYCLE
-    )
-    with pytest.raises(IntegrityError, match="insurance_motor_only"):
-        async with db_session.begin_nested():
-            courier.insurance_policy_number = "P-1"
-            await db_session.flush()
-
-
 async def test_database_allows_plate_on_bajaj(courier_user: User, db_session: AsyncSession) -> None:
     courier = await insert_courier(
         db_session, courier_user, status=CourierStatus.DRAFT, vehicle_type=VehicleType.BAJAJ
     )
 
     assert courier.plate_number == "OR 2-B5678"
-    assert courier.insurance_policy_number is not None
 
 
 # ---------------------------------------------------------------------------

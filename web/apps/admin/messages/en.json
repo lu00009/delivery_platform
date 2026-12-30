@@ -274,10 +274,6 @@
     "vehicleInfo": "Vehicle",
     "plate": "Plate number",
     "noPlate": "None (no motor vehicle)",
-    "insurancePolicy": "Insurance policy number",
-    "noInsurance": "None",
-    "insuranceUntil": "Insurance valid until",
-    "insuranceExpired": "Expired on {date}",
     "activeOrders": "Orders in hand",
     "lastLocation": "Last location update",
     "documents": "Documents",
@@ -300,7 +296,6 @@
     "id_card": "ID card",
     "driving_license": "Driving licence",
     "vehicle_registration": "Vehicle registration (libre)",
-    "insurance": "Vehicle insurance",
     "photo": "Photo",
     "vehicle_photo": "Vehicle photo"
   },

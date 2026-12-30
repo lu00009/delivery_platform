@@ -944,8 +944,7 @@ export interface paths {
          * @description Create the caller's courier profile in ``draft``.
          *
          *     409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422
-         *     ``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or
-         *     insurance on a bicycle.
+         *     ``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle.
          */
         post: operations["create_my_courier_api_v1_couriers_me_post"];
         delete?: never;
@@ -956,7 +955,7 @@ export interface paths {
          * @description Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.
          *
          *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle
-         *     clears the plate number and the insurance.
+         *     clears the plate number.
          */
         patch: operations["update_my_courier_api_v1_couriers_me_patch"];
         trace?: never;
@@ -996,13 +995,11 @@ export interface paths {
          *
          *     403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422
          *     ``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,
-         *     or, for a motorbike, bajaj or car, a plate number and the insurance policy
-         *     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
-         *     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
-         *     (``details.missing``) without ``id_card``, ``photo`` and
-         *     ``vehicle_photo``, plus
-         *     ``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``
-         *     for a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+         *     or, for a motorbike, bajaj or car, a plate number; 422
+         *     ``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``) without ``id_card``,
+         *     ``photo`` and ``vehicle_photo``, plus ``driving_license`` and
+         *     ``vehicle_registration`` (the libre) for a motorbike, bajaj or car; 409
+         *     ``INVALID_COURIER_STATUS`` if already submitted.
          */
         post: operations["submit_my_courier_api_v1_couriers_me_submit_post"];
         delete?: never;
@@ -6280,10 +6277,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /** Insurance Policy Number */
-            insurance_policy_number: string | null;
-            /** Insurance Expires On */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -6374,16 +6367,6 @@ export interface components {
              * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
-            /**
-             * Insurance Policy Number
-             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
-             */
-            insurance_policy_number?: string | null;
-            /**
-             * Insurance Expires On
-             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
-             */
-            insurance_expires_on?: string | null;
             /** Full Name */
             full_name: string;
             vehicle_type: components["schemas"]["VehicleType"];
@@ -6397,7 +6380,7 @@ export interface components {
          * CourierDocumentType
          * @enum {string}
          */
-        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "insurance" | "vehicle_photo";
+        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "vehicle_photo";
         /** CourierEarningsOut */
         CourierEarningsOut: {
             /**
@@ -6446,10 +6429,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /** Insurance Policy Number */
-            insurance_policy_number: string | null;
-            /** Insurance Expires On */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -6698,11 +6677,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /**
-             * Insurance Expires On
-             * @description Motor vehicles only; null until the courier enters it.
-             */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Is Online */
             is_online: boolean;
@@ -6732,16 +6706,6 @@ export interface components {
              * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
-            /**
-             * Insurance Policy Number
-             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
-             */
-            insurance_policy_number?: string | null;
-            /**
-             * Insurance Expires On
-             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
-             */
-            insurance_expires_on?: string | null;
             /** Full Name */
             full_name?: string | null;
             vehicle_type?: components["schemas"]["VehicleType"] | null;

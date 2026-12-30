@@ -28,6 +28,12 @@ def test_export_prints_the_api_schema() -> None:
     assert "ErrorResponse" in schema["components"]["schemas"]
 
 
+def test_nothing_in_the_api_is_about_insurance() -> None:
+    schema = _export({"PATH": os.environ.get("PATH", "")}).lower()
+
+    assert "insur" not in schema  # insurance, insured, insurer
+
+
 def test_export_ignores_the_callers_settings() -> None:
     clean = _export({"PATH": os.environ.get("PATH", "")})
     # Settings that would change the app or stop it starting must not leak in.

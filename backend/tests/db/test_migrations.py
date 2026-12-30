@@ -18,6 +18,8 @@ from tests.database import revert_migrations, run_migrations
 
 BEFORE_ON_FOOT_REMOVAL = "d0f2a4c6e8b9"
 ON_FOOT_REMOVAL = "e1a3c5d7f9b0"
+BEFORE_INSURANCE_REMOVAL = "f2b4d6e8a0c1"
+INSURANCE_REMOVAL = "a3c5e7f9b1d2"
 
 
 @pytest.fixture
@@ -112,3 +114,65 @@ async def test_the_on_foot_downgrade_restores_the_value_and_the_setting(
     ]
     limit = await connection.scalar(text("SELECT parcel_on_foot_max_km FROM platform_settings"))
     assert limit == 3
+
+
+async def courier_columns(connection: AsyncConnection) -> set[str]:
+    return set(
+        await connection.scalars(
+            text("SELECT column_name FROM information_schema.columns WHERE table_name = 'couriers'")
+        )
+    )
+
+
+async def insert_old_document(connection: AsyncConnection, courier_id: uuid.UUID, kind: str) -> str:
+    key = f"courier_doc/{courier_id}/{kind}.pdf"
+    await connection.execute(
+        text(
+            "INSERT INTO courier_documents (id, courier_id, type, object_key) "
+            "VALUES (:id, :courier_id, CAST(CAST(:kind AS text) AS courier_document_type), :key)"
+        ),
+        {"id": uuid7(), "courier_id": courier_id, "kind": kind, "key": key},
+    )
+    return key
+
+
+async def test_insurance_is_removed_and_the_other_documents_stay(
+    migration_connection: AsyncConnection,
+) -> None:
+    connection = migration_connection
+    await connection.run_sync(revert_migrations, BEFORE_INSURANCE_REMOVAL)
+    courier_id = await insert_old_courier(connection, 4, "motorbike", "approved")
+    await connection.execute(
+        text(
+            "UPDATE couriers SET plate_number = 'OR 1-1', insurance_policy_number = 'P-1', "
+            "insurance_expires_on = '2027-01-01'"
+        )
+    )
+    await insert_old_document(connection, courier_id, "insurance")
+    licence = await insert_old_document(connection, courier_id, "driving_license")
+
+    await connection.run_sync(run_migrations, INSURANCE_REMOVAL)
+
+    assert not {c for c in await courier_columns(connection) if "insurance" in c}
+    assert await enum_values(connection, "courier_document_type") == [
+        "id_card",
+        "driving_license",
+        "vehicle_registration",
+        "photo",
+        "vehicle_photo",
+    ]
+    keys = list(await connection.scalars(text("SELECT object_key FROM courier_documents")))
+    assert keys == [licence]
+    status = await connection.scalar(text("SELECT status::text FROM couriers"))
+    assert status == "approved"
+
+
+async def test_the_insurance_downgrade_restores_the_columns_and_the_document_type(
+    migration_connection: AsyncConnection,
+) -> None:
+    connection = migration_connection
+    await connection.run_sync(revert_migrations, BEFORE_INSURANCE_REMOVAL)
+
+    columns = await courier_columns(connection)
+    assert {"insurance_policy_number", "insurance_expires_on"} <= columns
+    assert "insurance" in await enum_values(connection, "courier_document_type")

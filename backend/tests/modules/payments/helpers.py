@@ -31,10 +31,9 @@ from tests.modules.catalog.helpers import API, insert_product, insert_section
 PAYMENTS_URL = f"{API}/payments"
 INITIATE_URL = f"{PAYMENTS_URL}/initiate"
 CHAPA_WEBHOOK_URL = f"{PAYMENTS_URL}/webhooks/chapa"
-CHAPA_CALLBACK_URL = f"{PAYMENTS_URL}/callbacks/chapa"
 ADMIN_REFUNDS_URL = f"{API}/admin/refunds"
 WEBHOOK_SECRET = "test-webhook-secret"
-CHAPA_BASE = "https://chapa.test/v1"
+CHAPA_BASE = "https://chapa.test/v2"
 
 # Two orders of 305.00 and 155.50 ETB.
 ORDER_TOTALS = (30_500, 15_550)
@@ -56,16 +55,21 @@ def sign(body: bytes, secret: str = WEBHOOK_SECRET) -> str:
     return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
 
-def webhook_body(tx_ref: str, **fields: Any) -> bytes:
-    payload: dict[str, Any] = {
-        "event": "charge.success",
-        "tx_ref": tx_ref,
-        "status": "success",
-        "amount": "460.50",
-        "currency": "ETB",
-    }
-    payload.update(fields)
-    return json.dumps(payload).encode()
+def webhook_body(tx_ref: str, **extra: Any) -> bytes:
+    """A Chapa v2 payment webhook; ``extra`` replaces fields."""
+    return json.dumps(
+        {
+            "webhook_type": "payment",
+            "event": "payment.success",
+            "status": "success",
+            "mode": "test",
+            "currency": "ETB",
+            "amount": str(GROUP_TOTAL),
+            "merchant_reference": tx_ref,
+            "chapa_reference": "CHfu4bAbF9Wn",
+        }
+        | extra
+    ).encode()
 
 
 @dataclass

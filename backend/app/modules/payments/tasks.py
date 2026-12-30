@@ -62,21 +62,6 @@ def process_webhook_event(event_id: str) -> None:
     )
 
 
-@celery_app.task(  # type: ignore[untyped-decorator]
-    name=queue.VERIFY_PAYMENT_TASK,
-    ignore_result=True,
-    autoretry_for=(PaymentProviderError,),
-    retry_backoff=True,
-    max_retries=5,
-)
-def verify_payment(payment_id: str) -> None:
-    _run(
-        lambda sm, provider: service.verify_payment(
-            sm, provider, uuid.UUID(payment_id), datetime.now(UTC)
-        )
-    )
-
-
 @celery_app.task(name=queue.RECONCILE_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
 def reconcile() -> None:
     """Beat, every 2 min: re-verify open payments, expire those past the timeout."""
@@ -85,7 +70,7 @@ def reconcile() -> None:
 
 @celery_app.task(name=queue.SEND_REFUND_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
 def send_refund(refund_id: str) -> None:
-    """Ask the provider for one refund. Never retried: it is not idempotent."""
+    """Ask the provider for one refund. Not retried here: the provider adapter does it."""
     _run(
         lambda sm, provider: service.send_refund(
             sm, provider, uuid.UUID(refund_id), datetime.now(UTC)

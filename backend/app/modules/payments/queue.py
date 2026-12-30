@@ -21,7 +21,6 @@ logger = structlog.get_logger(__name__)
 _KEY = "payments.queued_tasks"
 
 PROCESS_WEBHOOK_TASK = "payments.process_webhook_event"
-VERIFY_PAYMENT_TASK = "payments.verify_payment"
 RECONCILE_TASK = "payments.reconcile"
 SEND_REFUND_TASK = "payments.send_refund"
 TRACK_REFUNDS_TASK = "payments.track_refunds"

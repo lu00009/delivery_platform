@@ -1,5 +1,6 @@
-"""Chapa refunds: sent once after the commit, then followed to refunded or reversed (respx)."""
+"""Chapa refunds: sent once after the commit, then followed until it succeeded or failed (respx)."""
 
+import json
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -42,10 +43,10 @@ Queued = list[tuple[str, tuple[object, ...]]]
 Sessions = async_sessionmaker[AsyncSession]
 Headers = Callable[[User], dict[str, str]]
 
-CHAPA_REFERENCE = "APfu4bAbF9Wn"
-REFUND_URL = f"{CHAPA_BASE}/refund/{CHAPA_REFERENCE}"
-REF_ID = "MERC-DIS-REF-1"
-VERIFY_URL = f"{CHAPA_BASE}/refund/{REF_ID}/verify"
+CHAPA_REFERENCE = "CHfu4bAbF9Wn"
+REFUND_URL = f"{CHAPA_BASE}/refunds"
+REF_ID = "REF1766492180842"
+VERIFY_URL = f"{REFUND_URL}/{REF_ID}/verify"
 
 
 @pytest.fixture
@@ -91,13 +92,13 @@ async def refund(
 
 def _accept() -> respx.Route:
     return respx.post(REFUND_URL).respond(
-        200, json={"status": "success", "data": {"ref": REF_ID, "status": "Refund Initiated"}}
+        200, json={"status": "success", "data": {"chapa_reference": REF_ID, "status": "PENDING"}}
     )
 
 
 def _state(status: str) -> respx.Route:
     return respx.get(VERIFY_URL).respond(
-        200, json={"status": "success", "data": {"ref_id": REF_ID, "status": status}}
+        200, json={"status": "success", "data": {"chapa_reference": REF_ID, "status": status}}
     )
 
 
@@ -118,7 +119,7 @@ async def test_a_refund_is_recorded_first_and_sent_after_the_commit(
 
 
 @respx.mock
-async def test_refund_is_sent_once_and_followed_until_refunded(
+async def test_refund_is_sent_once_and_followed_until_it_succeeds(
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
     chapa: ChapaProvider,
@@ -130,28 +131,32 @@ async def test_refund_is_sent_once_and_followed_until_refunded(
     await _send(db_sessionmaker, chapa, refund)  # a redelivered task
 
     assert post.call_count == 1
-    assert f"reference=RF-{refund.id.hex}" in post.calls.last.request.content.decode()
+    assert json.loads(post.calls.last.request.content) == {
+        "payment_reference": CHAPA_REFERENCE,
+        "merchant_reference": service.refund_reference(refund.id),
+        "amount": ORDER_TOTALS[0],
+        "reason": "Out of stock",
+    }
     refund = await fresh(db_session, refund)
-    assert (refund.status, refund.provider_status) == (RefundStatus.REQUESTED, "initiated")
+    assert (refund.status, refund.provider_status) == (RefundStatus.REQUESTED, "pending")
     assert refund.provider_reference == REF_ID
 
     later = datetime.now(UTC) + timedelta(minutes=5)
-    _state("processing")
+    _state("PENDING")
     await service.track_refunds(db_sessionmaker, chapa, later)
-    refund = await fresh(db_session, refund)
-    assert (refund.status, refund.provider_status) == (RefundStatus.REQUESTED, "processing")
+    assert (await fresh(db_session, refund)).status == RefundStatus.REQUESTED
     assert (await fresh(db_session, paid)).status == PaymentStatus.SUCCEEDED
 
-    _state("refunded")
+    _state("SUCCESS")
     await service.track_refunds(db_sessionmaker, chapa, later)
     refund = await fresh(db_session, refund)
-    assert (refund.status, refund.provider_status) == (RefundStatus.PROCESSED, "refunded")
+    assert (refund.status, refund.provider_status) == (RefundStatus.PROCESSED, "success")
     assert refund.processed_at is not None
     assert (await fresh(db_session, paid)).status == PaymentStatus.PARTIALLY_REFUNDED
 
 
 @respx.mock
-async def test_reversed_refund_fails_alerts_and_can_be_done_by_hand(
+async def test_failed_refund_alerts_and_can_be_done_by_hand(
     client: AsyncClient,
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
@@ -165,11 +170,11 @@ async def test_reversed_refund_fails_alerts_and_can_be_done_by_hand(
 ) -> None:
     _accept()
     await _send(db_sessionmaker, chapa, refund)
-    _state("reversed")
+    _state("FAILED")
     await service.track_refunds(db_sessionmaker, chapa, datetime.now(UTC) + timedelta(minutes=5))
 
     refund = await fresh(db_session, refund)
-    assert (refund.status, refund.provider_status) == (RefundStatus.FAILED, "reversed")
+    assert (refund.status, refund.provider_status) == (RefundStatus.FAILED, "failed")
     assert len(alerts) == 1 and str(refund.id) in alerts[0]
     # Still owed: it cannot be requested a second time.
     with pytest.raises(RefundExceedsPayment):
@@ -195,14 +200,15 @@ async def test_reversed_refund_fails_alerts_and_can_be_done_by_hand(
 
 @respx.mock
 @pytest.mark.parametrize(
-    ("answer", "reason"),
+    ("answer", "calls", "reason"),
     [
         (
-            httpx.Response(400, json={"status": "failed", "message": "Insufficient Balance"}),
-            "Insufficient Balance",
+            httpx.Response(400, json={"status": "error", "message": "Insufficient balance"}),
+            1,
+            "Insufficient balance",
         ),
-        (httpx.Response(500), "check in the Chapa dashboard"),
-        (httpx.ReadTimeout("slow"), "check in the Chapa dashboard"),
+        (httpx.Response(500), 3, "check in the Chapa dashboard"),
+        (httpx.ReadTimeout("slow"), 3, "check in the Chapa dashboard"),
     ],
 )
 async def test_chapa_error_fails_the_refund_and_alerts(
@@ -212,9 +218,10 @@ async def test_chapa_error_fails_the_refund_and_alerts(
     refund: Refund,
     alerts: list[str],
     answer: httpx.Response | Exception,
+    calls: int,
     reason: str,
 ) -> None:
-    post = respx.post(REFUND_URL).mock(side_effect=[answer])
+    post = respx.post(REFUND_URL).mock(side_effect=[answer] * 3)
 
     await _send(db_sessionmaker, chapa, refund)
     await service.track_refunds(db_sessionmaker, chapa, datetime.now(UTC) + timedelta(minutes=5))
@@ -223,7 +230,8 @@ async def test_chapa_error_fails_the_refund_and_alerts(
     assert refund.status == RefundStatus.FAILED
     assert refund.failure_reason is not None and reason in refund.failure_reason
     assert len(alerts) == 1
-    assert post.call_count == 1  # never sent again
+    assert post.call_count == calls  # tracking does not send it again
+    assert len({c.request.headers["Idempotency-Key"] for c in post.calls}) == 1
 
 
 @respx.mock
@@ -280,11 +288,21 @@ async def test_a_refund_of_another_providers_payment_is_done_by_hand(
 # Webhooks
 
 
+def _refund_event(payment: Payment) -> bytes:
+    return webhook_body(
+        payment.tx_ref,
+        webhook_type="refund",
+        event="payment.partially_refunded",
+        status="partially_refunded",
+        refunded_amount=str(ORDER_TOTALS[0]),
+    )
+
+
 async def _webhook(
     client: AsyncClient, sessions: Sessions, chapa: ChapaProvider, queued: Queued, body: bytes
 ) -> None:
     response = await client.post(
-        CHAPA_WEBHOOK_URL, content=body, headers={"chapa-signature": sign(body)}
+        CHAPA_WEBHOOK_URL, content=body, headers={"x-chapa-signature": sign(body)}
     )
     assert response.status_code == 200, response.text
     name, args = queued[-1]
@@ -304,8 +322,8 @@ async def test_refund_webhook_asks_chapa_and_duplicates_change_nothing(
 ) -> None:
     _accept()
     await _send(db_sessionmaker, chapa, refund)
-    route = _state("refunded")
-    body = webhook_body(paid.tx_ref, event="charge.refunded", status="refunded")
+    route = _state("SUCCESS")
+    body = _refund_event(paid)
 
     await _webhook(client, db_sessionmaker, chapa, queued, body)
     processed_at = (await fresh(db_session, refund)).processed_at
@@ -330,32 +348,13 @@ async def test_webhook_word_is_not_trusted(
 ) -> None:
     _accept()
     await _send(db_sessionmaker, chapa, refund)
-    _state("processing")
-    body = webhook_body(paid.tx_ref, event="charge.refunded", status="refunded")
+    _state("PENDING")
+    body = _refund_event(paid)
     await _webhook(client, db_sessionmaker, chapa, queued, body)
     assert (await fresh(db_session, refund)).status == RefundStatus.REQUESTED
 
 
-@respx.mock
-async def test_refund_event_can_name_only_the_refund(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    db_sessionmaker: Sessions,
-    chapa: ChapaProvider,
-    refund: Refund,
-    queued: Queued,
-    alerts: list[str],
-) -> None:
-    _accept()
-    await _send(db_sessionmaker, chapa, refund)
-    _state("reversed")
-    body = webhook_body("", event="refund.reversed", ref_id=REF_ID)
-    await _webhook(client, db_sessionmaker, chapa, queued, body)
-    assert (await fresh(db_session, refund)).status == RefundStatus.FAILED
-    assert len(alerts) == 1
-
-
-async def test_reversal_we_did_not_ask_for_is_an_alert(
+async def test_refund_we_did_not_ask_for_is_an_alert(
     client: AsyncClient,
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
@@ -364,7 +363,7 @@ async def test_reversal_we_did_not_ask_for_is_an_alert(
     queued: Queued,
     alerts: list[str],
 ) -> None:
-    body = webhook_body(paid.tx_ref, event="charge.reversed", status="reversed")
+    body = _refund_event(paid)
     await _webhook(client, db_sessionmaker, chapa, queued, body)
     assert len(alerts) == 1 and str(paid.id) in alerts[0]
     (event,) = await webhook_events(db_session)

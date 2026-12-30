@@ -2107,28 +2107,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payments/callbacks/chapa": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Chapa Callback
-         * @description Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.
-         *
-         *     Its ``status`` is never read.
-         */
-        get: operations["chapa_callback_api_v1_payments_callbacks_chapa_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/refunds": {
         parameters: {
             query?: never;
@@ -11547,7 +11525,7 @@ export interface components {
             provider_reference: string | null;
             /**
              * Provider Status
-             * @description The provider's own status, e.g. Chapa's initiated, processing, refunded, reversed.
+             * @description The provider's own status, e.g. Chapa's pending, success or failed.
              */
             provider_status?: string | null;
             /** Failure Reason */
@@ -11563,7 +11541,7 @@ export interface components {
         /**
          * RefundStatus
          * @description ``requested``: waiting to be sent, or the provider is working on it
-         *     (``Refund.provider_status``). ``failed``: the provider refused or reversed it;
+         *     (``Refund.provider_status``). ``failed``: the provider refused it or could not complete it;
          *     the customer is still owed the money, so an admin refunds by hand.
          * @enum {string}
          */
@@ -18999,38 +18977,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    chapa_callback_api_v1_payments_callbacks_chapa_get: {
-        parameters: {
-            query?: {
-                trx_ref?: string | null;
-                tx_ref?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookAckOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

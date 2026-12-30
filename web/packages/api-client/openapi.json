@@ -9639,74 +9639,6 @@
         }
       }
     },
-    "/api/v1/payments/callbacks/chapa": {
-      "get": {
-        "tags": [
-          "payments"
-        ],
-        "summary": "Chapa Callback",
-        "description": "Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.\n\nIts ``status`` is never read.",
-        "operationId": "chapa_callback_api_v1_payments_callbacks_chapa_get",
-        "parameters": [
-          {
-            "name": "trx_ref",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Trx Ref"
-            }
-          },
-          {
-            "name": "tx_ref",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Tx Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WebhookAckOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/refunds": {
       "get": {
         "tags": [
@@ -36865,7 +36797,7 @@
               }
             ],
             "title": "Provider Status",
-            "description": "The provider's own status, e.g. Chapa's initiated, processing, refunded, reversed."
+            "description": "The provider's own status, e.g. Chapa's pending, success or failed."
           },
           "failure_reason": {
             "anyOf": [
@@ -36920,7 +36852,7 @@
           "manual_required"
         ],
         "title": "RefundStatus",
-        "description": "``requested``: waiting to be sent, or the provider is working on it\n(``Refund.provider_status``). ``failed``: the provider refused or reversed it;\nthe customer is still owed the money, so an admin refunds by hand."
+        "description": "``requested``: waiting to be sent, or the provider is working on it\n(``Refund.provider_status``). ``failed``: the provider refused it or could not complete it;\nthe customer is still owed the money, so an admin refunds by hand."
       },
       "RefusalReason": {
         "type": "string",

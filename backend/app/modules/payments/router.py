@@ -43,7 +43,7 @@ def get_payment_provider(settings: SettingsDep, redis: RedisDep) -> PaymentProvi
 
 
 ProviderDep = Annotated[PaymentProvider, Depends(get_payment_provider)]
-FakeTxRef = Annotated[str, Path(pattern=r"^DP-[0-9a-f]{32}$")]
+FakeTxRef = Annotated[str, Path(pattern=r"^DP-[0-9A-Za-z]{17,32}$")]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -100,25 +100,6 @@ async def chapa_webhook(
     """
     body = await request.body()
     return await service.receive_chapa_webhook(session, settings, body, request.headers)
-
-
-@router.get("/callbacks/chapa", response_model=WebhookAckOut)
-async def chapa_callback(
-    request: Request,
-    session: SessionDep,
-    trx_ref: Annotated[str | None, Query(max_length=64)] = None,
-    tx_ref: Annotated[str | None, Query(max_length=64)] = None,
-) -> WebhookAckOut:
-    """Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.
-
-    Its ``status`` is never read.
-    """
-    reference = service.callback_tx_ref(trx_ref or tx_ref, await request.body())
-    return await service.receive_chapa_callback(session, reference)
-
-
-# ---------------------------------------------------------------------------
-# Dev only: the fake provider's checkout page (404 unless PAYMENT_PROVIDER=fake)
 
 
 @router.get("/fake/{tx_ref}", response_class=HTMLResponse, include_in_schema=False)

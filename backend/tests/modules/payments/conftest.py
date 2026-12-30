@@ -34,7 +34,6 @@ def payment_settings(settings: Settings) -> Settings:
         update={
             "chapa_webhook_secret": SecretStr(WEBHOOK_SECRET),
             "payment_return_url": "https://app.test/payments/return",
-            "payment_callback_url": "https://api.test/api/v1/payments/callbacks/chapa",
             "public_api_base_url": "http://api.test",
         }
     )
@@ -50,9 +49,8 @@ def fake(redis: Redis) -> FakeProvider:
 def chapa() -> ChapaProvider:
     return ChapaProvider(
         base_url=CHAPA_BASE,
-        secret_key="CHASECK_TEST-not-a-real-key",
+        secret_key="CHAPA_TEST_PRIV_not-a-real-key",
         return_url="https://app.test/payments/return",
-        callback_url="https://api.test/api/v1/payments/callbacks/chapa",
         verify_backoff_seconds=0,
     )
 

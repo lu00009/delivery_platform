@@ -1,5 +1,6 @@
 """POST /payments/initiate and GET /payments/{id}/status."""
 
+import re
 from collections.abc import Callable
 
 import pytest
@@ -62,7 +63,7 @@ async def test_initiate_returns_a_checkout_url(
     assert body["status"] == "initiated"
     assert body["amount_santim"] == GROUP_TOTAL
     assert body["currency"] == "ETB"
-    assert body["tx_ref"].startswith("DP-")
+    assert re.fullmatch(r"DP-[0-9A-Z]{17}", body["tx_ref"])
     assert body["checkout_url"] == f"http://api.test/api/v1/payments/fake/{body['tx_ref']}"
     payment = await db_session.get_one(Payment, body["payment_id"])
     assert payment.checkout_group_id == checkout.group.id
@@ -190,7 +191,7 @@ async def test_initiate_with_chapa_stores_nothing_when_chapa_fails(
     headers: dict[str, str],
     use_chapa: ChapaProvider,
 ) -> None:
-    respx.post(f"{CHAPA_BASE}/transaction/initialize").respond(500)
+    respx.post(f"{CHAPA_BASE}/payments/hosted").respond(500)
     response = await _initiate(client, checkout, headers)
     assert response.status_code == 502
     assert error_code(response) == "PAYMENT_PROVIDER_ERROR"
@@ -201,13 +202,17 @@ async def test_initiate_with_chapa_stores_nothing_when_chapa_fails(
 async def test_initiate_with_chapa_returns_chapas_checkout_url(
     client: AsyncClient, checkout: Checkout, headers: dict[str, str], use_chapa: ChapaProvider
 ) -> None:
-    respx.post(f"{CHAPA_BASE}/transaction/initialize").respond(
-        200, json={"status": "success", "data": {"checkout_url": "https://checkout.chapa.co/x"}}
+    respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
+        200,
+        json={"status": "success", "data": {"checkout_url": "https://checkout.chapa.global/CHabc"}},
     )
     response = await _initiate(client, checkout, headers)
     assert response.status_code == 200
     body = response.json()
-    assert (body["provider"], body["checkout_url"]) == ("chapa", "https://checkout.chapa.co/x")
+    assert (body["provider"], body["checkout_url"]) == (
+        "chapa",
+        "https://checkout.chapa.global/CHabc",
+    )
 
 
 # ---------------------------------------------------------------------------

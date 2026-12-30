@@ -158,13 +158,11 @@ SMOKE_POLL_SECONDS = 5.0
 def chapa_smoke_provider(settings: Settings) -> ChapaProvider:
     key = settings.chapa_secret_key.get_secret_value() if settings.chapa_secret_key else ""
     if not is_chapa_test_key(key):
-        raise SystemExit("chapa-smoke needs a test CHAPA_SECRET_KEY (CHASECK_TEST-...).")
-    base = settings.public_api_base_url.rstrip("/")
+        raise SystemExit("chapa-smoke needs a test CHAPA_SECRET_KEY (CHAPA_TEST_...).")
     return ChapaProvider(
         base_url=settings.chapa_base_url,
         secret_key=key,
-        return_url=settings.payment_return_url or base,
-        callback_url=settings.payment_callback_url or f"{base}/api/v1/payments/callbacks/chapa",
+        return_url=settings.payment_return_url,
     )
 
 

@@ -30,8 +30,8 @@ MIN_PROD_JWT_SECRET_LENGTH = 32
 
 
 def is_chapa_test_key(key: str) -> bool:
-    """Chapa's test keys look like ``CHASECK_TEST-...``, live ones like ``CHASECK-...``."""
-    return "TEST" in key.upper().split("-", 1)[0]
+    """Chapa's test keys look like ``CHAPA_TEST_...``, live ones like ``CHAPA_LIVE_...``."""
+    return key.upper().startswith("CHAPA_TEST_")
 
 
 class Settings(BaseSettings):
@@ -81,10 +81,7 @@ class Settings(BaseSettings):
     # Where the provider sends the customer after paying (the app or web page,
     # which then polls GET /payments/{id}/status). Required for chapa.
     payment_return_url: str | None = None
-    # Chapa calls this (GET) after a payment; point it at
-    # <public API>/api/v1/payments/callbacks/chapa. Required for chapa.
-    payment_callback_url: str | None = None
-    chapa_base_url: str = "https://api.chapa.co/v1"
+    chapa_base_url: str = "https://api.chapa.global/v2"
     chapa_secret_key: SecretStr | None = None
     # The "secret hash" set in Chapa's dashboard > Webhooks; signs their webhooks.
     chapa_webhook_secret: SecretStr | None = None
@@ -130,7 +127,6 @@ class Settings(BaseSettings):
         "s3_endpoint_url",
         "s3_public_endpoint_url",
         "payment_return_url",
-        "payment_callback_url",
         "chapa_secret_key",
         "chapa_webhook_secret",
         "fcm_service_account_json",
@@ -191,7 +187,6 @@ class Settings(BaseSettings):
                     "chapa_secret_key",
                     "chapa_webhook_secret",
                     "payment_return_url",
-                    "payment_callback_url",
                 )
                 if getattr(self, name) is None
             ]

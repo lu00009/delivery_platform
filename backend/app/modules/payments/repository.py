@@ -380,15 +380,6 @@ async def refund_ids_to_track(
     return list(result)
 
 
-async def get_refund_by_provider_reference(
-    session: AsyncSession, provider_reference: str
-) -> Refund | None:
-    refund: Refund | None = await session.scalar(
-        select(Refund).where(Refund.provider_reference == provider_reference).limit(1)
-    )
-    return refund
-
-
 async def get_refund(session: AsyncSession, refund_id: uuid.UUID) -> Refund | None:
     return await session.get(Refund, refund_id)
 

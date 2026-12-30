@@ -32,8 +32,8 @@ their orders cancelled and stock restored.
 **Refunds** (``request_refund``) are recorded in the caller's transaction. A
 provider with ``refunds_in_background`` (Chapa) is asked only after that
 commits: ``send_refund`` (Celery) sends it at most once, then
-``track_refunds`` (beat) and webhooks follow it until Chapa says ``refunded``
-or ``reversed``. A failed refund alerts the admins and is still owed: it
+``track_refunds`` (beat) and webhooks follow it until Chapa says it
+succeeded or failed. A failed refund alerts the admins and is still owed: it
 keeps its share of the payment and its ledger entries until an admin sends
 the money by hand and marks it refunded.
 """
@@ -117,6 +117,7 @@ from app.modules.users.models import User
 logger = structlog.get_logger(__name__)
 
 IDEMPOTENCY_SCOPE = "payments.initiate"
+_BASE36: Final = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 RECONCILE_AFTER: Final = timedelta(minutes=3)
 PAYMENT_TIMEOUT: Final = timedelta(minutes=30)
 RECONCILE_BATCH_SIZE = 100
@@ -147,8 +148,18 @@ WEBHOOK_HEADERS_KEPT = (
 )
 
 
+def _short_reference(prefix: str, row_id: uuid.UUID) -> str:
+    """``DP-0A1B2C...``: 20 characters, Chapa's limit, from a UUIDv7's 74 random bits and more."""
+    value = row_id.int % 36**17
+    digits = ""
+    for _ in range(17):
+        value, digit = divmod(value, 36)
+        digits = _BASE36[digit] + digits
+    return f"{prefix}-{digits}"
+
+
 def new_tx_ref(payment_id: uuid.UUID) -> str:
-    return f"DP-{payment_id.hex}"
+    return _short_reference("DP", payment_id)
 
 
 def _is_final(payment: Payment) -> bool:
@@ -817,7 +828,7 @@ async def request_refund(
 
 def refund_reference(refund_id: uuid.UUID) -> str:
     """Our reference of the refund, sent to the provider; unique per refund."""
-    return f"RF-{refund_id.hex}"
+    return _short_reference("RF", refund_id)
 
 
 async def _refund_processed(
@@ -1207,7 +1218,7 @@ async def list_payments_for_admin(
 
 
 # ---------------------------------------------------------------------------
-# Webhooks and callbacks
+# Webhooks
 
 
 def _json_object(body: bytes | str) -> dict[str, Any]:
@@ -1219,16 +1230,10 @@ def _json_object(body: bytes | str) -> dict[str, Any]:
 
 
 def _tx_ref_from(body: bytes) -> str | None:
-    data = _json_object(body)
-    tx_ref = data.get("tx_ref") or data.get("trx_ref")
+    tx_ref = _json_object(body).get("merchant_reference")
     if isinstance(tx_ref, str) and 0 < len(tx_ref) <= TX_REF_MAX_LENGTH:
         return tx_ref
     return None
-
-
-def callback_tx_ref(query: str | None, body: bytes) -> str | None:
-    """The callback's ``trx_ref``: from the query, or the JSON body the docs also describe."""
-    return query or _tx_ref_from(body)
 
 
 async def receive_chapa_webhook(
@@ -1265,15 +1270,6 @@ async def receive_chapa_webhook(
     return WebhookAckOut()
 
 
-async def receive_chapa_callback(session: AsyncSession, tx_ref: str | None) -> WebhookAckOut:
-    """Chapa's (unsigned) callback: only queues a verification of a known open payment."""
-    if tx_ref and len(tx_ref) <= TX_REF_MAX_LENGTH:
-        payment = await repository.get_payment_by_tx_ref(session, tx_ref)
-        if payment is not None and payment.status in OPEN_STATUSES:
-            queue.after_commit(session, queue.VERIFY_PAYMENT_TASK, str(payment.id))
-    return WebhookAckOut()
-
-
 # ---------------------------------------------------------------------------
 # Background work (Celery tasks call these with their own sessionmaker)
 
@@ -1286,8 +1282,8 @@ async def process_webhook_event(
 ) -> None:
     """Verify what the event is about with the provider and apply the answer, once.
 
-    A refund event (``charge.refunded``, ``charge.reversed``, ``refund.*``)
-    asks about the payment's refunds; any other about the payment itself.
+    A refund event asks about the payment's refunds; any other about the
+    payment itself.
     The event row is locked, so two workers never process it together.
     ``PaymentProviderError`` propagates (the task retries); the event then
     stays unprocessed.
@@ -1303,7 +1299,9 @@ async def process_webhook_event(
         if payment is not None:
             event.payment_id = payment.id
         if _is_refund_event(data):
-            event.note = await _process_refund_event(session, provider, payment, data, now)
+            event.note = await _process_refund_event(session, provider, payment, now)
+        elif data.get("webhook_type") == "payout":
+            event.note = "Payouts are not sent through Chapa."
         elif payment is None:
             event.note = "No payment has this tx_ref."
         else:
@@ -1314,37 +1312,24 @@ async def process_webhook_event(
 
 
 def _is_refund_event(data: dict[str, Any]) -> bool:
-    name = str(data.get("event") or "").lower()
-    return name.startswith("refund") or name in {
-        "charge.refunded",
-        "charge.refunding",
-        "charge.reversed",
-    }
+    # Their event names start with "payment." too: payment.partially_refunded, ...
+    return data.get("webhook_type") == "refund" or str(data.get("event")).endswith("_refunded")
 
 
 async def _process_refund_event(
     session: AsyncSession,
     provider: PaymentProvider,
     payment: Payment | None,
-    data: dict[str, Any],
     now: datetime,
 ) -> str | None:
     """Ask the provider about the refunds the event may be about. Returns a note, if any.
 
     The event does not say which refund it means, so every refund of the
     payment still under way is asked about. Money sent back that we have no
-    refund for (made in Chapa's dashboard, or a reversed charge) is an alert.
+    refund for (made in Chapa's dashboard, for example) is an alert.
     """
     if payment is None:
-        for key in ("ref_id", "ref", "reference"):
-            reference = data.get(key)
-            if isinstance(reference, str) and reference:
-                known = await repository.get_refund_by_provider_reference(session, reference)
-                if known is not None:
-                    payment = await repository.get_payment(session, known.payment_id)
-                    break
-    if payment is None:
-        return "No payment or refund has this reference."
+        return "No payment has this tx_ref."
     refunds = await repository.refunds_of_payment(session, payment.id)
     if not refunds:
         logger.error("payment.unknown_refund", payment_id=str(payment.id))
@@ -1352,7 +1337,7 @@ async def _process_refund_event(
             f"Chapa reports money sent back for payment {payment.id}, which has no refund here",
             level="error",
         )
-        return "Refund or reversal without a refund here: check the Chapa dashboard."
+        return "Refunded at Chapa without a refund here: check the Chapa dashboard."
     for refund in refunds:
         if refund.status == RefundStatus.REQUESTED and refund.provider_reference is not None:
             result = await provider.verify_refund(refund.provider_reference)

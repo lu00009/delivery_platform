@@ -29,15 +29,12 @@ class CourierApi {
   }
 
   /// `POST /couriers/me`: creates the profile in `draft`. 409
-  /// `COURIER_ALREADY_EXISTS`; 422 `PLATE_NUMBER_NOT_ALLOWED` /
-  /// `INSURANCE_NOT_ALLOWED`.
+  /// `COURIER_ALREADY_EXISTS`; 422 `PLATE_NUMBER_NOT_ALLOWED`.
   Future<CourierProfile> create({
     required String fullName,
     required VehicleType vehicleType,
     String? nationalIdNumber,
     String? plateNumber,
-    String? insurancePolicyNumber,
-    DateTime? insuranceExpiresOn,
   }) => callApi(
     () => _dio.post<Map<String, Object?>>(
       'couriers/me',
@@ -46,22 +43,18 @@ class CourierApi {
         'vehicle_type': vehicleValue(vehicleType),
         'national_id_number': ?nationalIdNumber,
         'plate_number': ?plateNumber,
-        'insurance_policy_number': ?insurancePolicyNumber,
-        'insurance_expires_on': ?dateValue(insuranceExpiresOn),
       },
     ),
     CourierProfile.fromJson,
   );
 
   /// `PATCH /couriers/me` (draft or rejected only). A null
-  /// [nationalIdNumber], [plateNumber] or insurance field removes it.
+  /// [nationalIdNumber] or [plateNumber] removes it.
   Future<CourierProfile> update({
     required String fullName,
     required VehicleType vehicleType,
     required String? nationalIdNumber,
     required String? plateNumber,
-    String? insurancePolicyNumber,
-    DateTime? insuranceExpiresOn,
   }) => callApi(
     () => _dio.patch<Map<String, Object?>>(
       'couriers/me',
@@ -69,13 +62,8 @@ class CourierApi {
         'full_name': fullName,
         'vehicle_type': vehicleValue(vehicleType),
         'national_id_number': nationalIdNumber,
-        // The server refuses a plate or insurance without a motor vehicle,
-        // even null.
-        if (vehicleType.isMotor) ...{
-          'plate_number': plateNumber,
-          'insurance_policy_number': insurancePolicyNumber,
-          'insurance_expires_on': dateValue(insuranceExpiresOn),
-        },
+        // The server clears the plate itself without a motor vehicle.
+        if (vehicleType.isMotor) 'plate_number': plateNumber,
       },
     ),
     CourierProfile.fromJson,
@@ -162,21 +150,18 @@ class CourierApi {
       '${d.day.toString().padLeft(2, '0')}';
 
   /// A day as `YYYY-MM-DD`, or null.
-  static String? dateValue(DateTime? d) => d == null ? null : _date(d);
-
   static String vehicleValue(VehicleType v) => switch (v) {
     VehicleType.bicycle => 'bicycle',
     VehicleType.motorbike => 'motorbike',
     VehicleType.car => 'car',
     VehicleType.bajaj => 'bajaj',
-    VehicleType.onFoot || VehicleType.unknown => 'on_foot',
+    VehicleType.unknown => throw ArgumentError.value(v, 'vehicle type'),
   };
 
   static String documentValue(CourierDocumentType t) => switch (t) {
     CourierDocumentType.idCard => 'id_card',
     CourierDocumentType.drivingLicense => 'driving_license',
     CourierDocumentType.vehicleRegistration => 'vehicle_registration',
-    CourierDocumentType.insurance => 'insurance',
     CourierDocumentType.vehiclePhoto => 'vehicle_photo',
     CourierDocumentType.photo || CourierDocumentType.unknown => 'photo',
   };

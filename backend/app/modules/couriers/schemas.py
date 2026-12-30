@@ -1,11 +1,10 @@
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.couriers.models import (
-    INSURANCE_POLICY_NUMBER_MAX_LENGTH,
     CourierDocumentStatus,
     CourierDocumentType,
     CourierStatus,
@@ -30,16 +29,6 @@ PlateNumber = Annotated[
         pattern=r"^[A-Za-z0-9 -]+$",
     ),
 ]
-InsurancePolicyNumber = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True,
-        to_upper=True,
-        min_length=2,
-        max_length=INSURANCE_POLICY_NUMBER_MAX_LENGTH,
-        pattern=r"^[A-Za-z0-9/ .-]+$",
-    ),
-]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
@@ -55,22 +44,6 @@ class _CourierFieldsIn(BaseModel):
             "Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required "
             "for them to submit. Stored in upper case. Changing to a vehicle without plates "
             "clears it."
-        ),
-    )
-    insurance_policy_number: InsurancePolicyNumber | None = Field(
-        default=None,
-        description=(
-            "The vehicle insurance policy number. Motorbike, bajaj and car only (422 "
-            "INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper "
-            "case. Changing to a vehicle without insurance clears it."
-        ),
-    )
-    insurance_expires_on: date | None = Field(
-        default=None,
-        description=(
-            "The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 "
-            "INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting "
-            "after it is a 422 INSURANCE_EXPIRED."
         ),
     )
 
@@ -129,8 +102,6 @@ class _CourierBaseOut(BaseModel):
     national_id_number: str | None
     vehicle_type: VehicleType
     plate_number: str | None
-    insurance_policy_number: str | None
-    insurance_expires_on: date | None
     status: CourierStatus
     rejection_reason: str | None
     is_online: bool
@@ -162,9 +133,6 @@ class CourierSummaryOut(BaseModel):
     phone: str | None = Field(description="The courier's login phone.")
     vehicle_type: VehicleType
     plate_number: str | None
-    insurance_expires_on: date | None = Field(
-        description="Motor vehicles only; null until the courier enters it."
-    )
     status: CourierStatus
     is_online: bool
     created_at: datetime

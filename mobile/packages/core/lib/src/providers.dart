@@ -7,6 +7,7 @@ import 'api/api_client.dart';
 import 'api/catalog_api.dart';
 import 'api/checkout_api.dart';
 import 'api/courier_api.dart';
+import 'api/geo_api.dart';
 import 'api/merchant_api.dart';
 import 'api/order_api.dart';
 import 'api/parcel_api.dart';
@@ -82,6 +83,10 @@ final paymentApiProvider = Provider<PaymentApi>(
 
 final zoneApiProvider = Provider<ZoneApi>(
   (ref) => ZoneApi(ref.watch(dioProvider)),
+);
+
+final geoApiProvider = Provider<GeoApi>(
+  (ref) => GeoApi(ref.watch(dioProvider)),
 );
 
 final orderApiProvider = Provider<OrderApi>(

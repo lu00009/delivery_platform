@@ -944,8 +944,7 @@ export interface paths {
          * @description Create the caller's courier profile in ``draft``.
          *
          *     409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422
-         *     ``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or
-         *     insurance on a bicycle or on foot.
+         *     ``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle.
          */
         post: operations["create_my_courier_api_v1_couriers_me_post"];
         delete?: never;
@@ -955,8 +954,8 @@ export interface paths {
          * Update My Courier
          * @description Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.
          *
-         *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot
-         *     clears the plate number and the insurance.
+         *     409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle
+         *     clears the plate number.
          */
         patch: operations["update_my_courier_api_v1_couriers_me_patch"];
         trace?: never;
@@ -996,13 +995,11 @@ export interface paths {
          *
          *     403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422
          *     ``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,
-         *     or, for a motorbike, bajaj or car, a plate number and the insurance policy
-         *     number and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has
-         *     passed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``
-         *     (``details.missing``) without ``id_card`` and ``photo``, plus
-         *     ``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus
-         *     ``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``
-         *     for a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.
+         *     or, for a motorbike, bajaj or car, a plate number; 422
+         *     ``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``) without ``id_card``,
+         *     ``photo`` and ``vehicle_photo``, plus ``driving_license`` and
+         *     ``vehicle_registration`` (the libre) for a motorbike, bajaj or car; 409
+         *     ``INVALID_COURIER_STATUS`` if already submitted.
          */
         post: operations["submit_my_courier_api_v1_couriers_me_submit_post"];
         delete?: never;
@@ -1575,8 +1572,8 @@ export interface paths {
         get: operations["get_settings_api_v1_admin_settings_get"];
         /**
          * Update Settings
-         * @description Replace every setting but ``parcels``. Each change creates a new version; audited
-         *     with before/after. The parcel settings are kept as they are.
+         * @description Replace every setting but ``parcels`` and ``withdrawals``. Each change creates a new
+         *     version; audited with before/after. Those two groups are kept as they are.
          *
          *     Sending the values already in force returns the current version unchanged.
          */
@@ -1604,6 +1601,29 @@ export interface paths {
          *     Sending the values already in force returns the current version unchanged.
          */
         put: operations["update_parcel_settings_api_v1_admin_settings_parcels_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Withdrawal Settings
+         * @description Replace the withdrawal settings: minimum, withdrawals per day and fee. Creates a new
+         *     version like ``PUT /admin/settings``, audited with before/after; the rest is kept.
+         *
+         *     Sending the values already in force returns the current version unchanged.
+         */
+        put: operations["update_withdrawal_settings_api_v1_admin_settings_withdrawals_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1680,6 +1700,96 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Places
+         * @description At most 8 places matching ``q``, small typos allowed; those near the point first.
+         *
+         *     Landmarks, then the user's saved addresses and recent drop-offs, then an
+         *     outside geocoder (skipped when it fails). Places outside the delivery area
+         *     come last with ``in_zone`` false. Names are in the ``Accept-Language``
+         *     (``am``, ``om``, ``en``), else the account's language. 30 per minute per user.
+         */
+        get: operations["search_places_api_v1_geo_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reverse Geocode
+         * @description A name for a pin: the nearest landmark, else the delivery zone. No authentication.
+         */
+        get: operations["reverse_geocode_api_v1_geo_reverse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/landmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Landmarks
+         * @description Every landmark, inactive ones included, by English name.
+         */
+        get: operations["list_landmarks_api_v1_admin_landmarks_get"];
+        put?: never;
+        /**
+         * Create Landmark
+         * @description 422 ``OUT_OF_RANGE`` for a point outside Ethiopia. Audited.
+         */
+        post: operations["create_landmark_api_v1_admin_landmarks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/landmarks/{landmark_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Landmark */
+        get: operations["get_landmark_api_v1_admin_landmarks__landmark_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Landmark
+         * @description Only the fields sent change. ``is_active`` false hides it from search. Audited.
+         */
+        patch: operations["update_landmark_api_v1_admin_landmarks__landmark_id__patch"];
         trace?: never;
     };
     "/api/v1/cart": {
@@ -3014,7 +3124,8 @@ export interface paths {
          *     ``Idempotency-Key`` is required. 404 ``MERCHANT_NOT_FOUND`` /
          *     ``COURIER_NOT_FOUND``; 409 ``PAYOUT_EXCEEDS_BALANCE`` when the amount is
          *     more than the party's ledger balance minus its payouts already requested
-         *     (``details.available_santim``).
+         *     (``details.available_santim``). Unlike a withdrawal it may include money
+         *     that is still pending.
          */
         post: operations["create_payout_api_v1_admin_payouts_post"];
         delete?: never;
@@ -3045,6 +3156,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payouts/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Batches
+         * @description The automatic weekly runs, newest first. Their payouts: ``?batch_id=``.
+         */
+        get: operations["list_batches_api_v1_admin_payouts_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/account-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Account Changes
+         * @description Every payout account entered or changed, newest first. Numbers are masked.
+         */
+        get: operations["list_account_changes_api_v1_admin_payouts_account_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/funds-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Funds Check
+         * @description What the open payouts need, against the bank balance finance last reported.
+         */
+        get: operations["funds_check_api_v1_admin_payouts_funds_check_get"];
+        put?: never;
+        /**
+         * Report Funds
+         * @description Report what is in the platform's bank account now. Audited.
+         */
+        post: operations["report_funds_api_v1_admin_payouts_funds_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/accounts/{party_type}/{party_id}/approve-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Account Name
+         * @description Accept an account holder's name that is not the payee's own, with a reason. Audited.
+         *
+         *     Holds until the account next changes. 404 ``PAYOUT_ACCOUNT_NOT_FOUND``
+         *     without an account; ``MERCHANT_NOT_FOUND`` / ``COURIER_NOT_FOUND``.
+         */
+        post: operations["approve_account_name_api_v1_admin_payouts_accounts__party_type___party_id__approve_name_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payouts/{payout_id}": {
         parameters: {
             query?: never;
@@ -3052,10 +3250,59 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Payout */
+        /**
+         * Get Payout
+         * @description One payout with its ``history``.
+         */
         get: operations["get_payout_api_v1_admin_payouts__payout_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Payout
+         * @description ``requested`` -> ``processing``: the money is about to be sent. Audited.
+         *
+         *     It can no longer be cancelled. 409 ``INVALID_PAYOUT_STATUS`` unless it is
+         *     ``requested``; 409 ``PAYOUT_EXCEEDS_BALANCE`` as for ``mark-paid``.
+         */
+        post: operations["start_payout_api_v1_admin_payouts__payout_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fail Payout
+         * @description The transfer did not go through: the amount returns to the payee's balance. Audited.
+         *
+         *     The payee gets a push and an SMS. 409 ``INVALID_PAYOUT_STATUS`` unless it
+         *     is ``requested`` or ``processing``.
+         */
+        post: operations["fail_payout_api_v1_admin_payouts__payout_id__fail_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3077,9 +3324,10 @@ export interface paths {
          *
          *     Writes the payout's ledger entries. ``Idempotency-Key`` is required: a
          *     retry with the same key and body returns the first response. 409
-         *     ``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` (a payout is
-         *     never paid twice); 409 ``PAYOUT_EXCEEDS_BALANCE`` if the balance has
-         *     dropped below the amount.
+         *     ``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` or
+         *     ``processing`` (a payout is never paid twice); 409
+         *     ``PAYOUT_EXCEEDS_BALANCE`` if a refund has dropped the balance below the
+         *     amount. The payee gets a push and an SMS.
          */
         post: operations["mark_paid_api_v1_admin_payouts__payout_id__mark_paid_post"];
         delete?: never;
@@ -3119,13 +3367,82 @@ export interface paths {
         };
         /**
          * Courier Payouts
-         * @description The calling courier's payouts (requested, paid, cancelled), newest first.
+         * @description The calling courier's payouts in every status, newest first.
          *
          *     404 ``COURIER_NOT_FOUND`` without a courier profile.
          */
         get: operations["courier_payouts_api_v1_courier_payouts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/payouts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courier Payout Summary
+         * @description Available and pending balance, withdrawal rules, next weekly payout and payout account.
+         *
+         *     404 ``COURIER_NOT_FOUND`` without a courier profile.
+         */
+        get: operations["courier_payout_summary_api_v1_courier_payouts_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/payouts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Courier Payout Settings
+         * @description Switch the automatic weekly payout on or off. 404 ``COURIER_NOT_FOUND``.
+         */
+        patch: operations["update_courier_payout_settings_api_v1_courier_payouts_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/courier/payouts/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Courier Withdraw
+         * @description Withdraw part of the available balance. The amount is reserved at once.
+         *
+         *     ``Idempotency-Key`` is required: a retry returns the first response. 404
+         *     ``COURIER_NOT_FOUND`` / ``PAYOUT_ACCOUNT_NOT_FOUND``; 422
+         *     ``WITHDRAWAL_BELOW_MINIMUM``; 409 ``PAYEE_NOT_ACTIVE``,
+         *     ``WITHDRAWALS_PAUSED`` (24 h after the account changed),
+         *     ``PAYOUT_ACCOUNT_UNVERIFIED``, ``WITHDRAWAL_LIMIT_REACHED`` or
+         *     ``AVAILABLE_BALANCE_TOO_LOW``.
+         */
+        post: operations["courier_withdraw_api_v1_courier_payouts_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3632,7 +3949,7 @@ export interface paths {
         };
         /**
          * Merchant Payouts
-         * @description The owner's merchant's payouts (requested, paid, cancelled), newest first.
+         * @description The owner's merchant's payouts in every status, newest first.
          *
          *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422
          *     ``MERCHANT_ID_REQUIRED`` when they own several and sent none.
@@ -3640,6 +3957,69 @@ export interface paths {
         get: operations["merchant_payouts_api_v1_merchant_payouts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/payouts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchant Payout Summary
+         * @description As ``GET /courier/payouts/summary``, for the owner's merchant. Errors as the list.
+         */
+        get: operations["merchant_payout_summary_api_v1_merchant_payouts_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/payouts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Merchant Payout Settings
+         * @description Switch the automatic weekly payout on or off. Owner only.
+         */
+        patch: operations["update_merchant_payout_settings_api_v1_merchant_payouts_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/merchant/payouts/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merchant Withdraw
+         * @description Withdraw part of the merchant's available balance. Owner only.
+         *
+         *     Rules and errors as ``POST /courier/payouts/withdraw``; 404
+         *     ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own.
+         */
+        post: operations["merchant_withdraw_api_v1_merchant_payouts_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3670,11 +4050,39 @@ export interface paths {
          *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
          *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
          *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
-         *     payouts to the new account.
+         *     is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
+         *     new account.
+         *
+         *     Once approved, or with any earnings, a change needs ``otp_code`` from the
+         *     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
+         *     pauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved
+         *     values again changes nothing.
          */
         put: operations["put_courier_payout_account_api_v1_couriers_me_payout_account_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/couriers/me/payout-account/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Courier Payout Account Otp
+         * @description Text the code that confirms a change to the payout account to the courier's phone.
+         *
+         *     404 ``COURIER_NOT_FOUND``; 403 ``PHONE_REQUIRED`` without a phone; 429
+         *     when codes are asked for too often.
+         */
+        post: operations["request_courier_payout_account_otp_api_v1_couriers_me_payout_account_otp_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3706,11 +4114,39 @@ export interface paths {
          *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
          *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
          *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-         *     is a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next
-         *     payouts to the new account.
+         *     is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
+         *     new account.
+         *
+         *     Once approved, or with any earnings, a change needs ``otp_code`` from the
+         *     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
+         *     pauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved
+         *     values again changes nothing.
          */
         put: operations["put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant_id}/payout-account/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Merchant Payout Account Otp
+         * @description Text the code that confirms a change to the payout account to the owner's phone.
+         *
+         *     404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 403
+         *     ``PHONE_REQUIRED`` without a phone; 429 when codes are asked for too often.
+         */
+        post: operations["request_merchant_payout_account_otp_api_v1_merchants__merchant_id__payout_account_otp_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6190,10 +6626,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /** Insurance Policy Number */
-            insurance_policy_number: string | null;
-            /** Insurance Expires On */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -6284,16 +6716,6 @@ export interface components {
              * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
-            /**
-             * Insurance Policy Number
-             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
-             */
-            insurance_policy_number?: string | null;
-            /**
-             * Insurance Expires On
-             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
-             */
-            insurance_expires_on?: string | null;
             /** Full Name */
             full_name: string;
             vehicle_type: components["schemas"]["VehicleType"];
@@ -6307,7 +6729,7 @@ export interface components {
          * CourierDocumentType
          * @enum {string}
          */
-        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "insurance" | "vehicle_photo";
+        CourierDocumentType: "id_card" | "driving_license" | "vehicle_registration" | "photo" | "vehicle_photo";
         /** CourierEarningsOut */
         CourierEarningsOut: {
             /**
@@ -6328,12 +6750,12 @@ export interface components {
             totals: components["schemas"]["EarningsTotalsOut"];
             /**
              * Pending Payout Santim
-             * @description Earned and not yet paid out (the ledger balance), at the time of the request.
+             * @description Earned and not yet paid out, at the time of the request.
              */
             pending_payout_santim: number;
             /**
              * Requested Payout Santim
-             * @description Part of pending_payout_santim already in payouts an admin has requested.
+             * @description Part of pending_payout_santim in payouts requested or being sent.
              */
             requested_payout_santim: number;
             /**
@@ -6356,10 +6778,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /** Insurance Policy Number */
-            insurance_policy_number: string | null;
-            /** Insurance Expires On */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Rejection Reason */
             rejection_reason: string | null;
@@ -6510,6 +6928,19 @@ export interface components {
             reference: string | null;
             /** Paid At */
             paid_at: string | null;
+            kind: components["schemas"]["PayoutKind"];
+            /**
+             * Fee Santim
+             * @description Taken out of amount_santim.
+             */
+            fee_santim: number;
+            /**
+             * Sent To
+             * @description The account it goes to, number masked. Null for older payouts.
+             */
+            sent_to: string | null;
+            /** Failed At */
+            failed_at: string | null;
             /** Cancelled At */
             cancelled_at: string | null;
             /**
@@ -6608,11 +7039,6 @@ export interface components {
             vehicle_type: components["schemas"]["VehicleType"];
             /** Plate Number */
             plate_number: string | null;
-            /**
-             * Insurance Expires On
-             * @description Motor vehicles only; null until the courier enters it.
-             */
-            insurance_expires_on: string | null;
             status: components["schemas"]["CourierStatus"];
             /** Is Online */
             is_online: boolean;
@@ -6642,16 +7068,6 @@ export interface components {
              * @description Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it.
              */
             plate_number?: string | null;
-            /**
-             * Insurance Policy Number
-             * @description The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it.
-             */
-            insurance_policy_number?: string | null;
-            /**
-             * Insurance Expires On
-             * @description The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED.
-             */
-            insurance_expires_on?: string | null;
             /** Full Name */
             full_name?: string | null;
             vehicle_type?: components["schemas"]["VehicleType"] | null;
@@ -7269,6 +7685,70 @@ export interface components {
          * @enum {string}
          */
         ExportStatus: "pending" | "running" | "ready" | "failed";
+        /** FoundPlaceOut */
+        FoundPlaceOut: {
+            /** Name */
+            name: string;
+            /**
+             * Area
+             * @description Where it is, e.g. the zone or neighbourhood.
+             */
+            area: string | null;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            source: components["schemas"]["PlaceSource"];
+            /** @description Landmarks only. */
+            category: components["schemas"]["LandmarkCategory"] | null;
+            /**
+             * In Zone
+             * @description False: outside every active delivery zone.
+             */
+            in_zone: boolean;
+        };
+        /** FundsCheckOut */
+        FundsCheckOut: {
+            /**
+             * Open Count
+             * @description Payouts requested or being sent.
+             */
+            open_count: number;
+            /**
+             * Open Santim
+             * @description What they need, fees left out.
+             */
+            open_santim: number;
+            /**
+             * Bank Balance Santim
+             * @description As last reported; null if never.
+             */
+            bank_balance_santim: number | null;
+            /** Reported At */
+            reported_at: string | null;
+            /** Reported By */
+            reported_by: string | null;
+            /**
+             * Paid Since Santim
+             * @description Payouts paid since that report.
+             */
+            paid_since_santim: number;
+            /**
+             * Shortfall Santim
+             * @description How much is missing: open - (reported - paid since). 0 when it is enough; null without a report.
+             */
+            shortfall_santim: number | null;
+        };
+        /** FundsReportIn */
+        FundsReportIn: {
+            /**
+             * Balance Santim
+             * @description What is in the platform's bank account now.
+             */
+            balance_santim: number;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * GeoJsonPolygon
          * @description A GeoJSON Polygon geometry (RFC 7946): the outer ring first, then any holes.
@@ -7454,6 +7934,98 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * LandmarkCategory
+         * @enum {string}
+         */
+        LandmarkCategory: "university" | "school" | "hospital" | "bus_station" | "train_station" | "hotel" | "market" | "government_office" | "bank" | "place_of_worship" | "area" | "other";
+        /** LandmarkCreateIn */
+        LandmarkCreateIn: {
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am?: string | null;
+            /** Name Om */
+            name_om?: string | null;
+            /**
+             * Aliases
+             * @default []
+             */
+            aliases: string[];
+            category: components["schemas"]["LandmarkCategory"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Needs Verification
+             * @default false
+             */
+            needs_verification: boolean;
+        };
+        /** LandmarkOut */
+        LandmarkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name En */
+            name_en: string;
+            /** Name Am */
+            name_am: string | null;
+            /** Name Om */
+            name_om: string | null;
+            /** Aliases */
+            aliases: string[];
+            category: components["schemas"]["LandmarkCategory"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Needs Verification */
+            needs_verification: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * LandmarkUpdateIn
+         * @description Only the fields sent change. Null clears ``name_am`` and ``name_om``.
+         */
+        LandmarkUpdateIn: {
+            /** Name En */
+            name_en?: string | null;
+            /** Name Am */
+            name_am?: string | null;
+            /** Name Om */
+            name_om?: string | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            category?: components["schemas"]["LandmarkCategory"] | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Needs Verification */
+            needs_verification?: boolean | null;
         };
         /**
          * Language
@@ -7899,12 +8471,12 @@ export interface components {
             totals: components["schemas"]["EarningsTotalsOut"];
             /**
              * Pending Payout Santim
-             * @description Earned and not yet paid out (the ledger balance), at the time of the request.
+             * @description Earned and not yet paid out, at the time of the request.
              */
             pending_payout_santim: number;
             /**
              * Requested Payout Santim
-             * @description Part of pending_payout_santim already in payouts an admin has requested.
+             * @description Part of pending_payout_santim in payouts requested or being sent.
              */
             requested_payout_santim: number;
             /**
@@ -8177,6 +8749,19 @@ export interface components {
             reference: string | null;
             /** Paid At */
             paid_at: string | null;
+            kind: components["schemas"]["PayoutKind"];
+            /**
+             * Fee Santim
+             * @description Taken out of amount_santim.
+             */
+            fee_santim: number;
+            /**
+             * Sent To
+             * @description The account it goes to, number masked. Null for older payouts.
+             */
+            sent_to: string | null;
+            /** Failed At */
+            failed_at: string | null;
             /** Cancelled At */
             cancelled_at: string | null;
             /**
@@ -8390,6 +8975,14 @@ export interface components {
              */
             rows: components["schemas"]["MerchantPerformanceOut"][];
         };
+        /** NameApprovalIn */
+        NameApprovalIn: {
+            /**
+             * Reason
+             * @example Licence shows the owner's name
+             */
+            reason: string;
+        };
         /** NearbyCourierOut */
         NearbyCourierOut: {
             /**
@@ -8439,7 +9032,7 @@ export interface components {
          * @description What a notification is about; also its template key and the push ``data.type``.
          * @enum {string}
          */
-        NotificationKind: "payment_confirmed" | "order_accepted" | "order_rejected" | "courier_assigned" | "order_picked_up" | "order_delivered" | "refund" | "new_order" | "new_offer" | "parcel_courier_assigned" | "parcel_picked_up" | "parcel_delivered" | "parcel_refused" | "parcel_returning" | "parcel_returned" | "parcel_refund" | "parcel_new_offer" | "job_reassigned";
+        NotificationKind: "payment_confirmed" | "order_accepted" | "order_rejected" | "courier_assigned" | "order_picked_up" | "order_delivered" | "refund" | "new_order" | "new_offer" | "parcel_courier_assigned" | "parcel_picked_up" | "parcel_delivered" | "parcel_refused" | "parcel_returning" | "parcel_returned" | "parcel_refund" | "parcel_new_offer" | "job_reassigned" | "payout_paid" | "payout_failed" | "payout_account_needed" | "payout_account_changed";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -9354,6 +9947,23 @@ export interface components {
              */
             has_next: boolean;
         };
+        /** Page[LandmarkOut] */
+        Page_LandmarkOut_: {
+            /** Items */
+            items: components["schemas"]["LandmarkOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
         /** Page[MerchantCardOut] */
         Page_MerchantCardOut_: {
             /** Items */
@@ -9477,6 +10087,40 @@ export interface components {
         Page_PartyBalanceOut_: {
             /** Items */
             items: components["schemas"]["PartyBalanceOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[PayoutAccountChangeOut] */
+        Page_PayoutAccountChangeOut_: {
+            /** Items */
+            items: components["schemas"]["PayoutAccountChangeOut"][];
+            /**
+             * Page
+             * @description 1-based page number.
+             */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Has Next
+             * @description True when another page follows.
+             */
+            has_next: boolean;
+        };
+        /** Page[PayoutBatchOut] */
+        Page_PayoutBatchOut_: {
+            /** Items */
+            items: components["schemas"]["PayoutBatchOut"][];
             /**
              * Page
              * @description 1-based page number.
@@ -9950,7 +10594,7 @@ export interface components {
             settings_version: number;
             /**
              * Eligible Vehicle Types
-             * @description Courier vehicles that may carry this parcel this far.
+             * @description Courier vehicles that may carry this parcel.
              */
             eligible_vehicle_types: components["schemas"]["VehicleType"][];
         };
@@ -9965,11 +10609,6 @@ export interface components {
              */
             enabled: boolean;
             sizes: components["schemas"]["ParcelSizesPricing-Input"];
-            /**
-             * On Foot Max Km
-             * @description Couriers on foot are eligible only up to this road distance.
-             */
-            on_foot_max_km: number | string;
             /** Free Wait Min */
             free_wait_min: number;
             /**
@@ -10003,11 +10642,6 @@ export interface components {
              */
             enabled: boolean;
             sizes: components["schemas"]["ParcelSizesPricing-Output"];
-            /**
-             * On Foot Max Km
-             * @description Couriers on foot are eligible only up to this road distance.
-             */
-            on_foot_max_km: number;
             /** Free Wait Min */
             free_wait_min: number;
             /**
@@ -10309,6 +10943,11 @@ export interface components {
              * @description balance - requested: what a new payout may take.
              */
             available_santim: number;
+            /**
+             * Pending Santim
+             * @description Part of available_santim the party cannot withdraw yet: recent earnings, and orders under a complaint or refund.
+             */
+            pending_santim: number;
             /** @description Where to send the money; null if the party has not entered one. */
             payout_account: components["schemas"]["PayoutAccountOut"] | null;
         };
@@ -10411,11 +11050,8 @@ export interface components {
              */
             updated_at: string;
         };
-        /**
-         * PayoutAccountIn
-         * @description Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one.
-         */
-        PayoutAccountIn: {
+        /** PayoutAccountChangeIn */
+        PayoutAccountChangeIn: {
             method: components["schemas"]["PayoutMethod"];
             /**
              * Account Holder Name
@@ -10438,7 +11074,53 @@ export interface components {
              * @description telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise).
              */
             telebirr_phone?: string | null;
+            /**
+             * Otp Code
+             * @description The code from the account's ``/otp`` endpoint. Required once the courier or merchant was approved or has earned money (409 PAYOUT_OTP_REQUIRED).
+             */
+            otp_code?: string | null;
         };
+        /** PayoutAccountChangeOut */
+        PayoutAccountChangeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            party_type: components["schemas"]["PayoutPartyType"];
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Name */
+            party_name: string | null;
+            event: components["schemas"]["PayoutAccountEvent"];
+            /**
+             * Before
+             * @description The account before, its number masked.
+             */
+            before: string | null;
+            /** After */
+            after: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * By
+             * @description The name, or masked phone, of who did it.
+             */
+            by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PayoutAccountEvent
+         * @enum {string}
+         */
+        PayoutAccountEvent: "added" | "changed" | "name_approved";
         /** PayoutAccountOut */
         PayoutAccountOut: {
             method: components["schemas"]["PayoutMethod"];
@@ -10456,6 +11138,51 @@ export interface components {
              * @description When it was last entered or changed.
              */
             updated_at: string;
+            /**
+             * Verified
+             * @description The holder's name matches expected_name, or an admin accepted it. Withdrawals and the weekly payout need it.
+             */
+            verified: boolean;
+            /**
+             * Expected Name
+             * @description The courier's name, or the merchant's business name.
+             */
+            expected_name: string;
+            /**
+             * Withdrawals Blocked Until
+             * @description Set for 24 hours after a change; null when withdrawals are not paused.
+             */
+            withdrawals_blocked_until: string | null;
+        };
+        /** PayoutBatchOut */
+        PayoutBatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Date
+             * Format: date
+             * @description The Monday it ran for.
+             */
+            run_date: string;
+            /**
+             * Finished At
+             * @description Null while it runs.
+             */
+            finished_at: string | null;
+            /** Payout Count */
+            payout_count: number;
+            /** Total Santim */
+            total_santim: number;
+            /**
+             * Open Count
+             * @description Still requested or being sent.
+             */
+            open_count: number;
+            /** Failed Count */
+            failed_count: number;
         };
         /** PayoutCreateIn */
         PayoutCreateIn: {
@@ -10481,6 +11208,37 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** PayoutFailIn */
+        PayoutFailIn: {
+            /**
+             * Reason
+             * @description For finance; the payee is only told that it failed.
+             */
+            reason: string;
+        };
+        /** PayoutHistoryOut */
+        PayoutHistoryOut: {
+            from_status: components["schemas"]["PayoutStatus"] | null;
+            to_status: components["schemas"]["PayoutStatus"];
+            /**
+             * By
+             * @description Who did it; null for the system.
+             */
+            by: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * PayoutKind
+         * @description Who asked for the payout.
+         * @enum {string}
+         */
+        PayoutKind: "admin" | "on_demand" | "weekly";
         /** PayoutMarkPaidIn */
         PayoutMarkPaidIn: {
             method: components["schemas"]["PayoutMethod"];
@@ -10492,7 +11250,7 @@ export interface components {
         };
         /**
          * PayoutMethod
-         * @description How the money was sent: always by hand, outside the platform.
+         * @description How the money is sent.
          * @enum {string}
          */
         PayoutMethod: "bank_transfer" | "telebirr";
@@ -10514,10 +11272,42 @@ export interface components {
              * @description The merchant's or courier's name; set in lists.
              */
             party_name?: string | null;
-            /** @description Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one. */
+            /** @description The party's payout account as it is now; set in lists and on the detail. Null if they have not entered one. */
             payout_account?: components["schemas"]["PayoutAccountOut"] | null;
+            kind: components["schemas"]["PayoutKind"];
+            /**
+             * Batch Id
+             * @description The weekly run it belongs to.
+             */
+            batch_id: string | null;
+            /**
+             * Provider
+             * @description manual: finance sends the money.
+             */
+            provider: string;
             /** Amount Santim */
             amount_santim: number;
+            /**
+             * Fee Santim
+             * @description Kept by the platform out of amount_santim.
+             */
+            fee_santim: number;
+            /**
+             * Send Santim
+             * @description What the party receives: amount - fee.
+             */
+            send_santim: number;
+            /** @description Where to send this payout: the account when it was requested. Null for older payouts and parties without an account. */
+            to_method: components["schemas"]["PayoutMethod"] | null;
+            /** To Holder Name */
+            to_holder_name: string | null;
+            /** To Bank Name */
+            to_bank_name: string | null;
+            /**
+             * To Account
+             * @description Bank account number or Telebirr phone.
+             */
+            to_account: string | null;
             /**
              * Period Start
              * Format: date
@@ -10536,13 +11326,19 @@ export interface components {
             note: string | null;
             /**
              * Created By Admin Id
-             * Format: uuid
+             * @description Set for kind admin only.
              */
-            created_by_admin_id: string;
+            created_by_admin_id: string | null;
             /** Paid By Admin Id */
             paid_by_admin_id: string | null;
+            /** Processing At */
+            processing_at: string | null;
             /** Paid At */
             paid_at: string | null;
+            /** Failed At */
+            failed_at: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
             /** Cancelled At */
             cancelled_at: string | null;
             /**
@@ -10555,17 +11351,74 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * History
+             * @description Oldest first; set on the detail only.
+             */
+            history?: components["schemas"]["PayoutHistoryOut"][] | null;
         };
         /**
          * PayoutPartyType
          * @enum {string}
          */
         PayoutPartyType: "merchant" | "courier";
+        /** PayoutPreferencesIn */
+        PayoutPreferencesIn: {
+            /** Auto Weekly Payout */
+            auto_weekly_payout: boolean;
+        };
         /**
          * PayoutStatus
+         * @description requested -> processing -> paid | failed; requested -> paid | failed | cancelled.
          * @enum {string}
          */
-        PayoutStatus: "requested" | "paid" | "cancelled";
+        PayoutStatus: "requested" | "paid" | "cancelled" | "processing" | "failed";
+        /**
+         * PayoutSummaryOut
+         * @description Everything the payout screen shows but the history.
+         */
+        PayoutSummaryOut: {
+            /**
+             * Available Santim
+             * @description What can be withdrawn. Never negative.
+             */
+            available_santim: number;
+            /**
+             * Pending Santim
+             * @description Earned less than settlement_hold_days ago, or from an order under a complaint or refund.
+             */
+            pending_santim: number;
+            /**
+             * Requested Santim
+             * @description In payouts requested or being sent.
+             */
+            requested_santim: number;
+            /** Settlement Hold Days */
+            settlement_hold_days: number;
+            /** Min Withdrawal Santim */
+            min_withdrawal_santim: number;
+            /**
+             * Withdrawal Fee Santim
+             * @description Taken out of each withdrawal.
+             */
+            withdrawal_fee_santim: number;
+            /** Max Withdrawals Per Day */
+            max_withdrawals_per_day: number;
+            /** Withdrawals Left Today */
+            withdrawals_left_today: number;
+            /** Auto Weekly Payout */
+            auto_weekly_payout: boolean;
+            /**
+             * Next Auto Payout At
+             * @description Null when it is switched off.
+             */
+            next_auto_payout_at: string | null;
+            payout_account: components["schemas"]["PayoutAccountOut"] | null;
+            /** Account Change Needs Otp */
+            account_change_needs_otp: boolean;
+            /** @description Null when a withdrawal is possible. */
+            blocked: components["schemas"]["WithdrawalBlock"] | null;
+        };
         /**
          * Permission
          * @enum {string}
@@ -10659,6 +11512,24 @@ export interface components {
              */
             created_at: string;
         };
+        /** PlaceSearchOut */
+        PlaceSearchOut: {
+            /**
+             * Items
+             * @description At most 8; the places we deliver to first.
+             */
+            items: components["schemas"]["FoundPlaceOut"][];
+            /**
+             * Attribution
+             * @description Credit to show under the results when some come from an outside provider.
+             */
+            attribution: string | null;
+        };
+        /**
+         * PlaceSource
+         * @enum {string}
+         */
+        PlaceSource: "landmark" | "saved_address" | "recent" | "geocoder";
         /** PlatformSettingsOut */
         PlatformSettingsOut: {
             /**
@@ -10706,6 +11577,7 @@ export interface components {
              */
             id: string;
             parcels: components["schemas"]["ParcelSettingsValues-Output"];
+            withdrawals: components["schemas"]["WithdrawalSettingsValues"];
             /**
              * Version
              * @description Orders store the version they were priced with.
@@ -11592,6 +12464,25 @@ export interface components {
          * @enum {string}
          */
         ReportKind: "sales" | "merchants" | "couriers" | "cancellations" | "commission" | "settlement";
+        /**
+         * ReverseOut
+         * @description ``name`` and ``source`` are null when nothing is known about the point.
+         */
+        ReverseOut: {
+            /** Name */
+            name: string | null;
+            source: components["schemas"]["ReverseSource"] | null;
+            /**
+             * Distance M
+             * @description To the landmark; null for an area.
+             */
+            distance_m: number | null;
+        };
+        /**
+         * ReverseSource
+         * @enum {string}
+         */
+        ReverseSource: "landmark" | "area";
         /** ReviewCreateIn */
         ReviewCreateIn: {
             /** @description Rate the order's merchant or its courier. */
@@ -12004,7 +12895,7 @@ export interface components {
          * VehicleType
          * @enum {string}
          */
-        VehicleType: "bicycle" | "motorbike" | "car" | "on_foot" | "bajaj";
+        VehicleType: "bicycle" | "motorbike" | "car" | "bajaj";
         /**
          * WaitStop
          * @description Where the courier waited: the pickup point, the drop-off, or back at the sender.
@@ -12018,6 +12909,41 @@ export interface components {
              * @default true
              */
             received: boolean;
+        };
+        /** WithdrawIn */
+        WithdrawIn: {
+            /**
+             * Amount Santim
+             * @example 50000
+             */
+            amount_santim: number;
+        };
+        /**
+         * WithdrawalBlock
+         * @description Why nothing can be withdrawn now, whatever the amount.
+         * @enum {string}
+         */
+        WithdrawalBlock: "not_active" | "no_account" | "account_unverified" | "account_changed" | "daily_limit" | "below_minimum";
+        /**
+         * WithdrawalSettingsValues
+         * @description Payouts to couriers and merchants; the ``PUT /admin/settings/withdrawals`` body.
+         */
+        WithdrawalSettingsValues: {
+            /**
+             * Min Withdrawal Santim
+             * @description Smallest withdrawal, and smallest balance the weekly payout pays.
+             */
+            min_withdrawal_santim: number;
+            /**
+             * Max Withdrawals Per Day
+             * @description Per courier or merchant and local day.
+             */
+            max_withdrawals_per_day: number;
+            /**
+             * Withdrawal Fee Santim
+             * @description Taken out of each on-demand withdrawal; below min_withdrawal_santim. The weekly payout is free.
+             */
+            withdrawal_fee_santim: number;
         };
         /** WsTicketOut */
         WsTicketOut: {
@@ -17489,6 +18415,57 @@ export interface operations {
             };
         };
     };
+    update_withdrawal_settings_api_v1_admin_settings_withdrawals_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawalSettingsValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_zones_api_v1_admin_zones_get: {
         parameters: {
             query?: {
@@ -17803,6 +18780,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZoneCheckOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_places_api_v1_geo_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                lat: number;
+                lng: number;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSearchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reverse_geocode_api_v1_geo_reverse_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReverseOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_landmarks_api_v1_admin_landmarks_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: components["schemas"]["LandmarkCategory"] | null;
+                is_active?: boolean | null;
+                needs_verification?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LandmarkOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_landmark_api_v1_admin_landmarks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandmarkCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_landmark_api_v1_admin_landmarks__landmark_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                landmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_landmark_api_v1_admin_landmarks__landmark_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                landmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandmarkUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandmarkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Unprocessable Entity */
@@ -21644,6 +22942,9 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["PayoutStatus"] | null;
+                kind?: components["schemas"]["PayoutKind"] | null;
+                /** @description One weekly run. */
+                batch_id?: string | null;
                 party_type?: components["schemas"]["PayoutPartyType"] | null;
                 party_id?: string | null;
                 page?: number;
@@ -21820,6 +23121,260 @@ export interface operations {
             };
         };
     };
+    list_batches_api_v1_admin_payouts_batches_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayoutBatchOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_account_changes_api_v1_admin_payouts_account_changes_get: {
+        parameters: {
+            query?: {
+                party_type?: components["schemas"]["PayoutPartyType"] | null;
+                party_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayoutAccountChangeOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    funds_check_api_v1_admin_payouts_funds_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsCheckOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_funds_api_v1_admin_payouts_funds_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundsReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsCheckOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_account_name_api_v1_admin_payouts_accounts__party_type___party_id__approve_name_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_type: components["schemas"]["PayoutPartyType"];
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameApprovalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutAccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_payout_api_v1_admin_payouts__payout_id__get: {
         parameters: {
             query?: never;
@@ -21860,6 +23415,144 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_payout_api_v1_admin_payouts__payout_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fail_payout_api_v1_admin_payouts__payout_id__fail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22060,6 +23753,194 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    courier_payout_summary_api_v1_courier_payouts_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_courier_payout_settings_api_v1_courier_payouts_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutPreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    courier_withdraw_api_v1_courier_payouts_withdraw_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierPayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23515,6 +25396,203 @@ export interface operations {
             };
         };
     };
+    merchant_payout_summary_api_v1_merchant_payouts_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_merchant_payout_settings_api_v1_merchant_payouts_settings_patch: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutPreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutSummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merchant_withdraw_api_v1_merchant_payouts_withdraw_post: {
+        parameters: {
+            query?: {
+                /** @description Which merchant; may be omitted by someone who works for only one. */
+                merchant_id?: string | null;
+            };
+            header: {
+                /** @description Unique per logical request; reuse it only to retry the same request. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantPayoutOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_courier_payout_account_api_v1_couriers_me_payout_account_get: {
         parameters: {
             query?: never;
@@ -23580,7 +25658,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayoutAccountIn"];
+                "application/json": components["schemas"]["PayoutAccountChangeIn"];
             };
         };
         responses: {
@@ -23620,8 +25698,91 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_courier_payout_account_otp_api_v1_couriers_me_payout_account_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23700,7 +25861,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayoutAccountIn"];
+                "application/json": components["schemas"]["PayoutAccountChangeIn"];
             };
         };
         responses: {
@@ -23740,8 +25901,102 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_merchant_payout_account_otp_api_v1_merchants__merchant_id__payout_account_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

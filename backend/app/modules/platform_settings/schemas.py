@@ -16,6 +16,8 @@ from app.modules.platform_settings.models import (
     MAX_FEE_SANTIM,
     MAX_FREE_WAIT_MIN,
     MAX_MIN_ORDER_SANTIM,
+    MAX_MIN_WITHDRAWAL_SANTIM,
+    MAX_WITHDRAWALS_PER_DAY,
     MERCHANT_ACCEPT_TIMEOUT_RANGE_SEC,
 )
 
@@ -108,11 +110,6 @@ class ParcelSettingsValues(BaseModel):
 
     enabled: bool = Field(description="Off: customers cannot quote or send parcels (403).")
     sizes: ParcelSizesPricing
-    on_foot_max_km: Kilometres = Field(
-        ge=0,
-        le=MAX_DELIVERY_DISTANCE_KM,
-        description="Couriers on foot are eligible only up to this road distance.",
-    )
     free_wait_min: int = Field(ge=0, le=MAX_FREE_WAIT_MIN)
     wait_fee_per_min_santim: FeeSantim = Field(description="Charged after free_wait_min.")
     cancellation_fee_santim: FeeSantim
@@ -125,11 +122,37 @@ class ParcelSettingsValues(BaseModel):
     )
 
 
+class WithdrawalSettingsValues(BaseModel):
+    """Payouts to couriers and merchants; the ``PUT /admin/settings/withdrawals`` body."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    min_withdrawal_santim: int = Field(
+        ge=1,
+        le=MAX_MIN_WITHDRAWAL_SANTIM,
+        description="Smallest withdrawal, and smallest balance the weekly payout pays.",
+    )
+    max_withdrawals_per_day: int = Field(
+        ge=1, le=MAX_WITHDRAWALS_PER_DAY, description="Per courier or merchant and local day."
+    )
+    withdrawal_fee_santim: FeeSantim = Field(
+        description="Taken out of each on-demand withdrawal; below min_withdrawal_santim. "
+        "The weekly payout is free."
+    )
+
+    @model_validator(mode="after")
+    def _fee_below_minimum(self) -> Self:
+        if self.withdrawal_fee_santim >= self.min_withdrawal_santim:
+            raise ValueError("withdrawal_fee_santim must be below min_withdrawal_santim")
+        return self
+
+
 class PlatformSettingsSnapshot(PlatformSettingsValues):
     """The settings of one version: what is cached and what pricing code reads."""
 
     id: uuid.UUID
     parcels: ParcelSettingsValues
+    withdrawals: WithdrawalSettingsValues
     version: int = Field(ge=1, description="Orders store the version they were priced with.")
 
 

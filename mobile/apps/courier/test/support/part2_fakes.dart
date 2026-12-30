@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:courier/src/delivery/delivery_models.dart';
 import 'package:courier/src/delivery/navigation.dart';
 import 'package:courier/src/delivery/part2_common.dart';
@@ -11,6 +12,7 @@ import 'package:courier/src/part2_api.dart';
 import 'package:courier/src/part2_routes.dart';
 import 'package:courier/src/providers.dart';
 import 'package:courier/src/push/offer_alert.dart';
+import 'package:courier/src/routes.dart';
 import 'package:courier/src/shift/shift_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,12 +158,6 @@ class FakeDeliveryApi implements DeliveryApi {
   );
   ({DateTime from, DateTime to})? earningsAsked;
   List<PastDelivery> past = const [];
-  List<Payout> payoutList = const [];
-
-  /// The payout account; set by [putPayoutAccount]. Entered by default, so
-  /// the application can be submitted.
-  PayoutAccount? account = payoutAccountOf();
-
   @override
   Future<Offer?> currentOffer() async {
     calls.add('offers/current');
@@ -229,53 +225,13 @@ class FakeDeliveryApi implements DeliveryApi {
   }
 
   @override
-  Future<ListPage<PastDelivery>> deliveries({int page = 1}) async =>
-      ListPage(items: page == 1 ? past : const [], page: page, hasNext: false);
-
-  @override
-  Future<ListPage<Payout>> payouts({int page = 1}) async => ListPage(
-    items: page == 1 ? payoutList : const [],
+  Future<Paged<PastDelivery>> deliveries({int page = 1}) async => Paged(
+    items: page == 1 ? past : const [],
     page: page,
+    pageSize: 20,
     hasNext: false,
   );
-
-  @override
-  Future<PayoutAccount?> payoutAccount() async {
-    calls.add('payout-account');
-    return account;
-  }
-
-  @override
-  Future<PayoutAccount> putPayoutAccount({
-    required PayoutMethod method,
-    required String accountHolderName,
-    String? bankName,
-    String? accountNumber,
-    String? telebirrPhone,
-  }) async {
-    calls.add(
-      'put payout-account:${method.name}:$accountHolderName'
-      ':$bankName:$accountNumber:$telebirrPhone',
-    );
-    return account = PayoutAccount(
-      method: method,
-      accountHolderName: accountHolderName,
-      bankName: bankName,
-      accountNumber: accountNumber,
-      telebirrPhone: telebirrPhone,
-      updatedAt: DateTime.utc(2026, 12, 15),
-    );
-  }
 }
-
-PayoutAccount payoutAccountOf() => PayoutAccount(
-  method: PayoutMethod.telebirr,
-  accountHolderName: 'Abebe Kebede',
-  bankName: null,
-  accountNumber: null,
-  telebirrPhone: '+251911223344',
-  updatedAt: DateTime.utc(2026, 12, 15),
-);
 
 Offer offerOf({
   String id = 'o1',
@@ -388,6 +344,7 @@ void part2Test(String description, WidgetTesterCallback body) {
 /// Everything part 2 depends on, faked.
 Future<List<Override>> part2Overrides({
   required FakeDeliveryApi api,
+  FakePayoutApi? payouts,
   FakeCourierParcelApi? parcels,
   FakeAlert? alert,
   FakeLauncher? launcher,
@@ -412,6 +369,7 @@ Future<List<Override>> part2Overrides({
       (ref) => Stream.value(RealtimeStatus.connected),
     ),
     deliveryApiProvider.overrideWithValue(api),
+    payoutApiProvider.overrideWith((ref, _) => payouts ?? FakePayoutApi()),
     courierParcelApiProvider.overrideWithValue(
       parcels ?? FakeCourierParcelApi(),
     ),
@@ -442,6 +400,7 @@ Future<GoRouter> pumpPart2(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Text('home')),
       ...part2Routes,
+      ...courierRoutes,
     ],
   );
   addTearDown(router.dispose);

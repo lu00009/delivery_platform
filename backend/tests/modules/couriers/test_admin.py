@@ -90,9 +90,7 @@ async def test_list_review_queue(
     assert items[0]["user_id"] == str(first.user_id)
     assert items[0]["status"] == "submitted"
     assert items[0]["vehicle_type"] == "motorbike"
-    assert items[0]["insurance_expires_on"] == "2099-12-31"
     assert "national_id_number" not in items[0]
-    assert "insurance_policy_number" not in items[0]
 
 
 async def test_list_all_with_paging(
@@ -158,11 +156,8 @@ async def test_detail_includes_presigned_document_urls(
         "photo",
         "driving_license",
         "vehicle_registration",
-        "insurance",
         "vehicle_photo",
     ]
-    assert body["insurance_policy_number"] == "NIC/MTP-2026-0001"
-    assert body["insurance_expires_on"] == "2099-12-31"
     for out, document in zip(body["documents"], documents, strict=True):
         assert out["id"] == str(document.id)
         assert out["status"] == "pending"
@@ -366,7 +361,7 @@ async def test_full_lifecycle(
     courier_id = created["id"]
     await attach_documents(client, courier_headers, db_session, user, ["id_card", "photo"])
 
-    # A car needs a photo, a driving licence, its registration and its insurance.
+    # A car needs its photo, a driving licence and its registration.
     response = await client.post(f"{ME_URL}/submit", headers=courier_headers)
     assert response.status_code == 422
     await attach_documents(
@@ -374,7 +369,7 @@ async def test_full_lifecycle(
         courier_headers,
         db_session,
         user,
-        ["vehicle_photo", "driving_license", "vehicle_registration", "insurance"],
+        ["vehicle_photo", "driving_license", "vehicle_registration"],
     )
     assert (await client.post(f"{ME_URL}/submit", headers=courier_headers)).status_code == 200
 

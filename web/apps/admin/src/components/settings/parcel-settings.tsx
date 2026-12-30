@@ -42,7 +42,6 @@ const SIZE_LIMITS: Record<SizeField, ParcelField> = {
 };
 const GENERAL: ParcelField[] = [
   { name: "courier_share_bps", kind: "percent", max: 100 },
-  { name: "on_foot_max_km", kind: "km", max: 100 },
   { name: "free_wait_min", kind: "minutes", max: 120 },
   { name: "wait_fee_per_min_santim", kind: "etb", max: MAX_FEE_ETB },
   { name: "cancellation_fee_santim", kind: "etb", max: MAX_FEE_ETB },
@@ -120,7 +119,6 @@ function fromDraft(draft: Draft): Body {
   return {
     enabled: draft[ENABLED] === "true",
     sizes,
-    on_foot_max_km: km("on_foot_max_km"),
     free_wait_min: Number((draft.free_wait_min ?? "0").trim()),
     wait_fee_per_min_santim: number("wait_fee_per_min_santim"),
     cancellation_fee_santim: number("cancellation_fee_santim"),

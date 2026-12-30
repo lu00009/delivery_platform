@@ -10,7 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.merchants.models import MerchantStaff, MerchantStaffRole
+from app.modules.couriers.models import CourierStatus
+from app.modules.merchants.models import MerchantStaff, MerchantStaffRole, MerchantStatus
 from app.modules.payouts.models import PayoutAccount, PayoutMethod, PayoutPartyType
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
@@ -33,6 +34,17 @@ TELEBIRR: dict[str, Any] = {
     "account_holder_name": "Abebe Kebede",
     "telebirr_phone": "0911223344",
 }
+
+
+@pytest.fixture(autouse=True)
+async def registering(db_session: AsyncSession, parties: Parties) -> None:
+    """Still registering: the account is entered and changed without a code.
+
+    Changes after approval are in ``test_account_changes.py``.
+    """
+    parties.courier.status = CourierStatus.DRAFT
+    parties.merchant.status = MerchantStatus.DRAFT
+    await db_session.flush()
 
 
 def merchant_url(merchant_id: object) -> str:

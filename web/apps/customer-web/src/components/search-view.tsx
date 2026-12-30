@@ -6,6 +6,7 @@ import { type Schemas, unwrap } from "@adamago/api-client";
 import { Input } from "@adamago/ui/components/input";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { cn } from "@adamago/ui/lib/cn";
+import { useDebounced } from "@adamago/ui/lib/use-places";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -26,20 +27,6 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 function isCategory(value: string | null): value is Category {
   return (CATEGORIES as (string | null)[]).includes(value);
-}
-
-/** `value`, once it has stopped changing for `delay` ms. */
-export function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(value);
-    }, delay);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value, delay]);
-  return debounced;
 }
 
 /**

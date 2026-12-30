@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'delivery/delivery_models.dart';
 
-/// The courier's offers, deliveries, issues, delivery history and payouts
+/// The courier's offers, deliveries, issues, delivery history and earnings
 /// (`/courier/offers`, `/courier/orders`, `/courier/deliveries`,
-/// `/courier/earnings`, `/courier/payouts`). Every method throws
-/// [AppFailure] on error.
+/// `/courier/earnings`). Every method throws [AppFailure] on error. Payouts
+/// are core's `PayoutApi`.
 ///
 /// Step calls are POSTs without an `Idempotency-Key`, so the client never
 /// retries them on its own: the screen offers the retry, and the server
@@ -108,64 +108,15 @@ class DeliveryApi {
   );
 
   /// `GET /courier/deliveries`: delivered orders, newest first.
-  Future<ListPage<PastDelivery>> deliveries({int page = 1}) => _call(
+  Future<Paged<PastDelivery>> deliveries({int page = 1}) => _call(
     () => _dio.get<Map<String, Object?>>(
       'courier/deliveries',
       queryParameters: {'page': page},
     ),
-    (json) => ListPage.parse(json, PastDelivery.fromJson),
-  );
-
-  /// `GET /courier/payouts`: newest first.
-  Future<ListPage<Payout>> payouts({int page = 1}) => _call(
-    () => _dio.get<Map<String, Object?>>(
-      'courier/payouts',
-      queryParameters: {'page': page},
+    (json) => Paged.fromJson(
+      json,
+      (j) => PastDelivery.fromJson(j! as Map<String, Object?>),
     ),
-    (json) => ListPage.parse(json, Payout.fromJson),
-  );
-
-  /// `GET /couriers/me/payout-account`; null until the courier enters one
-  /// (404 `PAYOUT_ACCOUNT_NOT_FOUND`).
-  Future<PayoutAccount?> payoutAccount() async {
-    try {
-      return await _call(
-        () => _dio.get<Map<String, Object?>>('couriers/me/payout-account'),
-        PayoutAccount.fromJson,
-      );
-    } on ServerFailure catch (f) {
-      if (f.code == 'PAYOUT_ACCOUNT_NOT_FOUND') {
-        return null;
-      }
-      rethrow;
-    }
-  }
-
-  /// `PUT /couriers/me/payout-account`: enters or replaces it. A bank
-  /// account sends [bankName] and [accountNumber], Telebirr
-  /// [telebirrPhone]. 422 `INVALID_PHONE`.
-  Future<PayoutAccount> putPayoutAccount({
-    required PayoutMethod method,
-    required String accountHolderName,
-    String? bankName,
-    String? accountNumber,
-    String? telebirrPhone,
-  }) => _call(
-    () => _dio.put<Map<String, Object?>>(
-      'couriers/me/payout-account',
-      data: {
-        'account_holder_name': accountHolderName,
-        if (method == PayoutMethod.telebirr) ...{
-          'method': 'telebirr',
-          'telebirr_phone': telebirrPhone,
-        } else ...{
-          'method': 'bank_transfer',
-          'bank_name': bankName,
-          'account_number': accountNumber,
-        },
-      },
-    ),
-    PayoutAccount.fromJson,
   );
 
   /// `YYYY-MM-DD` of a day at midnight UTC.

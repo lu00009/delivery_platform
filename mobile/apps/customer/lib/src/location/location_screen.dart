@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../providers.dart';
 import 'delivery_location.dart';
+import 'place_providers.dart';
 
 /// Delivery location: during onboarding (no location yet) and from the
 /// home address bar. Explains why the app asks for location, then offers the
@@ -66,9 +67,18 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
 
   Future<void> _pickOnMap() async {
     final start = ref.read(deliveryLocationProvider)?.point;
-    final point = await context.push<GeoPoint>('/location/map', extra: start);
-    if (point != null) {
-      _done(DeliveryLocation(point: point, source: LocationSource.map));
+    final picked = await context.push<PickedPoint>(
+      '/location/map',
+      extra: start,
+    );
+    if (picked != null) {
+      _done(
+        DeliveryLocation(
+          point: picked.point,
+          source: LocationSource.map,
+          addressText: picked.name,
+        ),
+      );
     }
   }
 

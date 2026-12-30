@@ -391,7 +391,15 @@ function LocationStep({
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <h2 className="font-display text-title">{t("steps.location")}</h2>
       <p className="text-body-sm text-text-secondary">{t("locationHint")}</p>
-      <LocationPicker value={point} onChange={setPoint} tileHost={tileHost} />
+      <LocationPicker
+        value={point}
+        onChange={setPoint}
+        tileHost={tileHost}
+        merchantId={merchant.id}
+        onPlace={(name) => {
+          setAddress((current) => current || name);
+        }}
+      />
       {errors.point ? (
         <FieldError>
           {errors.point}

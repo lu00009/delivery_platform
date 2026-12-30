@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import cli
@@ -16,6 +16,7 @@ from app.modules.auth.service import DEV_TEST_PHONE
 from app.modules.browse.router import utc_now
 from app.modules.catalog.models import Product, ProductOptionGroup
 from app.modules.couriers.models import Courier, CourierStatus
+from app.modules.geo.models import Landmark
 from app.modules.merchants.models import Merchant, MerchantHours, MerchantStatus
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
@@ -36,6 +37,10 @@ async def test_seed_dev_creates_the_dev_data(
     assert result.created is True
     assert (result.merchants, result.products, result.couriers, result.customers) == (3, 30, 2, 1)
     assert result.zones == 1
+    landmarks = list(await db_session.scalars(select(Landmark)))
+    assert len(landmarks) == result.landmarks >= 30
+    # Nobody has checked their names and positions yet.
+    assert all(landmark.needs_verification for landmark in landmarks)
     merchants = list(await db_session.scalars(select(Merchant).order_by(Merchant.slug)))
     assert [(m.slug, m.category.value, m.status) for m in merchants] == [
         ("adama-burger-house", "food", MerchantStatus.APPROVED),
@@ -77,7 +82,20 @@ async def test_seed_dev_twice_changes_nothing(
     again = await cli.run_seed_dev(db_sessionmaker)
 
     assert again.created is False
+    assert again.landmarks == 0
     assert await _count(db_session, select(func.count()).select_from(Merchant)) == 3
+
+
+async def test_seed_dev_adds_landmarks_to_an_older_dev_database(
+    db_sessionmaker: async_sessionmaker[AsyncSession], db_session: AsyncSession
+) -> None:
+    await cli.run_seed_dev(db_sessionmaker)
+    await db_session.execute(delete(Landmark))
+    await db_session.commit()
+
+    again = await cli.run_seed_dev(db_sessionmaker)
+
+    assert (again.created, again.landmarks >= 30) == (False, True)
 
 
 async def test_seed_dev_refuses_to_change_an_existing_users_role(
@@ -115,6 +133,7 @@ async def test_seeded_zone_covers_the_seed_merchants_and_customer(
 
     points = [(m.latitude, m.longitude) for m in await db_session.scalars(select(Merchant))]
     points += [(a.latitude, a.longitude) for a in await db_session.scalars(select(Address))]
+    points += [(m.latitude, m.longitude) for m in await db_session.scalars(select(Landmark))]
     for lat, lng in points:
         response = await client.get("/api/v1/zones/check", params={"lat": lat, "lng": lng})
         assert response.json() == {"inside": True}, (lat, lng)

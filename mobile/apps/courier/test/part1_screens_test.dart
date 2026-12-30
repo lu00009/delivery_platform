@@ -1,9 +1,9 @@
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:courier/src/courier_gate.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permission_screen.dart';
 import 'package:courier/src/location/permissions.dart';
-import 'package:courier/src/providers.dart' show addisToday;
 import 'package:courier/src/shift/shift_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,11 +107,14 @@ void main() {
           ],
         ),
       );
-      final deliveries = FakeDeliveryApi()..account = null;
+      final payouts = FakePayoutApi(
+        summary: payoutSummaryOf(blocked: WithdrawalBlock.notActive)
+            .copyWith(payoutAccount: null),
+      );
       await pumpCourier(
         tester,
         const CourierGate(),
-        await courierOverrides(api: api, deliveries: deliveries),
+        await courierOverrides(api: api, payouts: payouts),
       );
       expect(
         find.text('Not added yet. You need it to submit.'),
@@ -143,10 +146,10 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(
-        deliveries.calls,
+        payouts.calls,
         contains(
-          'put payout-account:bankTransfer:Abebe Kebede'
-          ':Awash Bank:013245678901:null',
+          'account:bankTransfer:Abebe Kebede'
+          ':Awash Bank:013245678901:null:null',
         ),
       );
 
@@ -171,6 +174,52 @@ void main() {
       expect(find.text('Application not approved'), findsOneWidget);
       expect(find.text('Reason: The ID photo is blurred.'), findsOneWidget);
       expect(find.text('Update and resubmit'), findsOneWidget);
+    });
+
+    testWidgets('sent back to draft: shows the reason, offers three vehicles '
+        'and can resubmit', (tester) async {
+      final api = FakeCourierApi(
+        courierProfile(
+          status: CourierStatus.draft,
+          vehicle: VehicleType.bicycle,
+          rejectionReason: 'Please choose a vehicle type and resubmit',
+          uploaded: [CourierDocumentType.idCard, CourierDocumentType.photo],
+        ),
+      );
+      await pumpCourier(
+        tester,
+        const CourierGate(),
+        await courierOverrides(api: api),
+      );
+      expect(
+        find.text('Reason: Please choose a vehicle type and resubmit'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widgetList<AgChip>(find.byType(AgChip)).map((c) => c.label),
+        ['Bicycle', 'Motorbike', 'Car'],
+      );
+      await tester.tap(find.text('Car'));
+      await tester.pumpAndSettle();
+      final save = find.text('Save');
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.profile!.vehicleType, VehicleType.car);
+
+      final submit = find.text('Submit for approval');
+      await tester.scrollUntilVisible(submit, 200);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(api.calls, contains('submit'));
+      expect(find.text('Application under review'), findsOneWidget);
     });
 
     testWidgets('suspended cannot go online', (tester) async {
@@ -229,19 +278,10 @@ void main() {
       await tester.tap(find.text('Bicycle'));
       await tester.pumpAndSettle();
       expect(field('Plate number'), findsNothing);
-      expect(field('Insurance policy number'), findsNothing);
 
       await tester.tap(find.text('Motorbike'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Plate number'), 'AA 3 12345');
-      await tester.enterText(field('Insurance policy number'), 'NIC/2027/1');
-      final pick = find.text('Choose the date');
-      await tester.scrollUntilVisible(pick, 200, scrollable: list);
-      await tester.tap(pick);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(pick, findsNothing);
       await tester.enterText(field('National ID number'), 'x');
       await tester.pumpAndSettle();
       expect(
@@ -254,11 +294,7 @@ void main() {
       await tester.scrollUntilVisible(go, 200, scrollable: list);
       await tester.tap(go);
       await tester.pumpAndSettle();
-      final today = CourierApi.dateValue(addisToday(now));
-      expect(
-        api.calls,
-        contains('create:Chaltu Abdi:motorbike:AA 3 12345:NIC/2027/1:$today'),
-      );
+      expect(api.calls, contains('create:Chaltu Abdi:motorbike:AA 3 12345'));
       // The gate moves on to the documents.
       expect(find.text('Your application'), findsOneWidget);
     });

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../location/delivery_location.dart';
+import '../../location/place_providers.dart';
 import '../../providers.dart';
 import '../parcel_paths.dart';
 import 'send_controller.dart';
@@ -87,9 +88,14 @@ class _PickupStepState extends ConsumerState<PickupStep> {
       initial: from,
       title: context.l10n.parcelPickupFrom,
     );
-    final point = await context.push<GeoPoint>(sendMapPath, extra: request);
-    if (point != null && mounted) {
-      _choose(MapPickup(point));
+    final picked = await context.push<PickedPoint>(sendMapPath, extra: request);
+    if (picked != null && mounted) {
+      _choose(MapPickup(picked.point));
+      final name = picked.name;
+      if (name != null && _address.text.trim().isEmpty) {
+        syncText(_address, name);
+        _send.setPickup(address: name);
+      }
     }
   }
 
@@ -148,7 +154,9 @@ class _PickupStepState extends ConsumerState<PickupStep> {
               selected: chosen is MapPickup,
               icon: AgIcons.mapTrifold,
               title: l.parcelPickupOnMap,
-              subtitle: chosen is MapPickup ? l.parcelDropoffPinSet : null,
+              subtitle: chosen is MapPickup
+                  ? pinLabel(l, ref.watch(pinNameProvider(chosen.point)))
+                  : null,
               onTap: () => unawaited(_pickOnMap()),
             ),
             if (errors.containsKey('point'))

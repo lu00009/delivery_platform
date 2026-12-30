@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -425,6 +426,7 @@ class StoreFakes {
 
   final UserRole role;
   final api = FakeMerchantApi();
+  final payouts = FakePayoutApi(merchantId: 'm1');
   final alarm = FakeAlarm();
   final devices = FakeDeviceApi();
   final opened = <Uri>[];
@@ -515,6 +517,7 @@ Future<(GoRouter, ProviderContainer)> pumpStore(
       (ref) => Stream.value(RealtimeStatus.connected),
     ),
     merchantApiProvider.overrideWithValue(fakes.api),
+    payoutApiProvider.overrideWith((ref, _) => fakes.payouts),
     deviceApiProvider.overrideWithValue(fakes.devices),
     orderAlarmPlayerProvider.overrideWithValue(fakes.alarm),
     storeMessagingProvider.overrideWithValue(fakes.messaging),

@@ -99,7 +99,7 @@ class ParcelQuoteOut(BaseModel):
     total_santim: int = Field(description="base_fee + distance_fee: what the sender pays.")
     settings_version: int
     eligible_vehicle_types: list[VehicleType] = Field(
-        description="Courier vehicles that may carry this parcel this far."
+        description="Courier vehicles that may carry this parcel."
     )
 
 

@@ -228,6 +228,7 @@ class CheckoutFakes {
   final FakeZoneApi zones;
   final launcher = FakePaymentLauncher();
   FakeParcelApi parcels = FakeParcelApi();
+  final geo = FakeGeoApi();
 }
 
 /// Pumps the customer routes (plus a stand-in home at `/`) at [location],
@@ -276,6 +277,7 @@ Future<GoRouter> pumpRoutes(
     checkoutApiProvider.overrideWithValue(fakes.checkout),
     paymentApiProvider.overrideWithValue(fakes.payments),
     zoneApiProvider.overrideWithValue(fakes.zones),
+    geoApiProvider.overrideWithValue(fakes.geo),
     paymentLauncherProvider.overrideWithValue(fakes.launcher),
     parcelApiProvider.overrideWithValue(fakes.parcels),
     clockProvider.overrideWithValue(() => testNow),

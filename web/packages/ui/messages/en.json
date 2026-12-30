@@ -78,5 +78,18 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark"
+  },
+  "places": {
+    "label": "Search for a place",
+    "placeholder": "University, hotel, hospital…",
+    "signIn": "Sign in to search for places. You can still use the map.",
+    "searching": "Searching…",
+    "results": "Places found",
+    "recent": "Recent searches",
+    "empty": "No places found. Try another name, or put the pin on the map.",
+    "retry": "Try again",
+    "outside": "Outside delivery area",
+    "outsidePin": "This point is outside our delivery area. Move the pin inside it.",
+    "near": "Near {name}"
   }
 }

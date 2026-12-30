@@ -28,7 +28,7 @@ ADMIN_PARCELS_URL = f"{API}/admin/parcels"
 PICKUP_POINT = MERCHANT_POINT
 # About 1.1 km from PICKUP_POINT (1.4 km by road): within every size's base distance.
 DROPOFF_POINT = NEAR_POINT
-# About 4.4 km from PICKUP_POINT (5.8 km by road): beyond the base and the on-foot limit.
+# About 4.4 km from PICKUP_POINT (5.8 km by road): beyond the base distance.
 FAR_DROPOFF_POINT = FAR_POINT
 
 __all__ = [

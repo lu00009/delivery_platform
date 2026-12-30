@@ -22,7 +22,7 @@ describe("navigation by role and status", () => {
   });
 
   it("gives an approved owner everything", () => {
-    expect(navItems(owner("approved")).map((i) => i.key)).toEqual(["orders", "menu", "reports", "settings"]);
+    expect(navItems(owner("approved")).map((i) => i.key)).toEqual(["orders", "menu", "earnings", "reports", "settings"]);
     expect(pathAllowed("/menu/products/new", owner("approved"))).toBe(true);
   });
 
@@ -30,6 +30,7 @@ describe("navigation by role and status", () => {
     expect(navItems(staff).map((i) => i.key)).toEqual(["orders", "menu"]);
     expect(pathAllowed("/settings", staff)).toBe(false);
     expect(pathAllowed("/reports", staff)).toBe(false);
+    expect(pathAllowed("/earnings", staff)).toBe(false);
     expect(homeHref(staff)).toBe("/orders");
   });
 });

@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
 import { ParcelSettings } from "./parcel-settings";
+import { WithdrawalSettings } from "./withdrawal-settings";
 import { type Draft, FIELDS, fromDraft, GROUPS, toDraft, validate } from "./settings-fields";
 
 type Settings = Schemas["PlatformSettingsOut"];
@@ -43,6 +44,11 @@ export function SettingsForm() {
       {/* Remount on a new version so the form starts from what is in force. */}
       <SettingsEditor key={query.data.version} current={query.data} />
       <ParcelSettings key={`parcels-${String(query.data.version)}`} current={query.data} queryKey={QUERY_KEY} />
+      <WithdrawalSettings
+        key={`withdrawals-${String(query.data.version)}`}
+        current={query.data}
+        queryKey={QUERY_KEY}
+      />
     </>
   );
 }

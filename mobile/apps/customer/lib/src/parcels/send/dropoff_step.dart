@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../location/place_providers.dart';
 import '../device_services.dart';
 import '../parcel_paths.dart';
 import 'send_controller.dart';
@@ -47,9 +48,14 @@ class _DropoffStepState extends ConsumerState<DropoffStep> {
       initial: s.dropoffPoint ?? s.pickupPoint?.point,
       title: context.l10n.parcelDropoffPin,
     );
-    final point = await context.push<GeoPoint>(sendMapPath, extra: request);
-    if (point != null && mounted) {
-      _send.setDropoffPoint(point);
+    final picked = await context.push<PickedPoint>(sendMapPath, extra: request);
+    if (picked != null && mounted) {
+      _send.setDropoffPoint(picked.point);
+      final name = picked.name;
+      if (name != null && _address.text.trim().isEmpty) {
+        syncText(_address, name);
+        _send.setDropoff(address: name);
+      }
     }
   }
 
@@ -109,7 +115,7 @@ class _DropoffStepState extends ConsumerState<DropoffStep> {
     final errors = show
         ? dropoffErrors(s, senderPhone: _send.senderPhone)
         : const <String, FieldError>{};
-    final pinned = s.dropoffPoint != null;
+    final pin = s.dropoffPoint;
 
     return ListView(
       padding: const EdgeInsets.all(AdamaGoSpace.s16),
@@ -119,10 +125,12 @@ class _DropoffStepState extends ConsumerState<DropoffStep> {
           children: [
             ChoiceCard(
               key: const ValueKey('dropoff-pin'),
-              selected: pinned,
+              selected: pin != null,
               icon: AgIcons.mapPin,
-              title: pinned ? l.parcelDropoffPinSet : l.parcelDropoffSetPin,
-              subtitle: pinned ? l.parcelDropoffChangePin : null,
+              title: pin == null
+                  ? l.parcelDropoffSetPin
+                  : pinLabel(l, ref.watch(pinNameProvider(pin))),
+              subtitle: pin == null ? null : l.parcelDropoffChangePin,
               onTap: () => unawaited(_pickPin()),
             ),
             if (errors.containsKey('point'))

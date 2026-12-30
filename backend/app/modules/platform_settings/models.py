@@ -20,6 +20,8 @@ COURIER_OFFER_TIMEOUT_RANGE_SEC = (10, 600)
 MAX_BPS = 10_000  # 100 %
 MAX_FREE_WAIT_MIN = 120
 MAX_DECLARED_VALUE_SANTIM = 10_000_000  # 100,000 ETB: the most an admin may allow
+MAX_MIN_WITHDRAWAL_SANTIM = 1_000_000  # 10,000 ETB
+MAX_WITHDRAWALS_PER_DAY = 50
 
 # AdamaGo Send parcel sizes, smallest first. The parcels module has the enum;
 # the settings hold one pricing row per size, in columns parcel_<size>_*.
@@ -76,13 +78,19 @@ PARCEL_DEFAULT_VALUES: dict[str, object] = {
         for size, fields in PARCEL_SIZE_DEFAULTS.items()
         for field, value in fields.items()
     },
-    "parcel_on_foot_max_km": Decimal("3.0"),
     "parcel_free_wait_min": 10,
     "parcel_wait_fee_per_min_santim": 200,
     "parcel_cancellation_fee_santim": 3_000,
     "parcel_return_fee_bps": 5_000,
     "parcel_max_declared_value_santim": 500_000,
     "parcel_courier_share_bps": 8_000,
+}
+
+# Withdrawal settings, added later still: each column's server default.
+WITHDRAWAL_DEFAULT_VALUES: dict[str, int] = {
+    "min_withdrawal_santim": 10_000,
+    "max_withdrawals_per_day": 3,
+    "withdrawal_fee_santim": 0,
 }
 
 
@@ -102,10 +110,6 @@ def _parcel_checks() -> tuple[tuple[str, str], ...]:
         ]
     return (
         *checks,
-        (
-            "parcel_on_foot_max_km_range",
-            f"parcel_on_foot_max_km BETWEEN 0 AND {MAX_DELIVERY_DISTANCE_KM}",
-        ),
         ("parcel_free_wait_min_range", f"parcel_free_wait_min BETWEEN 0 AND {MAX_FREE_WAIT_MIN}"),
         (
             "parcel_wait_fee_per_min_santim_range",
@@ -193,6 +197,19 @@ class PlatformSettings(IdTimestampMixin, Base):
             name="courier_offer_timeout_sec_range",
         ),
         *(CheckConstraint(condition, name=name) for name, condition in PARCEL_CHECKS),
+        CheckConstraint(
+            f"min_withdrawal_santim BETWEEN 1 AND {MAX_MIN_WITHDRAWAL_SANTIM}",
+            name="min_withdrawal_santim_range",
+        ),
+        CheckConstraint(
+            f"max_withdrawals_per_day BETWEEN 1 AND {MAX_WITHDRAWALS_PER_DAY}",
+            name="max_withdrawals_per_day_range",
+        ),
+        # Below the minimum, so a withdrawal always sends something.
+        CheckConstraint(
+            "withdrawal_fee_santim >= 0 AND withdrawal_fee_santim < min_withdrawal_santim",
+            name="withdrawal_fee_santim_range",
+        ),
     )
 
     version: Mapped[int] = mapped_column(Integer, unique=True)
@@ -262,8 +279,6 @@ class PlatformSettings(IdTimestampMixin, Base):
     parcel_large_max_fee_santim: Mapped[int] = _parcel_column(
         BigInteger, "parcel_large_max_fee_santim"
     )
-    # Couriers on foot are offered parcels only up to this road distance.
-    parcel_on_foot_max_km: Mapped[Decimal] = _parcel_column(Numeric(5, 2), "parcel_on_foot_max_km")
     # Waiting at pickup or drop-off is free for this long, then costs per minute.
     parcel_free_wait_min: Mapped[int] = _parcel_column(Integer, "parcel_free_wait_min")
     parcel_wait_fee_per_min_santim: Mapped[int] = _parcel_column(
@@ -279,3 +294,10 @@ class PlatformSettings(IdTimestampMixin, Base):
     )
     # Courier's share of the parcel fee; the platform keeps the rest as commission.
     parcel_courier_share_bps: Mapped[int] = _parcel_column(Integer, "parcel_courier_share_bps")
+
+    # Withdrawals by couriers and merchants. The weekly payout has no fee.
+    min_withdrawal_santim: Mapped[int] = mapped_column(
+        BigInteger, default=10_000, server_default="10000"
+    )
+    max_withdrawals_per_day: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    withdrawal_fee_santim: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

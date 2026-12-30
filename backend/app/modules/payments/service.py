@@ -28,6 +28,14 @@ webhooks and reconciliation runs are harmless.
 ``RECONCILE_AFTER`` are verified again (a webhook may never come). Those
 still open after ``PAYMENT_TIMEOUT`` are failed with ``PAYMENT_TIMEOUT``,
 their orders cancelled and stock restored.
+
+**Refunds** (``request_refund``) are recorded in the caller's transaction. A
+provider with ``refunds_in_background`` (Chapa) is asked only after that
+commits: ``send_refund`` (Celery) sends it at most once, then
+``track_refunds`` (beat) and webhooks follow it until Chapa says ``refunded``
+or ``reversed``. A failed refund alerts the admins and is still owed: it
+keeps its share of the payment and its ledger entries until an admin sends
+the money by hand and marks it refunded.
 """
 
 import json
@@ -35,7 +43,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Final
+from typing import Any, Final
 
 import sentry_sdk
 import structlog
@@ -90,9 +98,10 @@ from app.modules.payments.models import (
 )
 from app.modules.payments.providers import (
     PaymentProvider,
+    RefundResult,
     VerifiedStatus,
     VerifyResult,
-    chapa_signature_valid,
+    match_chapa_signature,
 )
 from app.modules.payments.schemas import (
     AdminPaymentOut,
@@ -736,11 +745,12 @@ async def request_refund(
 ) -> Refund:
     """Refund part or all of a succeeded payment, in the caller's transaction.
 
-    Locks the payment. Refunds that did not fail may add up to the payment's
-    amount at most (409 ``REFUND_EXCEEDS_PAYMENT``). The provider is asked
-    once, never retried (a refund is not idempotent); a provider without a
-    refund API, or one whose answer is unclear, leaves the refund
-    ``manual_required`` for an admin (``GET /admin/refunds``). The payment
+    Locks the payment. Refunds may add up to the payment's amount at most (409
+    ``REFUND_EXCEEDS_PAYMENT``), failed ones included: that money is still
+    owed. A provider with ``refunds_in_background`` is asked after this
+    transaction commits (``send_refund``); the refund stays ``requested``.
+    Others are asked here, once, never retried (a refund is not idempotent);
+    an unclear answer leaves the refund ``manual_required``. The payment
     becomes ``refunded`` or ``partially_refunded`` as processed refunds add up.
     """
     payment = await repository.lock_payment(session, payment_id)
@@ -749,7 +759,7 @@ async def request_refund(
     if payment.status not in REFUNDABLE_STATUSES:
         raise PaymentNotRefundable(details={"status": payment.status.value})
     existing = await repository.refunds_of_payment(session, payment.id)
-    committed = sum(r.amount_santim for r in existing if r.status != RefundStatus.FAILED)
+    committed = sum(r.amount_santim for r in existing)
     refundable = payment.amount_santim - committed
     if amount_santim <= 0 or amount_santim > refundable:
         raise RefundExceedsPayment(
@@ -770,9 +780,14 @@ async def request_refund(
     if provider.name != payment.provider:
         refund.status = RefundStatus.MANUAL_REQUIRED
         refund.failure_reason = f"Paid with {payment.provider.value}; refund it there."
+    elif provider.refunds_in_background:
+        queue.after_commit(session, queue.SEND_REFUND_TASK, str(refund.id))
     else:
+        refund.sent_at = now
         try:
-            result = await provider.refund(payment, amount_santim)
+            result = await provider.refund(
+                payment, amount_santim, reference=refund_reference(refund.id), reason=refund.reason
+            )
         except PaymentProviderError:
             # Unknown whether money moved: a person must check before anything else.
             refund.status = RefundStatus.MANUAL_REQUIRED
@@ -780,24 +795,16 @@ async def request_refund(
         else:
             refund.status = result.status
             refund.provider_reference = result.provider_reference
+            refund.provider_status = result.provider_status
             refund.failure_reason = result.failure_reason
             refund.raw_response = result.raw
     if refund.status == RefundStatus.PROCESSED:
-        refund.processed_at = now
-        processed = refund.amount_santim + sum(
-            r.amount_santim for r in existing if r.status == RefundStatus.PROCESSED
-        )
-        payment.status = (
-            PaymentStatus.REFUNDED
-            if processed >= payment.amount_santim
-            else PaymentStatus.PARTIALLY_REFUNDED
-        )
+        await _refund_processed(session, payment, refund, now)
     await repository.save(session)
-    if refund.status != RefundStatus.FAILED:
-        await _post_refund(session, payment, refund)
-    if order_id is not None and refund.status != RefundStatus.FAILED:
+    await _post_refund(session, payment, refund)
+    if order_id is not None:
         await _record_refund_event(session, order_id, refund)
-    if parcel_id is not None and refund.status != RefundStatus.FAILED:
+    if parcel_id is not None:
         await _record_parcel_refund_event(session, parcel_id, refund)
     logger.info(
         "refund.requested",
@@ -808,11 +815,185 @@ async def request_refund(
     return refund
 
 
-async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) -> None:
-    """The refund's ledger entries: owed to the customer once it did not fail.
+def refund_reference(refund_id: uuid.UUID) -> str:
+    """Our reference of the refund, sent to the provider; unique per refund."""
+    return f"RF-{refund_id.hex}"
 
-    A ``manual_required`` refund is posted too: the platform owes the money
-    whether the provider or an admin sends it.
+
+async def _refund_processed(
+    session: AsyncSession, payment: Payment, refund: Refund, now: datetime
+) -> None:
+    """The customer has the money: settle the refund and its (locked) payment."""
+    refund.status = RefundStatus.PROCESSED
+    refund.processed_at = now
+    await repository.save(session)
+    processed = sum(
+        r.amount_santim
+        for r in await repository.refunds_of_payment(session, payment.id)
+        if r.status == RefundStatus.PROCESSED
+    )
+    payment.status = (
+        PaymentStatus.REFUNDED
+        if processed >= payment.amount_santim
+        else PaymentStatus.PARTIALLY_REFUNDED
+    )
+
+
+def _refund_failed(refund: Refund, reason: str) -> None:
+    """Fail the refund and alert the admins: the customer is still owed the money."""
+    refund.status = RefundStatus.FAILED
+    refund.failure_reason = reason[:REASON_MAX_LENGTH]
+    logger.error("refund.failed", refund_id=str(refund.id), payment_id=str(refund.payment_id))
+    sentry_sdk.capture_message(
+        f"Refund {refund.id} failed: refund the customer by hand (admin > Finance > Refunds)",
+        level="error",
+    )
+
+
+# A refund still unsent this long after it was requested lost its task.
+REFUND_RESEND_AFTER: Final = timedelta(minutes=2)
+# A refund sent this long ago without the provider's reference: its answer was lost.
+REFUND_ANSWER_LOST_AFTER: Final = timedelta(minutes=15)
+REFUND_TRACK_BATCH_SIZE = 100
+REFUND_UNCLEAR = (
+    "Chapa's answer was lost: check in the Chapa dashboard whether it was sent before "
+    "refunding by hand."
+)
+
+
+async def _lock_refund_and_payment(
+    session: AsyncSession, refund_id: uuid.UUID
+) -> tuple[Refund, Payment] | None:
+    """Lock the payment, then the refund: the order every refund change uses."""
+    unlocked = await repository.get_refund(session, refund_id)
+    if unlocked is None:
+        return None
+    payment = await repository.lock_payment(session, unlocked.payment_id)
+    refund = await repository.lock_refund(session, refund_id)
+    return (refund, payment) if refund is not None and payment is not None else None
+
+
+async def send_refund(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    refund_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    """Ask the provider for a ``requested`` refund, at most once.
+
+    ``sent_at`` is committed before the call, so a redelivered task or a
+    worker that died half way never sends it again. A refusal or no answer
+    fails the refund and alerts the admins.
+    """
+    async with sessionmaker() as session:
+        locked = await _lock_refund_and_payment(session, refund_id)
+        if locked is None:
+            return
+        refund, payment = locked
+        if refund.status != RefundStatus.REQUESTED or refund.sent_at is not None:
+            return
+        if payment.provider != provider.name:
+            refund.status = RefundStatus.MANUAL_REQUIRED
+            refund.failure_reason = f"Paid with {payment.provider.value}; refund it there."
+            await repository.commit(session)
+            return
+        refund.sent_at = now
+        await repository.commit(session)
+    try:
+        result = await provider.refund(
+            payment,
+            refund.amount_santim,
+            reference=refund_reference(refund.id),
+            reason=refund.reason,
+        )
+    except PaymentProviderError:
+        result = RefundResult(status=RefundStatus.FAILED, failure_reason=REFUND_UNCLEAR)
+    async with sessionmaker() as session:
+        await _apply_refund_result(session, refund_id, result, now)
+        await repository.commit(session)
+
+
+async def _apply_refund_result(
+    session: AsyncSession, refund_id: uuid.UUID, result: RefundResult, now: datetime
+) -> None:
+    """Record the provider's answer on a refund still ``requested``. Idempotent."""
+    locked = await _lock_refund_and_payment(session, refund_id)
+    if locked is None:
+        return
+    refund, payment = locked
+    if refund.status != RefundStatus.REQUESTED:
+        return
+    refund.last_checked_at = now
+    refund.raw_response = result.raw
+    if result.provider_status:
+        refund.provider_status = result.provider_status[:32]
+    if result.provider_reference:
+        refund.provider_reference = result.provider_reference[:128]
+    if result.status == RefundStatus.PROCESSED:
+        await _refund_processed(session, payment, refund, now)
+    elif result.status == RefundStatus.FAILED:
+        _refund_failed(refund, result.failure_reason or "The provider refused the refund.")
+    await repository.save(session)
+    logger.info(
+        "refund.updated",
+        refund_id=str(refund.id),
+        status=refund.status.value,
+        provider_status=refund.provider_status,
+    )
+
+
+async def track_refund(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    refund_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    """Move one ``requested`` refund on: send it, ask about it, or give up on a lost answer."""
+    async with sessionmaker() as session:
+        refund = await repository.get_refund(session, refund_id)
+    if refund is None or refund.status != RefundStatus.REQUESTED:
+        return
+    if refund.sent_at is None:
+        await send_refund(sessionmaker, provider, refund_id, now)
+        return
+    if refund.provider_reference is not None:
+        result = await provider.verify_refund(refund.provider_reference)
+    elif refund.sent_at <= now - REFUND_ANSWER_LOST_AFTER:
+        result = RefundResult(status=RefundStatus.FAILED, failure_reason=REFUND_UNCLEAR)
+    else:
+        return
+    async with sessionmaker() as session:
+        await _apply_refund_result(session, refund_id, result, now)
+        await repository.commit(session)
+
+
+async def track_refunds(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: PaymentProvider, now: datetime
+) -> None:
+    """Beat, every 10 min: ``track_refund`` for every refund the provider still works on."""
+    if not provider.refunds_in_background:
+        return
+    async with sessionmaker() as session:
+        ids = await repository.refund_ids_to_track(
+            session, provider.name, now - REFUND_RESEND_AFTER, REFUND_TRACK_BATCH_SIZE
+        )
+    errors = 0
+    for refund_id in ids:
+        try:
+            await track_refund(sessionmaker, provider, refund_id, now)
+        except PaymentProviderError:
+            errors += 1
+            logger.warning("refund.track_failed", refund_id=str(refund_id))
+        except Exception:
+            errors += 1
+            logger.exception("refund.track_failed", refund_id=str(refund_id))
+    logger.info("refund.track", checked=len(ids), errors=errors)
+
+
+async def _post_refund(session: AsyncSession, payment: Payment, refund: Refund) -> None:
+    """The refund's ledger entries: the platform owes the money from the request on.
+
+    Whatever the refund's status: the provider or an admin will send it.
     """
     if payment.parcel_id is not None:
         parcel = await parcels_repository.get(session, payment.parcel_id)
@@ -900,6 +1081,7 @@ def _refund_out(refund: Refund) -> RefundOut:
         reason=refund.reason,
         status=refund.status,
         provider_reference=refund.provider_reference,
+        provider_status=refund.provider_status,
         failure_reason=refund.failure_reason,
         processed_at=refund.processed_at,
         created_at=refund.created_at,
@@ -915,6 +1097,7 @@ async def list_refunds(
     return page.build([_refund_out(r) for r in rows])
 
 
+BY_HAND_REFUND_STATUSES: Final = frozenset({RefundStatus.MANUAL_REQUIRED, RefundStatus.FAILED})
 MARK_REFUNDED_IDEMPOTENCY_SCOPE = "refunds.mark_refunded"
 REFUND_AUDIT_ENTITY_TYPE = "refund"
 
@@ -935,7 +1118,7 @@ async def mark_refund_processed(
     now: datetime,
     idempotency_key: str,
 ) -> RefundOut:
-    """Record that an admin sent a ``manual_required`` refund by hand. Audited.
+    """Record that an admin sent a ``manual_required`` or ``failed`` refund by hand. Audited.
 
     The ledger already holds the refund (it was posted when requested); only
     the refund and its payment's status change. Locks the payment, then the
@@ -951,29 +1134,15 @@ async def mark_refund_processed(
     )
     if claim.replay is not None:
         return RefundOut.model_validate(claim.replay)
-    unlocked = await repository.get_refund(session, refund_id)
-    if unlocked is None:
+    locked = await _lock_refund_and_payment(session, refund_id)
+    if locked is None:
         raise RefundNotFound(details={"refund_id": str(refund_id)})
-    payment = await repository.lock_payment(session, unlocked.payment_id)
-    refund = await repository.lock_refund(session, refund_id)
-    if payment is None or refund is None:  # never deleted
-        raise RefundNotFound(details={"refund_id": str(refund_id)})
-    if refund.status != RefundStatus.MANUAL_REQUIRED:
+    refund, payment = locked
+    if refund.status not in BY_HAND_REFUND_STATUSES:
         raise InvalidRefundStatus(details={"status": refund.status.value})
     before = _refund_snapshot(refund)
-    refund.status = RefundStatus.PROCESSED
     refund.provider_reference = data.provider_reference
-    refund.processed_at = now
-    processed = sum(
-        r.amount_santim
-        for r in await repository.refunds_of_payment(session, payment.id)
-        if r.status == RefundStatus.PROCESSED
-    )
-    payment.status = (
-        PaymentStatus.REFUNDED
-        if processed >= payment.amount_santim
-        else PaymentStatus.PARTIALLY_REFUNDED
-    )
+    await _refund_processed(session, payment, refund, now)
     await repository.save(session)
     await record_admin_action(
         session,
@@ -1041,17 +1210,25 @@ async def list_payments_for_admin(
 # Webhooks and callbacks
 
 
-def _tx_ref_from(body: bytes) -> str | None:
+def _json_object(body: bytes | str) -> dict[str, Any]:
     try:
         data = json.loads(body)
     except ValueError:
-        return None
-    if not isinstance(data, dict):
-        return None
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _tx_ref_from(body: bytes) -> str | None:
+    data = _json_object(body)
     tx_ref = data.get("tx_ref") or data.get("trx_ref")
     if isinstance(tx_ref, str) and 0 < len(tx_ref) <= TX_REF_MAX_LENGTH:
         return tx_ref
     return None
+
+
+def callback_tx_ref(query: str | None, body: bytes) -> str | None:
+    """The callback's ``trx_ref``: from the query, or the JSON body the docs also describe."""
+    return query or _tx_ref_from(body)
 
 
 async def receive_chapa_webhook(
@@ -1060,7 +1237,11 @@ async def receive_chapa_webhook(
     """Store the call; 401 for a bad signature, else queue processing and answer at once."""
     lowered = {k.lower(): v for k, v in headers.items()}
     secret = settings.chapa_webhook_secret
-    valid = secret is not None and chapa_signature_valid(secret.get_secret_value(), body, lowered)
+    matched = match_chapa_signature(secret.get_secret_value(), body, lowered) if secret else None
+    kept = {k: lowered[k] for k in WEBHOOK_HEADERS_KEPT if k in lowered}
+    if matched and matched.endswith(":secret"):
+        # The same on every call: whoever reads it could sign webhooks. Never stored.
+        kept[matched.removesuffix(":secret")] = "[secret-only signature]"
     tx_ref = _tx_ref_from(body)
     payment = await repository.get_payment_by_tx_ref(session, tx_ref) if tx_ref else None
     event = await repository.add_webhook_event(
@@ -1070,15 +1251,16 @@ async def receive_chapa_webhook(
             tx_ref=tx_ref,
             payment_id=payment.id if payment else None,
             raw_body=body.decode("utf-8", errors="replace"),
-            headers={k: lowered[k] for k in WEBHOOK_HEADERS_KEPT if k in lowered},
-            signature_valid=valid,
+            headers=kept,
+            signature_valid=matched is not None,
         ),
     )
-    if not valid:
+    if matched is None:
         # Kept for investigation, then refused.
         await repository.commit(session)
         logger.warning("payment.webhook_signature_invalid", event_id=str(event.id))
         raise InvalidWebhookSignature()
+    logger.info("payment.webhook_received", event_id=str(event.id), signature=matched)
     queue.after_commit(session, queue.PROCESS_WEBHOOK_TASK, str(event.id))
     return WebhookAckOut()
 
@@ -1102,8 +1284,10 @@ async def process_webhook_event(
     event_id: uuid.UUID,
     now: datetime,
 ) -> None:
-    """Verify the event's payment with the provider and apply the answer, once.
+    """Verify what the event is about with the provider and apply the answer, once.
 
+    A refund event (``charge.refunded``, ``charge.reversed``, ``refund.*``)
+    asks about the payment's refunds; any other about the payment itself.
     The event row is locked, so two workers never process it together.
     ``PaymentProviderError`` propagates (the task retries); the event then
     stays unprocessed.
@@ -1112,17 +1296,68 @@ async def process_webhook_event(
         event = await repository.lock_webhook_event(session, event_id)
         if event is None or event.processed or not event.signature_valid:
             return
+        data = _json_object(event.raw_body)
         payment = (
             await repository.get_payment_by_tx_ref(session, event.tx_ref) if event.tx_ref else None
         )
-        if payment is None:
+        if payment is not None:
+            event.payment_id = payment.id
+        if _is_refund_event(data):
+            event.note = await _process_refund_event(session, provider, payment, data, now)
+        elif payment is None:
             event.note = "No payment has this tx_ref."
         else:
-            event.payment_id = payment.id
             await verify_and_apply(session, provider, payment, now)
         event.processed = True
         event.processed_at = now
         await repository.commit(session)
+
+
+def _is_refund_event(data: dict[str, Any]) -> bool:
+    name = str(data.get("event") or "").lower()
+    return name.startswith("refund") or name in {
+        "charge.refunded",
+        "charge.refunding",
+        "charge.reversed",
+    }
+
+
+async def _process_refund_event(
+    session: AsyncSession,
+    provider: PaymentProvider,
+    payment: Payment | None,
+    data: dict[str, Any],
+    now: datetime,
+) -> str | None:
+    """Ask the provider about the refunds the event may be about. Returns a note, if any.
+
+    The event does not say which refund it means, so every refund of the
+    payment still under way is asked about. Money sent back that we have no
+    refund for (made in Chapa's dashboard, or a reversed charge) is an alert.
+    """
+    if payment is None:
+        for key in ("ref_id", "ref", "reference"):
+            reference = data.get(key)
+            if isinstance(reference, str) and reference:
+                known = await repository.get_refund_by_provider_reference(session, reference)
+                if known is not None:
+                    payment = await repository.get_payment(session, known.payment_id)
+                    break
+    if payment is None:
+        return "No payment or refund has this reference."
+    refunds = await repository.refunds_of_payment(session, payment.id)
+    if not refunds:
+        logger.error("payment.unknown_refund", payment_id=str(payment.id))
+        sentry_sdk.capture_message(
+            f"Chapa reports money sent back for payment {payment.id}, which has no refund here",
+            level="error",
+        )
+        return "Refund or reversal without a refund here: check the Chapa dashboard."
+    for refund in refunds:
+        if refund.status == RefundStatus.REQUESTED and refund.provider_reference is not None:
+            result = await provider.verify_refund(refund.provider_reference)
+            await _apply_refund_result(session, refund.id, result, now)
+    return None
 
 
 async def verify_payment(

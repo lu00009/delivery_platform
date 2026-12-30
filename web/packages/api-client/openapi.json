@@ -9613,7 +9613,7 @@
           "payments"
         ],
         "summary": "Chapa Webhook",
-        "description": "Chapa's webhook. Signed with HMAC-SHA256 of the body (``x-chapa-signature``).\n\nEvery call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;\notherwise 200 at once, and a worker verifies the transaction with Chapa\nbefore acting on it.",
+        "description": "Chapa's webhook, signed with HMAC-SHA256 in ``x-chapa-signature`` or ``chapa-signature``.\n\nEvery call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;\notherwise 200 at once, and a worker verifies the transaction with Chapa\nbefore acting on it.",
         "operationId": "chapa_webhook_api_v1_payments_webhooks_chapa_post",
         "responses": {
           "200": {
@@ -9645,7 +9645,7 @@
           "payments"
         ],
         "summary": "Chapa Callback",
-        "description": "Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.",
+        "description": "Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.\n\nIts ``status`` is never read.",
         "operationId": "chapa_callback_api_v1_payments_callbacks_chapa_get",
         "parameters": [
           {
@@ -9713,7 +9713,7 @@
           "admin: refunds"
         ],
         "summary": "List Refunds",
-        "description": "Refunds, newest first. ``status=manual_required`` lists those to do by hand.",
+        "description": "Refunds, newest first. ``manual_required`` and ``failed`` ones are to do by hand.",
         "operationId": "list_refunds_api_v1_admin_refunds_get",
         "security": [
           {
@@ -9812,7 +9812,7 @@
           "admin: refunds"
         ],
         "summary": "Mark Refunded",
-        "description": "Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.\n\n``Idempotency-Key`` is required: a retry with the same key and body\nreturns the first response. 409 ``INVALID_REFUND_STATUS`` for any other\nstatus (a refund is never marked twice).",
+        "description": "Record that a ``manual_required`` or ``failed`` refund was sent by hand. Audited.\n\n``Idempotency-Key`` is required: a retry with the same key and body\nreturns the first response. 409 ``INVALID_REFUND_STATUS`` for any other\nstatus (a refund is never marked twice).",
         "operationId": "mark_refunded_api_v1_admin_refunds__refund_id__mark_refunded_post",
         "security": [
           {
@@ -21657,7 +21657,7 @@
           "refundable_santim": {
             "type": "integer",
             "title": "Refundable Santim",
-            "description": "paid - refunded: the most a refund can be."
+            "description": "The most a refund can be: paid minus every refund, failed ones too (they are still owed)."
           },
           "refunds": {
             "items": {
@@ -36855,6 +36855,18 @@
             ],
             "title": "Provider Reference"
           },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status",
+            "description": "The provider's own status, e.g. Chapa's initiated, processing, refunded, reversed."
+          },
           "failure_reason": {
             "anyOf": [
               {
@@ -36907,7 +36919,8 @@
           "failed",
           "manual_required"
         ],
-        "title": "RefundStatus"
+        "title": "RefundStatus",
+        "description": "``requested``: waiting to be sent, or the provider is working on it\n(``Refund.provider_status``). ``failed``: the provider refused or reversed it;\nthe customer is still owed the money, so an admin refunds by hand."
       },
       "RefusalReason": {
         "type": "string",

@@ -25,8 +25,8 @@ so the merchant nets ``subtotal - commission``, the courier
 courier_earning + service_fee - discount`` (the platform funds discounts).
 
 **Refund** (``refund:<refund id>``, from ``payments.service.request_refund``
-for a refund that did not fail; a ``manual_required`` refund is owed, so it
-is posted too):
+when it is requested: the money is owed from then on, even if the provider
+later fails the refund and an admin sends it by hand):
 
 - order not delivered: ``customer`` -amount, ``payment_gateway`` +amount;
 - delivered, full total: the delivery is reversed (merchant, courier and

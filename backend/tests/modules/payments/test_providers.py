@@ -1,6 +1,8 @@
 """Money conversion, webhook signatures and the Chapa adapter against mocked HTTP (respx)."""
 
 import json
+import uuid
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -12,9 +14,10 @@ from app.modules.payments.providers import (
     ChapaProvider,
     FakeOutcome,
     FakeProvider,
+    RefundResult,
     VerifiedStatus,
-    chapa_signature_valid,
     etb_to_santim,
+    match_chapa_signature,
     santim_to_etb,
 )
 from app.modules.users.models import User, UserRole
@@ -23,8 +26,12 @@ from tests.modules.payments.helpers import CHAPA_BASE, WEBHOOK_SECRET, sign
 TX_REF = "DP-0193a1b2c3d4e5f60718293a4b5c6d7e"
 
 
+GROUP_ID = uuid.UUID("0193a1b2-c3d4-7e5f-8071-8293a4b5c6d7")
+
+
 def _payment(amount_santim: int = 46_050) -> Payment:
     return Payment(
+        checkout_group_id=GROUP_ID,
         tx_ref=TX_REF,
         provider=PaymentProviderName.CHAPA,
         amount_santim=amount_santim,
@@ -88,13 +95,27 @@ def test_santim_to_etb_refuses_negative() -> None:
         santim_to_etb(-1)
 
 
-def test_signature_is_hmac_sha256_of_the_body() -> None:
+@pytest.mark.parametrize("header", ["x-chapa-signature", "chapa-signature"])
+def test_signature_may_hash_the_body_or_the_secret_in_either_header(header: str) -> None:
     body = b'{"tx_ref":"x"}'
-    assert chapa_signature_valid(WEBHOOK_SECRET, body, {"x-chapa-signature": sign(body)})
-    assert chapa_signature_valid(WEBHOOK_SECRET, body, {"chapa-signature": sign(body).upper()})
-    assert not chapa_signature_valid(WEBHOOK_SECRET, body, {"x-chapa-signature": sign(b"other")})
-    assert not chapa_signature_valid(WEBHOOK_SECRET, body, {"x-chapa-signature": sign(body, "k")})
-    assert not chapa_signature_valid(WEBHOOK_SECRET, body, {})
+    of_secret = sign(WEBHOOK_SECRET.encode())
+
+    def match(value: str) -> str | None:
+        return match_chapa_signature(WEBHOOK_SECRET, body, {header: value})
+
+    assert match(sign(body)) == f"{header}:body"
+    assert match(sign(body).upper()) == f"{header}:body"
+    assert match(of_secret) == f"{header}:secret"
+    assert match(sign(b"other")) is None
+    assert match(sign(body, "another-secret")) is None
+    assert match("") is None
+
+
+def test_one_valid_signature_header_is_enough() -> None:
+    body = b"{}"
+    headers = {"x-chapa-signature": "wrong", "chapa-signature": sign(body)}
+    assert match_chapa_signature(WEBHOOK_SECRET, body, headers) == "chapa-signature:body"
+    assert match_chapa_signature(WEBHOOK_SECRET, body, {}) is None
 
 
 @respx.mock
@@ -122,6 +143,24 @@ async def test_chapa_initialize_sends_etb_with_two_decimals(chapa: ChapaProvider
     assert (sent["first_name"], sent["last_name"]) == ("Abebe", "Kebede Tola")
     assert sent["phone_number"] == "0911223344"
     assert sent["email"] == "abebe@example.com"
+    assert sent["meta"] == {"checkout_group_id": str(GROUP_ID)}
+    assert len(sent["customization"]["title"]) <= 16
+
+
+@respx.mock
+@pytest.mark.parametrize("phone", [None, "+25191122334", "+251111223344", "0911223344"])
+async def test_chapa_initialize_omits_what_is_unknown_or_invalid(
+    chapa: ChapaProvider, phone: str | None
+) -> None:
+    route = respx.post(f"{CHAPA_BASE}/transaction/initialize").respond(
+        200, json={"status": "success", "data": {"checkout_url": "https://checkout.chapa.co/x"}}
+    )
+    customer = User(phone=phone, full_name=None, email="a" * 50 + "@example.com")
+
+    await chapa.initialize(_payment(), customer)
+
+    sent = json.loads(route.calls.last.request.content)
+    assert not {"phone_number", "first_name", "last_name", "email"} & sent.keys()
 
 
 @respx.mock
@@ -169,6 +208,7 @@ async def test_chapa_verify_success(chapa: ChapaProvider) -> None:
     [
         ("pending", VerifiedStatus.PENDING),
         ("failed", VerifiedStatus.FAILED),
+        ("failed/cancelled", VerifiedStatus.FAILED),
         ("something-new", VerifiedStatus.PENDING),
     ],
 )
@@ -220,9 +260,109 @@ async def test_chapa_verify_refuses_another_transactions_result(chapa: ChapaProv
         await chapa.verify(TX_REF)
 
 
-async def test_chapa_refund_is_manual(chapa: ChapaProvider) -> None:
-    result = await chapa.refund(_payment(), 100)
-    assert result.status == RefundStatus.MANUAL_REQUIRED
+@respx.mock
+async def test_chapa_verify_opened_but_unpaid_is_pending(chapa: ChapaProvider) -> None:
+    respx.get(f"{CHAPA_BASE}/transaction/verify/{TX_REF}").respond(
+        404, json={"message": "Payment not paid yet", "status": None, "data": None}
+    )
+    assert (await chapa.verify(TX_REF)).status == VerifiedStatus.PENDING
+
+
+@respx.mock
+async def test_chapa_verify_refuses_test_money_with_a_live_key() -> None:
+    live = ChapaProvider(
+        base_url=CHAPA_BASE,
+        secret_key="CHASECK-not-a-real-key",
+        return_url="https://app.test",
+        callback_url="https://api.test",
+    )
+    respx.get(f"{CHAPA_BASE}/transaction/verify/{TX_REF}").respond(
+        200, json=_verify_body(mode="test")
+    )
+    with pytest.raises(PaymentProviderError):
+        await live.verify(TX_REF)
+
+
+REFUND_URL = f"{CHAPA_BASE}/refund/APfu4bAbF9Wn"
+REF_ID = "MERC-DIS-REF-s223VGvQFJk"
+
+
+async def _refund(chapa: ChapaProvider, amount_santim: int = 15_550) -> RefundResult:
+    payment = _payment()
+    payment.provider_reference = "APfu4bAbF9Wn"
+    return await chapa.refund(payment, amount_santim, reference="RF-1", reason="Out of stock")
+
+
+@respx.mock
+async def test_chapa_refund_sends_the_amount_and_our_reference(chapa: ChapaProvider) -> None:
+    route = respx.post(REFUND_URL).respond(
+        200,
+        json={
+            "message": "Refund initiated successfully. Processing time: 1-3 business days",
+            "status": "success",
+            "data": {"ref": REF_ID, "status": "Refund Initiated", "amount": "155.50"},
+        },
+    )
+
+    result = await _refund(chapa)
+
+    assert parse_qs(route.calls.last.request.content.decode()) == {
+        "amount": ["155.50"],
+        "reason": ["Out of stock"],
+        "reference": ["RF-1"],
+    }
+    assert result.status == RefundStatus.REQUESTED
+    assert (result.provider_reference, result.provider_status) == (REF_ID, "initiated")
+
+
+@respx.mock
+async def test_chapa_refund_refusal_is_a_failure(chapa: ChapaProvider) -> None:
+    respx.post(REFUND_URL).respond(
+        400, json={"message": "Insufficient Balance", "status": "failed", "data": None}
+    )
+    result = await _refund(chapa)
+    assert result.status == RefundStatus.FAILED
+    assert result.failure_reason is not None and "Insufficient Balance" in result.failure_reason
+
+
+@respx.mock
+@pytest.mark.parametrize("answer", [httpx.Response(502), httpx.ReadTimeout("slow")])
+async def test_chapa_refund_without_an_answer_is_not_retried(
+    chapa: ChapaProvider, answer: httpx.Response | Exception
+) -> None:
+    route = respx.post(REFUND_URL).mock(side_effect=[answer])
+    with pytest.raises(PaymentProviderError):
+        await _refund(chapa)
+    assert route.call_count == 1
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("chapa_status", "expected"),
+    [
+        ("initiated", RefundStatus.REQUESTED),
+        ("processing", RefundStatus.REQUESTED),
+        ("refunded", RefundStatus.PROCESSED),
+        ("reversed", RefundStatus.FAILED),
+        ("something-new", RefundStatus.REQUESTED),
+    ],
+)
+async def test_chapa_verify_refund_statuses(
+    chapa: ChapaProvider, chapa_status: str, expected: RefundStatus
+) -> None:
+    respx.get(f"{CHAPA_BASE}/refund/{REF_ID}/verify").respond(
+        200, json={"status": "success", "data": {"ref_id": REF_ID, "status": chapa_status}}
+    )
+    result = await chapa.verify_refund(REF_ID)
+    assert (result.status, result.provider_status) == (expected, chapa_status)
+    assert result.provider_reference == REF_ID
+
+
+@respx.mock
+async def test_chapa_verify_refund_error_is_a_provider_error(chapa: ChapaProvider) -> None:
+    respx.get(f"{CHAPA_BASE}/refund/{REF_ID}/verify").respond(404, json={"status": "failed"})
+    with pytest.raises(PaymentProviderError):
+        await chapa.verify_refund(REF_ID)
 
 
 async def test_fake_provider_round_trip(fake: FakeProvider) -> None:

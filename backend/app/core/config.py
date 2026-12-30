@@ -29,6 +29,11 @@ PushProviderSetting = Literal["fcm", "fake"]
 MIN_PROD_JWT_SECRET_LENGTH = 32
 
 
+def is_chapa_test_key(key: str) -> bool:
+    """Chapa's test keys look like ``CHASECK_TEST-...``, live ones like ``CHASECK-...``."""
+    return "TEST" in key.upper().split("-", 1)[0]
+
+
 class Settings(BaseSettings):
     # hide_input_in_errors: a startup error must not print secret values.
     model_config = SettingsConfigDict(
@@ -81,7 +86,7 @@ class Settings(BaseSettings):
     payment_callback_url: str | None = None
     chapa_base_url: str = "https://api.chapa.co/v1"
     chapa_secret_key: SecretStr | None = None
-    # HMAC-SHA256 key for webhook signatures (Chapa dashboard > Webhooks).
+    # The "secret hash" set in Chapa's dashboard > Webhooks; signs their webhooks.
     chapa_webhook_secret: SecretStr | None = None
 
     push_provider: PushProviderSetting = "fake"
@@ -195,6 +200,12 @@ class Settings(BaseSettings):
         # The fake provider lets anyone mark a payment as paid: never in production.
         if self.payment_provider == "fake" and self.env == "prod":
             raise ValueError("PAYMENT_PROVIDER must not be 'fake' when ENV=prod")
+        if self.chapa_secret_key is not None:
+            test_key = is_chapa_test_key(self.chapa_secret_key.get_secret_value())
+            if test_key and self.env == "prod":
+                raise ValueError("CHAPA_SECRET_KEY must be a live key when ENV=prod")
+            if not test_key and self.env == "staging":
+                raise ValueError("CHAPA_SECRET_KEY must be a test key when ENV=staging")
         return self
 
     @model_validator(mode="after")

@@ -21,6 +21,7 @@ from tests.modules.payments.helpers import (
     CHAPA_WEBHOOK_URL,
     GROUP_TOTAL,
     STOCK_LEFT,
+    WEBHOOK_SECRET,
     Checkout,
     confirmations,
     error_code,
@@ -121,6 +122,23 @@ async def test_valid_webhook_is_stored_and_queued_but_not_applied(
     assert queued == [(queue.PROCESS_WEBHOOK_TASK, (str(event.id),))]
     # The body says "success", but nothing is trusted before verify().
     assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
+
+
+@pytest.mark.parametrize("header", ["x-chapa-signature", "chapa-signature"])
+async def test_signature_of_the_secret_is_accepted_but_not_stored(
+    client: AsyncClient, db_session: AsyncSession, payment: Payment, queued: Queued, header: str
+) -> None:
+    signature = sign(WEBHOOK_SECRET.encode())
+
+    response = await client.post(
+        CHAPA_WEBHOOK_URL, content=webhook_body(payment.tx_ref), headers={header: signature}
+    )
+
+    assert response.status_code == 200, response.text
+    (event,) = await webhook_events(db_session)
+    assert event.signature_valid is True
+    assert signature not in str(event.headers)
+    assert len(queued) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -280,6 +298,16 @@ async def test_callback_only_queues_a_verification(
     assert response.status_code == 200
     assert queued == [(queue.VERIFY_PAYMENT_TASK, (str(payment.id),))]
     assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
+
+
+async def test_callback_reference_may_come_in_a_json_body(
+    client: AsyncClient, payment: Payment, queued: Queued
+) -> None:
+    response = await client.request(
+        "GET", CHAPA_CALLBACK_URL, json={"trx_ref": payment.tx_ref, "status": "success"}
+    )
+    assert response.status_code == 200
+    assert queued == [(queue.VERIFY_PAYMENT_TASK, (str(payment.id),))]
 
 
 async def test_callback_ignores_unknown_references(client: AsyncClient, queued: Queued) -> None:

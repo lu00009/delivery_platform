@@ -595,7 +595,9 @@ def _money(payment: Payment | None, refunds: list[Refund]) -> tuple[int, int, in
     if payment is None or payment.status not in PAID_STATUSES:
         return 0, refunded, 0
     paid = payment.amount_santim
-    refundable = max(paid - refunded, 0) if payment.status in REFUNDABLE_STATUSES else 0
+    # A failed refund is still owed (an admin sends it by hand), so it stays reserved.
+    reserved = sum(r.amount_santim for r in refunds)
+    refundable = max(paid - reserved, 0) if payment.status in REFUNDABLE_STATUSES else 0
     return paid, refunded, refundable
 
 
@@ -924,8 +926,7 @@ async def admin_refund(
         parcel_id=parcel.id,
         now=now,
     )
-    if refund.status != RefundStatus.FAILED:
-        await ledger.record_parcel_goodwill(session, parcel, refund.id, amount)
+    await ledger.record_parcel_goodwill(session, parcel, refund.id, amount)
     state_machine.clear_flag(parcel)
     await repository.save(session)
     await _audit(

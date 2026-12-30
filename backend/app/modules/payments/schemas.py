@@ -65,6 +65,11 @@ class RefundOut(BaseModel):
     reason: str
     status: RefundStatus
     provider_reference: str | None
+    provider_status: str | None = Field(
+        default=None,
+        description="The provider's own status, e.g. Chapa's initiated, processing, refunded, "
+        "reversed.",
+    )
     failure_reason: str | None
     processed_at: datetime | None
     created_at: datetime

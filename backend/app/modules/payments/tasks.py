@@ -83,6 +83,22 @@ def reconcile() -> None:
     _run(lambda sm, provider: service.reconcile(sm, provider, datetime.now(UTC)))
 
 
+@celery_app.task(name=queue.SEND_REFUND_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def send_refund(refund_id: str) -> None:
+    """Ask the provider for one refund. Never retried: it is not idempotent."""
+    _run(
+        lambda sm, provider: service.send_refund(
+            sm, provider, uuid.UUID(refund_id), datetime.now(UTC)
+        )
+    )
+
+
+@celery_app.task(name=queue.TRACK_REFUNDS_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def track_refunds() -> None:
+    """Beat, every 10 min: send refunds whose task was lost, poll those under way."""
+    _run(lambda sm, provider: service.track_refunds(sm, provider, datetime.now(UTC)))
+
+
 SWEEP_UNPAID_ORDERS_TASK = "payments.sweep_unpaid_orders"
 RECHECK_CLOSED_TASK = "payments.recheck_closed_payments"
 

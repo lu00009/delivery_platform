@@ -501,7 +501,10 @@ class AdminParcelDetailOut(ParcelDetailOut):
     settlement_reason: str | None
     paid_santim: int = Field(description="What the sender's successful payment brought in.")
     refunded_santim: int = Field(description="Refunds that did not fail.")
-    refundable_santim: int = Field(description="paid - refunded: the most a refund can be.")
+    refundable_santim: int = Field(
+        description="The most a refund can be: paid minus every refund, failed ones too "
+        "(they are still owed)."
+    )
     refunds: list[AdminParcelRefundOut]
     allowed_actions: list[ParcelAdminAction] = Field(
         description="What an admin with orders.manage may do now."

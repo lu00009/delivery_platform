@@ -25,6 +25,9 @@ SERVICE_ACCOUNT_JSON = json.dumps(
 )
 
 
+LIVE_CHAPA_KEY = "CHASECK-key"
+
+
 def make_settings(**overrides: Any) -> Settings:
     """Build settings from explicit values only, ignoring the environment."""
     values: dict[str, Any] = {
@@ -52,6 +55,8 @@ def make_settings(**overrides: Any) -> Settings:
         "push_provider": "fcm",
         "fcm_service_account_json": SERVICE_ACCOUNT_JSON,
     }
+    if overrides.get("env") == "prod":
+        values["chapa_secret_key"] = LIVE_CHAPA_KEY  # a test key is refused there
     return Settings.model_validate(values | overrides)
 
 
@@ -336,3 +341,15 @@ def test_load_settings_or_exit_returns_settings_when_valid() -> None:
         assert load_settings_or_exit("worker").env in ("dev", "staging", "prod")
     finally:
         get_settings.cache_clear()
+
+
+def test_prod_refuses_a_chapa_test_key() -> None:
+    with pytest.raises(ValidationError, match="CHAPA_SECRET_KEY must be a live key"):
+        make_settings(env="prod", chapa_secret_key="CHASECK_TEST-key")
+
+
+@pytest.mark.parametrize("provider", ["chapa", "fake"])
+def test_staging_refuses_a_chapa_live_key(provider: str) -> None:
+    with pytest.raises(ValidationError, match="CHAPA_SECRET_KEY must be a test key"):
+        make_settings(env="staging", payment_provider=provider, chapa_secret_key=LIVE_CHAPA_KEY)
+    assert make_settings(env="staging").chapa_secret_key is not None

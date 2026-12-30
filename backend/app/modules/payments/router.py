@@ -92,7 +92,7 @@ async def payment_status(
 async def chapa_webhook(
     request: Request, session: SessionDep, settings: SettingsDep
 ) -> WebhookAckOut:
-    """Chapa's webhook. Signed with HMAC-SHA256 of the body (``x-chapa-signature``).
+    """Chapa's webhook, signed with HMAC-SHA256 in ``x-chapa-signature`` or ``chapa-signature``.
 
     Every call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;
     otherwise 200 at once, and a worker verifies the transaction with Chapa
@@ -104,12 +104,17 @@ async def chapa_webhook(
 
 @router.get("/callbacks/chapa", response_model=WebhookAckOut)
 async def chapa_callback(
+    request: Request,
     session: SessionDep,
     trx_ref: Annotated[str | None, Query(max_length=64)] = None,
     tx_ref: Annotated[str | None, Query(max_length=64)] = None,
 ) -> WebhookAckOut:
-    """Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa."""
-    return await service.receive_chapa_callback(session, trx_ref or tx_ref)
+    """Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.
+
+    Its ``status`` is never read.
+    """
+    reference = service.callback_tx_ref(trx_ref or tx_ref, await request.body())
+    return await service.receive_chapa_callback(session, reference)
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +153,7 @@ async def list_refunds(
     page: PageParamsDep,
     status: RefundStatus | None = None,
 ) -> Page[RefundOut]:
-    """Refunds, newest first. ``status=manual_required`` lists those to do by hand."""
+    """Refunds, newest first. ``manual_required`` and ``failed`` ones are to do by hand."""
     return await service.list_refunds(session, status, page)
 
 
@@ -165,7 +170,7 @@ async def mark_refunded(
     session: SessionDep,
     now: NowDep,
 ) -> RefundOut:
-    """Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.
+    """Record that a ``manual_required`` or ``failed`` refund was sent by hand. Audited.
 
     ``Idempotency-Key`` is required: a retry with the same key and body
     returns the first response. 409 ``INVALID_REFUND_STATUS`` for any other

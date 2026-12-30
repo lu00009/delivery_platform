@@ -173,7 +173,7 @@ async def test_late_success_after_timeout_refunds_instead_of_reviving_orders(
 
 
 @respx.mock
-async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
+async def test_late_success_with_chapa_queues_a_refund_listed_for_admins(
     client: AsyncClient,
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
@@ -210,11 +210,11 @@ async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
     assert payment.status == PaymentStatus.SUCCEEDED
     assert await order_statuses(db_session, checkout) == [OrderStatus.CANCELLED] * 2
     refunds = await refunds_of(db_session, payment)
-    assert {r.status for r in refunds} == {RefundStatus.MANUAL_REQUIRED}
+    assert {r.status for r in refunds} == {RefundStatus.REQUESTED}
 
     response = await client.get(
         ADMIN_REFUNDS_URL,
-        params={"status": "manual_required"},
+        params={"status": "requested"},
         headers=auth_headers(parties.admin),
     )
     assert response.status_code == 200, response.text

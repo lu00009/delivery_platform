@@ -362,6 +362,33 @@ async def lock_refund(session: AsyncSession, refund_id: uuid.UUID) -> Refund | N
     return refund
 
 
+async def refund_ids_to_track(
+    session: AsyncSession, provider: PaymentProviderName, created_before: datetime, limit: int
+) -> list[uuid.UUID]:
+    """The provider's refunds still ``requested``, the longest unchecked first."""
+    result = await session.scalars(
+        select(Refund.id)
+        .join(Payment, Payment.id == Refund.payment_id)
+        .where(
+            Refund.status == RefundStatus.REQUESTED,
+            Refund.created_at <= created_before,
+            Payment.provider == provider,
+        )
+        .order_by(Refund.last_checked_at.asc().nulls_first(), Refund.created_at)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def get_refund_by_provider_reference(
+    session: AsyncSession, provider_reference: str
+) -> Refund | None:
+    refund: Refund | None = await session.scalar(
+        select(Refund).where(Refund.provider_reference == provider_reference).limit(1)
+    )
+    return refund
+
+
 async def get_refund(session: AsyncSession, refund_id: uuid.UUID) -> Refund | None:
     return await session.get(Refund, refund_id)
 

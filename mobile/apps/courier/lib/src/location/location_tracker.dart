@@ -392,7 +392,7 @@ class LocationTracker {
         unawaited(stop());
       case CancelledFailure():
         break;
-      case ServerFailure() || UnknownFailure():
+      case ServerFailure() || GoogleSignInFailure() || UnknownFailure():
         // Not worth retrying: a newer point replaces it.
         _lastSent = _latest;
         _lastSentAt = _now();

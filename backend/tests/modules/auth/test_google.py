@@ -184,6 +184,7 @@ async def test_unknown_key_id_refetches_google_keys(
         pytest.param(google_token(iss="https://evil.example.com"), id="wrong-iss"),
         pytest.param(google_token(key=OTHER_KEY), id="bad-signature"),
         pytest.param(google_token(sub=""), id="empty-sub"),
+        pytest.param(google_token(email_verified=False), id="email-not-verified"),
         pytest.param("not-a-jwt", id="malformed"),
         pytest.param(
             jwt.encode({"sub": GOOGLE_SUB, "aud": ANDROID_CLIENT_ID}, "s" * 32, algorithm="HS256"),
@@ -209,6 +210,22 @@ async def test_rejects_wrong_audience(client: AsyncClient) -> None:
 
     assert response.status_code == 401
     assert error_code(response) == "GOOGLE_TOKEN_INVALID"
+
+
+async def test_the_reason_is_logged_but_not_returned(
+    client: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    id_token = google_token(email_verified=False)
+
+    response = await post_google(client, id_token)
+
+    assert error_code(response) == "GOOGLE_TOKEN_INVALID"
+    assert "verified" not in response.text
+    (rejected,) = [
+        r.getMessage() for r in caplog.records if "google_token_rejected" in r.getMessage()
+    ]
+    assert "email not verified" in rejected
+    assert id_token not in caplog.text
 
 
 async def test_rejects_expired_token(client: AsyncClient) -> None:

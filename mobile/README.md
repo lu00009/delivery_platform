@@ -84,11 +84,7 @@ Without a config file, both platforms fall back to the dev application ID, so su
 
 `packages/core` uses `google_sign_in` 7 (Credential Manager on Android). The app sends the ID token to `POST /auth/google`. If the account has no verified phone (`user.phone_verified == false`), the app opens the add-phone step (`/me/phone/otp/*`). Any later `403 PHONE_REQUIRED` can open it too, via `openAddPhone(context)`. A closed Google dialog is not an error and shows nothing.
 
-In Google Cloud Console, in the project that owns the API's `GOOGLE_CLIENT_IDS`:
-
-1. **Web client:** put its ID in every config's `GOOGLE_SERVER_CLIENT_ID`, and in the API's `GOOGLE_CLIENT_IDS`.
-2. **Android clients:** one per package name and signing key, so up to 9 (3 apps × 3 flavors). `sh tool/signing_fingerprints.sh` prints the SHA-1/SHA-256 of your debug keystore and the package names. Run it with `KEYSTORE=… ALIAS=…` for the upload key. For Play releases, also register the Play **app signing** SHA-1 from the Play Console. Every developer's debug keystore differs, so register each one for `.dev`, or share one team debug keystore.
-3. **iOS clients:** one per bundle ID. Put the client ID in `GOOGLE_IOS_CLIENT_ID` and the reversed ID (`com.googleusercontent.apps.…`) in `GOOGLE_IOS_REVERSED_CLIENT_ID`. It becomes the app's URL scheme.
+Setting it up (Google Cloud Console, which SHA-1s to add and how to read them, iOS clients, troubleshooting) is in [docs/GOOGLE_SIGNIN.md](../docs/GOOGLE_SIGNIN.md). In short: every config's `GOOGLE_SERVER_CLIENT_ID` is the **web** client ID, and every package name and signing key needs its own Android client. In debug builds, a failed or cancelled sign-in prints `check SHA-1 fingerprints`, because Android often reports a wrong SHA-1 as a cancelled sign-in.
 
 No `google-services.json` or `GoogleService-Info.plist` is needed.
 

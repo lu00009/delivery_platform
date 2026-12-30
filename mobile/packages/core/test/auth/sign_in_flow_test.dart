@@ -2,12 +2,16 @@ import 'dart:convert';
 
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_adapter.dart';
+
+const _webClientId = 'web.apps.googleusercontent.com';
 
 class _NoGoogle implements GoogleAuth {
   @override
@@ -45,6 +49,11 @@ void main() {
                   'OTP_INVALID',
                   details: {'attempts_remaining': 4},
                 );
+        case 'auth/google':
+          final body = o.data as Map<String, Object?>;
+          return body['id_token'] == 'good-token'
+              ? jsonBody(200, {...tokenPair('a', 'r'), 'is_new_user': true})
+              : envelope(401, 'GOOGLE_TOKEN_INVALID');
         case 'me':
           return envelope(503, 'HTTP_503');
       }
@@ -52,15 +61,20 @@ void main() {
     });
   });
 
-  Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+  // `google`: what the Google plugin answers; null hides the Google button.
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    Future<String?> Function()? google,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    const config = AppConfig(
+    final config = AppConfig(
       flavor: Flavor.dev,
       appName: 'Test',
       roleHint: RoleHint.courier,
       apiBaseUrl: 'https://api.test/api/v1',
       wsUrl: 'wss://api.test/ws',
+      googleServerClientId: google == null ? '' : _webClientId,
     );
     final store = InMemoryTokenStore();
     tester.view
@@ -73,7 +87,14 @@ void main() {
           appConfigProvider.overrideWithValue(config),
           sharedPreferencesProvider.overrideWithValue(prefs),
           tokenStoreProvider.overrideWithValue(store),
-          googleAuthProvider.overrideWithValue(_NoGoogle()),
+          googleAuthProvider.overrideWithValue(
+            google == null
+                ? _NoGoogle()
+                : GoogleSignInAuth(
+                    serverClientId: _webClientId,
+                    requestIdToken: google,
+                  ),
+          ),
           realtimeClientProvider.overrideWithValue(null),
           dioProvider.overrideWith(
             (ref) => createApiClient(
@@ -177,5 +198,101 @@ void main() {
     expect(container.read(sessionProvider), isA<SignedIn>());
 
     await tester.pump(const Duration(seconds: 60));
+  });
+
+  group('Google', () {
+    Future<CoreLocalizations> tapGoogle(
+      WidgetTester tester,
+      Future<String?> Function() google,
+    ) async {
+      await pumpApp(tester, google: google);
+      final l = await CoreLocalizations.delegate.load(const Locale('en'));
+      await tester.tap(find.text(l.authContinueWithGoogle));
+      await tester.pumpAndSettle();
+      return l;
+    }
+
+    testWidgets('signs in with the ID token', (tester) async {
+      await tapGoogle(tester, () async => 'good-token');
+
+      final body =
+          adapter.to('auth/google').single.data as Map<String, Object?>;
+      expect(body['id_token'], 'good-token');
+      expect(body['role_hint'], 'courier');
+      expect(find.text('HOME'), findsOneWidget);
+    });
+
+    testWidgets('a closed dialog shows nothing and can be opened again', (
+      tester,
+    ) async {
+      var opened = 0;
+      final l = await tapGoogle(tester, () {
+        opened++;
+        throw const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+        );
+      });
+
+      expect(find.byType(AgBanner), findsNothing);
+      expect(find.text(l.authSignInTitle), findsOneWidget);
+      expect(adapter.requests, isEmpty);
+
+      await tester.tap(find.text(l.authContinueWithGoogle));
+      await tester.pumpAndSettle();
+      expect(opened, 2);
+    });
+
+    testWidgets('no connection says so', (tester) async {
+      final l = await tapGoogle(
+        tester,
+        () => throw const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: '7: NETWORK_ERROR',
+        ),
+      );
+      expect(find.text(l.errorNoConnection), findsOneWidget);
+    });
+
+    testWidgets('no connection reported as a platform error (iOS)', (
+      tester,
+    ) async {
+      final l = await tapGoogle(
+        tester,
+        () => throw PlatformException(code: 'NSURLErrorDomain: -1009'),
+      );
+      expect(find.text(l.errorNoConnection), findsOneWidget);
+    });
+
+    testWidgets('a wrong set-up shows a friendly message, the hint is logged', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => log.add(message ?? '');
+      final CoreLocalizations l;
+      try {
+        l = await tapGoogle(
+          tester,
+          () => throw const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: '10: DEVELOPER_ERROR',
+          ),
+        );
+      } finally {
+        debugPrint = original; // before the test ends: the binding checks it
+      }
+
+      expect(find.text(l.errorGoogleSignInFailed), findsOneWidget);
+      expect(find.textContaining('DEVELOPER_ERROR'), findsNothing);
+      expect(log.join(), contains('check SHA-1 fingerprints'));
+    });
+
+    testWidgets('a token the API refuses is not called an expired session', (
+      tester,
+    ) async {
+      final l = await tapGoogle(tester, () async => 'bad-token');
+      expect(find.text(l.errorGoogleSignInFailed), findsOneWidget);
+      expect(find.text(l.errorSessionExpired), findsNothing);
+    });
   });
 }

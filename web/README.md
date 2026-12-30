@@ -58,7 +58,7 @@ const api = createBrowserApi({ loginPath: "/login" });
 const query = useQuery({ queryKey: ["me"], queryFn: () => unwrap(api.GET("/api/v1/me")) });
 ```
 
-"Continue with Google" uses Google Identity Services. Create a *Web application* OAuth client, add each app's origin to its authorised JavaScript origins, set `GOOGLE_CLIENT_ID` in the app and add the same ID to the API's `GOOGLE_CLIENT_IDS`.
+"Continue with Google" uses Google Identity Services. Create a *Web application* OAuth client, add each app's origin to its authorised JavaScript origins, set `GOOGLE_CLIENT_ID` in the app and add the same ID to the API's `GOOGLE_CLIENT_IDS`. Step by step: [docs/GOOGLE_SIGNIN.md](../docs/GOOGLE_SIGNIN.md).
 
 ## Errors, loading, i18n
 

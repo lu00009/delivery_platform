@@ -84,6 +84,18 @@ final class CancelledFailure extends AppFailure {
   String toString() => 'CancelledFailure';
 }
 
+/// Google sign-in did not work on this device: a wrong set-up, no Google
+/// account, or Google refused. The user can try again or use the phone number.
+/// [reason] is for logs only, never for the UI.
+final class GoogleSignInFailure extends AppFailure {
+  const GoogleSignInFailure(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'GoogleSignInFailure($reason)';
+}
+
 /// Anything else. [cause] is for crash reports only, never for the UI.
 final class UnknownFailure extends AppFailure {
   const UnknownFailure([this.cause]);

@@ -2,8 +2,10 @@
 
 - ``GoogleIdTokenVerifier`` (``GOOGLE_AUTH_PROVIDER=google``): checks the
   token with google-auth against Google's public keys: RS256 signature,
-  ``exp``/``iat``, ``aud`` (one of ``GOOGLE_CLIENT_IDS``) and ``iss``
-  (``accounts.google.com``). Only claims from a verified token are used.
+  ``exp``/``iat``, ``aud`` (one of ``GOOGLE_CLIENT_IDS``), ``iss``
+  (``accounts.google.com``) and ``email_verified``. Only claims from a verified
+  token are used. The caller gets ``GOOGLE_TOKEN_INVALID`` whatever failed; the
+  reason is only in the log (``google_token_rejected``).
 - ``FakeGoogleTokenVerifier`` (``GOOGLE_AUTH_PROVIDER=fake``): accepts
   ``fake-google:<sub>[:<email>]`` so dev builds can sign in without Google.
   Settings refuse it unless ``ENV=dev``.
@@ -163,7 +165,10 @@ class GoogleIdTokenVerifier:
 
         if claims.get("iss") not in GOOGLE_ISSUERS:
             raise _reject("wrong issuer")
-        return _identity_from_claims(claims)
+        identity = _identity_from_claims(claims)
+        if not identity.email_verified:
+            raise _reject("email not verified")
+        return identity
 
 
 def _reject(reason: str) -> InvalidGoogleToken:

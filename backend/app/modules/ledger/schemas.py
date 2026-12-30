@@ -44,10 +44,10 @@ class EarningsOut(BaseModel):
     days: list[EarningsDayOut] = Field(description="Every day of the range, oldest first.")
     totals: EarningsTotalsOut
     pending_payout_santim: int = Field(
-        description="Earned and not yet paid out (the ledger balance), at the time of the request."
+        description="Earned and not yet paid out, at the time of the request."
     )
     requested_payout_santim: int = Field(
-        description="Part of pending_payout_santim already in payouts an admin has requested."
+        description="Part of pending_payout_santim in payouts requested or being sent."
     )
 
 

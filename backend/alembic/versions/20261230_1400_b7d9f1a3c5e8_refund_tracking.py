@@ -1,7 +1,7 @@
 """refund tracking: when it was sent, and the provider's own status
 
 Revision ID: b7d9f1a3c5e8
-Revises: d0f2a4c6e8b9
+Revises: b4d6f8a0c2e3
 Create Date: 2026-12-30 14:00:00+00:00
 
 Expand-only: nullable columns the previous release never reads or writes.
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b7d9f1a3c5e8"
-down_revision: str | None = "d0f2a4c6e8b9"
+down_revision: str | None = "b4d6f8a0c2e3"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

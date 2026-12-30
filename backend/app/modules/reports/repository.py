@@ -313,6 +313,8 @@ async def settlement(
         .where(
             LedgerEntry.account.startswith(f"{party_type.value}:", autoescape=True),
             LedgerEntry.created_at < end,
+            # Money set aside for a payout is still owed until the payout is paid.
+            LedgerEntry.entry_type != LedgerEntryType.PAYOUT_RESERVE,
         )
         .group_by(LedgerEntry.account)
         .having((closing != 0) | (opening != 0) | (moved > 0))

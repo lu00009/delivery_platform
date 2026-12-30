@@ -399,6 +399,41 @@ MerchantDetail merchant({required bool isOpenNow, List<Product>? products}) =>
       ],
     );
 
+/// [GeoApi] answering [places] (or [error]) and naming every pin [pinName].
+class FakeGeoApi implements GeoApi {
+  FakeGeoApi({
+    this.places = const [],
+    this.attribution,
+    this.pinName = const PinName(name: null, source: null),
+  });
+
+  List<Place> places;
+  String? attribution;
+  PinName pinName;
+  AppFailure? error;
+  final List<({String text, GeoPoint near})> searches = [];
+  final List<GeoPoint> named = [];
+
+  @override
+  Future<PlaceSearchResult> search(
+    String text, {
+    required GeoPoint near,
+    CancelToken? cancelToken,
+  }) async {
+    searches.add((text: text, near: near));
+    if (error case final error?) {
+      throw error;
+    }
+    return PlaceSearchResult(items: places, attribution: attribution);
+  }
+
+  @override
+  Future<PinName> reverse(GeoPoint point) async {
+    named.add(point);
+    return pinName;
+  }
+}
+
 /// Monday 14 December 2026, 23:00 in Addis Ababa: after closing time.
 final DateTime mondayNightAddis = DateTime.utc(2026, 12, 14, 20);
 
@@ -415,6 +450,7 @@ Future<void> pumpCustomer(
   FakeCartApi? cart,
   FakeAddressApi? addresses,
   FakeParcelApi? parcels,
+  FakeGeoApi? geo,
   DateTime? now,
   String language = 'en',
   double textScale = 1,
@@ -441,6 +477,7 @@ Future<void> pumpCustomer(
     cartApiProvider.overrideWithValue(cart ?? FakeCartApi()),
     addressApiProvider.overrideWithValue(addresses ?? FakeAddressApi()),
     parcelApiProvider.overrideWithValue(parcels ?? FakeParcelApi()),
+    geoApiProvider.overrideWithValue(geo ?? FakeGeoApi()),
     if (now != null) clockProvider.overrideWithValue(() => now),
     ...extraOverrides,
   ];

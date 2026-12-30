@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:courier/src/offers/offer_controller.dart';
 import 'package:courier/src/parcels/parcel_models.dart';
 import 'package:courier/src/part2_routes.dart';
@@ -120,11 +121,42 @@ void main() {
     await tester.tap(find.text('Packages'));
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(TabBar), const Offset(0, -400));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('parcel-earning-e1')), findsOneWidget);
     expect(find.byKey(const ValueKey('parcel-earning-e2')), findsOneWidget);
     expect(find.text('AS-4F7KQ · Small'), findsOneWidget);
     expect(find.text('AS-9XW2M · Cancellation fee'), findsOneWidget);
     expect(find.textContaining('Refused at pickup'), findsOneWidget);
+  });
+
+  part2Test('earnings show the balances; the payouts tab the history', (
+    tester,
+  ) async {
+    final payouts = FakePayoutApi()..history = [payoutOf(reference: 'FT1')];
+    await pumpPart2(
+      tester,
+      earningsPath,
+      await part2Overrides(api: FakeDeliveryApi(), payouts: payouts),
+    );
+    await settle(tester);
+    expect(find.text('ETB 1,500.00'), findsOneWidget);
+    expect(find.text('Withdraw'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Payouts'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Payouts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Automatic weekly payout'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('payout-p1')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.textContaining('Reference: FT1'), findsOneWidget);
   });
 
   part2Test('the three periods are boxes of one size', (tester) async {
@@ -153,6 +185,9 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('earnings-month')), findsOneWidget);
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(find.byType(TabBar), findsOneWidget);
   });
 }

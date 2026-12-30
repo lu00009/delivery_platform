@@ -583,12 +583,6 @@ abstract class CourierLocalizations {
   /// **'{count, plural, =0{No deliveries} =1{1 delivery} other{{count} deliveries}}'**
   String earningsDeliveryCount(int count);
 
-  /// No description provided for @earningsPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Not yet paid out: {amount}'**
-  String earningsPending(String amount);
-
   /// No description provided for @earningsTabDeliveries.
   ///
   /// In en, this message translates to:
@@ -607,54 +601,6 @@ abstract class CourierLocalizations {
   /// **'No deliveries yet'**
   String get deliveriesEmpty;
 
-  /// No description provided for @payoutsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No payouts yet'**
-  String get payoutsEmpty;
-
-  /// No description provided for @loadMoreFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load more.'**
-  String get loadMoreFailed;
-
-  /// No description provided for @payoutPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'{start} – {end}'**
-  String payoutPeriod(String start, String end);
-
-  /// No description provided for @payoutRequested.
-  ///
-  /// In en, this message translates to:
-  /// **'Requested'**
-  String get payoutRequested;
-
-  /// No description provided for @payoutPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid'**
-  String get payoutPaid;
-
-  /// No description provided for @payoutCancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancelled'**
-  String get payoutCancelled;
-
-  /// No description provided for @payoutViaBank.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank transfer · {reference}'**
-  String payoutViaBank(String reference);
-
-  /// No description provided for @payoutViaTelebirr.
-  ///
-  /// In en, this message translates to:
-  /// **'Telebirr · {reference}'**
-  String payoutViaTelebirr(String reference);
-
   /// No description provided for @homeActiveDelivery.
   ///
   /// In en, this message translates to:
@@ -672,90 +618,6 @@ abstract class CourierLocalizations {
   /// In en, this message translates to:
   /// **'See earnings'**
   String get homeSeeEarnings;
-
-  /// No description provided for @payoutAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Payout account'**
-  String get payoutAccountTitle;
-
-  /// No description provided for @payoutAccountIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'We send your earnings here. The name must match the bank account or Telebirr wallet.'**
-  String get payoutAccountIntro;
-
-  /// No description provided for @payoutMethodBank.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank account'**
-  String get payoutMethodBank;
-
-  /// No description provided for @payoutMethodTelebirr.
-  ///
-  /// In en, this message translates to:
-  /// **'Telebirr'**
-  String get payoutMethodTelebirr;
-
-  /// No description provided for @payoutHolderName.
-  ///
-  /// In en, this message translates to:
-  /// **'Account holder\'s name'**
-  String get payoutHolderName;
-
-  /// No description provided for @payoutHolderNameInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the name on the account.'**
-  String get payoutHolderNameInvalid;
-
-  /// No description provided for @payoutBankName.
-  ///
-  /// In en, this message translates to:
-  /// **'Bank'**
-  String get payoutBankName;
-
-  /// No description provided for @payoutBankNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. Commercial Bank of Ethiopia'**
-  String get payoutBankNameHint;
-
-  /// No description provided for @payoutBankNameInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the bank\'s name.'**
-  String get payoutBankNameInvalid;
-
-  /// No description provided for @payoutAccountNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Account number'**
-  String get payoutAccountNumber;
-
-  /// No description provided for @payoutAccountNumberInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Use 6 to 30 digits.'**
-  String get payoutAccountNumberInvalid;
-
-  /// No description provided for @payoutTelebirrPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Telebirr phone number'**
-  String get payoutTelebirrPhone;
-
-  /// No description provided for @payoutTelebirrPhoneInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter an Ethiopian mobile number, e.g. 0911234567.'**
-  String get payoutTelebirrPhoneInvalid;
-
-  /// No description provided for @payoutAccountSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Payout account saved.'**
-  String get payoutAccountSaved;
 
   /// No description provided for @payoutAccountMissing.
   ///

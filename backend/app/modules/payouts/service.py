@@ -1,49 +1,61 @@
-"""Payouts: an admin sends a merchant or courier what the ledger says they are owed.
+"""Payouts: sending merchants and couriers what the ledger says they are owed.
 
-The transfer itself is manual (bank or Telebirr, outside the platform). An
-admin creates a payout (``requested``) and, once the money is sent, marks it
-``paid`` with the transfer's reference: only then are the ledger entries
-written (party -amount, ``payment_gateway`` +amount).
+::
 
-A party's balance never goes negative: creating a payout is refused (409
-``PAYOUT_EXCEEDS_BALANCE``) when its amount is more than the balance minus
-the payouts already ``requested``, and marking one paid checks the balance
-again. Both run under a transaction-scoped lock on the party's ledger
-account, so two admins cannot pay out the same money at once.
+    requested ──start──> processing ──> paid | failed
+        └──────────> paid | failed | cancelled
+
+A payout is asked for by an admin (``create_payout``), by the payee
+(``withdrawals.withdraw``) or by the weekly job (``withdrawals.run_weekly``);
+all three go through ``request``. With the ``manual`` provider finance then
+sends the money outside the app and marks the payout paid with its reference,
+or failed. An automatic provider ends in ``confirm_paid`` or ``fail``.
+
+A party's money is counted once: requesting a payout takes its amount out of
+the ledger balance at once (``payout_reserve``), and ``paid``, ``failed`` or
+``cancelled`` settles that reservation. Everything that moves payout money
+holds the party's lock (``parties.lock``), so payouts together never exceed
+the balance. An admin may pay out up to the whole balance (409
+``PAYOUT_EXCEEDS_BALANCE``); payees only what is no longer pending.
+
+A refund can still reverse earnings that were already paid out. The ledger
+then shows a debt, which later earnings repay; nothing is paid meanwhile.
+Every status change is in ``payout_status_history``; admin actions are
+audited too.
 """
 
 import uuid
 from datetime import datetime
-from typing import Any
 
+import sentry_sdk
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pagination import Page, PageParams
-from app.core.phone import normalize_phone
 from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.service import record_admin_action
 from app.modules.couriers import repository as couriers_repository
 from app.modules.couriers.errors import CourierNotFound
 from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
-from app.modules.merchants import repository as merchants_repository
-from app.modules.merchants import service as merchants_service
-from app.modules.merchants.errors import MerchantNotFound
-from app.modules.payouts import repository
+from app.modules.payouts import accounts, notify, parties, repository
 from app.modules.payouts.errors import (
     InvalidPayoutStatus,
-    PayoutAccountNotFound,
     PayoutExceedsBalance,
     PayoutNotFound,
 )
 from app.modules.payouts.models import (
+    OPEN_PAYOUT_STATUSES,
     CourierBonus,
     Payout,
     PayoutAccount,
+    PayoutKind,
     PayoutMethod,
     PayoutPartyType,
     PayoutStatus,
+    PayoutStatusHistory,
 )
+from app.modules.payouts.repository import PartyInfo
 from app.modules.payouts.schemas import (
     AdminCourierBonusOut,
     CourierBonusIn,
@@ -51,13 +63,16 @@ from app.modules.payouts.schemas import (
     CourierPayoutOut,
     MerchantPayoutOut,
     PartyBalanceOut,
-    PayoutAccountIn,
     PayoutAccountOut,
     PayoutCreateIn,
+    PayoutFailIn,
+    PayoutHistoryOut,
     PayoutMarkPaidIn,
     PayoutOut,
 )
 from app.modules.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 IDEMPOTENCY_SCOPE = "payouts.create"
 MARK_PAID_IDEMPOTENCY_SCOPE = "payouts.mark_paid"
@@ -65,13 +80,7 @@ AUDIT_ENTITY_TYPE = "payout"
 BONUS_IDEMPOTENCY_SCOPE = "payouts.courier_bonus"
 BONUS_AUDIT_ENTITY_TYPE = "courier_bonus"
 
-
-def party_account(party_type: PayoutPartyType, party_id: uuid.UUID) -> str:
-    match party_type:
-        case PayoutPartyType.MERCHANT:
-            return ledger.merchant_account(party_id)
-        case PayoutPartyType.COURIER:
-            return ledger.courier_account(party_id)
+party_account = parties.account_of
 
 
 def payout_out(payout: Payout) -> PayoutOut:
@@ -79,7 +88,16 @@ def payout_out(payout: Payout) -> PayoutOut:
         id=payout.id,
         party_type=payout.party_type,
         party_id=payout.party_id,
+        kind=payout.kind,
+        batch_id=payout.batch_id,
+        provider=payout.provider,
         amount_santim=payout.amount_santim,
+        fee_santim=payout.fee_santim,
+        send_santim=payout.amount_santim - payout.fee_santim,
+        to_method=payout.to_method,
+        to_holder_name=payout.to_holder_name,
+        to_bank_name=payout.to_bank_name,
+        to_account=payout.to_account,
         period_start=payout.period_start,
         period_end=payout.period_end,
         status=payout.status,
@@ -88,7 +106,10 @@ def payout_out(payout: Payout) -> PayoutOut:
         note=payout.note,
         created_by_admin_id=payout.created_by_admin_id,
         paid_by_admin_id=payout.paid_by_admin_id,
+        processing_at=payout.processing_at,
         paid_at=payout.paid_at,
+        failed_at=payout.failed_at,
+        failure_reason=payout.failure_reason,
         cancelled_at=payout.cancelled_at,
         created_at=payout.created_at,
         updated_at=payout.updated_at,
@@ -101,28 +122,74 @@ def _snapshot(payout: Payout) -> dict[str, object]:
         "amount_santim": payout.amount_santim,
         "method": payout.method.value if payout.method else None,
         "reference": payout.reference,
+        "failure_reason": payout.failure_reason,
     }
 
 
-async def _require_party(
-    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
-) -> None:
-    match party_type:
-        case PayoutPartyType.MERCHANT:
-            if await merchants_repository.get(session, party_id) is None:
-                raise MerchantNotFound(details={"merchant_id": str(party_id)})
-        case PayoutPartyType.COURIER:
-            if await couriers_repository.get(session, party_id) is None:
-                raise CourierNotFound(details={"courier_id": str(party_id)})
+# ---------------------------------------------------------------------------
+# Requesting
 
 
 async def available_santim(
     session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
 ) -> tuple[int, int]:
-    """(ledger balance, amount in ``requested`` payouts) of the party."""
+    """(what the party is owed, the part of it in payouts requested or being sent)."""
     balance = await ledger.balance(session, party_account(party_type, party_id))
-    requested = await repository.requested_total(session, party_type, party_id)
-    return balance, requested
+    open_payouts = await repository.open_totals(session, party_type, party_id)
+    return balance + open_payouts.reserved, open_payouts.total
+
+
+async def request(
+    session: AsyncSession,
+    payout: Payout,
+    account: PayoutAccount | None,
+    *,
+    actor_user_id: uuid.UUID | None,
+) -> Payout:
+    """Save the payout as ``requested`` and reserve its amount.
+
+    The caller holds the party's lock and has checked the amount. ``account``
+    is copied, so a later change does not redirect the payout.
+    """
+    payout.status = PayoutStatus.REQUESTED
+    if account is not None:
+        payout.to_method = account.method
+        payout.to_holder_name = account.account_holder_name
+        payout.to_bank_name = account.bank_name
+        payout.to_account = accounts.number_of(account)
+    payout = await repository.add(session, payout)
+    await _add_history(session, payout, None, actor_user_id, payout.note)
+    await _reserve(session, payout)
+    return payout
+
+
+async def _reserve(session: AsyncSession, payout: Payout) -> None:
+    await ledger.reserve_payout(
+        session,
+        payout.id,
+        party_account(payout.party_type, payout.party_id),
+        payout.amount_santim,
+    )
+
+
+async def _add_history(
+    session: AsyncSession,
+    payout: Payout,
+    from_status: PayoutStatus | None,
+    actor_user_id: uuid.UUID | None,
+    note: str | None,
+) -> uuid.UUID:
+    row = await repository.add_history(
+        session,
+        PayoutStatusHistory(
+            payout_id=payout.id,
+            from_status=from_status,
+            to_status=payout.status,
+            actor_user_id=actor_user_id,
+            note=note,
+        ),
+    )
+    return row.id
 
 
 async def create_payout(
@@ -143,30 +210,31 @@ async def create_payout(
     if claim.replay is not None:
         return PayoutOut.model_validate(claim.replay)
 
-    await _require_party(session, data.party_type, data.party_id)
-    await ledger.lock_account(session, party_account(data.party_type, data.party_id))
-    balance, requested = await available_santim(session, data.party_type, data.party_id)
-    if data.amount_santim > balance - requested:
+    await parties.lock(session, data.party_type, data.party_id)
+    owed, requested = await available_santim(session, data.party_type, data.party_id)
+    if data.amount_santim > owed - requested:
         raise PayoutExceedsBalance(
             details={
                 "amount_santim": data.amount_santim,
-                "balance_santim": balance,
+                "balance_santim": owed,
                 "requested_santim": requested,
-                "available_santim": max(balance - requested, 0),
+                "available_santim": max(owed - requested, 0),
             }
         )
-    payout = await repository.add(
+    payout = await request(
         session,
         Payout(
             party_type=data.party_type,
             party_id=data.party_id,
+            kind=PayoutKind.ADMIN,
             amount_santim=data.amount_santim,
             period_start=data.period_start,
             period_end=data.period_end,
-            status=PayoutStatus.REQUESTED,
             note=data.note,
             created_by_admin_id=actor.user.id,
         ),
+        await repository.get_account(session, data.party_type, data.party_id),
+        actor_user_id=actor.user.id,
     )
     await record_admin_action(
         session,
@@ -186,18 +254,169 @@ async def create_payout(
     return out
 
 
-async def _lock_requested(session: AsyncSession, payout_id: uuid.UUID) -> Payout:
-    """The payout locked, after its party's account lock; 409 unless still ``requested``."""
+# ---------------------------------------------------------------------------
+# Status changes
+
+
+async def _lock_payout(
+    session: AsyncSession, payout_id: uuid.UUID, allowed: tuple[PayoutStatus, ...]
+) -> tuple[Payout, PartyInfo]:
+    """The payout locked, after its party; 409 unless its status is ``allowed``.
+
+    A payout requested by a release that did not reserve in the ledger is
+    reserved here, so every open payout settles the same way.
+    """
     unlocked = await repository.get(session, payout_id)
     if unlocked is None:
         raise PayoutNotFound(details={"payout_id": str(payout_id)})
-    await ledger.lock_account(session, party_account(unlocked.party_type, unlocked.party_id))
+    party = await parties.lock(session, unlocked.party_type, unlocked.party_id)
     payout = await repository.lock(session, payout_id)
     if payout is None:  # payouts are never deleted
         raise PayoutNotFound(details={"payout_id": str(payout_id)})
-    if payout.status != PayoutStatus.REQUESTED:
+    if payout.status not in allowed:
         raise InvalidPayoutStatus(details={"status": payout.status.value})
+    await _reserve(session, payout)
+    return payout, party
+
+
+async def _check_still_owed(session: AsyncSession, payout: Payout) -> None:
+    """409 if a refund took the balance below zero since the payout was requested."""
+    balance = await ledger.balance(session, party_account(payout.party_type, payout.party_id))
+    if balance < 0:
+        raise PayoutExceedsBalance(
+            details={
+                "amount_santim": payout.amount_santim,
+                "balance_santim": balance + payout.amount_santim,
+            }
+        )
+
+
+async def start(
+    session: AsyncSession, payout_id: uuid.UUID, now: datetime, *, actor_user_id: uuid.UUID | None
+) -> Payout:
+    """requested -> processing: someone, or a provider, is about to send the money."""
+    payout, _ = await _lock_payout(session, payout_id, (PayoutStatus.REQUESTED,))
+    await _check_still_owed(session, payout)
+    payout.status = PayoutStatus.PROCESSING
+    payout.processing_at = now
+    await repository.save(session)
+    await _add_history(session, payout, PayoutStatus.REQUESTED, actor_user_id, None)
     return payout
+
+
+async def _pay(
+    session: AsyncSession,
+    payout: Payout,
+    party: PartyInfo,
+    now: datetime,
+    *,
+    method: PayoutMethod,
+    reference: str,
+    actor_user_id: uuid.UUID | None,
+) -> None:
+    before = payout.status
+    payout.status = PayoutStatus.PAID
+    payout.method = method
+    payout.reference = reference
+    payout.paid_by_admin_id = actor_user_id
+    payout.paid_at = now
+    await repository.save(session)
+    await ledger.record_payout(
+        session,
+        payout.id,
+        party_account(payout.party_type, payout.party_id),
+        payout.amount_santim,
+        payout.fee_santim,
+    )
+    event_id = await _add_history(session, payout, before, actor_user_id, reference)
+    notify.paid(session, payout, event_id, party.user_id)
+
+
+async def confirm_paid(
+    session: AsyncSession, payout_id: uuid.UUID, reference: str, now: datetime
+) -> Payout:
+    """A provider confirmed the transfer. Confirming a paid payout again changes nothing.
+
+    The money is gone, so a balance that dropped meanwhile does not refuse it.
+    """
+    payout, party = await _lock_payout(
+        session, payout_id, (PayoutStatus.PROCESSING, PayoutStatus.PAID)
+    )
+    if payout.status == PayoutStatus.PAID:
+        return payout
+    if payout.to_method is None:
+        raise RuntimeError("a payout sent by a provider has a destination")
+    await _pay(
+        session,
+        payout,
+        party,
+        now,
+        method=payout.to_method,
+        reference=reference,
+        actor_user_id=None,
+    )
+    return payout
+
+
+async def fail(
+    session: AsyncSession,
+    payout_id: uuid.UUID,
+    reason: str,
+    now: datetime,
+    *,
+    actor_user_id: uuid.UUID | None = None,
+) -> Payout:
+    """The money was not sent: back to the party's balance, who is told. Admins are alerted."""
+    payout, party = await _lock_payout(session, payout_id, OPEN_PAYOUT_STATUSES)
+    before = payout.status
+    payout.status = PayoutStatus.FAILED
+    payout.failed_at = now
+    payout.failure_reason = reason
+    await repository.save(session)
+    await _release(session, payout)
+    event_id = await _add_history(session, payout, before, actor_user_id, reason)
+    notify.failed(session, payout, event_id, party.user_id)
+    logger.error("payout.failed", payout_id=str(payout.id), provider=payout.provider)
+    sentry_sdk.capture_message(f"Payout {payout.id} failed ({payout.provider})", level="error")
+    return payout
+
+
+async def _release(session: AsyncSession, payout: Payout) -> None:
+    await ledger.release_payout(
+        session,
+        payout.id,
+        party_account(payout.party_type, payout.party_id),
+        payout.amount_santim,
+    )
+
+
+async def _audit(
+    session: AsyncSession, actor: AdminActor, action: str, payout: Payout, before: PayoutStatus
+) -> None:
+    await record_admin_action(
+        session,
+        actor,
+        action=f"payout.{action}",
+        entity_type=AUDIT_ENTITY_TYPE,
+        entity_id=payout.id,
+        before={"status": before.value, "amount_santim": payout.amount_santim},
+        after=_snapshot(payout),
+    )
+
+
+async def _status_of(session: AsyncSession, payout_id: uuid.UUID) -> PayoutStatus:
+    payout = await repository.get(session, payout_id)
+    if payout is None:
+        raise PayoutNotFound(details={"payout_id": str(payout_id)})
+    return payout.status
+
+
+async def start_by_admin(
+    session: AsyncSession, actor: AdminActor, payout_id: uuid.UUID, now: datetime
+) -> PayoutOut:
+    payout = await start(session, payout_id, now, actor_user_id=actor.user.id)
+    await _audit(session, actor, "start", payout, PayoutStatus.REQUESTED)
+    return payout_out(payout)
 
 
 async def mark_paid(
@@ -208,7 +427,7 @@ async def mark_paid(
     now: datetime,
     idempotency_key: str,
 ) -> PayoutOut:
-    """Record the manual transfer and write the payout's ledger entries."""
+    """Record the transfer finance made and write the payout's ledger entries."""
     claim = await idempotency.begin(
         session,
         user_id=actor.user.id,
@@ -219,96 +438,120 @@ async def mark_paid(
     )
     if claim.replay is not None:
         return PayoutOut.model_validate(claim.replay)
-    payout = await _lock_requested(session, payout_id)
-    before = _snapshot(payout)
-    account = party_account(payout.party_type, payout.party_id)
-    balance = await ledger.balance(session, account)
-    if payout.amount_santim > balance:
-        # Only if the balance shrank since the payout was requested (a refund reversal).
-        raise PayoutExceedsBalance(
-            details={"amount_santim": payout.amount_santim, "balance_santim": balance}
-        )
-    payout.status = PayoutStatus.PAID
-    payout.method = data.method
-    payout.reference = data.reference
-    payout.paid_by_admin_id = actor.user.id
-    payout.paid_at = now
-    await repository.save(session)
-    await ledger.record_payout(session, payout.id, account, payout.amount_santim)
-    await record_admin_action(
+    payout, party = await _lock_payout(session, payout_id, OPEN_PAYOUT_STATUSES)
+    await _check_still_owed(session, payout)
+    before = payout.status
+    await _pay(
         session,
-        actor,
-        action="payout.mark_paid",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=payout.id,
-        before=before,
-        after=_snapshot(payout),
+        payout,
+        party,
+        now,
+        method=data.method,
+        reference=data.reference,
+        actor_user_id=actor.user.id,
     )
+    await _audit(session, actor, "mark_paid", payout, before)
     out = payout_out(payout)
     await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
     return out
 
 
-async def cancel_payout(
-    session: AsyncSession, actor: AdminActor, payout_id: uuid.UUID, now: datetime
+async def fail_by_admin(
+    session: AsyncSession,
+    actor: AdminActor,
+    payout_id: uuid.UUID,
+    data: PayoutFailIn,
+    now: datetime,
 ) -> PayoutOut:
-    """Release a ``requested`` payout's amount; nothing is written to the ledger."""
-    payout = await _lock_requested(session, payout_id)
-    before = _snapshot(payout)
-    payout.status = PayoutStatus.CANCELLED
-    payout.cancelled_at = now
-    await repository.save(session)
-    await record_admin_action(
-        session,
-        actor,
-        action="payout.cancel",
-        entity_type=AUDIT_ENTITY_TYPE,
-        entity_id=payout.id,
-        before=before,
-        after=_snapshot(payout),
-    )
+    before = await _status_of(session, payout_id)
+    payout = await fail(session, payout_id, data.reason, now, actor_user_id=actor.user.id)
+    await _audit(session, actor, "fail", payout, before)
     return payout_out(payout)
 
 
-async def get_payout(session: AsyncSession, payout_id: uuid.UUID) -> PayoutOut:
+async def cancel_payout(
+    session: AsyncSession, actor: AdminActor, payout_id: uuid.UUID, now: datetime
+) -> PayoutOut:
+    """Release a ``requested`` payout's amount: nobody started to send it."""
+    payout, _ = await _lock_payout(session, payout_id, (PayoutStatus.REQUESTED,))
+    payout.status = PayoutStatus.CANCELLED
+    payout.cancelled_at = now
+    await repository.save(session)
+    await _release(session, payout)
+    await _add_history(session, payout, PayoutStatus.REQUESTED, actor.user.id, None)
+    await _audit(session, actor, "cancel", payout, PayoutStatus.REQUESTED)
+    return payout_out(payout)
+
+
+# ---------------------------------------------------------------------------
+# Reading
+
+
+def _account_or_none(
+    found: dict[repository.Party, PayoutAccount],
+    party_type: PayoutPartyType,
+    party_id: uuid.UUID,
+    name: str | None,
+    now: datetime,
+) -> PayoutAccountOut | None:
+    account = found.get((party_type, party_id))
+    return accounts.account_out(account, name or "", now) if account else None
+
+
+async def _with_party(
+    session: AsyncSession, payouts: list[Payout], now: datetime
+) -> list[PayoutOut]:
+    keys = [(p.party_type, p.party_id) for p in payouts]
+    names = await repository.party_names(session, keys)
+    found = await repository.accounts_for(session, keys)
+    out = []
+    for p in payouts:
+        name = names.get((p.party_type, p.party_id))
+        account = _account_or_none(found, p.party_type, p.party_id, name, now)
+        out.append(payout_out(p).model_copy(update={"party_name": name, "payout_account": account}))
+    return out
+
+
+async def get_payout(session: AsyncSession, payout_id: uuid.UUID, now: datetime) -> PayoutOut:
     payout = await repository.get(session, payout_id)
     if payout is None:
         raise PayoutNotFound(details={"payout_id": str(payout_id)})
-    account = await repository.get_account(session, payout.party_type, payout.party_id)
-    return payout_out(payout).model_copy(
-        update={"payout_account": payout_account_out(account) if account else None}
-    )
+    [out] = await _with_party(session, [payout], now)
+    history = [
+        PayoutHistoryOut(
+            from_status=row.from_status,
+            to_status=row.to_status,
+            by=parties.user_label(user),
+            note=row.note,
+            at=row.created_at,
+        )
+        for row, user in await repository.history(session, payout_id)
+    ]
+    return out.model_copy(update={"history": history})
 
 
 async def list_payouts(
     session: AsyncSession,
     *,
     status: PayoutStatus | None,
+    kind: PayoutKind | None,
+    batch_id: uuid.UUID | None,
     party_type: PayoutPartyType | None,
     party_id: uuid.UUID | None,
     page: PageParams,
+    now: datetime,
 ) -> Page[PayoutOut]:
     rows = await repository.list_payouts(
         session,
         status=status,
+        kind=kind,
+        batch_id=batch_id,
         party_type=party_type,
         party_id=party_id,
         limit=page.fetch_limit,
         offset=page.offset,
     )
-    names = await repository.party_names(session, rows)
-    accounts = await repository.accounts_for(session, ((p.party_type, p.party_id) for p in rows))
-    return page.build(
-        [
-            payout_out(p).model_copy(
-                update={
-                    "party_name": names.get((p.party_type, p.party_id)),
-                    "payout_account": _account_or_none(accounts, p.party_type, p.party_id),
-                }
-            )
-            for p in rows
-        ]
-    )
+    return page.build(await _with_party(session, rows, now))
 
 
 async def party_balances(
@@ -318,6 +561,8 @@ async def party_balances(
     *,
     q: str | None,
     nonzero_only: bool,
+    settled_before: datetime,
+    now: datetime,
 ) -> Page[PartyBalanceOut]:
     rows = await repository.party_balances(
         session,
@@ -327,24 +572,31 @@ async def party_balances(
         limit=page.fetch_limit,
         offset=page.offset,
     )
-    accounts = await repository.accounts_for(session, ((party_type, row[0]) for row in rows))
+    found = await repository.accounts_for(session, ((party_type, row[0]) for row in rows))
+    held = await ledger.held(
+        session, [party_account(party_type, row[0]) for row in rows], settled_before
+    )
     return page.build(
         [
             PartyBalanceOut(
                 party_type=party_type,
                 party_id=party_id,
                 name=name,
-                balance_santim=balance,
+                balance_santim=owed,
                 requested_santim=requested,
-                available_santim=balance - requested,
-                payout_account=_account_or_none(accounts, party_type, party_id),
+                available_santim=owed - requested,
+                pending_santim=min(
+                    held.get(party_account(party_type, party_id), 0), max(owed - requested, 0)
+                ),
+                payout_account=_account_or_none(found, party_type, party_id, name, now),
             )
-            for party_id, name, balance, requested in rows
+            for party_id, name, owed, requested in rows
         ]
     )
 
 
 def courier_payout_out(payout: Payout) -> CourierPayoutOut:
+    """A payout as the payee sees it."""
     return CourierPayoutOut(
         id=payout.id,
         amount_santim=payout.amount_santim,
@@ -354,8 +606,31 @@ def courier_payout_out(payout: Payout) -> CourierPayoutOut:
         method=payout.method,
         reference=payout.reference,
         paid_at=payout.paid_at,
+        kind=payout.kind,
+        fee_santim=payout.fee_santim,
+        sent_to=(
+            accounts.describe(payout.to_method, payout.to_bank_name, payout.to_account)
+            if payout.to_method is not None and payout.to_account is not None
+            else None
+        ),
+        failed_at=payout.failed_at,
         cancelled_at=payout.cancelled_at,
         created_at=payout.created_at,
+    )
+
+
+def merchant_payout_out(payout: Payout) -> MerchantPayoutOut:
+    return MerchantPayoutOut.model_validate(courier_payout_out(payout).model_dump())
+
+
+async def _payouts_of(session: AsyncSession, party: PartyInfo, page: PageParams) -> list[Payout]:
+    return await repository.list_payouts(
+        session,
+        status=None,
+        party_type=party.party_type,
+        party_id=party.id,
+        limit=page.fetch_limit,
+        offset=page.offset,
     )
 
 
@@ -363,136 +638,16 @@ async def list_courier_payouts(
     session: AsyncSession, user: User, page: PageParams
 ) -> Page[CourierPayoutOut]:
     """The calling courier's payouts, newest first."""
-    courier = await couriers_repository.get_by_user(session, user.id)
-    if courier is None:
-        raise CourierNotFound()
-    rows = await repository.list_payouts(
-        session,
-        status=None,
-        party_type=PayoutPartyType.COURIER,
-        party_id=courier.id,
-        limit=page.fetch_limit,
-        offset=page.offset,
-    )
-    return page.build([courier_payout_out(p) for p in rows])
+    party = await parties.of_courier(session, user)
+    return page.build([courier_payout_out(p) for p in await _payouts_of(session, party, page)])
 
 
 async def list_merchant_payouts(
     session: AsyncSession, user: User, merchant_id: uuid.UUID | None, page: PageParams
 ) -> Page[MerchantPayoutOut]:
-    """The payouts of the merchant ``user`` works for (``merchant_id``, or their only one)."""
-    merchant = await merchants_service.resolve_staff_merchant(session, user, merchant_id)
-    rows = await repository.list_payouts(
-        session,
-        status=None,
-        party_type=PayoutPartyType.MERCHANT,
-        party_id=merchant.id,
-        limit=page.fetch_limit,
-        offset=page.offset,
-    )
-    return page.build(
-        [MerchantPayoutOut.model_validate(courier_payout_out(p).model_dump()) for p in rows]
-    )
-
-
-# ---------------------------------------------------------------------------
-# Payout accounts: entered by the courier or the merchant's owner, read by finance
-
-
-def payout_account_out(account: PayoutAccount) -> PayoutAccountOut:
-    return PayoutAccountOut(
-        method=account.method,
-        account_holder_name=account.account_holder_name,
-        bank_name=account.bank_name,
-        account_number=account.account_number,
-        telebirr_phone=account.telebirr_phone,
-        updated_at=account.updated_at,
-    )
-
-
-def _account_or_none(
-    accounts: dict[repository.Party, PayoutAccount],
-    party_type: PayoutPartyType,
-    party_id: uuid.UUID,
-) -> PayoutAccountOut | None:
-    account = accounts.get((party_type, party_id))
-    return payout_account_out(account) if account else None
-
-
-async def has_payout_account(
-    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
-) -> bool:
-    """For the submit checks of couriers and merchants."""
-    return await repository.get_account(session, party_type, party_id) is not None
-
-
-async def _get_account(
-    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID
-) -> PayoutAccountOut:
-    account = await repository.get_account(session, party_type, party_id)
-    if account is None:
-        raise PayoutAccountNotFound()
-    return payout_account_out(account)
-
-
-async def _put_account(
-    session: AsyncSession, party_type: PayoutPartyType, party_id: uuid.UUID, data: PayoutAccountIn
-) -> PayoutAccountOut:
-    # Every column is written, so switching method clears the other one's fields.
-    values: dict[str, Any] = {
-        "method": data.method,
-        "account_holder_name": data.account_holder_name,
-        "bank_name": data.bank_name,
-        "account_number": data.account_number,
-        "telebirr_phone": (
-            normalize_phone(data.telebirr_phone)
-            if data.method is PayoutMethod.TELEBIRR and data.telebirr_phone is not None
-            else None
-        ),
-    }
-    account = await repository.put_account(session, party_type, party_id, values)
-    return payout_account_out(account)
-
-
-async def _my_courier_id(session: AsyncSession, user: User) -> uuid.UUID:
-    courier = await couriers_repository.get_by_user(session, user.id)
-    if courier is None:
-        raise CourierNotFound()
-    return courier.id
-
-
-async def _owned_merchant_id(
-    session: AsyncSession, user: User, merchant_id: uuid.UUID
-) -> uuid.UUID:
-    merchant = await merchants_repository.get_for_owner(session, user.id, merchant_id)
-    if merchant is None:
-        raise MerchantNotFound()
-    return merchant.id
-
-
-async def get_courier_account(session: AsyncSession, user: User) -> PayoutAccountOut:
-    return await _get_account(session, PayoutPartyType.COURIER, await _my_courier_id(session, user))
-
-
-async def put_courier_account(
-    session: AsyncSession, user: User, data: PayoutAccountIn
-) -> PayoutAccountOut:
-    courier_id = await _my_courier_id(session, user)
-    return await _put_account(session, PayoutPartyType.COURIER, courier_id, data)
-
-
-async def get_merchant_account(
-    session: AsyncSession, user: User, merchant_id: uuid.UUID
-) -> PayoutAccountOut:
-    owned = await _owned_merchant_id(session, user, merchant_id)
-    return await _get_account(session, PayoutPartyType.MERCHANT, owned)
-
-
-async def put_merchant_account(
-    session: AsyncSession, user: User, merchant_id: uuid.UUID, data: PayoutAccountIn
-) -> PayoutAccountOut:
-    owned = await _owned_merchant_id(session, user, merchant_id)
-    return await _put_account(session, PayoutPartyType.MERCHANT, owned, data)
+    """The payouts of the merchant ``user`` owns (``merchant_id``, or their only one)."""
+    party = await parties.of_owner(session, user, merchant_id)
+    return page.build([merchant_payout_out(p) for p in await _payouts_of(session, party, page)])
 
 
 # ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ TASK_MODULES = [
     "app.modules.orders.tasks",
     "app.modules.parcels.tasks",
     "app.modules.payments.tasks",
+    "app.modules.payouts.tasks",
     "app.modules.reports.tasks",
 ]
 # Matches app.modules.orders.outbox.RELAY_INTERVAL_SECONDS (not imported: it
@@ -105,6 +106,11 @@ celery_app.conf.update(
             "task": "idempotency.purge_expired",
             # Daily at 00:30 UTC (03:30 in Adama), off-peak.
             "schedule": crontab(hour=0, minute=30),
+        },
+        "weekly-payouts": {
+            "task": "payouts.run_weekly",
+            # Mondays 06:00 UTC: 09:00 in Adama (payouts.withdrawals.WEEKLY_PAYOUT_TIME).
+            "schedule": crontab(day_of_week="mon", hour=6, minute=0),
         },
     },
 )

@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../alarm/order_alarm.dart';
+import '../earnings/earnings_screen.dart';
 import '../providers.dart';
 import '../store/store_providers.dart';
 
@@ -60,6 +62,14 @@ class SettingsScreen extends ConsumerWidget {
                       child: Text(l.storeSwitch),
                     )
                   : null,
+            ),
+          if (store != null && store.isOwner)
+            ListTile(
+              leading: const Icon(AgIcons.wallet),
+              title: Text(l.payoutsTitle),
+              subtitle: Text(l.payoutsOpen),
+              trailing: const Icon(AgIcons.caretRight),
+              onTap: () => unawaited(context.push<void>(earningsPath)),
             ),
           SwitchListTile(
             secondary: const Icon(AgIcons.deviceMobile),

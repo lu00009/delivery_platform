@@ -2,7 +2,10 @@
 
 import { choiceVariants } from "@adamago/ui/components/choice";
 import { ApiError, type Schemas, unwrap } from "@adamago/api-client";
+import { Button } from "@adamago/ui/components/button";
+import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
 import { Input } from "@adamago/ui/components/input";
+import { Notice } from "@adamago/ui/components/notice";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -11,11 +14,13 @@ import { type ReactNode, type SubmitEvent, useId, useState } from "react";
 import { Field } from "@adamago/ui/components/field";
 import { api } from "@/lib/api";
 import { useErrorToast } from "@/lib/errors";
+import { useFormat } from "@/lib/format";
 
 export type PayoutAccount = Schemas["PayoutAccountOut"];
 type Method = Schemas["PayoutMethod"];
 
 /** Same rules as the API (payouts/schemas.py, core/phone.py). */
+const OTP_CODE = /^\d{6}$/;
 const ACCOUNT_NUMBER = /^[0-9]{6,30}$/;
 const ETHIOPIAN_MOBILE = /^(\+?251|0)[79]\d{8}$/;
 
@@ -61,7 +66,8 @@ interface Errors {
 /**
  * Where AdamaGo finance sends the store's payouts: a bank account or a
  * Telebirr wallet (PUT /merchants/{id}/payout-account). Loads the current one,
- * if any; `actions` renders the form's buttons.
+ * if any; `actions` renders the form's buttons. Once the store is approved the
+ * API asks for a code sent to the owner's phone: the form then asks for it.
  */
 export function PayoutAccountForm({
   merchantId,
@@ -134,9 +140,22 @@ function Form({
   const [number, setNumber] = useState(initial?.account_number ?? "");
   const [phone, setPhone] = useState(initial?.telebirr_phone ? `0${initial.telebirr_phone.slice(4)}` : "");
   const [errors, setErrors] = useState<Errors>({});
+  /** The change waiting for the code sent by SMS. */
+  const [waiting, setWaiting] = useState<Schemas["PayoutAccountChangeIn"] | null>(null);
+
+  const sendCode = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/api/v1/merchants/{merchant_id}/payout-account/otp", {
+          params: { path: { merchant_id: merchantId } },
+        }),
+      ),
+    meta: { silent: true },
+    onError: showError,
+  });
 
   const save = useMutation({
-    mutationFn: (body: Schemas["PayoutAccountIn"]) =>
+    mutationFn: (body: Schemas["PayoutAccountChangeIn"]) =>
       unwrap(
         api.PUT("/api/v1/merchants/{merchant_id}/payout-account", {
           params: { path: { merchant_id: merchantId } },
@@ -144,9 +163,21 @@ function Form({
         }),
       ),
     meta: { silent: true },
-    onError: showError,
+    onError: (error, body) => {
+      if (error instanceof ApiError && error.code === "PAYOUT_OTP_REQUIRED") {
+        sendCode.mutate(undefined, {
+          onSuccess: () => {
+            setWaiting(body);
+          },
+        });
+        return;
+      }
+      showError(error);
+    },
     onSuccess: (saved) => {
+      setWaiting(null);
       client.setQueryData(payoutAccountKey(merchantId), saved);
+      void client.invalidateQueries({ queryKey: ["earnings", merchantId] });
       onSaved();
     },
   });
@@ -178,9 +209,12 @@ function Form({
     { value: "telebirr", label: t("telebirr") },
   ];
 
+  const pending = save.isPending || sendCode.isPending;
   return (
+    <>
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-body-sm text-text-secondary">{t("hint")}</p>
+      {initial ? <AccountNotices account={initial} /> : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-label">{t("method")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -258,7 +292,89 @@ function Form({
           />
         </Field>
       )}
-      {actions(save.isPending)}
+      {actions(pending)}
+    </form>
+    <Dialog
+      open={waiting !== null}
+      onClose={() => {
+        setWaiting(null);
+      }}
+      title={t("codeTitle")}
+      description={t("codeBody")}
+    >
+      <CodeForm
+        pending={pending}
+        onResend={() => {
+          sendCode.mutate();
+        }}
+        onSubmit={(code) => {
+          if (waiting) save.mutate({ ...waiting, otp_code: code });
+        }}
+      />
+    </Dialog>
+    </>
+  );
+}
+
+/** Why money cannot be sent to the saved account yet. */
+function AccountNotices({ account }: { account: PayoutAccount }) {
+  const t = useTranslations("payoutAccount");
+  const format = useFormat();
+  return (
+    <>
+      {account.verified ? null : <Notice tone="warning">{t("nameMismatch", { name: account.expected_name })}</Notice>}
+      {account.withdrawals_blocked_until ? (
+        <Notice>{t("paused", { time: format.dateTime(account.withdrawals_blocked_until) })}</Notice>
+      ) : null}
+    </>
+  );
+}
+
+function CodeForm({
+  pending,
+  onResend,
+  onSubmit,
+}: {
+  pending: boolean;
+  onResend: () => void;
+  onSubmit: (code: string) => void;
+}) {
+  const t = useTranslations("payoutAccount");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const invalid = !OTP_CODE.test(code.trim());
+        setError(invalid ? t("codeInvalid") : null);
+        if (!invalid) onSubmit(code.trim());
+      }}
+    >
+      <Field label={t("code")} error={error}>
+        {(props) => (
+          <Input
+            {...props}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(event) => {
+              setCode(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      <DialogFooter>
+        <Button type="button" variant="secondary" disabled={pending} onClick={onResend}>
+          {t("codeResend")}
+        </Button>
+        <Button type="submit" disabled={pending}>
+          {t("save")}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

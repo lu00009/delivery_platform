@@ -46,7 +46,7 @@ def _address_out(address: Address) -> AddressOut:
     )
 
 
-def _check_in_range(latitude: float, longitude: float) -> None:
+def check_in_range(latitude: float, longitude: float) -> None:
     for field, value, (low, high) in (
         ("latitude", latitude, LATITUDE_RANGE),
         ("longitude", longitude, LONGITUDE_RANGE),
@@ -77,7 +77,7 @@ async def get_address(session: AsyncSession, user: User, address_id: uuid.UUID) 
 
 
 async def create_address(session: AsyncSession, user: User, data: AddressCreateIn) -> AddressOut:
-    _check_in_range(data.latitude, data.longitude)
+    check_in_range(data.latitude, data.longitude)
     await _lock_user(session, user)
     if await repository.count_for_user(session, user.id) >= MAX_ADDRESSES_PER_USER:
         raise AddressLimitReached(details={"max": MAX_ADDRESSES_PER_USER})
@@ -101,7 +101,7 @@ async def update_address(
     fields = data.model_dump(exclude_unset=True)
     latitude, longitude = fields.pop("latitude", None), fields.pop("longitude", None)
     if latitude is not None and longitude is not None:
-        _check_in_range(latitude, longitude)
+        check_in_range(latitude, longitude)
     await _lock_user(session, user)
     address = await _get_owned(session, user, address_id)
     if fields.get("is_default"):

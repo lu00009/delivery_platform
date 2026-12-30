@@ -56,4 +56,21 @@ void main() {
     expect(const Money(1).compareTo(const Money(2)), lessThan(0));
     expect(1250.santim, const Money(1250));
   });
+
+  test('parseBirr reads amounts as typed', () {
+    expect(parseBirr('1500'), const Money(150000));
+    expect(parseBirr('1,500'), const Money(150000));
+    expect(parseBirr(' 12.5 '), const Money(1250));
+    expect(parseBirr('12.50'), const Money(1250));
+    for (final wrong in ['', '15,50', '1.234', '-5', 'abc', '1,50,000']) {
+      expect(parseBirr(wrong), isNull, reason: wrong);
+    }
+  });
+
+  test('birrInput is read back as the same amount', () {
+    for (final santim in [0, 5, 150050]) {
+      expect(parseBirr(birrInput(Money(santim))), Money(santim));
+    }
+    expect(birrInput(const Money(150050)), '1500.50');
+  });
 }

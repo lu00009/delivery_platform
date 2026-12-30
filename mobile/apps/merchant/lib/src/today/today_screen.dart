@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../earnings/earnings_screen.dart';
 import '../orders/order_providers.dart';
 import '../providers.dart';
 import '../store/store_providers.dart';
@@ -209,6 +213,13 @@ class _Earnings extends StatelessWidget {
           row(l.storeTodayNet, Money(t.netSantim), bold: true),
           const SizedBox(height: AdamaGoSpace.s8),
           row(l.storeTodayPendingPayout, Money(e.pendingPayoutSantim)),
+          const SizedBox(height: AdamaGoSpace.s8),
+          AgButton(
+            label: l.payoutsOpen,
+            variant: AgButtonVariant.secondary,
+            expand: true,
+            onPressed: () => unawaited(context.push<void>(earningsPath)),
+          ),
         ],
       ),
     );

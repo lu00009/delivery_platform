@@ -26,6 +26,7 @@
     "reports": "Reports",
     "settings": "Settings",
     "zones": "Delivery zones",
+    "landmarks": "Landmarks",
     "categories": "Categories",
     "promoCodes": "Promo codes",
     "group": {
@@ -273,10 +274,6 @@
     "vehicleInfo": "Vehicle",
     "plate": "Plate number",
     "noPlate": "None (no motor vehicle)",
-    "insurancePolicy": "Insurance policy number",
-    "noInsurance": "None",
-    "insuranceUntil": "Insurance valid until",
-    "insuranceExpired": "Expired on {date}",
     "activeOrders": "Orders in hand",
     "lastLocation": "Last location update",
     "documents": "Documents",
@@ -293,14 +290,12 @@
     "bicycle": "Bicycle",
     "motorbike": "Motorbike",
     "car": "Car",
-    "bajaj": "Bajaj",
-    "on_foot": "On foot"
+    "bajaj": "Bajaj"
   },
   "courierDocument": {
     "id_card": "ID card",
     "driving_license": "Driving licence",
     "vehicle_registration": "Vehicle registration (libre)",
-    "insurance": "Vehicle insurance",
     "photo": "Photo",
     "vehicle_photo": "Vehicle photo"
   },
@@ -464,8 +459,20 @@
   },
   "payoutStatus": {
     "requested": "Requested",
+    "processing": "Being sent",
     "paid": "Paid",
+    "failed": "Failed",
     "cancelled": "Cancelled"
+  },
+  "payoutKind": {
+    "admin": "By finance",
+    "on_demand": "Withdrawal",
+    "weekly": "Weekly"
+  },
+  "payoutAccountEvent": {
+    "added": "Added",
+    "changed": "Changed",
+    "name_approved": "Name accepted"
   },
   "payoutMethod": {
     "bank_transfer": "Bank transfer",
@@ -817,7 +824,9 @@
       "refunds": "Refunds",
       "payments": "Payments",
       "balances": "Balances",
-      "payouts": "Payouts"
+      "payouts": "Payouts",
+      "batches": "Weekly runs",
+      "accountChanges": "Account changes"
     },
     "txRef": "Reference",
     "orders": "Orders",
@@ -892,7 +901,54 @@
     "payoutCancelled": "Payout cancelled.",
     "cancelPayoutTitle": "Cancel the payout of {amount}?",
     "cancelPayoutBody": "The amount becomes available again.",
-    "cancelPayout": "Cancel payout"
+    "cancelPayout": "Cancel payout",
+    "pendingColumn": "Of which pending",
+    "nameMismatch": "Name does not match {name}",
+    "approveName": "Accept name",
+    "approveNameTitle": "Accept “{name}”?",
+    "approveNameBody": "The payee is registered as {expected}. Money will go to this account until it is changed.",
+    "nameApproved": "Name accepted.",
+    "weekOf": "Monday",
+    "payoutCount": "Payouts",
+    "total": "Total",
+    "stillOpen": "To send",
+    "failedCount": "Failed",
+    "finished": "Finished",
+    "notFinished": "Not finished",
+    "noBatches": "The first weekly run is on Monday at 09:00.",
+    "change": "Change",
+    "accountBefore": "Before: {account}",
+    "by": "By",
+    "noAccountChanges": "No payout account has been entered or changed yet.",
+    "kind": "Type",
+    "allRuns": "Show all payouts",
+    "afterFee": "after {fee} fee",
+    "history": "History",
+    "historyTitle": "{amount} to {name}",
+    "noHistory": "This payout was made before history was kept.",
+    "system": "System",
+    "startPayout": "Start",
+    "payoutStarted": "Payout marked as being sent.",
+    "failPayout": "Mark failed",
+    "failPayoutTitle": "Mark the payout of {amount} as failed?",
+    "failPayoutBody": "Only if the money was not sent. It returns to the payee's balance, and they get a push and an SMS.",
+    "payoutFailed": "Payout marked as failed.",
+    "funds": {
+      "title": "Funds check",
+      "needed": "Needed for open payouts",
+      "openPayouts": "{count, plural, one {# payout} other {# payouts}} to send",
+      "inBank": "Left in the bank account",
+      "neverReported": "Not reported yet",
+      "reported": "{amount} reported by {name}, {time}, less payouts paid since",
+      "reportFirst": "Report the bank balance to see whether it covers the open payouts.",
+      "short": "{amount} is missing to pay every open payout.",
+      "enough": "The bank balance covers every open payout.",
+      "report": "Report balance",
+      "reportTitle": "Report the bank balance",
+      "reportBody": "What is in the platform's bank account now.",
+      "save": "Save",
+      "saved": "Bank balance saved."
+    }
   },
   "settings": {
     "title": "Platform settings",
@@ -970,7 +1026,6 @@
     "field": {
       "enabled": "Parcels enabled",
       "courier_share_bps": "Courier's share of the fee",
-      "on_foot_max_km": "Longest trip for couriers on foot",
       "free_wait_min": "Free wait",
       "wait_fee_per_min_santim": "Wait fee per minute after that",
       "cancellation_fee_santim": "Cancellation fee (to the courier)",
@@ -980,6 +1035,22 @@
       "base_km": "Base distance",
       "per_km_santim": "Per km after that",
       "max_fee_santim": "Highest fee"
+    }
+  },
+  "withdrawalSettings": {
+    "title": "Withdrawals",
+    "hint": "For couriers and merchants. The weekly payout uses the smallest withdrawal too, and has no fee.",
+    "save": "Save withdrawal settings",
+    "field": {
+      "min_withdrawal_santim": "Smallest withdrawal (ETB)",
+      "max_withdrawals_per_day": "Withdrawals per day",
+      "withdrawal_fee_santim": "Fee per withdrawal (ETB)"
+    },
+    "error": {
+      "invalid": "Enter a number with at most 2 decimals.",
+      "range": "Between {min} and {max}.",
+      "perDay": "A whole number from {min} to {max}.",
+      "feeTooHigh": "Must be less than the smallest withdrawal, and at most ETB 1,000."
     }
   },
   "zones": {
@@ -1011,6 +1082,55 @@
     "create": "Create zone",
     "cornerTitle": "Corner {number}",
     "mapLabel": "Zone map: click to add corners"
+  },
+  "landmarks": {
+    "title": "Landmarks",
+    "subtitle": "Well-known places people search for, and that name their map pins.",
+    "new": "New landmark",
+    "search": "Search",
+    "searchPlaceholder": "Name or other name",
+    "nameEn": "Name (English)",
+    "nameAm": "Name (Amharic)",
+    "nameOm": "Name (Afaan Oromo)",
+    "nameHint": "Left empty, the English name is shown.",
+    "category": "Category",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "check": "Checked",
+    "toVerify": "To verify",
+    "verified": "Verified",
+    "empty": "No landmarks yet.",
+    "saved": "Landmark saved.",
+    "aliases": "Other names",
+    "aliasesHint": "One per line: short names, old names, common spellings.",
+    "aliasesInvalid": "At most {count} other names, each up to {length} characters.",
+    "activeLabel": "Active (shown in search)",
+    "toVerifyLabel": "To verify (names or position not checked yet)",
+    "mapHelp": "Click the map to put the landmark there. Drag the marker to correct it.",
+    "mapLabel": "Landmark map: click to set the position",
+    "markerTitle": "Landmark position",
+    "picked": "Position: {lat}, {lng}",
+    "notPicked": "No position yet.",
+    "nameRequired": "Enter the English name.",
+    "pointRequired": "Click the map where the landmark is.",
+    "noTiles": "No map tile host is configured (MAP_TILE_HOSTS).",
+    "save": "Save landmark",
+    "create": "Add landmark",
+    "categories": {
+      "university": "University",
+      "school": "School",
+      "hospital": "Hospital",
+      "bus_station": "Bus station",
+      "train_station": "Train station",
+      "hotel": "Hotel",
+      "market": "Market",
+      "government_office": "Government office",
+      "bank": "Bank",
+      "place_of_worship": "Place of worship",
+      "area": "Area",
+      "other": "Other"
+    }
   },
   "categories": {
     "title": "Categories",

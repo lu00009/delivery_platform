@@ -10,7 +10,7 @@ type PayoutAccount = Schemas["PayoutAccountOut"];
 /**
  * Where to send a party's money, as they entered it: the bank and account
  * number, or the Telebirr number, with the holder's name. Warns when there
- * is none.
+ * is none, or when the holder's name is not theirs.
  */
 export function PayoutAccountInfo({ account }: { account: PayoutAccount | null | undefined }) {
   const t = useTranslations("finance");
@@ -28,6 +28,9 @@ export function PayoutAccountInfo({ account }: { account: PayoutAccount | null |
       <span className="text-caption text-text-secondary">
         {account.account_holder_name} · {t("accountChanged", { date: formatDateTime(account.updated_at) })}
       </span>
+      {account.verified ? null : (
+        <span className="text-caption text-error">{t("nameMismatch", { name: account.expected_name })}</span>
+      )}
     </span>
   );
 }

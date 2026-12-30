@@ -12,6 +12,7 @@
     "label": "ክፍሎች",
     "orders": "ትዕዛዞች",
     "menu": "ምናሌ",
+    "earnings": "ገቢ",
     "reports": "ሪፖርቶች",
     "settings": "ቅንብሮች",
     "status": "የምዝገባ ሁኔታ",
@@ -158,7 +159,7 @@
   },
   "payoutAccount": {
     "title": "የክፍያ መቀበያ ሂሳብ",
-    "hint": "የአዳማጎ ፋይናንስ ገቢዎን ወደዚህ ይልካል። ስሙ ከባንክ ሂሳቡ ወይም ከቴሌብር ቦርሳው ጋር መመሳሰል አለበት።",
+    "hint": "ገቢዎ ወደዚህ ይላካል። ሂሳቡ በንግድ ስምዎ መሆን አለበት።",
     "method": "የሚከፈልበት",
     "bank": "የባንክ ሂሳብ",
     "telebirr": "ቴሌብር",
@@ -175,7 +176,14 @@
     "save": "የክፍያ ሂሳቡን አስቀምጥ",
     "saved": "የክፍያ መቀበያ ሂሳቡ ተቀምጧል።",
     "loadError": "የክፍያ መቀበያ ሂሳቡን መጫን አልተቻለም።",
-    "retry": "እንደገና ይሞክሩ"
+    "retry": "እንደገና ይሞክሩ",
+    "nameMismatch": "ይህ ሂሳብ በ{name} ስም አይደለም። እስኪቀይሩት ወይም ድጋፍ ሰጪዎች ስሙን እስኪቀበሉ ገንዘብ ማውጣት አይቻልም።",
+    "paused": "ሂሳቡ ስለተቀየረ ገንዘብ ማውጣት እስከ {time} ቆሟል።",
+    "codeTitle": "ለውጡን ያረጋግጡ",
+    "codeBody": "ባለ 6 አሃዝ ኮድ ወደ ስልክዎ ልከናል። ከለውጡ በኋላ ገንዘብ ማውጣት ለ24 ሰዓት ይቆማል።",
+    "code": "ኮድ",
+    "codeInvalid": "6ቱን አሃዞች ያስገቡ።",
+    "codeResend": "እንደገና ላክ"
   },
   "status": {
     "title": "የምዝገባ ሁኔታ",
@@ -500,6 +508,67 @@
     "rejected": "ውድቅ ተደርጓል",
     "failed": "አልተሳካም"
   },
+  "earnings": {
+    "title": "ገቢ",
+    "subtitle": "ቀሪ ሂሳብዎ፣ የሚያወጡት ገንዘብና ክፍያዎች።",
+    "available": "ማውጣት የሚቻል",
+    "availableHint": "ይህን አሁን ማውጣት ይችላሉ።",
+    "pending": "በመጠበቅ ላይ",
+    "pendingHint": "ባለፉት {days} ቀናት የደረሱ፣ ወይም ቅሬታ ወይም ተመላሽ ያለባቸው ትዕዛዞች።",
+    "onTheWay": "በመላክ ላይ",
+    "onTheWayHint": "ወደ እርስዎ እየተላኩ ያሉ ክፍያዎች።",
+    "blocked": {
+      "not_active": "ገንዘብ ማውጣት የሚችሉት የጸደቁ ሱቆች ብቻ ናቸው። ድጋፍ ሰጪዎችን ያነጋግሩ።",
+      "no_account": "ገንዘብ ለማውጣት የክፍያ መቀበያ ሂሳብ ያስገቡ።",
+      "account_unverified": "የክፍያ መቀበያ ሂሳቡ በ{name} ስም አይደለም። ይቀይሩት ወይም ድጋፍ ሰጪዎችን ያነጋግሩ።",
+      "account_changed": "የክፍያ መቀበያ ሂሳቡ ስለተቀየረ ገንዘብ ማውጣት እስከ {time} ቆሟል።",
+      "daily_limit": "የዛሬዎቹን {count} የማውጫ ጊዜዎች ተጠቅመዋል። ነገ እንደገና ይሞክሩ።",
+      "below_minimum": "ከ{amount} ጀምሮ ማውጣት ይችላሉ።"
+    },
+    "withdraw": "ገንዘብ አውጣ",
+    "withdrawn": "ጥያቄው ደርሷል። ገንዘቡ ሲላክ በSMS እናሳውቅዎታለን።",
+    "amountEtb": "መጠን (ብር)",
+    "amountHint": "ከ{min} እስከ {max}።",
+    "amountErrors": {
+      "invalid": "መጠን ያስገቡ፤ ለምሳሌ 1500.00።",
+      "belowMinimum": "ቢያንስ {min}።",
+      "tooMuch": "ቢበዛ {max}።"
+    },
+    "fee": "የአገልግሎት ክፍያ",
+    "youReceive": "የሚደርስዎ",
+    "sentTo": "የሚላክበት",
+    "leftToday": "ዛሬ የቀሩ የማውጫ ጊዜዎች",
+    "weeklyTitle": "ራስ-ሰር ሳምንታዊ ክፍያ",
+    "weeklyHint": "በየሳምንቱ ሰኞ 09:00 (ከጠዋቱ 3 ሰዓት) ማውጣት የሚችሉትን ሁሉ እንልክልዎታለን። ያለ ክፍያ።",
+    "weeklyNext": "ቀጣይ ክፍያ፦ {time}",
+    "weeklyNone": "ጠፍቷል። በፈለጉ ጊዜ ያውጡ።",
+    "weeklyOn": "ሳምንታዊ ክፍያ በርቷል።",
+    "weeklyOff": "ሳምንታዊ ክፍያ ጠፍቷል።",
+    "accountTitle": "የክፍያ መቀበያ ሂሳብ",
+    "noAccount": "እስካሁን የክፍያ መቀበያ ሂሳብ የለም።",
+    "addAccount": "ሂሳብ አስገባ",
+    "changeAccount": "ሂሳብ ቀይር",
+    "historyTitle": "ክፍያዎች",
+    "noPayouts": "እስካሁን ክፍያ የለም።",
+    "requestedOn": "የተጠየቀበት",
+    "kind": "ዓይነት",
+    "amount": "መጠን",
+    "status": "ሁኔታ",
+    "reference": "ማጣቀሻ",
+    "feeOf": "{fee} የአገልግሎት ክፍያ",
+    "kinds": {
+      "admin": "በአዳማጎ",
+      "on_demand": "የወጣ ገንዘብ",
+      "weekly": "ሳምንታዊ"
+    },
+    "statuses": {
+      "requested": "ተጠይቋል",
+      "processing": "እየተላከ ነው",
+      "paid": "ተከፍሏል",
+      "failed": "አልተሳካም፤ ገንዘቡ ተመልሷል",
+      "cancelled": "ተሰርዟል"
+    }
+  },
   "reports": {
     "title": "ሪፖርቶች",
     "subtitle": "ሽያጭና ገቢ በአዳማ ቀን። ትዕዛዞች የሚቆጠሩት በደረሱበት ቀን ነው።",
@@ -545,24 +614,6 @@
     "previous": "ቀዳሚ",
     "next": "ቀጣይ",
     "page": "ገጽ {page}",
-    "payoutsTitle": "ክፍያዎች",
-    "payoutsHint": "AdamaGo በባንክ ዝውውር ወይም በቴሌብር የላከልዎ ገንዘብ።",
-    "noPayouts": "እስካሁን ክፍያ የለም።",
-    "payoutPeriod": "ለ",
-    "periodRange": "{from} – {to}",
-    "amount": "መጠን",
-    "payoutStatus": "ሁኔታ",
-    "method": "ዘዴ",
-    "reference": "ማጣቀሻ",
-    "payoutStatuses": {
-      "requested": "እየተከፈለ ነው",
-      "paid": "ተከፍሏል",
-      "cancelled": "ተሰርዟል"
-    },
-    "methods": {
-      "bank_transfer": "የባንክ ዝውውር",
-      "telebirr": "ቴሌብር"
-    },
     "pages": "ገጾች"
   },
   "merchantErrors": {
@@ -585,6 +636,13 @@
     "fileTooLarge": "ፋይሉ በጣም ትልቅ ነው።",
     "uploadFailed": "መስቀሉ አልተጠናቀቀም። እንደገና ይሞክሩ።",
     "importInvalid": "አንዳንድ ረድፎች ችግር አለባቸው፤ ምንም አልገባም።",
-    "invalidDateRange": "ቢበዛ የአንድ ዓመት ጊዜ ይምረጡ።"
+    "invalidDateRange": "ቢበዛ የአንድ ዓመት ጊዜ ይምረጡ።",
+    "payeeNotActive": "ገንዘብ ማውጣት የሚችሉት የጸደቁ ሱቆች ብቻ ናቸው። ድጋፍ ሰጪዎችን ያነጋግሩ።",
+    "payoutAccountMissing": "መጀመሪያ የክፍያ መቀበያ ሂሳብ ያስገቡ።",
+    "payoutAccountUnverified": "የክፍያ መቀበያ ሂሳቡ በንግድ ስምዎ መሆን አለበት። ይቀይሩት ወይም ድጋፍ ሰጪዎችን ያነጋግሩ።",
+    "withdrawalsPaused": "የክፍያ መቀበያ ሂሳብ ከተቀየረ በኋላ ገንዘብ ማውጣት ለ24 ሰዓት ይቆማል።",
+    "withdrawalBelowMinimum": "መጠኑ ከዝቅተኛው የማውጫ መጠን በታች ነው።",
+    "withdrawalLimitReached": "የዛሬውን የማውጣት ገደብ ጨርሰዋል። ነገ እንደገና ይሞክሩ።",
+    "availableBalanceTooLow": "መጠኑ ማውጣት ከሚችሉት ቀሪ ሂሳብ ይበልጣል።"
   }
 }

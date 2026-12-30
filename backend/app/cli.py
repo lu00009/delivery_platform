@@ -141,12 +141,13 @@ def _seed_dev_command() -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     if not result.created:
-        print("Development data already present; nothing changed.")
+        added = f"added {result.landmarks} landmarks" if result.landmarks else "nothing changed"
+        print(f"Development data already present; {added}.")
     else:
         print(
             f"Seeded {result.merchants} merchants ({result.products} products), "
-            f"{result.couriers} couriers, {result.customers} customer "
-            f"and {result.zones} delivery zone."
+            f"{result.couriers} couriers, {result.customers} customer, "
+            f"{result.zones} delivery zone and {result.landmarks} landmarks to verify."
         )
     return 0
 

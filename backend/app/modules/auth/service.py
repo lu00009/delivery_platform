@@ -215,6 +215,13 @@ async def _check_code(
     raise OtpInvalid(details={"attempts_remaining": remaining})
 
 
+async def confirm_code(
+    redis: Redis, settings: Settings, *, purpose: str, phone: str, code: str
+) -> None:
+    """Check a code sent with ``request_otp`` for a purpose of another module; raises if wrong."""
+    await _check_code(redis, settings, purpose=purpose, phone=phone, code=code)
+
+
 async def verify_otp(
     session: AsyncSession,
     redis: Redis,

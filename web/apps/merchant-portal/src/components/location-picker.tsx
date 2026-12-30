@@ -2,10 +2,14 @@
 
 import { IconButton } from "@adamago/ui/components/icon-button";
 import { FieldError } from "@adamago/ui/components/field";
+import { PlaceSearch } from "@adamago/ui/components/place-search";
+import { useInZone, usePinName } from "@adamago/ui/lib/use-places";
 import { Button } from "@adamago/ui/components/button";
 import { LocateFixed, MapPin, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+
+import { api } from "@/lib/api";
 
 const TILE = 256;
 const MIN_ZOOM = 12;
@@ -38,7 +42,7 @@ export interface LatLng {
 }
 
 /**
- * Drag to move the map, click (or Enter on the map) to put the pin, buttons to
+ * Search for a place, drag to move the map, click (or Enter on the map) to put the pin, buttons to
  * zoom and to use the device's position. Plain tile images from `tileHost`, no
  * map library.
  */
@@ -46,12 +50,22 @@ export function LocationPicker({
   value,
   onChange,
   tileHost,
+  merchantId,
+  onPlace,
 }: {
   value: LatLng | null;
   onChange: (value: LatLng) => void;
   tileHost: string;
+  /** Recent places are kept per store. */
+  merchantId: string;
+  /** The name of a place chosen from the search (its point goes to `onChange`). */
+  onPlace?: (name: string) => void;
 }) {
   const t = useTranslations("map");
+  const tPlaces = useTranslations("places");
+  const picked = value ? { lat: value.latitude, lng: value.longitude } : null;
+  const pinName = usePinName(api, picked);
+  const inZone = useInZone(api, picked);
   const box = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(16);
   const [center, setCenter] = useState<LatLng>(value ?? ADAMA);
@@ -132,6 +146,18 @@ export function LocationPicker({
 
   return (
     <figure className="flex flex-col gap-2">
+      <PlaceSearch
+        api={api}
+        near={{ lat: center.latitude, lng: center.longitude }}
+        userId={merchantId}
+        onSelect={(place) => {
+          const point = { latitude: place.lat, longitude: place.lng };
+          setCenter(point);
+          setZoom(17);
+          onChange(point);
+          onPlace?.(place.name);
+        }}
+      />
       <div
         ref={box}
         role="application"
@@ -200,10 +226,12 @@ export function LocationPicker({
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
         <span aria-live="polite">
+          {pinName ? `${pinName} · ` : ""}
           {value ? t("picked", { lat: value.latitude.toFixed(5), lng: value.longitude.toFixed(5) }) : t("notPicked")}
         </span>
         <span>{t("attribution")}</span>
       </figcaption>
+      {inZone === false ? <FieldError>{tPlaces("outsidePin")}</FieldError> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" size="sm" variant="secondary" onClick={locate} disabled={locating}>
           <LocateFixed aria-hidden />

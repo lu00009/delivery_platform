@@ -21,13 +21,15 @@ def test_every_kind_has_every_language(kind: NotificationKind, language: Languag
     rendered = templates.render(kind, language, code="AD-1234", amount_santim=30_500)
 
     assert text.title.strip() and text.body.strip()
-    assert "AD-1234" in rendered.body
+    if kind not in (K.PAYOUT_FAILED, K.PAYOUT_ACCOUNT_NEEDED):  # they have nothing to name
+        assert "AD-1234" in rendered.body
     assert not re.search(r"[{}]", rendered.title + rendered.body)
 
 
+@pytest.mark.parametrize("kind", [K.REFUND, K.PAYOUT_PAID, K.PAYOUT_FAILED])
 @pytest.mark.parametrize("language", list(Language))
-def test_refund_names_the_amount_in_birr(language: Language) -> None:
-    rendered = templates.render(K.REFUND, language, code="AD-1", amount_santim=1_234_505)
+def test_the_amount_is_named_in_birr(kind: NotificationKind, language: Language) -> None:
+    rendered = templates.render(kind, language, code="AD-1", amount_santim=1_234_505)
 
     assert "12,345.05" in rendered.body
 

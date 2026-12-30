@@ -21,8 +21,10 @@ EVENT_KEY_MAX_LENGTH = 64
 # Accounts. A party's account is "<kind>:<id>": merchants.id, couriers.id, users.id.
 PLATFORM_ACCOUNT: Final = "platform"
 GATEWAY_ACCOUNT: Final = "payment_gateway"
+# Money reserved by payouts that are requested or being sent.
+PAYOUTS_PENDING_ACCOUNT: Final = "payouts_pending"
 ACCOUNT_PATTERN: Final = (
-    r"^(platform|payment_gateway|(merchant|courier|customer):"
+    r"^(platform|payment_gateway|payouts_pending|(merchant|courier|customer):"
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
 )
 
@@ -46,6 +48,9 @@ class LedgerEntryType(StrEnum):
     # AdamaGo Send: a parcel's price, and the fee a late cancel or refusal leaves the courier.
     PARCEL_PAYMENT = "parcel_payment"
     CANCELLATION_FEE = "cancellation_fee"
+    # A payout's amount set aside when it is requested, and given back when it
+    # is paid (the payout entry replaces it), fails or is cancelled.
+    PAYOUT_RESERVE = "payout_reserve"
 
 
 class LedgerEntry(IdTimestampMixin, Base):

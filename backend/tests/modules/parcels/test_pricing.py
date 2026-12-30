@@ -44,7 +44,6 @@ def settings(**overrides: Any) -> ParcelSettingsValues:
     values: dict[str, Any] = {
         "enabled": True,
         "sizes": {size.value: pricing for size, pricing in SIZES.items()},
-        "on_foot_max_km": Decimal("3.00"),
         "free_wait_min": 10,
         "wait_fee_per_min_santim": 200,
         "cancellation_fee_santim": 3_000,
@@ -169,32 +168,19 @@ ALL = [
     VehicleType.BICYCLE,
     VehicleType.MOTORBIKE,
     VehicleType.CAR,
-    VehicleType.ON_FOOT,
     VehicleType.BAJAJ,
 ]
-NO_FOOT = [VehicleType.BICYCLE, VehicleType.MOTORBIKE, VehicleType.CAR, VehicleType.BAJAJ]
 MOTOR = [VehicleType.MOTORBIKE, VehicleType.CAR, VehicleType.BAJAJ]
 
 
 @pytest.mark.parametrize(
-    ("size", "distance_m", "expected"),
+    ("size", "expected"),
     [
-        (ParcelSize.ENVELOPE, 3_000, ALL),
-        (ParcelSize.ENVELOPE, 3_001, NO_FOOT),
-        (ParcelSize.SMALL, 0, ALL),
-        (ParcelSize.SMALL, 3_001, NO_FOOT),
-        (ParcelSize.MEDIUM, 0, NO_FOOT),
-        (ParcelSize.MEDIUM, 50_000, NO_FOOT),
-        (ParcelSize.LARGE, 0, MOTOR),
-        (ParcelSize.LARGE, 50_000, MOTOR),
+        (ParcelSize.ENVELOPE, ALL),
+        (ParcelSize.SMALL, ALL),
+        (ParcelSize.MEDIUM, ALL),
+        (ParcelSize.LARGE, MOTOR),
     ],
 )
-def test_eligible_vehicle_types(size: ParcelSize, distance_m: int, expected: list[str]) -> None:
-    assert eligible_vehicle_types(distance_m, size, settings()) == expected
-
-
-def test_on_foot_limit_follows_the_setting() -> None:
-    nearer = settings(on_foot_max_km=Decimal("1.50"))
-
-    assert VehicleType.ON_FOOT in eligible_vehicle_types(1_500, ParcelSize.ENVELOPE, nearer)
-    assert VehicleType.ON_FOOT not in eligible_vehicle_types(1_501, ParcelSize.ENVELOPE, nearer)
+def test_eligible_vehicle_types(size: ParcelSize, expected: list[VehicleType]) -> None:
+    assert eligible_vehicle_types(size) == expected

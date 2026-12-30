@@ -3726,7 +3726,7 @@
           "couriers"
         ],
         "summary": "Create My Courier",
-        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` or ``INSURANCE_NOT_ALLOWED`` for a plate or\ninsurance on a bicycle or on foot.",
+        "description": "Create the caller's courier profile in ``draft``.\n\n409 ``COURIER_ALREADY_EXISTS`` if there is one already; 422\n``PLATE_NUMBER_NOT_ALLOWED`` for a plate on a bicycle.",
         "operationId": "create_my_courier_api_v1_couriers_me_post",
         "requestBody": {
           "content": {
@@ -3801,7 +3801,7 @@
           "couriers"
         ],
         "summary": "Update My Courier",
-        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle or on foot\nclears the plate number and the insurance.",
+        "description": "Change the profile; only the fields sent change. Only while ``draft`` or ``rejected``.\n\n409 ``INVALID_COURIER_STATUS`` otherwise. Changing to a bicycle\nclears the plate number.",
         "operationId": "update_my_courier_api_v1_couriers_me_patch",
         "requestBody": {
           "content": {
@@ -3975,7 +3975,7 @@
           "couriers"
         ],
         "summary": "Submit My Courier",
-        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number and the insurance policy\nnumber and expiry date; 422 ``INSURANCE_EXPIRED`` once the expiry date has\npassed (Africa/Addis_Ababa); 422 ``COURIER_DOCUMENTS_REQUIRED``\n(``details.missing``) without ``id_card`` and ``photo``, plus\n``vehicle_photo`` for a bicycle, motorbike, bajaj or car, plus\n``driving_license``, ``vehicle_registration`` (the libre) and ``insurance``\nfor a motorbike, bajaj or car; 409 ``INVALID_COURIER_STATUS`` if already submitted.",
+        "description": "Send the profile for review (``draft`` or ``rejected`` -> ``submitted``).\n\n403 ``PHONE_REQUIRED`` until the courier verifies a phone; 422\n``COURIER_INCOMPLETE`` (``details.missing``) without a national ID number,\nor, for a motorbike, bajaj or car, a plate number; 422\n``COURIER_DOCUMENTS_REQUIRED`` (``details.missing``) without ``id_card``,\n``photo`` and ``vehicle_photo``, plus ``driving_license`` and\n``vehicle_registration`` (the libre) for a motorbike, bajaj or car; 409\n``INVALID_COURIER_STATUS`` if already submitted.",
         "operationId": "submit_my_courier_api_v1_couriers_me_submit_post",
         "responses": {
           "200": {
@@ -7385,7 +7385,7 @@
           "admin: settings"
         ],
         "summary": "Update Settings",
-        "description": "Replace every setting but ``parcels``. Each change creates a new version; audited\nwith before/after. The parcel settings are kept as they are.\n\nSending the values already in force returns the current version unchanged.",
+        "description": "Replace every setting but ``parcels`` and ``withdrawals``. Each change creates a new\nversion; audited with before/after. Those two groups are kept as they are.\n\nSending the values already in force returns the current version unchanged.",
         "operationId": "update_settings_api_v1_admin_settings_put",
         "requestBody": {
           "content": {
@@ -7459,6 +7459,73 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ParcelSettingsValues-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSettingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/withdrawals": {
+      "put": {
+        "tags": [
+          "admin: settings"
+        ],
+        "summary": "Update Withdrawal Settings",
+        "description": "Replace the withdrawal settings: minimum, withdrawals per day and fee. Creates a new\nversion like ``PUT /admin/settings``, audited with before/after; the rest is kept.\n\nSending the values already in force returns the current version unchanged.",
+        "operationId": "update_withdrawal_settings_api_v1_admin_settings_withdrawals_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalSettingsValues"
               }
             }
           },
@@ -7964,6 +8031,589 @@
                 }
               }
             }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/geo/search": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Search Places",
+        "description": "At most 8 places matching ``q``, small typos allowed; those near the point first.\n\nLandmarks, then the user's saved addresses and recent drop-offs, then an\noutside geocoder (skipped when it fails). Places outside the delivery area\ncome last with ``in_zone`` false. Names are in the ``Accept-Language``\n(``am``, ``om``, ``en``), else the account's language. 30 per minute per user.",
+        "operationId": "search_places_api_v1_geo_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "examples": [
+                8.5414
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "examples": [
+                39.2689
+              ],
+              "title": "Lng"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/geo/reverse": {
+      "get": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Reverse Geocode",
+        "description": "A name for a pin: the nearest landmark, else the delivery zone. No authentication.",
+        "operationId": "reverse_geocode_api_v1_geo_reverse_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "examples": [
+                8.5414
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "examples": [
+                39.2689
+              ],
+              "title": "Lng"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReverseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/landmarks": {
+      "get": {
+        "tags": [
+          "admin: landmarks"
+        ],
+        "summary": "List Landmarks",
+        "description": "Every landmark, inactive ones included, by English name.",
+        "operationId": "list_landmarks_api_v1_admin_landmarks_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LandmarkCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "needs_verification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Needs Verification"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LandmarkOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin: landmarks"
+        ],
+        "summary": "Create Landmark",
+        "description": "422 ``OUT_OF_RANGE`` for a point outside Ethiopia. Audited.",
+        "operationId": "create_landmark_api_v1_admin_landmarks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandmarkCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/landmarks/{landmark_id}": {
+      "get": {
+        "tags": [
+          "admin: landmarks"
+        ],
+        "summary": "Get Landmark",
+        "operationId": "get_landmark_api_v1_admin_landmarks__landmark_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "landmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Landmark Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin: landmarks"
+        ],
+        "summary": "Update Landmark",
+        "description": "Only the fields sent change. ``is_active`` false hides it from search. Audited.",
+        "operationId": "update_landmark_api_v1_admin_landmarks__landmark_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "landmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Landmark Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandmarkUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -13606,7 +14256,7 @@
           "admin: payouts"
         ],
         "summary": "Create Payout",
-        "description": "Reserve a payout for a merchant or courier (``requested``). Audited.\n\n``Idempotency-Key`` is required. 404 ``MERCHANT_NOT_FOUND`` /\n``COURIER_NOT_FOUND``; 409 ``PAYOUT_EXCEEDS_BALANCE`` when the amount is\nmore than the party's ledger balance minus its payouts already requested\n(``details.available_santim``).",
+        "description": "Reserve a payout for a merchant or courier (``requested``). Audited.\n\n``Idempotency-Key`` is required. 404 ``MERCHANT_NOT_FOUND`` /\n``COURIER_NOT_FOUND``; 409 ``PAYOUT_EXCEEDS_BALANCE`` when the amount is\nmore than the party's ledger balance minus its payouts already requested\n(``details.available_santim``). Unlike a withdrawal it may include money\nthat is still pending.",
         "operationId": "create_payout_api_v1_admin_payouts_post",
         "security": [
           {
@@ -13730,6 +14380,41 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PayoutKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One weekly run.",
+              "title": "Batch Id"
+            },
+            "description": "One weekly run."
           },
           {
             "name": "party_type",
@@ -13955,12 +14640,421 @@
         }
       }
     },
+    "/api/v1/admin/payouts/batches": {
+      "get": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "List Batches",
+        "description": "The automatic weekly runs, newest first. Their payouts: ``?batch_id=``.",
+        "operationId": "list_batches_api_v1_admin_payouts_batches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PayoutBatchOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/account-changes": {
+      "get": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "List Account Changes",
+        "description": "Every payout account entered or changed, newest first. Numbers are masked.",
+        "operationId": "list_account_changes_api_v1_admin_payouts_account_changes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PayoutPartyType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Party Type"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Party Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PayoutAccountChangeOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/funds-check": {
+      "get": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Funds Check",
+        "description": "What the open payouts need, against the bank balance finance last reported.",
+        "operationId": "funds_check_api_v1_admin_payouts_funds_check_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsCheckOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Report Funds",
+        "description": "Report what is in the platform's bank account now. Audited.",
+        "operationId": "report_funds_api_v1_admin_payouts_funds_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundsReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsCheckOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/payouts/accounts/{party_type}/{party_id}/approve-name": {
+      "post": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Approve Account Name",
+        "description": "Accept an account holder's name that is not the payee's own, with a reason. Audited.\n\nHolds until the account next changes. 404 ``PAYOUT_ACCOUNT_NOT_FOUND``\nwithout an account; ``MERCHANT_NOT_FOUND`` / ``COURIER_NOT_FOUND``.",
+        "operationId": "approve_account_name_api_v1_admin_payouts_accounts__party_type___party_id__approve_name_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PayoutPartyType"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameApprovalIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/payouts/{payout_id}": {
       "get": {
         "tags": [
           "admin: payouts"
         ],
         "summary": "Get Payout",
+        "description": "One payout with its ``history``.",
         "operationId": "get_payout_api_v1_admin_payouts__payout_id__get",
         "security": [
           {
@@ -14033,13 +15127,201 @@
         }
       }
     },
+    "/api/v1/admin/payouts/{payout_id}/start": {
+      "post": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Start Payout",
+        "description": "``requested`` -> ``processing``: the money is about to be sent. Audited.\n\nIt can no longer be cancelled. 409 ``INVALID_PAYOUT_STATUS`` unless it is\n``requested``; 409 ``PAYOUT_EXCEEDS_BALANCE`` as for ``mark-paid``.",
+        "operationId": "start_payout_api_v1_admin_payouts__payout_id__start_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}/fail": {
+      "post": {
+        "tags": [
+          "admin: payouts"
+        ],
+        "summary": "Fail Payout",
+        "description": "The transfer did not go through: the amount returns to the payee's balance. Audited.\n\nThe payee gets a push and an SMS. 409 ``INVALID_PAYOUT_STATUS`` unless it\nis ``requested`` or ``processing``.",
+        "operationId": "fail_payout_api_v1_admin_payouts__payout_id__fail_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutFailIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/admin/payouts/{payout_id}/mark-paid": {
       "post": {
         "tags": [
           "admin: payouts"
         ],
         "summary": "Mark Paid",
-        "description": "Record that the money was sent (bank or Telebirr, with its reference). Audited.\n\nWrites the payout's ledger entries. ``Idempotency-Key`` is required: a\nretry with the same key and body returns the first response. 409\n``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` (a payout is\nnever paid twice); 409 ``PAYOUT_EXCEEDS_BALANCE`` if the balance has\ndropped below the amount.",
+        "description": "Record that the money was sent (bank or Telebirr, with its reference). Audited.\n\nWrites the payout's ledger entries. ``Idempotency-Key`` is required: a\nretry with the same key and body returns the first response. 409\n``INVALID_PAYOUT_STATUS`` unless the payout is ``requested`` or\n``processing`` (a payout is never paid twice); 409\n``PAYOUT_EXCEEDS_BALANCE`` if a refund has dropped the balance below the\namount. The payee gets a push and an SMS.",
         "operationId": "mark_paid_api_v1_admin_payouts__payout_id__mark_paid_post",
         "security": [
           {
@@ -14241,7 +15523,7 @@
           "courier earnings"
         ],
         "summary": "Courier Payouts",
-        "description": "The calling courier's payouts (requested, paid, cancelled), newest first.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.",
+        "description": "The calling courier's payouts in every status, newest first.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.",
         "operationId": "courier_payouts_api_v1_courier_payouts_get",
         "security": [
           {
@@ -14314,6 +15596,253 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/courier/payouts/summary": {
+      "get": {
+        "tags": [
+          "courier earnings"
+        ],
+        "summary": "Courier Payout Summary",
+        "description": "Available and pending balance, withdrawal rules, next weekly payout and payout account.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.",
+        "operationId": "courier_payout_summary_api_v1_courier_payouts_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courier/payouts/settings": {
+      "patch": {
+        "tags": [
+          "courier earnings"
+        ],
+        "summary": "Update Courier Payout Settings",
+        "description": "Switch the automatic weekly payout on or off. 404 ``COURIER_NOT_FOUND``.",
+        "operationId": "update_courier_payout_settings_api_v1_courier_payouts_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutPreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courier/payouts/withdraw": {
+      "post": {
+        "tags": [
+          "courier earnings"
+        ],
+        "summary": "Courier Withdraw",
+        "description": "Withdraw part of the available balance. The amount is reserved at once.\n\n``Idempotency-Key`` is required: a retry returns the first response. 404\n``COURIER_NOT_FOUND`` / ``PAYOUT_ACCOUNT_NOT_FOUND``; 422\n``WITHDRAWAL_BELOW_MINIMUM``; 409 ``PAYEE_NOT_ACTIVE``,\n``WITHDRAWALS_PAUSED`` (24 h after the account changed),\n``PAYOUT_ACCOUNT_UNVERIFIED``, ``WITHDRAWAL_LIMIT_REACHED`` or\n``AVAILABLE_BALANCE_TOO_LOW``.",
+        "operationId": "courier_withdraw_api_v1_courier_payouts_withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierPayoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -16565,7 +18094,7 @@
           "merchant earnings"
         ],
         "summary": "Merchant Payouts",
-        "description": "The owner's merchant's payouts (requested, paid, cancelled), newest first.\n\n404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422\n``MERCHANT_ID_REQUIRED`` when they own several and sent none.",
+        "description": "The owner's merchant's payouts in every status, newest first.\n\n404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 422\n``MERCHANT_ID_REQUIRED`` when they own several and sent none.",
         "operationId": "merchant_payouts_api_v1_merchant_payouts_get",
         "security": [
           {
@@ -16671,6 +18200,314 @@
         }
       }
     },
+    "/api/v1/merchant/payouts/summary": {
+      "get": {
+        "tags": [
+          "merchant earnings"
+        ],
+        "summary": "Merchant Payout Summary",
+        "description": "As ``GET /courier/payouts/summary``, for the owner's merchant. Errors as the list.",
+        "operationId": "merchant_payout_summary_api_v1_merchant_payouts_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which merchant; may be omitted by someone who works for only one.",
+              "title": "Merchant Id"
+            },
+            "description": "Which merchant; may be omitted by someone who works for only one."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/merchant/payouts/settings": {
+      "patch": {
+        "tags": [
+          "merchant earnings"
+        ],
+        "summary": "Update Merchant Payout Settings",
+        "description": "Switch the automatic weekly payout on or off. Owner only.",
+        "operationId": "update_merchant_payout_settings_api_v1_merchant_payouts_settings_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which merchant; may be omitted by someone who works for only one.",
+              "title": "Merchant Id"
+            },
+            "description": "Which merchant; may be omitted by someone who works for only one."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutPreferencesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/merchant/payouts/withdraw": {
+      "post": {
+        "tags": [
+          "merchant earnings"
+        ],
+        "summary": "Merchant Withdraw",
+        "description": "Withdraw part of the merchant's available balance. Owner only.\n\nRules and errors as ``POST /courier/payouts/withdraw``; 404\n``MERCHANT_NOT_FOUND`` for a merchant the caller does not own.",
+        "operationId": "merchant_withdraw_api_v1_merchant_payouts_withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which merchant; may be omitted by someone who works for only one.",
+              "title": "Merchant Id"
+            },
+            "description": "Which merchant; may be omitted by someone who works for only one."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "Unique per logical request; reuse it only to retry the same request.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per logical request; reuse it only to retry the same request."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantPayoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/couriers/me/payout-account": {
       "get": {
         "tags": [
@@ -16742,13 +18579,13 @@
           "couriers"
         ],
         "summary": "Put Courier Payout Account",
-        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Payouts requested from now on go to the\nnew account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
         "operationId": "put_courier_payout_account_api_v1_couriers_me_payout_account_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PayoutAccountIn"
+                "$ref": "#/components/schemas/PayoutAccountChangeIn"
               }
             }
           },
@@ -16795,8 +18632,105 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/couriers/me/payout-account/otp": {
+      "post": {
+        "tags": [
+          "couriers"
+        ],
+        "summary": "Request Courier Payout Account Otp",
+        "description": "Text the code that confirms a change to the payout account to the courier's phone.\n\n404 ``COURIER_NOT_FOUND``; 403 ``PHONE_REQUIRED`` without a phone; 429\nwhen codes are asked for too often.",
+        "operationId": "request_courier_payout_account_otp_api_v1_couriers_me_payout_account_otp_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/json": {
                 "schema": {
@@ -16896,7 +18830,7 @@
           "merchants"
         ],
         "summary": "Put Merchant Payout Account",
-        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Allowed in any status: finance sends the next\npayouts to the new account.",
+        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Payouts requested from now on go to the\nnew account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
         "operationId": "put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put",
         "security": [
           {
@@ -16920,7 +18854,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PayoutAccountIn"
+                "$ref": "#/components/schemas/PayoutAccountChangeIn"
               }
             }
           }
@@ -16966,6 +18900,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -16975,6 +18919,115 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/payout-account/otp": {
+      "post": {
+        "tags": [
+          "merchants"
+        ],
+        "summary": "Request Merchant Payout Account Otp",
+        "description": "Text the code that confirms a change to the payout account to the owner's phone.\n\n404 ``MERCHANT_NOT_FOUND`` for a merchant the caller does not own; 403\n``PHONE_REQUIRED`` without a phone; 429 when codes are asked for too often.",
+        "operationId": "request_merchant_payout_account_otp_api_v1_merchants__merchant_id__payout_account_otp_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Merchant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         }
       }
@@ -24440,29 +26493,6 @@
             ],
             "title": "Plate Number"
           },
-          "insurance_policy_number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Policy Number"
-          },
-          "insurance_expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Expires On"
-          },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
           },
@@ -24563,8 +26593,6 @@
           "national_id_number",
           "vehicle_type",
           "plate_number",
-          "insurance_policy_number",
-          "insurance_expires_on",
           "status",
           "rejection_reason",
           "is_online",
@@ -24672,34 +26700,6 @@
             "title": "Plate Number",
             "description": "Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
           },
-          "insurance_policy_number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 2,
-                "pattern": "^[A-Za-z0-9/ .-]+$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Policy Number",
-            "description": "The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it."
-          },
-          "insurance_expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Expires On",
-            "description": "The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED."
-          },
           "full_name": {
             "type": "string",
             "maxLength": 200,
@@ -24733,7 +26733,6 @@
           "driving_license",
           "vehicle_registration",
           "photo",
-          "insurance",
           "vehicle_photo"
         ],
         "title": "CourierDocumentType"
@@ -24764,12 +26763,12 @@
           "pending_payout_santim": {
             "type": "integer",
             "title": "Pending Payout Santim",
-            "description": "Earned and not yet paid out (the ledger balance), at the time of the request."
+            "description": "Earned and not yet paid out, at the time of the request."
           },
           "requested_payout_santim": {
             "type": "integer",
             "title": "Requested Payout Santim",
-            "description": "Part of pending_payout_santim already in payouts an admin has requested."
+            "description": "Part of pending_payout_santim in payouts requested or being sent."
           },
           "courier_id": {
             "type": "string",
@@ -24824,29 +26823,6 @@
               }
             ],
             "title": "Plate Number"
-          },
-          "insurance_policy_number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Policy Number"
-          },
-          "insurance_expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Expires On"
           },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
@@ -24915,8 +26891,6 @@
           "national_id_number",
           "vehicle_type",
           "plate_number",
-          "insurance_policy_number",
-          "insurance_expires_on",
           "status",
           "rejection_reason",
           "is_online",
@@ -25149,6 +27123,38 @@
             ],
             "title": "Paid At"
           },
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
+          },
+          "fee_santim": {
+            "type": "integer",
+            "title": "Fee Santim",
+            "description": "Taken out of amount_santim."
+          },
+          "sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent To",
+            "description": "The account it goes to, number masked. Null for older payouts."
+          },
+          "failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed At"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -25177,6 +27183,10 @@
           "method",
           "reference",
           "paid_at",
+          "kind",
+          "fee_santim",
+          "sent_to",
+          "failed_at",
           "cancelled_at",
           "created_at"
         ],
@@ -25379,19 +27389,6 @@
             ],
             "title": "Plate Number"
           },
-          "insurance_expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Expires On",
-            "description": "Motor vehicles only; null until the courier enters it."
-          },
           "status": {
             "$ref": "#/components/schemas/CourierStatus"
           },
@@ -25418,7 +27415,6 @@
           "phone",
           "vehicle_type",
           "plate_number",
-          "insurance_expires_on",
           "status",
           "is_online",
           "created_at",
@@ -25457,34 +27453,6 @@
             ],
             "title": "Plate Number",
             "description": "Motorbike, bajaj and car only (422 PLATE_NUMBER_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without plates clears it."
-          },
-          "insurance_policy_number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50,
-                "minLength": 2,
-                "pattern": "^[A-Za-z0-9/ .-]+$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Policy Number",
-            "description": "The vehicle insurance policy number. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit. Stored in upper case. Changing to a vehicle without insurance clears it."
-          },
-          "insurance_expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Insurance Expires On",
-            "description": "The last day the vehicle insurance is valid. Motorbike, bajaj and car only (422 INSURANCE_NOT_ALLOWED otherwise); required for them to submit, and submitting after it is a 422 INSURANCE_EXPIRED."
           },
           "full_name": {
             "anyOf": [
@@ -26904,6 +28872,171 @@
         ],
         "title": "ExportStatus"
       },
+      "FoundPlaceOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area",
+            "description": "Where it is, e.g. the zone or neighbourhood."
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PlaceSource"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LandmarkCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Landmarks only."
+          },
+          "in_zone": {
+            "type": "boolean",
+            "title": "In Zone",
+            "description": "False: outside every active delivery zone."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "area",
+          "lat",
+          "lng",
+          "source",
+          "category",
+          "in_zone"
+        ],
+        "title": "FoundPlaceOut"
+      },
+      "FundsCheckOut": {
+        "properties": {
+          "open_count": {
+            "type": "integer",
+            "title": "Open Count",
+            "description": "Payouts requested or being sent."
+          },
+          "open_santim": {
+            "type": "integer",
+            "title": "Open Santim",
+            "description": "What they need, fees left out."
+          },
+          "bank_balance_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Balance Santim",
+            "description": "As last reported; null if never."
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          },
+          "reported_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported By"
+          },
+          "paid_since_santim": {
+            "type": "integer",
+            "title": "Paid Since Santim",
+            "description": "Payouts paid since that report."
+          },
+          "shortfall_santim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall Santim",
+            "description": "How much is missing: open - (reported - paid since). 0 when it is enough; null without a report."
+          }
+        },
+        "type": "object",
+        "required": [
+          "open_count",
+          "open_santim",
+          "bank_balance_santim",
+          "reported_at",
+          "reported_by",
+          "paid_since_santim",
+          "shortfall_santim"
+        ],
+        "title": "FundsCheckOut"
+      },
+      "FundsReportIn": {
+        "properties": {
+          "balance_santim": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Balance Santim",
+            "description": "What is in the platform's bank account now."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "balance_santim"
+        ],
+        "title": "FundsReportIn"
+      },
       "GeoJsonPolygon": {
         "properties": {
           "type": {
@@ -27378,6 +29511,314 @@
           "created_at"
         ],
         "title": "IssueOut"
+      },
+      "LandmarkCategory": {
+        "type": "string",
+        "enum": [
+          "university",
+          "school",
+          "hospital",
+          "bus_station",
+          "train_station",
+          "hotel",
+          "market",
+          "government_office",
+          "bank",
+          "place_of_worship",
+          "area",
+          "other"
+        ],
+        "title": "LandmarkCategory"
+      },
+      "LandmarkCreateIn": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name En"
+          },
+          "name_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Am"
+          },
+          "name_om": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Om"
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Aliases",
+            "default": []
+          },
+          "category": {
+            "$ref": "#/components/schemas/LandmarkCategory"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "title": "Needs Verification",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name_en",
+          "category",
+          "latitude",
+          "longitude"
+        ],
+        "title": "LandmarkCreateIn"
+      },
+      "LandmarkOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_am": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Am"
+          },
+          "name_om": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Om"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "category": {
+            "$ref": "#/components/schemas/LandmarkCategory"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "title": "Needs Verification"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name_en",
+          "name_am",
+          "name_om",
+          "aliases",
+          "category",
+          "latitude",
+          "longitude",
+          "is_active",
+          "needs_verification",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LandmarkOut"
+      },
+      "LandmarkUpdateIn": {
+        "properties": {
+          "name_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "name_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Am"
+          },
+          "name_om": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Om"
+          },
+          "aliases": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aliases"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LandmarkCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "needs_verification": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Verification"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LandmarkUpdateIn",
+        "description": "Only the fields sent change. Null clears ``name_am`` and ``name_om``."
       },
       "Language": {
         "type": "string",
@@ -28545,12 +30986,12 @@
           "pending_payout_santim": {
             "type": "integer",
             "title": "Pending Payout Santim",
-            "description": "Earned and not yet paid out (the ledger balance), at the time of the request."
+            "description": "Earned and not yet paid out, at the time of the request."
           },
           "requested_payout_santim": {
             "type": "integer",
             "title": "Requested Payout Santim",
-            "description": "Part of pending_payout_santim already in payouts an admin has requested."
+            "description": "Part of pending_payout_santim in payouts requested or being sent."
           },
           "merchant_id": {
             "type": "string",
@@ -29273,6 +31714,38 @@
             ],
             "title": "Paid At"
           },
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
+          },
+          "fee_santim": {
+            "type": "integer",
+            "title": "Fee Santim",
+            "description": "Taken out of amount_santim."
+          },
+          "sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent To",
+            "description": "The account it goes to, number masked. Null for older payouts."
+          },
+          "failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed At"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -29301,6 +31774,10 @@
           "method",
           "reference",
           "paid_at",
+          "kind",
+          "fee_santim",
+          "sent_to",
+          "failed_at",
           "cancelled_at",
           "created_at"
         ],
@@ -29868,6 +32345,25 @@
         ],
         "title": "MerchantsReportOut"
       },
+      "NameApprovalIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "examples": [
+              "Licence shows the owner's name"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "NameApprovalIn"
+      },
       "NearbyCourierOut": {
         "properties": {
           "id": {
@@ -29983,7 +32479,11 @@
           "parcel_returned",
           "parcel_refund",
           "parcel_new_offer",
-          "job_reassigned"
+          "job_reassigned",
+          "payout_paid",
+          "payout_failed",
+          "payout_account_needed",
+          "payout_account_changed"
         ],
         "title": "NotificationKind",
         "description": "What a notification is about; also its template key and the push ``data.type``."
@@ -31882,6 +34382,39 @@
         ],
         "title": "Page[ExportOut]"
       },
+      "Page_LandmarkOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LandmarkOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[LandmarkOut]"
+      },
       "Page_MerchantCardOut_": {
         "properties": {
           "items": {
@@ -32145,6 +34678,72 @@
           "has_next"
         ],
         "title": "Page[PartyBalanceOut]"
+      },
+      "Page_PayoutAccountChangeOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutAccountChangeOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[PayoutAccountChangeOut]"
+      },
+      "Page_PayoutBatchOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutBatchOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page",
+            "description": "1-based page number."
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "has_next": {
+            "type": "boolean",
+            "title": "Has Next",
+            "description": "True when another page follows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "has_next"
+        ],
+        "title": "Page[PayoutBatchOut]"
       },
       "Page_PayoutOut_": {
         "properties": {
@@ -33102,7 +35701,7 @@
             },
             "type": "array",
             "title": "Eligible Vehicle Types",
-            "description": "Courier vehicles that may carry this parcel this far."
+            "description": "Courier vehicles that may carry this parcel."
           }
         },
         "type": "object",
@@ -33129,20 +35728,6 @@
           "sizes": {
             "$ref": "#/components/schemas/ParcelSizesPricing-Input"
           },
-          "on_foot_max_km": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "On Foot Max Km",
-            "description": "Couriers on foot are eligible only up to this road distance."
-          },
           "free_wait_min": {
             "type": "integer",
             "maximum": 120.0,
@@ -33188,7 +35773,6 @@
         "required": [
           "enabled",
           "sizes",
-          "on_foot_max_km",
           "free_wait_min",
           "wait_fee_per_min_santim",
           "cancellation_fee_santim",
@@ -33209,11 +35793,6 @@
           "sizes": {
             "$ref": "#/components/schemas/ParcelSizesPricing-Output"
           },
-          "on_foot_max_km": {
-            "type": "number",
-            "title": "On Foot Max Km",
-            "description": "Couriers on foot are eligible only up to this road distance."
-          },
           "free_wait_min": {
             "type": "integer",
             "maximum": 120.0,
@@ -33259,7 +35838,6 @@
         "required": [
           "enabled",
           "sizes",
-          "on_foot_max_km",
           "free_wait_min",
           "wait_fee_per_min_santim",
           "cancellation_fee_santim",
@@ -33802,6 +36380,11 @@
             "title": "Available Santim",
             "description": "balance - requested: what a new payout may take."
           },
+          "pending_santim": {
+            "type": "integer",
+            "title": "Pending Santim",
+            "description": "Part of available_santim the party cannot withdraw yet: recent earnings, and orders under a complaint or refund."
+          },
           "payout_account": {
             "anyOf": [
               {
@@ -33822,6 +36405,7 @@
           "balance_santim",
           "requested_santim",
           "available_santim",
+          "pending_santim",
           "payout_account"
         ],
         "title": "PartyBalanceOut"
@@ -34046,7 +36630,7 @@
         ],
         "title": "PaymentStatusOut"
       },
-      "PayoutAccountIn": {
+      "PayoutAccountChangeIn": {
         "properties": {
           "method": {
             "$ref": "#/components/schemas/PayoutMethod"
@@ -34101,6 +36685,19 @@
             ],
             "title": "Telebirr Phone",
             "description": "telebirr only, required for it: an Ethiopian mobile number, stored as +2519xxxxxxxx (422 INVALID_PHONE otherwise)."
+          },
+          "otp_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Otp Code",
+            "description": "The code from the account's ``/otp`` endpoint. Required once the courier or merchant was approved or has earned money (409 PAYOUT_OTP_REQUIRED)."
           }
         },
         "additionalProperties": false,
@@ -34109,8 +36706,105 @@
           "method",
           "account_holder_name"
         ],
-        "title": "PayoutAccountIn",
-        "description": "Where payouts go: a bank account or a Telebirr wallet. Replaces any earlier one."
+        "title": "PayoutAccountChangeIn"
+      },
+      "PayoutAccountChangeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "party_type": {
+            "$ref": "#/components/schemas/PayoutPartyType"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name"
+          },
+          "event": {
+            "$ref": "#/components/schemas/PayoutAccountEvent"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "The account before, its number masked."
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By",
+            "description": "The name, or masked phone, of who did it."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "party_type",
+          "party_id",
+          "party_name",
+          "event",
+          "before",
+          "after",
+          "reason",
+          "by",
+          "created_at"
+        ],
+        "title": "PayoutAccountChangeOut"
+      },
+      "PayoutAccountEvent": {
+        "type": "string",
+        "enum": [
+          "added",
+          "changed",
+          "name_approved"
+        ],
+        "title": "PayoutAccountEvent"
       },
       "PayoutAccountOut": {
         "properties": {
@@ -34159,6 +36853,29 @@
             "format": "date-time",
             "title": "Updated At",
             "description": "When it was last entered or changed."
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "description": "The holder's name matches expected_name, or an admin accepted it. Withdrawals and the weekly payout need it."
+          },
+          "expected_name": {
+            "type": "string",
+            "title": "Expected Name",
+            "description": "The courier's name, or the merchant's business name."
+          },
+          "withdrawals_blocked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawals Blocked Until",
+            "description": "Set for 24 hours after a change; null when withdrawals are not paused."
           }
         },
         "type": "object",
@@ -34168,9 +36885,68 @@
           "bank_name",
           "account_number",
           "telebirr_phone",
-          "updated_at"
+          "updated_at",
+          "verified",
+          "expected_name",
+          "withdrawals_blocked_until"
         ],
         "title": "PayoutAccountOut"
+      },
+      "PayoutBatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Run Date",
+            "description": "The Monday it ran for."
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At",
+            "description": "Null while it runs."
+          },
+          "payout_count": {
+            "type": "integer",
+            "title": "Payout Count"
+          },
+          "total_santim": {
+            "type": "integer",
+            "title": "Total Santim"
+          },
+          "open_count": {
+            "type": "integer",
+            "title": "Open Count",
+            "description": "Still requested or being sent."
+          },
+          "failed_count": {
+            "type": "integer",
+            "title": "Failed Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_date",
+          "finished_at",
+          "payout_count",
+          "total_santim",
+          "open_count",
+          "failed_count"
+        ],
+        "title": "PayoutBatchOut"
       },
       "PayoutCreateIn": {
         "properties": {
@@ -34224,6 +37000,87 @@
         ],
         "title": "PayoutCreateIn"
       },
+      "PayoutFailIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "For finance; the payee is only told that it failed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PayoutFailIn"
+      },
+      "PayoutHistoryOut": {
+        "properties": {
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/PayoutStatus"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By",
+            "description": "Who did it; null for the system."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_status",
+          "to_status",
+          "by",
+          "note",
+          "at"
+        ],
+        "title": "PayoutHistoryOut"
+      },
+      "PayoutKind": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "on_demand",
+          "weekly"
+        ],
+        "title": "PayoutKind",
+        "description": "Who asked for the payout."
+      },
       "PayoutMarkPaidIn": {
         "properties": {
           "method": {
@@ -34252,7 +37109,7 @@
           "telebirr"
         ],
         "title": "PayoutMethod",
-        "description": "How the money was sent: always by hand, outside the platform."
+        "description": "How the money is sent."
       },
       "PayoutOut": {
         "properties": {
@@ -34290,11 +37147,87 @@
                 "type": "null"
               }
             ],
-            "description": "Where to send the money, as the party entered it; set in lists and on the detail. Null if they have not entered one."
+            "description": "The party's payout account as it is now; set in lists and on the detail. Null if they have not entered one."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id",
+            "description": "The weekly run it belongs to."
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "manual: finance sends the money."
           },
           "amount_santim": {
             "type": "integer",
             "title": "Amount Santim"
+          },
+          "fee_santim": {
+            "type": "integer",
+            "title": "Fee Santim",
+            "description": "Kept by the platform out of amount_santim."
+          },
+          "send_santim": {
+            "type": "integer",
+            "title": "Send Santim",
+            "description": "What the party receives: amount - fee."
+          },
+          "to_method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutMethod"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to send this payout: the account when it was requested. Null for older payouts and parties without an account."
+          },
+          "to_holder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Holder Name"
+          },
+          "to_bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Bank Name"
+          },
+          "to_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Account",
+            "description": "Bank account number or Telebirr phone."
           },
           "period_start": {
             "type": "string",
@@ -34342,9 +37275,17 @@
             "title": "Note"
           },
           "created_by_admin_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Created By Admin Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Admin Id",
+            "description": "Set for kind admin only."
           },
           "paid_by_admin_id": {
             "anyOf": [
@@ -34358,6 +37299,18 @@
             ],
             "title": "Paid By Admin Id"
           },
+          "processing_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing At"
+          },
           "paid_at": {
             "anyOf": [
               {
@@ -34369,6 +37322,29 @@
               }
             ],
             "title": "Paid At"
+          },
+          "failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed At"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
           },
           "cancelled_at": {
             "anyOf": [
@@ -34391,6 +37367,21 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PayoutHistoryOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History",
+            "description": "Oldest first; set on the detail only."
           }
         },
         "type": "object",
@@ -34398,7 +37389,16 @@
           "id",
           "party_type",
           "party_id",
+          "kind",
+          "batch_id",
+          "provider",
           "amount_santim",
+          "fee_santim",
+          "send_santim",
+          "to_method",
+          "to_holder_name",
+          "to_bank_name",
+          "to_account",
           "period_start",
           "period_end",
           "status",
@@ -34407,7 +37407,10 @@
           "note",
           "created_by_admin_id",
           "paid_by_admin_id",
+          "processing_at",
           "paid_at",
+          "failed_at",
+          "failure_reason",
           "cancelled_at",
           "created_at",
           "updated_at"
@@ -34422,14 +37425,131 @@
         ],
         "title": "PayoutPartyType"
       },
+      "PayoutPreferencesIn": {
+        "properties": {
+          "auto_weekly_payout": {
+            "type": "boolean",
+            "title": "Auto Weekly Payout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "auto_weekly_payout"
+        ],
+        "title": "PayoutPreferencesIn"
+      },
       "PayoutStatus": {
         "type": "string",
         "enum": [
           "requested",
           "paid",
-          "cancelled"
+          "cancelled",
+          "processing",
+          "failed"
         ],
-        "title": "PayoutStatus"
+        "title": "PayoutStatus",
+        "description": "requested -> processing -> paid | failed; requested -> paid | failed | cancelled."
+      },
+      "PayoutSummaryOut": {
+        "properties": {
+          "available_santim": {
+            "type": "integer",
+            "title": "Available Santim",
+            "description": "What can be withdrawn. Never negative."
+          },
+          "pending_santim": {
+            "type": "integer",
+            "title": "Pending Santim",
+            "description": "Earned less than settlement_hold_days ago, or from an order under a complaint or refund."
+          },
+          "requested_santim": {
+            "type": "integer",
+            "title": "Requested Santim",
+            "description": "In payouts requested or being sent."
+          },
+          "settlement_hold_days": {
+            "type": "integer",
+            "title": "Settlement Hold Days"
+          },
+          "min_withdrawal_santim": {
+            "type": "integer",
+            "title": "Min Withdrawal Santim"
+          },
+          "withdrawal_fee_santim": {
+            "type": "integer",
+            "title": "Withdrawal Fee Santim",
+            "description": "Taken out of each withdrawal."
+          },
+          "max_withdrawals_per_day": {
+            "type": "integer",
+            "title": "Max Withdrawals Per Day"
+          },
+          "withdrawals_left_today": {
+            "type": "integer",
+            "title": "Withdrawals Left Today"
+          },
+          "auto_weekly_payout": {
+            "type": "boolean",
+            "title": "Auto Weekly Payout"
+          },
+          "next_auto_payout_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Auto Payout At",
+            "description": "Null when it is switched off."
+          },
+          "payout_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "account_change_needs_otp": {
+            "type": "boolean",
+            "title": "Account Change Needs Otp"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WithdrawalBlock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when a withdrawal is possible."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available_santim",
+          "pending_santim",
+          "requested_santim",
+          "settlement_hold_days",
+          "min_withdrawal_santim",
+          "withdrawal_fee_santim",
+          "max_withdrawals_per_day",
+          "withdrawals_left_today",
+          "auto_weekly_payout",
+          "next_auto_payout_at",
+          "payout_account",
+          "account_change_needs_otp",
+          "blocked"
+        ],
+        "title": "PayoutSummaryOut",
+        "description": "Everything the payout screen shows but the history."
       },
       "Permission": {
         "type": "string",
@@ -34658,6 +37778,46 @@
         ],
         "title": "PlaceOut"
       },
+      "PlaceSearchOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FoundPlaceOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "At most 8; the places we deliver to first."
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution",
+            "description": "Credit to show under the results when some come from an outside provider."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "attribution"
+        ],
+        "title": "PlaceSearchOut"
+      },
+      "PlaceSource": {
+        "type": "string",
+        "enum": [
+          "landmark",
+          "saved_address",
+          "recent",
+          "geocoder"
+        ],
+        "title": "PlaceSource"
+      },
       "PlatformSettingsOut": {
         "properties": {
           "commission_rate_bps": {
@@ -34739,6 +37899,9 @@
           "parcels": {
             "$ref": "#/components/schemas/ParcelSettingsValues-Output"
           },
+          "withdrawals": {
+            "$ref": "#/components/schemas/WithdrawalSettingsValues"
+          },
           "version": {
             "type": "integer",
             "minimum": 1.0,
@@ -34782,6 +37945,7 @@
           "allow_prescription_products",
           "id",
           "parcels",
+          "withdrawals",
           "version",
           "created_at",
           "created_by_user_id"
@@ -36929,6 +40093,59 @@
         ],
         "title": "ReportKind"
       },
+      "ReverseOut": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReverseSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M",
+            "description": "To the landmark; null for an area."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "distance_m"
+        ],
+        "title": "ReverseOut",
+        "description": "``name`` and ``source`` are null when nothing is known about the point."
+      },
+      "ReverseSource": {
+        "type": "string",
+        "enum": [
+          "landmark",
+          "area"
+        ],
+        "title": "ReverseSource"
+      },
       "ReviewCreateIn": {
         "properties": {
           "target": {
@@ -37781,7 +40998,6 @@
           "bicycle",
           "motorbike",
           "car",
-          "on_foot",
           "bajaj"
         ],
         "title": "VehicleType"
@@ -37806,6 +41022,72 @@
         },
         "type": "object",
         "title": "WebhookAckOut"
+      },
+      "WithdrawIn": {
+        "properties": {
+          "amount_santim": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Santim",
+            "examples": [
+              50000
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_santim"
+        ],
+        "title": "WithdrawIn"
+      },
+      "WithdrawalBlock": {
+        "type": "string",
+        "enum": [
+          "not_active",
+          "no_account",
+          "account_unverified",
+          "account_changed",
+          "daily_limit",
+          "below_minimum"
+        ],
+        "title": "WithdrawalBlock",
+        "description": "Why nothing can be withdrawn now, whatever the amount."
+      },
+      "WithdrawalSettingsValues": {
+        "properties": {
+          "min_withdrawal_santim": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Min Withdrawal Santim",
+            "description": "Smallest withdrawal, and smallest balance the weekly payout pays."
+          },
+          "max_withdrawals_per_day": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Withdrawals Per Day",
+            "description": "Per courier or merchant and local day."
+          },
+          "withdrawal_fee_santim": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Withdrawal Fee Santim",
+            "description": "Taken out of each on-demand withdrawal; below min_withdrawal_santim. The weekly payout is free."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_withdrawal_santim",
+          "max_withdrawals_per_day",
+          "withdrawal_fee_santim"
+        ],
+        "title": "WithdrawalSettingsValues",
+        "description": "Payouts to couriers and merchants; the ``PUT /admin/settings/withdrawals`` body."
       },
       "WsTicketOut": {
         "properties": {

@@ -4,7 +4,7 @@ import 'package:core/core.dart' show GeoPoint;
 const String sendPath = '/send';
 
 /// `/send/map`: a point on the map; `extra` is a [SendMapRequest], the
-/// answer a [GeoPoint].
+/// answer a `PickedPoint`.
 const String sendMapPath = '$sendPath/map';
 
 /// Where `/send/map` starts and the title it shows.

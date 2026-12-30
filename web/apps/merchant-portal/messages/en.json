@@ -12,6 +12,7 @@
     "label": "Sections",
     "orders": "Orders",
     "menu": "Menu",
+    "earnings": "Earnings",
     "reports": "Reports",
     "settings": "Settings",
     "status": "Registration status",
@@ -158,7 +159,7 @@
   },
   "payoutAccount": {
     "title": "Payout account",
-    "hint": "AdamaGo finance sends your earnings here. The name must match the bank account or Telebirr wallet.",
+    "hint": "Your earnings are sent here. The account must be in your business name.",
     "method": "Paid by",
     "bank": "Bank account",
     "telebirr": "Telebirr",
@@ -175,7 +176,14 @@
     "save": "Save payout account",
     "saved": "Payout account saved.",
     "loadError": "The payout account could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "nameMismatch": "This account is not in the name {name}. Withdrawals wait until you change it or support accepts the name.",
+    "paused": "Withdrawals are paused until {time} because the account changed.",
+    "codeTitle": "Confirm the change",
+    "codeBody": "We sent a 6-digit code to your phone. Withdrawals stop for 24 hours after the change.",
+    "code": "Code",
+    "codeInvalid": "Enter the 6 digits.",
+    "codeResend": "Send again"
   },
   "status": {
     "title": "Registration status",
@@ -500,6 +508,67 @@
     "rejected": "Rejected",
     "failed": "Failed"
   },
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "Your balance, withdrawals and payouts.",
+    "available": "Available",
+    "availableHint": "You can withdraw this now.",
+    "pending": "Pending",
+    "pendingHint": "Orders delivered in the last {days} days, or under a complaint or refund.",
+    "onTheWay": "On the way",
+    "onTheWayHint": "Payouts being sent to you.",
+    "blocked": {
+      "not_active": "Only approved stores can withdraw. Contact support.",
+      "no_account": "Add a payout account to withdraw.",
+      "account_unverified": "The payout account is not in the name {name}. Change it or contact support.",
+      "account_changed": "Withdrawals are paused until {time} because the payout account changed.",
+      "daily_limit": "You have made today's {count} withdrawals. Try again tomorrow.",
+      "below_minimum": "You can withdraw from {amount}."
+    },
+    "withdraw": "Withdraw",
+    "withdrawn": "Withdrawal requested. We will text you when it is sent.",
+    "amountEtb": "Amount (ETB)",
+    "amountHint": "From {min} to {max}.",
+    "amountErrors": {
+      "invalid": "Enter an amount, e.g. 1500.00.",
+      "belowMinimum": "At least {min}.",
+      "tooMuch": "At most {max}."
+    },
+    "fee": "Fee",
+    "youReceive": "You receive",
+    "sentTo": "Sent to",
+    "leftToday": "Withdrawals left today",
+    "weeklyTitle": "Automatic weekly payout",
+    "weeklyHint": "Every Monday at 09:00 we send your whole available balance. No fee.",
+    "weeklyNext": "Next payout: {time}",
+    "weeklyNone": "Off. Withdraw whenever you like.",
+    "weeklyOn": "Weekly payout is on.",
+    "weeklyOff": "Weekly payout is off.",
+    "accountTitle": "Payout account",
+    "noAccount": "No payout account yet.",
+    "addAccount": "Add account",
+    "changeAccount": "Change account",
+    "historyTitle": "Payouts",
+    "noPayouts": "No payouts yet.",
+    "requestedOn": "Requested",
+    "kind": "Type",
+    "amount": "Amount",
+    "status": "Status",
+    "reference": "Reference",
+    "feeOf": "{fee} fee",
+    "kinds": {
+      "admin": "By AdamaGo",
+      "on_demand": "Withdrawal",
+      "weekly": "Weekly"
+    },
+    "statuses": {
+      "requested": "Requested",
+      "processing": "Being sent",
+      "paid": "Paid",
+      "failed": "Failed, money returned",
+      "cancelled": "Cancelled"
+    }
+  },
   "reports": {
     "title": "Reports",
     "subtitle": "Sales and earnings by Adama day. Orders count on the day they were delivered.",
@@ -545,24 +614,6 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
-    "payoutsTitle": "Payouts",
-    "payoutsHint": "Money AdamaGo sent you by bank transfer or Telebirr.",
-    "noPayouts": "No payouts yet.",
-    "payoutPeriod": "For",
-    "periodRange": "{from} – {to}",
-    "amount": "Amount",
-    "payoutStatus": "Status",
-    "method": "Method",
-    "reference": "Reference",
-    "payoutStatuses": {
-      "requested": "Being paid",
-      "paid": "Paid",
-      "cancelled": "Cancelled"
-    },
-    "methods": {
-      "bank_transfer": "Bank transfer",
-      "telebirr": "Telebirr"
-    },
     "pages": "Pages"
   },
   "merchantErrors": {
@@ -585,6 +636,13 @@
     "fileTooLarge": "The file is too large.",
     "uploadFailed": "The upload didn't finish. Try again.",
     "importInvalid": "Some rows have problems; nothing was imported.",
-    "invalidDateRange": "Choose a period of at most one year."
+    "invalidDateRange": "Choose a period of at most one year.",
+    "payeeNotActive": "Only approved stores can withdraw. Contact support.",
+    "payoutAccountMissing": "Add a payout account first.",
+    "payoutAccountUnverified": "The payout account must be in your business name. Change it or contact support.",
+    "withdrawalsPaused": "Withdrawals are paused for 24 hours after the payout account changes.",
+    "withdrawalBelowMinimum": "The amount is below the smallest withdrawal.",
+    "withdrawalLimitReached": "You have made today's withdrawals. Try again tomorrow.",
+    "availableBalanceTooLow": "The amount is larger than your available balance."
   }
 }

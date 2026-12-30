@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.models import AuditLog
 from app.modules.ledger import service as ledger
-from app.modules.ledger.models import GATEWAY_ACCOUNT, LedgerEntry
+from app.modules.ledger.models import GATEWAY_ACCOUNT, PAYOUTS_PENDING_ACCOUNT, LedgerEntry
 from app.modules.payments.providers import FakeProvider
 from app.modules.users.models import User
 from tests.modules.ledger.helpers import (
@@ -90,9 +90,9 @@ async def test_create_payout(
     assert body["amount_santim"] == 20_000
     assert body["created_by_admin_id"] == str(parties.admin.id)
     assert body["paid_at"] is None and body["reference"] is None
-    # Requested only: nothing moves in the ledger yet.
+    # Requested: the amount is already out of the merchant's balance.
     assert await ledger.balance(db_session, ledger.merchant_account(parties.merchant.id)) == (
-        MERCHANT_NET
+        MERCHANT_NET - 20_000
     )
     audit = await db_session.scalar(select(AuditLog).where(AuditLog.action == "payout.create"))
     assert audit is not None and str(audit.entity_id) == body["id"]
@@ -277,6 +277,9 @@ async def test_mark_paid_writes_the_ledger(
     assert body["paid_by_admin_id"] == str(parties.admin.id) and body["paid_at"] is not None
     merchant = ledger.merchant_account(parties.merchant.id)
     assert await entries(db_session, ledger.payout_key(uuid.UUID(payout["id"]))) == {
+        # The reservation is undone and the payout takes its place.
+        (merchant, "payout_reserve"): 20_000,
+        (PAYOUTS_PENDING_ACCOUNT, "payout_reserve"): -20_000,
         (merchant, "payout"): -20_000,
         (GATEWAY_ACCOUNT, "payout"): 20_000,
     }

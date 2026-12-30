@@ -13,6 +13,7 @@ import { Can } from "@/lib/permissions";
 import { compact } from "@/lib/query";
 import { oneOf, useUrlState } from "@/lib/url-state";
 
+import { ApproveNameDialog } from "./approve-name-dialog";
 import { CreatePayoutDialog, PARTY_TYPES } from "./create-payout-dialog";
 import { PayoutAccountInfo } from "./payout-account-info";
 
@@ -56,6 +57,13 @@ export function BalancesTab() {
       cell: (b) => formatSantim(b.requested_santim),
     },
     {
+      key: "pending",
+      header: t("pendingColumn"),
+      numeric: true,
+      secondary: true,
+      cell: (b) => formatSantim(b.pending_santim),
+    },
+    {
       key: "available",
       header: t("availableColumn"),
       numeric: true,
@@ -65,20 +73,26 @@ export function BalancesTab() {
     {
       key: "actions",
       header: t("actions"), actions: true,
-      cell: (b) =>
-        b.available_santim > 0 ? (
-          <Can permission="finance.payout">
-            <CreatePayoutDialog
-              triggerLabel={t("createPayout")}
-              party={{
-                party_type: b.party_type,
-                party_id: b.party_id,
-                name: b.name,
-                available_santim: b.available_santim,
-              }}
-            />
-          </Can>
-        ) : null,
+      cell: (b) => (
+        <Can permission="finance.payout">
+          <span className="flex justify-end gap-1">
+            {b.payout_account && !b.payout_account.verified ? (
+              <ApproveNameDialog partyType={b.party_type} partyId={b.party_id} account={b.payout_account} />
+            ) : null}
+            {b.available_santim > 0 ? (
+              <CreatePayoutDialog
+                triggerLabel={t("createPayout")}
+                party={{
+                  party_type: b.party_type,
+                  party_id: b.party_id,
+                  name: b.name,
+                  available_santim: b.available_santim,
+                }}
+              />
+            ) : null}
+          </span>
+        </Can>
+      ),
     },
   ];
 

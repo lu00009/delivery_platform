@@ -7,11 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../location/delivery_location.dart';
+import '../location/place_providers.dart';
+import '../location/place_search.dart';
 import '../providers.dart';
 import 'delivery_map.dart';
 import 'zone_check.dart';
 
-/// A new saved address: a draggable pin on the map, "use my location", the
+/// A new saved address: place search, a draggable pin, "use my location", the
 /// address, a landmark (how couriers find a door in Adama), instructions and
 /// a label. The pin is checked with `/zones/check` after each move; Save is
 /// off outside the delivery area. Pops with the saved [Address].
@@ -58,6 +60,13 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
         setState(() => _checked = _pin);
       }
     });
+  }
+
+  void _goTo(Place place) {
+    _movePin(GeoPoint(place.lat, place.lng));
+    if (_text.text.trim().isEmpty) {
+      _text.text = place.name;
+    }
   }
 
   Future<void> _useMyLocation() async {
@@ -143,28 +152,32 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
         child: ListView(
           children: [
             SizedBox(
-              height: 280,
-              child: Stack(
-                children: [
-                  DeliveryMap(pin: _pin, onPinChanged: _movePin),
-                  Positioned(
-                    right: AdamaGoSpace.s16,
-                    bottom: AdamaGoSpace.s24,
-                    child: FloatingActionButton.small(
-                      heroTag: null,
-                      tooltip: l.locationUseCurrent,
-                      onPressed: _locating ? null : _useMyLocation,
-                      child: _locating
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Icon(AgIcons.crosshair),
+              height: 400,
+              child: PlaceSearch(
+                near: () => _pin,
+                onSelected: _goTo,
+                child: Stack(
+                  children: [
+                    DeliveryMap(pin: _pin, onPinChanged: _movePin),
+                    Positioned(
+                      right: AdamaGoSpace.s16,
+                      bottom: AdamaGoSpace.s24,
+                      child: FloatingActionButton.small(
+                        heroTag: null,
+                        tooltip: l.locationUseCurrent,
+                        onPressed: _locating ? null : _useMyLocation,
+                        child: _locating
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : const Icon(AgIcons.crosshair),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             Padding(
@@ -172,6 +185,11 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text(
+                    pinLabel(l, ref.watch(pinNameProvider(_checked))),
+                    style: text.titleSmall,
+                  ),
+                  const SizedBox(height: AdamaGoSpace.s4),
                   Text(
                     l.addressMapHint,
                     style: text.bodySmall!.copyWith(color: c.textSecondary),

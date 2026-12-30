@@ -13,7 +13,7 @@ import { PageHeader } from "@adamago/ui/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
-import { formatDate, formatDateTime, todayLocal } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { Can } from "@/lib/permissions";
 import { useAdminAction } from "@/lib/use-admin-action";
 
@@ -64,9 +64,6 @@ export function CourierDetail({ id }: { id: string }) {
     return (reason: string | null) => mutation.mutateAsync({ action, reason });
   }
 
-  const insuranceUntil = courier.insurance_expires_on;
-  // YYYY-MM-DD strings compare as dates.
-  const insuranceExpired = insuranceUntil !== null && insuranceUntil < todayLocal();
   const attached = new Set(courier.documents.map((d) => d.type));
   const missing = courier.required_documents.filter((type) => !attached.has(type));
 
@@ -174,20 +171,6 @@ export function CourierDetail({ id }: { id: string }) {
               items={[
                 { label: t("vehicle"), value: tVehicle(courier.vehicle_type) },
                 { label: t("plate"), value: courier.plate_number ?? t("noPlate") },
-                { label: t("insurancePolicy"), value: courier.insurance_policy_number ?? t("noInsurance") },
-                {
-                  label: t("insuranceUntil"),
-                  value:
-                    insuranceUntil === null ? (
-                      "—"
-                    ) : insuranceExpired ? (
-                      <span className="font-medium text-error">
-                        {t("insuranceExpired", { date: formatDate(insuranceUntil) })}
-                      </span>
-                    ) : (
-                      formatDate(insuranceUntil)
-                    ),
-                },
                 { label: t("activeOrders"), value: String(courier.current_order_count) },
                 { label: t("lastLocation"), value: formatDateTime(courier.last_location_at) },
               ]}

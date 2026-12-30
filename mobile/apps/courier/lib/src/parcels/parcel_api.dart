@@ -2,7 +2,6 @@ import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../delivery/delivery_models.dart' show ListPage;
 import 'parcel_models.dart';
 
 /// The courier's parcels (AdamaGo Send): offers, the parcel in progress and
@@ -116,12 +115,15 @@ class CourierParcelApi {
 
   /// `GET /courier/parcel-earnings`: parcel earnings and cancellation fees,
   /// newest first.
-  Future<ListPage<ParcelEarning>> earnings({int page = 1}) => _call(
+  Future<Paged<ParcelEarning>> earnings({int page = 1}) => _call(
     () => _dio.get<Map<String, Object?>>(
       'courier/parcel-earnings',
       queryParameters: {'page': page},
     ),
-    (json) => ListPage.parse(json, ParcelEarning.fromJson),
+    (json) => Paged.fromJson(
+      json,
+      (j) => ParcelEarning.fromJson(j! as Map<String, Object?>),
+    ),
   );
 }
 

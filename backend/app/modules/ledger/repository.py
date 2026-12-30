@@ -37,6 +37,57 @@ async def balance(session: AsyncSession, account: str) -> int:
     return int(total or 0)
 
 
+_HELD_SQL = text("""
+WITH jobs AS (
+    SELECT account, order_id, parcel_id,
+           sum(amount_santim) AS net,
+           min(created_at) FILTER (WHERE amount_santim > 0) AS earned_at
+    FROM ledger_entries
+    WHERE account = ANY(:accounts) AND (order_id IS NOT NULL OR parcel_id IS NOT NULL)
+    GROUP BY account, order_id, parcel_id
+)
+SELECT account, sum(net)
+FROM jobs
+WHERE net > 0 AND (
+    earned_at > :settled_before
+    OR EXISTS (
+        SELECT 1 FROM complaints c
+        WHERE c.order_id = jobs.order_id AND c.created_by_role::text = 'customer'
+          AND c.status::text IN ('open', 'in_progress')
+    )
+    OR (
+        SELECT r.status::text FROM refunds r
+        WHERE r.order_id = jobs.order_id OR r.parcel_id = jobs.parcel_id
+        ORDER BY r.created_at DESC, r.id DESC LIMIT 1
+    ) IN ('requested', 'failed')
+)
+GROUP BY account
+""")
+
+
+async def held(
+    session: AsyncSession, accounts: Sequence[str], settled_before: datetime
+) -> dict[str, int]:
+    """Per account, the money of orders and parcels that cannot be withdrawn yet.
+
+    Held while the job was earned after ``settled_before``, while a customer's
+    complaint about the order is open, and while its latest refund is still
+    being made or has failed. What a refund already took back is not counted:
+    each job counts with what is left of it.
+    """
+    if not accounts:
+        return {}
+    rows = await session.execute(
+        _HELD_SQL, {"accounts": list(accounts), "settled_before": settled_before}
+    )
+    return {account: int(amount) for account, amount in rows}
+
+
+async def has_entries(session: AsyncSession, account: str) -> bool:
+    found = await session.scalar(select(exists().where(LedgerEntry.account == account)))
+    return bool(found)
+
+
 async def lock_account(session: AsyncSession, account: str) -> None:
     """Serialise writers that check an account's balance, until the transaction ends.
 

@@ -45,7 +45,9 @@ export function SettingsPage() {
       <ProfileSection key={`profile-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
       <ImagesSection merchant={owner} refresh={refresh} locked={locked} />
       <HoursSection key={`hours-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
-      <PayoutSection merchant={owner} />
+      <div id="payout-account" className="scroll-mt-20">
+        <PayoutSection merchant={owner} />
+      </div>
       <StaffSection merchantId={owner.id} />
     </div>
   );
@@ -198,7 +200,7 @@ function ProfileSection({ merchant, refresh, locked }: SectionProps) {
           <Field id={`${id}-phone`} label={tr("phone")} error={errors.phone}>
             <Input id={`${id}-phone`} type="tel" value={form.phone} onChange={set("phone")} aria-invalid={errors.phone ? true : undefined} />
           </Field>
-          <LocationPicker value={point} onChange={setPoint} tileHost={tileHost} />
+          <LocationPicker value={point} onChange={setPoint} tileHost={tileHost} merchantId={merchant.id} />
           <Field id={`${id}-address`} label={tr("address")} error={errors.address}>
             <Input id={`${id}-address`} maxLength={500} value={form.address} onChange={set("address")} aria-invalid={errors.address ? true : undefined} />
           </Field>

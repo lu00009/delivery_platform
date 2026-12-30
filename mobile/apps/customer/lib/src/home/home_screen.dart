@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../cart/cart_providers.dart';
 import '../location/delivery_location.dart';
+import '../location/place_providers.dart';
 import '../merchant/merchant_screen.dart';
 import '../parcels/parcel_paths.dart';
 import '../parcels/parcel_providers.dart';
@@ -377,25 +378,30 @@ class _CartButton extends ConsumerWidget {
 }
 
 /// "Deliver to / Home · Bole road ▾". Opens the location screen.
-class _AddressBar extends StatelessWidget {
+class _AddressBar extends ConsumerWidget {
   const _AddressBar({required this.location, required this.onTap});
 
   final DeliveryLocation location;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final c = AdamaGoColors.of(context);
     final text = Theme.of(context).textTheme;
     final label = location.addressLabel;
     final title = switch (location.source) {
       LocationSource.device => l.locationCurrent,
-      LocationSource.map => l.locationPinned,
+      LocationSource.map =>
+        location.addressText ??
+            pinLabel(l, ref.watch(pinNameProvider(location.point))),
       LocationSource.saved =>
         label == null ? l.locationSavedAddresses : addressLabel(l, label),
     };
-    final detail = location.addressText;
+    // A map pin's text is already its title.
+    final detail = location.source == LocationSource.map
+        ? null
+        : location.addressText;
     return Semantics(
       button: true,
       label: l.locationChange,

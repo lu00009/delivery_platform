@@ -309,6 +309,30 @@
   "@locationCurrent": {},
   "locationPinned": "Pinned location",
   "@locationPinned": {},
+  "placeSearchLabel": "Search for a place",
+  "@placeSearchLabel": {},
+  "placeSearchHint": "University, hotel, hospital…",
+  "@placeSearchHint": {},
+  "placeSearchClear": "Clear search",
+  "@placeSearchClear": {},
+  "placeSearchSearching": "Searching…",
+  "@placeSearchSearching": {},
+  "placeSearchEmpty": "No places found. Try another name, or move the pin on the map.",
+  "@placeSearchEmpty": {},
+  "placeSearchRecent": "Recent searches",
+  "@placeSearchRecent": {},
+  "placeOutside": "Outside delivery area",
+  "@placeOutside": {},
+  "placePinOutside": "This point is outside our delivery area. Move the pin inside it.",
+  "@placePinOutside": {},
+  "placeNear": "Near {name}",
+  "@placeNear": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "locationMapTitle": "Pick delivery location",
   "@locationMapTitle": {},
   "locationMapHint": "Move the map to put the pin on your door.",
@@ -826,8 +850,6 @@
   "@vehicleCar": {},
   "vehicleBajaj": "Bajaj",
   "@vehicleBajaj": {},
-  "vehicleOnFoot": "On foot",
-  "@vehicleOnFoot": {},
   "orderOtpTitle": "Delivery code",
   "@orderOtpTitle": {},
   "orderOtpBody": "Tell this code to the courier only when you have your order in hand.",
@@ -1014,8 +1036,6 @@
   "@courierVehicleCar": {},
   "courierVehicleBajaj": "Bajaj",
   "@courierVehicleBajaj": {},
-  "courierVehicleOnFoot": "On foot",
-  "@courierVehicleOnFoot": {},
   "courierNationalId": "National ID number",
   "@courierNationalId": {},
   "courierNationalIdInvalid": "Use 4 to 50 letters, digits, spaces, / or -.",
@@ -1024,16 +1044,6 @@
   "@courierPlate": {},
   "courierPlateInvalid": "Use 2 to 20 letters, digits, spaces or -.",
   "@courierPlateInvalid": {},
-  "courierInsurancePolicy": "Insurance policy number",
-  "@courierInsurancePolicy": {},
-  "courierInsurancePolicyInvalid": "Use 2 to 50 letters, digits, spaces, /, . or -.",
-  "@courierInsurancePolicyInvalid": {},
-  "courierInsuranceExpiry": "Insurance valid until",
-  "@courierInsuranceExpiry": {},
-  "courierInsuranceExpiryPick": "Choose the date",
-  "@courierInsuranceExpiryPick": {},
-  "courierInsuranceExpired": "This insurance has expired. Renew it first.",
-  "@courierInsuranceExpired": {},
   "courierApplicationTitle": "Your application",
   "@courierApplicationTitle": {},
   "courierDetails": "Your details",
@@ -1050,8 +1060,6 @@
   "@courierDocDrivingLicense": {},
   "courierDocVehicleRegistration": "Vehicle registration (libre)",
   "@courierDocVehicleRegistration": {},
-  "courierDocInsurance": "Vehicle insurance certificate",
-  "@courierDocInsurance": {},
   "courierDocPhoto": "Photo of you",
   "@courierDocPhoto": {},
   "courierDocVehiclePhoto": "Photo of your vehicle",
@@ -1203,12 +1211,8 @@
   "@errorCourierDocumentsRequired": {},
   "errorCourierIncomplete": "Add your national ID number, and a plate number for a motorbike or car.",
   "@errorCourierIncomplete": {},
-  "errorPlateNotAllowed": "Bicycles and couriers on foot have no plate number.",
+  "errorPlateNotAllowed": "A bicycle has no plate number.",
   "@errorPlateNotAllowed": {},
-  "errorInsuranceNotAllowed": "Bicycles and couriers on foot have no vehicle insurance.",
-  "@errorInsuranceNotAllowed": {},
-  "errorInsuranceExpired": "Your vehicle insurance has expired. Renew it and update the date in your details.",
-  "@errorInsuranceExpired": {},
   "errorUploadFailed": "The upload didn't finish. Try again.",
   "@errorUploadFailed": {},
   "errorCourierExists": "You've already registered.",
@@ -1698,8 +1702,6 @@
   "@parcelDropoffSetPin": {},
   "parcelDropoffChangePin": "Change the pin",
   "@parcelDropoffChangePin": {},
-  "parcelDropoffPinSet": "Pin set on the map",
-  "@parcelDropoffPinSet": {},
   "parcelDropoffPinRequired": "Set the drop-off point on the map.",
   "@parcelDropoffPinRequired": {},
   "parcelRecipient": "Recipient",
@@ -1762,7 +1764,7 @@
   "@parcelPhotoUnreadable": {},
   "parcelPhotosUploading": "Wait for the photos to finish uploading.",
   "@parcelPhotosUploading": {},
-  "parcelDeclaredValue": "Value of the contents (ETB)",
+  "parcelDeclaredValue": "Declared value (ETB)",
   "@parcelDeclaredValue": {},
   "parcelDeclaredValueHelper": "At most {amount}. Enter 0 if it has no resale value.",
   "@parcelDeclaredValueHelper": {
@@ -2073,5 +2075,208 @@
   "navOrders": "Orders",
   "@navOrders": {
     "description": "Bottom navigation: orders and packages."
-  }
+  },
+  "payoutsTitle": "Earnings",
+  "@payoutsTitle": {},
+  "payoutsOpen": "Balance and withdrawals",
+  "@payoutsOpen": {},
+  "payoutAvailable": "Available",
+  "@payoutAvailable": {},
+  "payoutPending": "Pending",
+  "@payoutPending": {},
+  "payoutPendingHint": "Orders delivered in the last {days} days, or under a complaint or refund.",
+  "@payoutPendingHint": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "payoutOnTheWay": "On the way",
+  "@payoutOnTheWay": {},
+  "payoutBlockedNotActive": "Your account is not approved for withdrawals. Contact support.",
+  "@payoutBlockedNotActive": {},
+  "payoutBlockedNoAccount": "Add a payout account to withdraw.",
+  "@payoutBlockedNoAccount": {},
+  "payoutBlockedUnverified": "The payout account is not in the name {name}. Change it or contact support.",
+  "@payoutBlockedUnverified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutBlockedChanged": "Withdrawals are paused until {time} because the payout account changed.",
+  "@payoutBlockedChanged": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutBlockedDailyLimit": "You have made today's {count} withdrawals. Try again tomorrow.",
+  "@payoutBlockedDailyLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payoutBlockedBelowMinimum": "You can withdraw from {amount}.",
+  "@payoutBlockedBelowMinimum": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutWithdraw": "Withdraw",
+  "@payoutWithdraw": {},
+  "payoutWithdrawn": "Withdrawal requested. We will text you when it is sent.",
+  "@payoutWithdrawn": {},
+  "payoutAmount": "Amount (ETB)",
+  "@payoutAmount": {},
+  "payoutAmountHint": "From {min} to {max}.",
+  "@payoutAmountHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutAmountInvalid": "Enter an amount, e.g. 1500.00.",
+  "@payoutAmountInvalid": {},
+  "payoutAmountBelow": "At least {min}.",
+  "@payoutAmountBelow": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutAmountAbove": "At most {max}.",
+  "@payoutAmountAbove": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFee": "Fee",
+  "@payoutFee": {},
+  "payoutYouReceive": "You receive",
+  "@payoutYouReceive": {},
+  "payoutSentTo": "Sent to",
+  "@payoutSentTo": {},
+  "payoutLeftToday": "Withdrawals left today",
+  "@payoutLeftToday": {},
+  "payoutWeeklyTitle": "Automatic weekly payout",
+  "@payoutWeeklyTitle": {},
+  "payoutWeeklyHint": "Every Monday at 09:00 we send your whole available balance. No fee.",
+  "@payoutWeeklyHint": {},
+  "payoutWeeklyNext": "Next payout: {time}",
+  "@payoutWeeklyNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutWeeklyOff": "Off. Withdraw whenever you like.",
+  "@payoutWeeklyOff": {},
+  "payoutHistoryTitle": "Payouts",
+  "@payoutHistoryTitle": {},
+  "payoutHistoryEmpty": "No payouts yet",
+  "@payoutHistoryEmpty": {},
+  "payoutReference": "Reference: {reference}",
+  "@payoutReference": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKindAdmin": "By AdamaGo",
+  "@payoutKindAdmin": {},
+  "payoutKindOnDemand": "Withdrawal",
+  "@payoutKindOnDemand": {},
+  "payoutKindWeekly": "Weekly",
+  "@payoutKindWeekly": {},
+  "payoutStatusRequested": "Requested",
+  "@payoutStatusRequested": {},
+  "payoutStatusProcessing": "Being sent",
+  "@payoutStatusProcessing": {},
+  "payoutStatusPaid": "Paid",
+  "@payoutStatusPaid": {},
+  "payoutStatusFailed": "Failed, money returned",
+  "@payoutStatusFailed": {},
+  "payoutStatusCancelled": "Cancelled",
+  "@payoutStatusCancelled": {},
+  "payoutAccountTitle": "Payout account",
+  "@payoutAccountTitle": {},
+  "payoutAccountNone": "No payout account yet",
+  "@payoutAccountNone": {},
+  "payoutAccountAdd": "Add account",
+  "@payoutAccountAdd": {},
+  "payoutAccountChange": "Change account",
+  "@payoutAccountChange": {},
+  "payoutAccountIntro": "Your earnings are sent here. The account must be in the name {name}.",
+  "@payoutAccountIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutMethodBank": "Bank account",
+  "@payoutMethodBank": {},
+  "payoutMethodTelebirr": "Telebirr",
+  "@payoutMethodTelebirr": {},
+  "payoutHolderName": "Account holder's name",
+  "@payoutHolderName": {},
+  "payoutHolderNameInvalid": "Enter the name on the account.",
+  "@payoutHolderNameInvalid": {},
+  "payoutBankName": "Bank",
+  "@payoutBankName": {},
+  "payoutBankNameHint": "e.g. Commercial Bank of Ethiopia",
+  "@payoutBankNameHint": {},
+  "payoutBankNameInvalid": "Enter the bank's name.",
+  "@payoutBankNameInvalid": {},
+  "payoutAccountNumber": "Account number",
+  "@payoutAccountNumber": {},
+  "payoutAccountNumberInvalid": "Use 6 to 30 digits.",
+  "@payoutAccountNumberInvalid": {},
+  "payoutTelebirrPhone": "Telebirr phone number",
+  "@payoutTelebirrPhone": {},
+  "payoutTelebirrPhoneInvalid": "Enter an Ethiopian mobile number, e.g. 0911234567.",
+  "@payoutTelebirrPhoneInvalid": {},
+  "payoutAccountSaved": "Payout account saved.",
+  "@payoutAccountSaved": {},
+  "payoutNameMismatch": "This account is not in the name {name}. Withdrawals wait until you change it or support accepts the name.",
+  "@payoutNameMismatch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutCodeTitle": "Confirm the change",
+  "@payoutCodeTitle": {},
+  "payoutCodeBody": "We sent a 6-digit code to your phone. Withdrawals stop for 24 hours after the change.",
+  "@payoutCodeBody": {},
+  "errorPayoutAccountMissing": "Add a payout account first.",
+  "@errorPayoutAccountMissing": {},
+  "errorPayoutAccountUnverified": "The payout account must be in your own or your business's name. Change it or contact support.",
+  "@errorPayoutAccountUnverified": {},
+  "errorWithdrawalsPaused": "Withdrawals are paused for 24 hours after the payout account changes.",
+  "@errorWithdrawalsPaused": {},
+  "errorWithdrawalBelowMinimum": "The amount is below the smallest withdrawal.",
+  "@errorWithdrawalBelowMinimum": {},
+  "errorWithdrawalLimit": "You have made today's withdrawals. Try again tomorrow.",
+  "@errorWithdrawalLimit": {},
+  "errorAvailableBalanceTooLow": "The amount is larger than your available balance.",
+  "@errorAvailableBalanceTooLow": {}
 }

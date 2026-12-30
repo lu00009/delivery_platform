@@ -30,6 +30,13 @@ const BY_CODE = {
   UPLOAD_MISMATCH: "uploadFailed",
   PRODUCT_IMPORT_INVALID: "importInvalid",
   INVALID_DATE_RANGE: "invalidDateRange",
+  PAYEE_NOT_ACTIVE: "payeeNotActive",
+  PAYOUT_ACCOUNT_NOT_FOUND: "payoutAccountMissing",
+  PAYOUT_ACCOUNT_UNVERIFIED: "payoutAccountUnverified",
+  WITHDRAWALS_PAUSED: "withdrawalsPaused",
+  WITHDRAWAL_BELOW_MINIMUM: "withdrawalBelowMinimum",
+  WITHDRAWAL_LIMIT_REACHED: "withdrawalLimitReached",
+  AVAILABLE_BALANCE_TOO_LOW: "availableBalanceTooLow",
 } as const;
 
 /** Localized text of an error: the merchant codes above, else the shared mapping. */

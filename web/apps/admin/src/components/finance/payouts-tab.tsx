@@ -24,25 +24,33 @@ import { compact } from "@/lib/query";
 import { oneOf, useUrlState } from "@/lib/url-state";
 
 import { CreatePayoutDialog, PARTY_TYPES } from "./create-payout-dialog";
+import { FundsCheck } from "./funds-check";
 import { PayoutAccountInfo } from "./payout-account-info";
+import { PayoutHistoryDialog } from "./payout-history-dialog";
 
 type Payout = Schemas["PayoutOut"];
 type Status = Schemas["PayoutStatus"];
 type Method = Schemas["PayoutMethod"];
 
-const STATUSES: Status[] = ["requested", "paid", "cancelled"];
+const STATUSES: Status[] = ["requested", "processing", "paid", "failed", "cancelled"];
+const KINDS: Schemas["PayoutKind"][] = ["on_demand", "weekly", "admin"];
 const METHODS: Method[] = ["bank_transfer", "telebirr"];
 const REFERENCE_MAX = 128;
+const REASON_MAX = 500;
 
 export function PayoutsTab() {
   const t = useTranslations("finance");
   const tStatus = useTranslations("payoutStatus");
   const tParty = useTranslations("partyType");
   const tMethod = useTranslations("payoutMethod");
-  const { get, page } = useUrlState();
+  const tKind = useTranslations("payoutKind");
+  const { get, page, set } = useUrlState();
+  const batchId = get("batch_id");
   const partyType = oneOf(get("party_type"), PARTY_TYPES);
   const params = compact({
     status: oneOf(get("status"), STATUSES),
+    kind: oneOf(get("kind"), KINDS),
+    batch_id: batchId,
     party_type: partyType,
     party_id: partyType ? get("party_id") : undefined,
     page,
@@ -60,12 +68,28 @@ export function PayoutsTab() {
       cell: (p) => (
         <span className="flex flex-col">
           <span className="font-medium">{p.party_name ?? p.party_id}</span>
-          <span className="text-caption text-text-secondary">{tParty(p.party_type)}</span>
+          <span className="text-caption text-text-secondary">
+            {tParty(p.party_type)} · {tKind(p.kind)}
+          </span>
         </span>
       ),
     },
-    { key: "payTo", header: t("payTo"), cell: (p) => <PayoutAccountInfo account={p.payout_account} /> },
-    { key: "amount", header: t("amount"), numeric: true, cell: (p) => formatSantim(p.amount_santim) },
+    { key: "payTo", header: t("payTo"), cell: (p) => <PayTo payout={p} /> },
+    {
+      key: "amount",
+      header: t("amount"),
+      numeric: true,
+      cell: (p) => (
+        <span className="flex flex-col">
+          <span className="font-medium">{formatSantim(p.send_santim)}</span>
+          {p.fee_santim > 0 ? (
+            <span className="text-caption text-text-secondary">
+              {t("afterFee", { fee: formatSantim(p.fee_santim) })}
+            </span>
+          ) : null}
+        </span>
+      ),
+    },
     {
       key: "period",
       header: t("period"),
@@ -83,6 +107,7 @@ export function PayoutsTab() {
               {p.reference ? ` · ${p.reference}` : ""}
             </span>
           ) : null}
+          {p.failure_reason ? <span className="text-caption text-error">{p.failure_reason}</span> : null}
           {p.note ? <span className="text-caption text-text-secondary">{p.note}</span> : null}
         </span>
       ),
@@ -91,22 +116,28 @@ export function PayoutsTab() {
     {
       key: "actions",
       header: t("actions"), actions: true,
-      cell: (p) =>
-        p.status === "requested" ? (
-          <Can permission="finance.payout">
-            <span className="flex gap-1">
+      cell: (p) => (
+        <span className="flex justify-end gap-1">
+          {p.status === "requested" || p.status === "processing" ? (
+            <Can permission="finance.payout">
               <MarkPaidDialog payout={p} />
-              <CancelPayoutDialog payout={p} />
-            </span>
-          </Can>
-        ) : null,
+              {p.status === "requested" ? <StartPayoutButton payout={p} /> : null}
+              <FailPayoutDialog payout={p} />
+              {p.status === "requested" ? <CancelPayoutDialog payout={p} /> : null}
+            </Can>
+          ) : null}
+          <PayoutHistoryDialog payout={p} />
+        </span>
+      ),
     },
   ];
 
   return (
     <>
+      <FundsCheck />
       <FilterBar>
         <SelectFilter name="status" label={t("status")} options={STATUSES.map((s) => ({ value: s, label: tStatus(s) }))} />
+        <SelectFilter name="kind" label={t("kind")} options={KINDS.map((k) => ({ value: k, label: tKind(k) }))} />
         <SelectFilter
           name="party_type"
           label={t("partyType")}
@@ -121,6 +152,16 @@ export function PayoutsTab() {
             search={partyType === "merchant" ? searchMerchants : searchCouriers}
             resolve={partyType === "merchant" ? merchantName : courierName}
           />
+        ) : null}
+        {batchId ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              set({ batch_id: null });
+            }}
+          >
+            {t("allRuns")}
+          </Button>
         ) : null}
         <div className="ml-auto">
           <Can permission="finance.payout">
@@ -143,12 +184,86 @@ export function PayoutsTab() {
   );
 }
 
+/** The account this payout goes to: as it was when requested, else (older payouts) as it is now. */
+function PayTo({ payout }: { payout: Payout }) {
+  const tMethod = useTranslations("payoutMethod");
+  if (!payout.to_method) return <PayoutAccountInfo account={payout.payout_account} />;
+  return (
+    <span className="flex flex-col text-body-sm">
+      <span className="font-medium">
+        {payout.to_method === "telebirr" ? tMethod("telebirr") : (payout.to_bank_name ?? "")} · {payout.to_account}
+      </span>
+      <span className="text-caption text-text-secondary">{payout.to_holder_name}</span>
+    </span>
+  );
+}
+
+/** requested -> processing: tells the others that someone is sending it. */
+function StartPayoutButton({ payout }: { payout: Payout }) {
+  const t = useTranslations("finance");
+  const client = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/admin/payouts/{payout_id}/start", { params: { path: { payout_id: payout.id } } })),
+    onSuccess: async () => {
+      toast.success(t("payoutStarted"));
+      await client.invalidateQueries({ queryKey: ["admin", "finance"] });
+    },
+  });
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      disabled={mutation.isPending}
+      onClick={() => {
+        mutation.mutate();
+      }}
+    >
+      {t("startPayout")}
+    </Button>
+  );
+}
+
+function FailPayoutDialog({ payout }: { payout: Payout }) {
+  const t = useTranslations("finance");
+  const client = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (reason: string) =>
+      unwrap(
+        api.POST("/api/v1/admin/payouts/{payout_id}/fail", {
+          params: { path: { payout_id: payout.id } },
+          body: { reason },
+        }),
+      ),
+    onSuccess: async () => {
+      toast.success(t("payoutFailed"));
+      await client.invalidateQueries({ queryKey: ["admin", "finance"] });
+    },
+  });
+  return (
+    <ActionDialog
+      title={t("failPayoutTitle", { amount: formatSantim(payout.amount_santim) })}
+      description={t("failPayoutBody")}
+      confirmLabel={t("failPayout")}
+      destructive
+      reason={{ label: t("reason"), maxLength: REASON_MAX }}
+      pending={mutation.isPending}
+      onConfirm={(reason) => mutation.mutateAsync(reason ?? "")}
+      trigger={(open) => (
+        <Button size="sm" variant="ghost" onClick={open}>
+          {t("failPayout")}
+        </Button>
+      )}
+    />
+  );
+}
+
 function MarkPaidDialog({ payout }: { payout: Payout }) {
   const t = useTranslations("finance");
   const tMethod = useTranslations("payoutMethod");
   const client = useQueryClient();
   // The method the party asked to be paid by, unless finance pays otherwise.
-  const accountMethod: Method = payout.payout_account?.method ?? "bank_transfer";
+  const accountMethod: Method = payout.to_method ?? payout.payout_account?.method ?? "bank_transfer";
   const [method, setMethod] = useState<Method>(accountMethod);
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +283,7 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
   });
   return (
     <FormDialog
-      title={t("markPaidTitle", { amount: formatSantim(payout.amount_santim), name: payout.party_name ?? "" })}
+      title={t("markPaidTitle", { amount: formatSantim(payout.send_santim), name: payout.party_name ?? "" })}
       description={t("markPaidBody")}
       confirmLabel={t("markPaid")}
       pending={mutation.isPending}
@@ -193,7 +308,7 @@ function MarkPaidDialog({ payout }: { payout: Payout }) {
     >
       <div className="flex flex-col gap-1 rounded-card border border-border p-3">
         <span className="text-caption text-text-secondary">{t("payTo")}</span>
-        <PayoutAccountInfo account={payout.payout_account} />
+        <PayTo payout={payout} />
       </div>
       <Field label={t("method")}>
         {(props) => (

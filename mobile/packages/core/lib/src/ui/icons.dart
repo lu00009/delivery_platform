@@ -196,11 +196,6 @@ abstract final class AgIcons {
     fontFamily: _regular,
     fontPackage: _package,
   );
-  static const personSimpleWalk = IconData(
-    0xe73a,
-    fontFamily: _regular,
-    fontPackage: _package,
-  );
   static const phone = IconData(
     0xe3b8,
     fontFamily: _regular,
@@ -353,6 +348,56 @@ abstract final class AgIcons {
   );
   static const scales = IconData(
     0xe750,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const bank = IconData(
+    0xe0b4,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const bed = IconData(
+    0xe0cc,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const buildings = IconData(
+    0xe102,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const bus = IconData(
+    0xe106,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const church = IconData(
+    0xecea,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const graduationCap = IconData(
+    0xe62c,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const hospital = IconData(
+    0xe844,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const mapPinArea = IconData(
+    0xee3a,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const student = IconData(
+    0xe73e,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const train = IconData(
+    0xe496,
     fontFamily: _regular,
     fontPackage: _package,
   );

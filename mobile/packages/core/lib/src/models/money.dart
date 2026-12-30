@@ -65,6 +65,24 @@ class Money implements Comparable<Money> {
   String toString() => 'Money($santim santim)';
 }
 
+/// Birr as typed ("1500", "1,500", "12.50"); null if not a non-negative
+/// amount with at most 2 decimals. A comma only groups thousands: "15,50" is
+/// refused rather than read as 1,550.
+Money? parseBirr(String raw) {
+  final match = RegExp(r'^(\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\.(\d{1,2}))?$')
+      .firstMatch(raw.replaceAll(RegExp(r'\s'), ''));
+  if (match == null) {
+    return null;
+  }
+  final birr = int.parse(match.group(1)!.replaceAll(',', ''));
+  final cents = (match.group(2) ?? '').padRight(2, '0');
+  return Money(birr * 100 + int.parse(cents));
+}
+
+/// [money] (not negative) as the text of an amount field, e.g. "1250.50".
+String birrInput(Money money) =>
+    '${money.santim ~/ 100}.${(money.santim % 100).toString().padLeft(2, '0')}';
+
 /// `int` santim JSON fields as [Money].
 extension SantimToMoney on int {
   Money get santim => Money(this);

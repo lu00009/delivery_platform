@@ -153,15 +153,14 @@ enum VehicleType {
   bicycle,
   motorbike,
   car,
-  onFoot,
 
   /// A three-wheeled auto rickshaw.
   bajaj,
   @JsonValue('__unknown__')
   unknown;
 
-  /// Motor vehicles need a plate number, a driving licence, a vehicle
-  /// registration and insurance.
+  /// Motor vehicles need a plate number, a driving licence and a vehicle
+  /// registration.
   bool get isMotor => this == motorbike || this == car || this == bajaj;
 }
 
@@ -209,10 +208,7 @@ enum CourierDocumentType {
   vehicleRegistration,
   photo,
 
-  /// The vehicle's insurance certificate.
-  insurance,
-
-  /// A picture of the vehicle itself; every vehicle but on foot.
+  /// A picture of the vehicle itself.
   vehiclePhoto,
   @JsonValue('__unknown__')
   unknown,

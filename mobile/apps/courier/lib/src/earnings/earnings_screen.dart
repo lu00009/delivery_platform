@@ -8,18 +8,28 @@ import 'package:go_router/go_router.dart';
 import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
 import '../parcels/parcel_models.dart';
-import '../payout_account/payout_account_screen.dart';
 import 'earnings_providers.dart';
 
-/// `/earnings`: today, this week and this month (parcels and cancellation
-/// fees apart), then the delivery list, the parcel earnings and the payouts
-/// history in three tabs.
+/// `/earnings`: the balances with Withdraw, then today, this week and this
+/// month (parcels and cancellation fees apart); under them the delivery
+/// list, the parcel earnings, and the payouts with the weekly payout and the
+/// payout account, in three tabs.
 class EarningsScreen extends ConsumerWidget {
   const EarningsScreen({super.key});
+
+  Future<void> _refresh(WidgetRef ref, Future<void> list) async {
+    ref.invalidate(earningsSummaryProvider);
+    await Future.wait([
+      list,
+      ref.read(payoutSummaryProvider(null).notifier).refresh(),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(courierStringsProvider);
+    final l = context.l10n;
+    final payouts = payoutHistoryProvider(null);
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -27,72 +37,67 @@ class EarningsScreen extends ConsumerWidget {
           title: Text(s.earningsTitle),
           actions: [
             IconButton(
-              tooltip: s.payoutAccountTitle,
+              tooltip: l.payoutAccountTitle,
               icon: const Icon(AgIcons.wallet),
               onPressed: () => unawaited(context.push<void>(payoutAccountPath)),
             ),
           ],
         ),
         body: ConnectivityBanner(
-          child: LayoutBuilder(
-            builder: (context, constraints) => Column(
-              children: [
-                // With large text it scrolls by itself, so the lists keep room.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: constraints.maxHeight / 2,
-                  ),
-                  child: const SingleChildScrollView(child: _Summary()),
-                ),
-                TabBar(
-                  // As wide as their names, which are long in Afaan Oromo.
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    Tab(text: s.earningsTabDeliveries),
-                    Tab(text: s.earningsTabParcels),
-                    Tab(text: s.earningsTabPayouts),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _PagedList<PastDelivery>(
-                        provider: pastDeliveriesProvider,
-                        emptyTitle: s.deliveriesEmpty,
-                        emptyIcon: AgIcons.package,
-                        onRefresh: () async {
-                          ref.invalidate(earningsSummaryProvider);
-                          await ref
-                              .read(pastDeliveriesProvider.notifier)
-                              .reload();
-                        },
-                        item: (d) => _DeliveryRow(delivery: d),
-                      ),
-                      _PagedList<ParcelEarning>(
-                        provider: parcelEarningsProvider,
-                        emptyTitle: s.parcelEarningsEmpty,
-                        emptyIcon: AgIcons.package,
-                        onRefresh: () async {
-                          ref.invalidate(earningsSummaryProvider);
-                          await ref
-                              .read(parcelEarningsProvider.notifier)
-                              .reload();
-                        },
-                        item: (e) => _ParcelEarningRow(earning: e),
-                      ),
-                      _PagedList<Payout>(
-                        provider: payoutsProvider,
-                        emptyTitle: s.payoutsEmpty,
-                        emptyIcon: AgIcons.wallet,
-                        onRefresh: () async {
-                          ref.invalidate(earningsSummaryProvider);
-                          await ref.read(payoutsProvider.notifier).reload();
-                        },
-                        item: (p) => _PayoutRow(payout: p),
-                      ),
+          // The summary scrolls away, so the lists get the whole screen.
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              const SliverToBoxAdapter(child: _Summary()),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _TabBarHeader(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  tabBar: TabBar(
+                    // As wide as their names, which are long in Afaan Oromo.
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [
+                      Tab(text: s.earningsTabDeliveries),
+                      Tab(text: s.earningsTabParcels),
+                      Tab(text: s.earningsTabPayouts),
                     ],
                   ),
+                ),
+              ),
+            ],
+            body: TabBarView(
+              children: [
+                AgPagedList<PastDelivery>(
+                  provider: pastDeliveriesProvider,
+                  emptyTitle: s.deliveriesEmpty,
+                  emptyIcon: AgIcons.package,
+                  onRefresh: () => _refresh(
+                    ref,
+                    ref.read(pastDeliveriesProvider.notifier).reload(),
+                  ),
+                  item: (d) => _DeliveryRow(delivery: d),
+                ),
+                AgPagedList<ParcelEarning>(
+                  provider: parcelEarningsProvider,
+                  emptyTitle: s.parcelEarningsEmpty,
+                  emptyIcon: AgIcons.package,
+                  onRefresh: () => _refresh(
+                    ref,
+                    ref.read(parcelEarningsProvider.notifier).reload(),
+                  ),
+                  item: (e) => _ParcelEarningRow(earning: e),
+                ),
+                AgPagedList<Payout>(
+                  provider: payouts,
+                  header: const Padding(
+                    padding: EdgeInsets.all(AdamaGoSpace.s16),
+                    child: PayoutOptions(merchantId: null),
+                  ),
+                  emptyTitle: l.payoutHistoryEmpty,
+                  emptyIcon: AgIcons.wallet,
+                  onRefresh: () =>
+                      _refresh(ref, ref.read(payouts.notifier).reload()),
+                  item: (p) => PayoutRow(payout: p),
                 ),
               ],
             ),
@@ -101,6 +106,28 @@ class EarningsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The tabs, which stay at the top while a list scrolls.
+class _TabBarHeader extends SliverPersistentHeaderDelegate {
+  const _TabBarHeader({required this.tabBar, required this.color});
+
+  final TabBar tabBar;
+  final Color color;
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      Material(color: color, child: tabBar);
+
+  @override
+  bool shouldRebuild(_TabBarHeader old) =>
+      old.tabBar != tabBar || old.color != color;
 }
 
 class _Summary extends ConsumerWidget {
@@ -112,52 +139,53 @@ class _Summary extends ConsumerWidget {
     final summary = ref.watch(earningsSummaryProvider);
     return Padding(
       padding: const EdgeInsets.all(AdamaGoSpace.s16),
-      child: AsyncValueView<EarningsSummary>(
-        value: summary,
-        onRetry: () => ref.invalidate(earningsSummaryProvider),
-        loading: const SizedBox(
-          height: 96,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        data: (e) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Periods(
-              cards: [
-                for (final (key, label, total) in [
-                  ('today', s.earningsToday, e.today),
-                  ('week', s.earningsWeek, e.week),
-                  ('month', s.earningsMonth, e.month),
-                ])
-                  _PeriodCard(
-                    key: ValueKey('earnings-$key'),
-                    label: label,
-                    net: moneyText(ref, total.net),
-                    orders: [
-                      s.earningsDeliveryCount(total.orders),
-                      if (total.parcels > 0)
-                        s.earningsParcelCount(total.parcels),
-                    ].join(' · '),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AdamaGoSpace.s16,
+        children: [
+          const PayoutBalances(merchantId: null),
+          AsyncValueView<EarningsSummary>(
+            value: summary,
+            onRetry: () => ref.invalidate(earningsSummaryProvider),
+            loading: const SizedBox(
+              height: 96,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            data: (e) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Periods(
+                  cards: [
+                    for (final (key, label, total) in [
+                      ('today', s.earningsToday, e.today),
+                      ('week', s.earningsWeek, e.week),
+                      ('month', s.earningsMonth, e.month),
+                    ])
+                      _PeriodCard(
+                        key: ValueKey('earnings-$key'),
+                        label: label,
+                        net: moneyText(ref, total.net),
+                        orders: [
+                          s.earningsDeliveryCount(total.orders),
+                          if (total.parcels > 0)
+                            s.earningsParcelCount(total.parcels),
+                        ].join(' · '),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AdamaGoSpace.s8),
+                Text(
+                  s.earningsMonthSplit(
+                    moneyText(ref, e.month.parcelNet),
+                    moneyText(ref, e.month.cancellationFees),
                   ),
+                  key: const ValueKey('earnings-split'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
-            const SizedBox(height: AdamaGoSpace.s8),
-            Text(
-              s.earningsMonthSplit(
-                moneyText(ref, e.month.parcelNet),
-                moneyText(ref, e.month.cancellationFees),
-              ),
-              key: const ValueKey('earnings-split'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            Text(
-              s.earningsPending(
-                moneyText(ref, Money(e.range.pendingPayoutSantim)),
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -224,79 +252,6 @@ class _PeriodCard extends StatelessWidget {
   }
 }
 
-/// A paged list with pull to refresh, infinite scroll, and the empty,
-/// loading, error and offline states.
-class _PagedList<T> extends ConsumerWidget {
-  const _PagedList({
-    required this.provider,
-    required this.emptyTitle,
-    required this.emptyIcon,
-    required this.onRefresh,
-    required this.item,
-  });
-
-  final NotifierProvider<PagedController<T>, PagedState<T>> provider;
-  final String emptyTitle;
-  final IconData emptyIcon;
-  final Future<void> Function() onRefresh;
-  final Widget Function(T item) item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(courierStringsProvider);
-    final state = ref.watch(provider);
-    final controller = ref.read(provider.notifier);
-    final more = state.moreError;
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: AsyncValueView<void>(
-        value: state.first,
-        onRetry: () => unawaited(controller.reload()),
-        isEmpty: (_) => state.items.isEmpty,
-        empty: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [AgEmptyState(icon: emptyIcon, title: emptyTitle)],
-        ),
-        data: (_) => NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.metrics.extentAfter < 400) {
-              unawaited(controller.loadMore());
-            }
-            return false;
-          },
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: state.items.length + 1,
-            itemBuilder: (context, i) {
-              if (i < state.items.length) {
-                return item(state.items[i]);
-              }
-              if (more != null) {
-                return ListTile(
-                  title: Text(s.loadMoreFailed),
-                  trailing: TextButton(
-                    onPressed: () => unawaited(controller.loadMore()),
-                    child: Text(context.l10n.commonRetry),
-                  ),
-                );
-              }
-              if (state.hasNext) {
-                // Short lists never scroll: ask for the next page here.
-                unawaited(Future.microtask(controller.loadMore));
-                return const Padding(
-                  padding: EdgeInsets.all(AdamaGoSpace.s16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return const SizedBox(height: AdamaGoSpace.s16);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _DeliveryRow extends ConsumerWidget {
   const _DeliveryRow({required this.delivery});
 
@@ -348,56 +303,6 @@ class _ParcelEarningRow extends ConsumerWidget {
         '${formatAddisDateTime(context, earning.earnedAt)} · $outcome',
       ),
       trailing: AmountText(moneyText(ref, Money(earning.amountSantim))),
-    );
-  }
-}
-
-class _PayoutRow extends ConsumerWidget {
-  const _PayoutRow({required this.payout});
-
-  final Payout payout;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(courierStringsProvider);
-    final reference = payout.reference;
-    final via = reference == null
-        ? null
-        : switch (payout.method) {
-            PayoutMethod.telebirr => s.payoutViaTelebirr(reference),
-            _ => s.payoutViaBank(reference),
-          };
-    final (label, icon, tone) = switch (payout.status) {
-      PayoutStatus.paid => (
-        s.payoutPaid,
-        AgIcons.checkCircle,
-        StatusTone.success,
-      ),
-      PayoutStatus.cancelled => (
-        s.payoutCancelled,
-        AgIcons.xCircle,
-        StatusTone.neutral,
-      ),
-      PayoutStatus.requested || PayoutStatus.unknown => (
-        s.payoutRequested,
-        AgIcons.hourglass,
-        StatusTone.info,
-      ),
-    };
-    return ListTile(
-      key: ValueKey('payout-${payout.id}'),
-      title: Text(moneyText(ref, Money(payout.amountSantim))),
-      subtitle: Text(
-        [
-          s.payoutPeriod(
-            formatDay(context, payout.periodStart),
-            formatDay(context, payout.periodEnd),
-          ),
-          ?via,
-        ].join('\n'),
-      ),
-      isThreeLine: via != null,
-      trailing: AgStatusPill(label: label, icon: icon, tone: tone),
     );
   }
 }

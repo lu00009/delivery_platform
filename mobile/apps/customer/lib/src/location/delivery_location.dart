@@ -41,6 +41,8 @@ class DeliveryLocation {
   /// Set for [LocationSource.saved].
   final String? addressId;
   final AddressLabel? addressLabel;
+
+  /// A saved address' text, or the place a map pin was searched by.
   final String? addressText;
 
   Map<String, Object?> toJson() => {

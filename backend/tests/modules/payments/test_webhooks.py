@@ -17,10 +17,10 @@ from app.modules.payments.models import Payment, PaymentProviderName, PaymentSta
 from app.modules.payments.providers import ChapaProvider, FakeProvider
 from tests.modules.payments.helpers import (
     CHAPA_BASE,
-    CHAPA_CALLBACK_URL,
     CHAPA_WEBHOOK_URL,
     GROUP_TOTAL,
     STOCK_LEFT,
+    WEBHOOK_SECRET,
     Checkout,
     confirmations,
     error_code,
@@ -44,15 +44,15 @@ async def _chapa_payment(session: AsyncSession, payment: Payment) -> Payment:
 
 def _mock_verify(tx_ref: str, **data: object) -> respx.Route:
     fields: dict[str, object] = {
-        "tx_ref": tx_ref,
-        "status": "success",
-        "amount": "460.50",
+        "merchant_reference": tx_ref,
+        "status": "SUCCESS",
+        "amount": 46_050,
         "currency": "ETB",
-        "reference": "APfu4bAbF9Wn",
+        "chapa_reference": "CHfu4bAbF9Wn",
     }
     fields.update(data)
-    return respx.get(f"{CHAPA_BASE}/transaction/verify/{tx_ref}").respond(
-        200, json={"message": "Payment details", "status": "success", "data": fields}
+    return respx.get(f"{CHAPA_BASE}/payments/{tx_ref}/verify").respond(
+        200, json={"message": "Payment verification result", "status": "success", "data": fields}
     )
 
 
@@ -123,6 +123,23 @@ async def test_valid_webhook_is_stored_and_queued_but_not_applied(
     assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
 
 
+@pytest.mark.parametrize("header", ["x-chapa-signature", "chapa-signature"])
+async def test_signature_of_the_secret_is_accepted_but_not_stored(
+    client: AsyncClient, db_session: AsyncSession, payment: Payment, queued: Queued, header: str
+) -> None:
+    signature = sign(WEBHOOK_SECRET.encode())
+
+    response = await client.post(
+        CHAPA_WEBHOOK_URL, content=webhook_body(payment.tx_ref), headers={header: signature}
+    )
+
+    assert response.status_code == 200, response.text
+    (event,) = await webhook_events(db_session)
+    assert event.signature_valid is True
+    assert signature not in str(event.headers)
+    assert len(queued) == 1
+
+
 # ---------------------------------------------------------------------------
 # Processing
 
@@ -148,7 +165,7 @@ async def test_success_confirms_every_order_after_verifying_with_chapa(
     payment = await fresh(db_session, payment)
     assert payment.status == PaymentStatus.SUCCEEDED
     assert payment.paid_at is not None
-    assert payment.provider_reference == "APfu4bAbF9Wn"
+    assert payment.provider_reference == "CHfu4bAbF9Wn"
     assert await order_statuses(db_session, checkout) == [OrderStatus.PAYMENT_CONFIRMED] * 2
     assert (await fresh(db_session, checkout.group)).status == CheckoutGroupStatus.PAID
     (event,) = await webhook_events(db_session)
@@ -199,8 +216,8 @@ async def test_amount_mismatch_is_held_for_review(
     alerts: list[str] = []
     monkeypatch.setattr(sentry_sdk, "capture_message", lambda m, **_: alerts.append(m))
     await _chapa_payment(db_session, payment)
-    _mock_verify(payment.tx_ref, amount="460.49")
-    body = webhook_body(payment.tx_ref, amount="460.49")
+    _mock_verify(payment.tx_ref, amount=46_049)
+    body = webhook_body(payment.tx_ref, amount="46049")
     await client.post(CHAPA_WEBHOOK_URL, content=body, headers={"x-chapa-signature": sign(body)})
 
     await _process_all(db_sessionmaker, chapa, queued)
@@ -213,6 +230,22 @@ async def test_amount_mismatch_is_held_for_review(
     assert str(GROUP_TOTAL) in payment.failure_reason and "46049" in payment.failure_reason
     assert await order_statuses(db_session, checkout) == [OrderStatus.PENDING_PAYMENT] * 2
     assert len(alerts) == 1
+
+
+@respx.mock
+async def test_chapas_fee_on_top_is_not_a_mismatch(
+    db_session: AsyncSession,
+    db_sessionmaker: Sessions,
+    checkout: Checkout,
+    payment: Payment,
+    chapa: ChapaProvider,
+) -> None:
+    await _chapa_payment(db_session, payment)
+    _mock_verify(payment.tx_ref, amount=GROUP_TOTAL + 1_151, service_fee=1_151)
+    await service.verify_payment(db_sessionmaker, chapa, payment.id, datetime.now(UTC))
+    payment = await fresh(db_session, payment)
+    assert (payment.status, payment.amount_mismatch) == (PaymentStatus.SUCCEEDED, False)
+    assert payment.amount_santim == GROUP_TOTAL  # the fee is not our money
 
 
 @respx.mock
@@ -239,7 +272,7 @@ async def test_failure_keeps_orders_waiting_for_a_retry(
     chapa: ChapaProvider,
 ) -> None:
     await _chapa_payment(db_session, payment)
-    _mock_verify(payment.tx_ref, status="failed")
+    _mock_verify(payment.tx_ref, status="FAILED")
 
     await service.verify_payment(db_sessionmaker, chapa, payment.id, datetime.now(UTC))
 
@@ -271,21 +304,19 @@ async def test_webhook_for_an_unknown_tx_ref_is_noted(
     assert event.note == "No payment has this tx_ref."
 
 
-async def test_callback_only_queues_a_verification(
-    client: AsyncClient, db_session: AsyncSession, payment: Payment, queued: Queued
+async def test_payout_webhook_is_only_noted(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    db_sessionmaker: Sessions,
+    chapa: ChapaProvider,
+    queued: Queued,
 ) -> None:
-    response = await client.get(
-        CHAPA_CALLBACK_URL, params={"trx_ref": payment.tx_ref, "status": "success"}
-    )
-    assert response.status_code == 200
-    assert queued == [(queue.VERIFY_PAYMENT_TASK, (str(payment.id),))]
-    assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
-
-
-async def test_callback_ignores_unknown_references(client: AsyncClient, queued: Queued) -> None:
-    response = await client.get(CHAPA_CALLBACK_URL, params={"trx_ref": "DP-nope"})
-    assert response.status_code == 200
-    assert queued == []
+    body = webhook_body("PO-1", webhook_type="payout", event="payout.success")
+    await client.post(CHAPA_WEBHOOK_URL, content=body, headers={"x-chapa-signature": sign(body)})
+    await _process_all(db_sessionmaker, chapa, queued)
+    (event,) = await webhook_events(db_session)
+    assert event.processed is True
+    assert event.note == "Payouts are not sent through Chapa."
 
 
 # ---------------------------------------------------------------------------

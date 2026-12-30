@@ -10,6 +10,7 @@ extension AppFailureMessage on AppFailure {
       TimeoutFailure() => l.errorTimeout,
       SessionExpiredFailure() => l.errorSessionExpired,
       CancelledFailure() => '',
+      GoogleSignInFailure() => l.errorGoogleSignInFailed,
       UnknownFailure() => l.errorUnknown,
       final ServerFailure f => _server(f, l),
     };
@@ -66,6 +67,8 @@ String _server(ServerFailure f, CoreLocalizations l) {
       return l.errorPhoneInUse;
     case 'PHONE_ALREADY_VERIFIED':
       return l.errorPhoneAlreadyVerified;
+    case 'GOOGLE_TOKEN_INVALID':
+      return l.errorGoogleSignInFailed;
     case 'GOOGLE_ACCOUNT_IN_USE':
       return l.errorGoogleAccountInUse;
     case 'ACCOUNT_SUSPENDED':

@@ -2,25 +2,27 @@
 
     initialize(payment, customer) -> InitResult   # the hosted checkout URL
     verify(tx_ref) -> VerifyResult                # the provider's word on the payment
-    refund(payment, amount_santim) -> RefundResult
+    refund(payment, amount_santim, ...) -> RefundResult
+    verify_refund(ref_id) -> RefundResult         # the provider's word on the refund
 
-- ``ChapaProvider``: Chapa's hosted checkout (``/transaction/initialize``,
-  ``/transaction/verify/{tx_ref}``). Amounts are sent in ETB with two
-  decimals, converted from santim exactly. Refunds are not integrated: they
-  come back ``manual_required``.
+- ``ChapaProvider``: Chapa's hosted checkout and refunds, API v2, as documented
+  at docs.chapa.global. docs/payments.md lists what the docs leave open.
+  Chapa's amounts are whole cents of a birr: our santim, sent as they are.
 - ``FakeProvider`` (dev and tests): the checkout URL is a local page with
   Success / Fail buttons; the outcome is kept in Redis so the API and the
-  worker see the same answer. Settings refuse it unless ``ENV=dev``.
+  worker see the same answer. Settings refuse it when ``ENV=prod``.
 
-Every HTTP call times out after ``PROVIDER_TIMEOUT_SECONDS``. Only ``verify``
-(a GET) is retried with backoff; ``initialize`` and ``refund`` are not
-idempotent and never retried. Secrets and customer details are never logged.
+Every HTTP call times out after ``PROVIDER_TIMEOUT_SECONDS``. The GETs
+(``verify``, ``verify_refund``) and Chapa's ``refund``, which carries an
+``Idempotency-Key``, are retried with backoff. ``initialize`` is not: a customer
+is waiting, and can tap again. Secrets and customer details are never logged.
 """
 
 import asyncio
 import hashlib
 import hmac
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -43,6 +45,7 @@ logger = structlog.get_logger(__name__)
 PROVIDER_TIMEOUT_SECONDS = 10.0
 VERIFY_ATTEMPTS = 3
 VERIFY_BACKOFF_SECONDS = 0.5
+REFUND_ATTEMPTS = 3
 
 SANTIM_PER_ETB = 100
 
@@ -67,14 +70,27 @@ class VerifyResult:
     # What the provider says was paid; None when it did not say (or not exactly).
     amount_santim: int | None = None
     currency: str | None = None
+    # The provider's own fee. Chapa adds it to the amount when the customer pays it.
+    fee_santim: int | None = None
     provider_reference: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
+
+    def pays(self, amount_santim: int) -> bool:
+        """Whether exactly ``amount_santim`` of ETB was paid, or that plus the provider's fee."""
+        return (
+            self.currency == CURRENCY_ETB
+            and self.amount_santim is not None
+            and self.amount_santim in (amount_santim, amount_santim + (self.fee_santim or 0))
+        )
 
 
 @dataclass(frozen=True)
 class RefundResult:
-    status: RefundStatus  # processed, failed or manual_required
+    # requested (the provider is working on it), processed, failed or manual_required.
+    status: RefundStatus
+    # The provider's own reference and state of the refund, e.g. "processing".
     provider_reference: str | None = None
+    provider_status: str | None = None
     failure_reason: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -82,6 +98,11 @@ class RefundResult:
 class PaymentProvider(Protocol):
     @property
     def name(self) -> PaymentProviderName: ...
+
+    @property
+    def refunds_in_background(self) -> bool:
+        """True: refunds are sent by a worker after the request's transaction commits."""
+        ...
 
     async def initialize(self, payment: Payment, customer: User) -> InitResult:
         """Register the payment with the provider and return its checkout URL. Never retried."""
@@ -91,8 +112,18 @@ class PaymentProvider(Protocol):
         """Ask the provider for the payment's state. Raise ``PaymentProviderError`` on failure."""
         ...
 
-    async def refund(self, payment: Payment, amount_santim: int) -> RefundResult:
-        """Refund ``amount_santim`` of the payment, or say it must be done by hand."""
+    async def refund(
+        self, payment: Payment, amount_santim: int, *, reference: str, reason: str
+    ) -> RefundResult:
+        """Refund ``amount_santim`` of the payment, or say it must be done by hand.
+
+        ``reference`` is ours, unique per refund. Raise ``PaymentProviderError``
+        when it is unknown whether the refund was accepted.
+        """
+        ...
+
+    async def verify_refund(self, provider_reference: str) -> RefundResult:
+        """Ask for a refund's state. Raise ``PaymentProviderError`` on failure."""
         ...
 
 
@@ -107,15 +138,12 @@ def santim_to_etb(amount_santim: int) -> str:
     return f"{amount_santim // SANTIM_PER_ETB}.{amount_santim % SANTIM_PER_ETB:02d}"
 
 
-def etb_to_santim(value: object) -> int | None:
-    """An ETB amount as a provider sends it (``"123.45"``, ``123.45``, ``123``) in santim.
-
-    None when it is missing, not a number, negative or has fractions of a santim.
-    """
+def whole_santim(value: object) -> int | None:
+    """An amount Chapa sends (``46050``, ``"46050"``) as santim; None unless exact and whole."""
     if value is None or isinstance(value, bool):
         return None
     try:
-        santim = Decimal(str(value)) * SANTIM_PER_ETB
+        santim = Decimal(str(value))
     except InvalidOperation:
         return None
     if not santim.is_finite() or santim < 0 or santim != santim.to_integral_value():
@@ -127,35 +155,58 @@ def etb_to_santim(value: object) -> int | None:
 # Chapa
 
 CHAPA_SIGNATURE_HEADERS = ("x-chapa-signature", "chapa-signature")
-CHAPA_TITLE = "Adama Delivery"  # Chapa limits the title to 16 characters
+CHAPA_TITLE = "Adama Delivery"
 CHAPA_DESCRIPTION = "Order payment"
+CHAPA_PARCEL_DESCRIPTION = "Parcel payment"
+# Chapa's limit on merchant_reference, for payments and refunds.
+CHAPA_REFERENCE_MAX_LENGTH = 20
+CHAPA_REASON_MAX_LENGTH = 400
+# v2 documents no limits for these; v1 had these.
+CHAPA_NAME_MAX_LENGTH = 35
+CHAPA_EMAIL_MAX_LENGTH = 50
+
+_MOBILE = re.compile(r"\+251[79][0-9]{8}")
 
 
-def chapa_signature_valid(secret: str, body: bytes, headers: Mapping[str, str]) -> bool:
-    """True when a Chapa signature header is the HMAC-SHA256 (hex) of ``body`` with ``secret``.
+def _hmac_hex(secret: str, message: bytes) -> bytes:
+    return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest().encode()
 
-    Compared in constant time. ``headers`` keys must be lower case.
+
+def match_chapa_signature(secret: str, body: bytes, headers: Mapping[str, str]) -> str | None:
+    """Which signature proves the call is Chapa's, e.g. ``"x-chapa-signature:body"``; or None.
+
+    ``x-chapa-signature`` holds the HMAC-SHA256 (hex) of the raw ``body`` and
+    ``chapa-signature`` that of the secret itself; either is accepted in either
+    header. The second does not cover the body: never act on the
+    body's word, always ask Chapa. Compared in constant time. ``headers``
+    keys must be lower case.
     """
-    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest().encode()
-    for name in CHAPA_SIGNATURE_HEADERS:
-        given = headers.get(name)
-        if given and hmac.compare_digest(given.strip().lower().encode(), expected):
-            return True
-    return False
+    expected = {
+        "body": _hmac_hex(secret, body),
+        "secret": _hmac_hex(secret, secret.encode()),
+    }
+    matched = None
+    for header in CHAPA_SIGNATURE_HEADERS:
+        given = headers.get(header, "").strip().lower().encode()
+        for hashed, digest in expected.items():
+            if hmac.compare_digest(given, digest) and matched is None:
+                matched = f"{header}:{hashed}"
+    return matched
 
 
-def _local_phone(phone: str | None) -> str | None:
-    """``+251911223344`` -> ``0911223344``, the format Chapa's form expects."""
-    if phone and phone.startswith("+251") and len(phone) == 13:
-        return "0" + phone[4:]
-    return None
-
-
-def _names(full_name: str | None) -> tuple[str, str]:
-    parts = (full_name or "").split()
-    if not parts:
-        return "Customer", "Customer"
-    return parts[0], " ".join(parts[1:]) or parts[0]
+def _customer_fields(customer: User) -> dict[str, str]:
+    """The customer details we know and Chapa accepts; the rest is left out."""
+    fields: dict[str, str] = {}
+    first, *rest = (customer.full_name or "").split() or [""]
+    if first:
+        fields["first_name"] = first[:CHAPA_NAME_MAX_LENGTH]
+    if rest:
+        fields["last_name"] = " ".join(rest)[:CHAPA_NAME_MAX_LENGTH].rstrip()
+    if customer.email and len(customer.email) <= CHAPA_EMAIL_MAX_LENGTH:
+        fields["email"] = customer.email
+    if customer.phone and _MOBILE.fullmatch(customer.phone):
+        fields["phone_number"] = customer.phone
+    return fields
 
 
 def _json(response: httpx.Response) -> dict[str, Any]:
@@ -166,13 +217,29 @@ def _json(response: httpx.Response) -> dict[str, Any]:
     return body if isinstance(body, dict) else {}
 
 
+# "Verify Payment" and "Test and live mode" pages, in lower case. "incomplete"
+# (timed out or left) stays open here: the customer may still pay, and our own
+# timeout closes the payment.
 _CHAPA_STATUSES = {
     "success": VerifiedStatus.SUCCEEDED,
-    "successful": VerifiedStatus.SUCCEEDED,
     "pending": VerifiedStatus.PENDING,
+    "auth_needed": VerifiedStatus.PENDING,
+    "incomplete": VerifiedStatus.PENDING,
     "failed": VerifiedStatus.FAILED,
     "cancelled": VerifiedStatus.FAILED,
+    "blocked": VerifiedStatus.FAILED,
 }
+
+# "Refunds" page, "Refund Lifecycle".
+_CHAPA_REFUND_STATUSES = {
+    "pending": RefundStatus.REQUESTED,
+    "success": RefundStatus.PROCESSED,
+    "failed": RefundStatus.FAILED,
+}
+
+
+def _status(data: dict[str, Any]) -> str:
+    return str(data.get("status") or "").strip().lower()
 
 
 class ChapaProvider:
@@ -181,19 +248,21 @@ class ChapaProvider:
         *,
         base_url: str,
         secret_key: str,
-        return_url: str,
-        callback_url: str,
+        return_url: str | None,
         verify_backoff_seconds: float = VERIFY_BACKOFF_SECONDS,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._secret_key = secret_key
         self._return_url = return_url
-        self._callback_url = callback_url
         self._backoff = verify_backoff_seconds
 
     @property
     def name(self) -> PaymentProviderName:
         return PaymentProviderName.CHAPA
+
+    @property
+    def refunds_in_background(self) -> bool:
+        return True
 
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -203,24 +272,27 @@ class ChapaProvider:
         )
 
     async def initialize(self, payment: Payment, customer: User) -> InitResult:
-        first_name, last_name = _names(customer.full_name)
+        parcel = payment.parcel_id is not None
+        target = "parcel_id" if parcel else "checkout_group_id"
         body: dict[str, Any] = {
-            "amount": santim_to_etb(payment.amount_santim),
+            "amount": payment.amount_santim,
             "currency": CURRENCY_ETB,
-            "tx_ref": payment.tx_ref,
-            "first_name": first_name,
-            "last_name": last_name,
-            "callback_url": self._callback_url,
-            "return_url": self._return_url,
-            "customization": {"title": CHAPA_TITLE, "description": CHAPA_DESCRIPTION},
+            "merchant_reference": payment.tx_ref,
+            "customization": {
+                "title": CHAPA_TITLE,
+                "description": CHAPA_PARCEL_DESCRIPTION if parcel else CHAPA_DESCRIPTION,
+            },
+            "meta": {target: str(payment.parcel_id if parcel else payment.checkout_group_id)},
         }
-        if customer.email:
-            body["email"] = customer.email
-        if phone := _local_phone(customer.phone):
-            body["phone_number"] = phone
+        if details := _customer_fields(customer):
+            body["customer"] = details
+        if self._return_url:
+            body["return_url"] = self._return_url
         try:
             async with self._client() as client:
-                response = await client.post("/transaction/initialize", json=body)
+                response = await client.post(
+                    "/payments/hosted", json=body, headers={"Idempotency-Key": payment.tx_ref}
+                )
         except httpx.HTTPError as exc:
             logger.warning(
                 "chapa.initialize_failed", tx_ref=payment.tx_ref, error=type(exc).__name__
@@ -228,7 +300,7 @@ class ChapaProvider:
             raise PaymentProviderError() from exc
         data = _json(response)
         checkout_url = (data.get("data") or {}).get("checkout_url")
-        if response.status_code != 200 or data.get("status") != "success" or not checkout_url:
+        if not response.is_success or data.get("status") != "success" or not checkout_url:
             logger.warning(
                 "chapa.initialize_refused",
                 tx_ref=payment.tx_ref,
@@ -238,17 +310,15 @@ class ChapaProvider:
             raise PaymentProviderError()
         return InitResult(checkout_url=str(checkout_url), raw=data)
 
-    async def _get_verify(self, tx_ref: str) -> httpx.Response:
-        path = f"/transaction/verify/{quote(tx_ref, safe='')}"
+    async def _get(self, path: str, **log: str) -> httpx.Response:
+        """GET with retries on network errors and 5xx. Raises ``PaymentProviderError``."""
         async with self._client() as client:
             for attempt in range(1, VERIFY_ATTEMPTS + 1):
                 try:
                     response = await client.get(path)
                 except httpx.HTTPError as exc:
                     if attempt == VERIFY_ATTEMPTS:
-                        logger.warning(
-                            "chapa.verify_failed", tx_ref=tx_ref, error=type(exc).__name__
-                        )
+                        logger.warning("chapa.get_failed", error=type(exc).__name__, **log)
                         raise PaymentProviderError() from exc
                 else:
                     if response.status_code < 500 or attempt == VERIFY_ATTEMPTS:
@@ -257,34 +327,115 @@ class ChapaProvider:
         raise AssertionError("unreachable")  # pragma: no cover
 
     async def verify(self, tx_ref: str) -> VerifyResult:
-        response = await self._get_verify(tx_ref)
+        response = await self._get(f"/payments/{quote(tx_ref, safe='')}/verify", tx_ref=tx_ref)
         body = _json(response)
-        data = body.get("data")
-        if response.status_code in (400, 404) and not data:
-            # "Invalid transaction or Transaction not found": checkout never opened.
+        if response.status_code == 404 and (body.get("error") or {}).get("code") == "NOT_FOUND":
             return VerifyResult(status=VerifiedStatus.NOT_FOUND, raw=body)
+        data = body.get("data")
         if response.status_code != 200 or not isinstance(data, dict):
             logger.warning("chapa.verify_refused", tx_ref=tx_ref, http_status=response.status_code)
             raise PaymentProviderError()
-        status = _CHAPA_STATUSES.get(str(data.get("status", "")).lower(), VerifiedStatus.PENDING)
-        if data.get("tx_ref") not in (None, tx_ref):
-            # Never accept another transaction's result for this one.
-            logger.error("chapa.verify_tx_ref_mismatch", tx_ref=tx_ref)
+        # Chapa's docs: older answers misspell the field.
+        ours = data.get("merchant_reference") or data.get("merchant_referece")
+        if ours not in (None, tx_ref):
+            # Never accept another payment's result for this one.
+            logger.error("chapa.verify_reference_mismatch", tx_ref=tx_ref)
             raise PaymentProviderError()
-        reference = data.get("reference")
+        reference = data.get("chapa_reference")
         currency = data.get("currency")
         return VerifyResult(
-            status=status,
-            amount_santim=etb_to_santim(data.get("amount")),
+            status=_CHAPA_STATUSES.get(_status(data), VerifiedStatus.PENDING),
+            amount_santim=whole_santim(data.get("amount")),
             currency=str(currency) if currency is not None else None,
+            fee_santim=whole_santim(data.get("service_fee")),
             provider_reference=str(reference) if reference else None,
             raw=body,
         )
 
-    async def refund(self, payment: Payment, amount_santim: int) -> RefundResult:
+    async def refund(
+        self, payment: Payment, amount_santim: int, *, reference: str, reason: str
+    ) -> RefundResult:
+        request = {
+            "payment_reference": payment.provider_reference or payment.tx_ref,
+            "merchant_reference": reference,
+            "amount": amount_santim,
+            "reason": reason[:CHAPA_REASON_MAX_LENGTH],
+        }
+        response = await self._post_refund(request, reference)
+        body = _json(response)
+        if not response.is_success or body.get("status") != "success":
+            message = str(body.get("message"))[:200]
+            logger.warning(
+                "chapa.refund_refused",
+                reference=reference,
+                http_status=response.status_code,
+                message=message,
+            )
+            return RefundResult(
+                status=RefundStatus.FAILED,
+                failure_reason=f"Chapa refused the refund: {message}",
+                raw=body,
+            )
+        data = body.get("data")
+        return self._refund_result(body, data if isinstance(data, dict) else {})
+
+    async def _post_refund(self, request: dict[str, Any], reference: str) -> httpx.Response:
+        """Send it until Chapa answers clearly, with one ``Idempotency-Key``: refunded once at most.
+
+        A refusal counts only as the first answer: after an unclear one it may
+        mean that the earlier attempt went through.
+        """
+        async with self._client() as client:
+            for attempt in range(1, REFUND_ATTEMPTS + 1):
+                if attempt > 1:
+                    await asyncio.sleep(self._backoff * 2 ** (attempt - 2))
+                try:
+                    response = await client.post(
+                        "/refunds", json=request, headers={"Idempotency-Key": reference}
+                    )
+                except httpx.HTTPError as exc:
+                    logger.warning(
+                        "chapa.refund_no_answer", reference=reference, error=type(exc).__name__
+                    )
+                    continue
+                if response.status_code < 500 and _json(response):
+                    if response.is_success or attempt == 1:
+                        return response
+                    break
+                logger.warning(
+                    "chapa.refund_unclear", reference=reference, http_status=response.status_code
+                )
+        raise PaymentProviderError()
+
+    async def verify_refund(self, provider_reference: str) -> RefundResult:
+        response = await self._get(
+            f"/refunds/{quote(provider_reference, safe='')}/verify", refund=provider_reference
+        )
+        body = _json(response)
+        data = body.get("data")
+        if response.status_code != 200 or not isinstance(data, dict):
+            logger.warning(
+                "chapa.verify_refund_refused",
+                refund=provider_reference,
+                http_status=response.status_code,
+            )
+            raise PaymentProviderError()
+        return self._refund_result(body, data)
+
+    @staticmethod
+    def _refund_result(body: dict[str, Any], data: dict[str, Any]) -> RefundResult:
+        provider_status = _status(data)
+        # An unknown status is still in progress: verify asks again.
+        status = _CHAPA_REFUND_STATUSES.get(provider_status, RefundStatus.REQUESTED)
+        reference = data.get("chapa_reference")
         return RefundResult(
-            status=RefundStatus.MANUAL_REQUIRED,
-            failure_reason="Chapa refunds are not integrated: refund from the Chapa dashboard.",
+            status=status,
+            provider_reference=str(reference) if reference else None,
+            provider_status=provider_status or None,
+            failure_reason=(
+                "Chapa could not complete the refund." if status == RefundStatus.FAILED else None
+            ),
+            raw=body,
         )
 
 
@@ -311,6 +462,10 @@ class FakeProvider:
     @property
     def name(self) -> PaymentProviderName:
         return PaymentProviderName.FAKE
+
+    @property
+    def refunds_in_background(self) -> bool:
+        return False
 
     @staticmethod
     def _key(tx_ref: str) -> str:
@@ -361,26 +516,27 @@ class FakeProvider:
             raw=raw,
         )
 
-    async def refund(self, payment: Payment, amount_santim: int) -> RefundResult:
+    async def refund(
+        self, payment: Payment, amount_santim: int, *, reference: str, reason: str
+    ) -> RefundResult:
         return RefundResult(
             status=RefundStatus.PROCESSED,
             provider_reference=f"FAKE-REFUND-{uuid7().hex}",
             raw={"status": "success", "amount_santim": amount_santim},
         )
 
+    async def verify_refund(self, provider_reference: str) -> RefundResult:
+        return RefundResult(status=RefundStatus.PROCESSED, provider_reference=provider_reference)
+
 
 def build_provider(settings: Settings, redis: Redis) -> PaymentProvider:
     if settings.payment_provider == "chapa":
-        if (
-            settings.chapa_secret_key is None
-            or settings.payment_return_url is None
-            or settings.payment_callback_url is None
-        ):  # Settings refuse to load like this; kept for the type checker.
+        # Settings refuse to load like this; kept for the type checker.
+        if settings.chapa_secret_key is None:
             raise RuntimeError("Chapa settings are incomplete")
         return ChapaProvider(
             base_url=settings.chapa_base_url,
             secret_key=settings.chapa_secret_key.get_secret_value(),
             return_url=settings.payment_return_url,
-            callback_url=settings.payment_callback_url,
         )
     return FakeProvider(redis, settings.public_api_base_url)

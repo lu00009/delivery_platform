@@ -49,6 +49,10 @@ class PaymentStatus(StrEnum):
 
 
 class RefundStatus(StrEnum):
+    """``requested``: waiting to be sent, or the provider is working on it
+    (``Refund.provider_status``). ``failed``: the provider refused it or could not complete it;
+    the customer is still owed the money, so an admin refunds by hand."""
+
     REQUESTED = "requested"
     PROCESSED = "processed"
     FAILED = "failed"
@@ -184,7 +188,13 @@ class Refund(IdTimestampMixin, Base):
     amount_santim: Mapped[int] = mapped_column(BigInteger)
     reason: Mapped[str] = mapped_column(String(REASON_MAX_LENGTH))
     status: Mapped[RefundStatus] = mapped_column(_pg_enum(RefundStatus, "refund_status"))
+    # The provider's reference of the refund (Chapa's REF...), or an admin's by-hand one.
     provider_reference: Mapped[str | None] = mapped_column(String(128))
+    # The provider's own word on it, e.g. Chapa's pending, success or failed.
+    provider_status: Mapped[str | None] = mapped_column(String(32))
+    # Set just before the provider is asked, so a refund is never sent twice.
+    sent_at: Mapped[datetime | None]
+    last_checked_at: Mapped[datetime | None]
     raw_response: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     failure_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
     processed_at: Mapped[datetime | None]

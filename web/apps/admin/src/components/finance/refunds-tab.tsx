@@ -29,6 +29,9 @@ const ALL = "all";
 const REFERENCE_MAX = 128;
 const NOTE_MAX = 500;
 
+/** An admin sends these by hand; a failed one is still owed to the customer. */
+const BY_HAND: readonly Status[] = ["manual_required", "failed"];
+
 /** The refunds queue: `manual_required` first (money to send by hand), then any status. */
 export function RefundsTab() {
   const t = useTranslations("finance");
@@ -65,6 +68,9 @@ export function RefundsTab() {
       cell: (r) => (
         <span className="flex flex-col gap-1">
           <StatusBadge status={r.status} label={tStatus(r.status)} />
+          {r.provider_status ? (
+            <span className="text-caption text-text-secondary">{t("providerStatus", { status: r.provider_status })}</span>
+          ) : null}
           {r.failure_reason ? <span className="text-caption text-text-secondary">{r.failure_reason}</span> : null}
           {r.provider_reference ? <span className="font-mono text-caption">{r.provider_reference}</span> : null}
         </span>
@@ -74,7 +80,7 @@ export function RefundsTab() {
       key: "actions",
       header: t("actions"), actions: true,
       cell: (r) =>
-        r.status === "manual_required" ? (
+        BY_HAND.includes(r.status) ? (
           <Can permission="finance.payout">
             <MarkRefundedDialog refund={r} />
           </Can>

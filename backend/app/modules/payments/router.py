@@ -43,7 +43,7 @@ def get_payment_provider(settings: SettingsDep, redis: RedisDep) -> PaymentProvi
 
 
 ProviderDep = Annotated[PaymentProvider, Depends(get_payment_provider)]
-FakeTxRef = Annotated[str, Path(pattern=r"^DP-[0-9a-f]{32}$")]
+FakeTxRef = Annotated[str, Path(pattern=r"^DP-[0-9A-Za-z]{17,32}$")]
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -92,7 +92,7 @@ async def payment_status(
 async def chapa_webhook(
     request: Request, session: SessionDep, settings: SettingsDep
 ) -> WebhookAckOut:
-    """Chapa's webhook. Signed with HMAC-SHA256 of the body (``x-chapa-signature``).
+    """Chapa's webhook, signed with HMAC-SHA256 in ``x-chapa-signature`` or ``chapa-signature``.
 
     Every call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;
     otherwise 200 at once, and a worker verifies the transaction with Chapa
@@ -100,20 +100,6 @@ async def chapa_webhook(
     """
     body = await request.body()
     return await service.receive_chapa_webhook(session, settings, body, request.headers)
-
-
-@router.get("/callbacks/chapa", response_model=WebhookAckOut)
-async def chapa_callback(
-    session: SessionDep,
-    trx_ref: Annotated[str | None, Query(max_length=64)] = None,
-    tx_ref: Annotated[str | None, Query(max_length=64)] = None,
-) -> WebhookAckOut:
-    """Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa."""
-    return await service.receive_chapa_callback(session, trx_ref or tx_ref)
-
-
-# ---------------------------------------------------------------------------
-# Dev only: the fake provider's checkout page (404 unless PAYMENT_PROVIDER=fake)
 
 
 @router.get("/fake/{tx_ref}", response_class=HTMLResponse, include_in_schema=False)
@@ -148,7 +134,7 @@ async def list_refunds(
     page: PageParamsDep,
     status: RefundStatus | None = None,
 ) -> Page[RefundOut]:
-    """Refunds, newest first. ``status=manual_required`` lists those to do by hand."""
+    """Refunds, newest first. ``manual_required`` and ``failed`` ones are to do by hand."""
     return await service.list_refunds(session, status, page)
 
 
@@ -165,7 +151,7 @@ async def mark_refunded(
     session: SessionDep,
     now: NowDep,
 ) -> RefundOut:
-    """Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.
+    """Record that a ``manual_required`` or ``failed`` refund was sent by hand. Audited.
 
     ``Idempotency-Key`` is required: a retry with the same key and body
     returns the first response. 409 ``INVALID_REFUND_STATUS`` for any other

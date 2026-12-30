@@ -2204,33 +2204,13 @@ export interface paths {
         put?: never;
         /**
          * Chapa Webhook
-         * @description Chapa's webhook. Signed with HMAC-SHA256 of the body (``x-chapa-signature``).
+         * @description Chapa's webhook, signed with HMAC-SHA256 in ``x-chapa-signature`` or ``chapa-signature``.
          *
          *     Every call is stored. A bad signature is 401 ``INVALID_WEBHOOK_SIGNATURE``;
          *     otherwise 200 at once, and a worker verifies the transaction with Chapa
          *     before acting on it.
          */
         post: operations["chapa_webhook_api_v1_payments_webhooks_chapa_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/payments/callbacks/chapa": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Chapa Callback
-         * @description Chapa's ``callback_url`` (unsigned): only queues a verification with Chapa.
-         */
-        get: operations["chapa_callback_api_v1_payments_callbacks_chapa_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2246,7 +2226,7 @@ export interface paths {
         };
         /**
          * List Refunds
-         * @description Refunds, newest first. ``status=manual_required`` lists those to do by hand.
+         * @description Refunds, newest first. ``manual_required`` and ``failed`` ones are to do by hand.
          */
         get: operations["list_refunds_api_v1_admin_refunds_get"];
         put?: never;
@@ -2268,7 +2248,7 @@ export interface paths {
         put?: never;
         /**
          * Mark Refunded
-         * @description Record that a ``manual_required`` refund was sent by hand, with its reference. Audited.
+         * @description Record that a ``manual_required`` or ``failed`` refund was sent by hand. Audited.
          *
          *     ``Idempotency-Key`` is required: a retry with the same key and body
          *     returns the first response. 409 ``INVALID_REFUND_STATUS`` for any other
@@ -5475,7 +5455,7 @@ export interface components {
             refunded_santim: number;
             /**
              * Refundable Santim
-             * @description paid - refunded: the most a refund can be.
+             * @description The most a refund can be: paid minus every refund, failed ones too (they are still owed).
              */
             refundable_santim: number;
             /** Refunds */
@@ -12415,6 +12395,11 @@ export interface components {
             status: components["schemas"]["RefundStatus"];
             /** Provider Reference */
             provider_reference: string | null;
+            /**
+             * Provider Status
+             * @description The provider's own status, e.g. Chapa's pending, success or failed.
+             */
+            provider_status?: string | null;
             /** Failure Reason */
             failure_reason: string | null;
             /** Processed At */
@@ -12427,6 +12412,9 @@ export interface components {
         };
         /**
          * RefundStatus
+         * @description ``requested``: waiting to be sent, or the provider is working on it
+         *     (``Refund.provider_status``). ``failed``: the provider refused it or could not complete it;
+         *     the customer is still owed the money, so an admin refunds by hand.
          * @enum {string}
          */
         RefundStatus: "requested" | "processed" | "failed" | "manual_required";
@@ -20287,38 +20275,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    chapa_callback_api_v1_payments_callbacks_chapa_get: {
-        parameters: {
-            query?: {
-                trx_ref?: string | null;
-                tx_ref?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookAckOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

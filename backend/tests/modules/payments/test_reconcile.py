@@ -124,7 +124,7 @@ async def test_timeout_waits_while_the_provider_cannot_be_asked(
 ) -> None:
     payment.provider = PaymentProviderName.CHAPA
     await db_session.flush()
-    respx.get(f"{CHAPA_BASE}/transaction/verify/{payment.tx_ref}").respond(503)
+    respx.get(f"{CHAPA_BASE}/payments/{payment.tx_ref}/verify").respond(503)
 
     report = await service.reconcile(db_sessionmaker, chapa, _later(31))
 
@@ -173,7 +173,7 @@ async def test_late_success_after_timeout_refunds_instead_of_reviving_orders(
 
 
 @respx.mock
-async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
+async def test_late_success_with_chapa_queues_a_refund_listed_for_admins(
     client: AsyncClient,
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
@@ -186,8 +186,8 @@ async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
 ) -> None:
     payment.provider = PaymentProviderName.CHAPA
     await db_session.flush()
-    verify = respx.get(f"{CHAPA_BASE}/transaction/verify/{payment.tx_ref}")
-    verify.respond(404, json={"message": "Transaction not found", "status": "failed"})
+    verify = respx.get(f"{CHAPA_BASE}/payments/{payment.tx_ref}/verify")
+    verify.respond(404, json={"status": "error", "error": {"code": "NOT_FOUND"}})
     await service.reconcile(db_sessionmaker, chapa, _later(31))
     assert (await fresh(db_session, payment)).status == PaymentStatus.FAILED
     verify.respond(
@@ -195,9 +195,9 @@ async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
         json={
             "status": "success",
             "data": {
-                "tx_ref": payment.tx_ref,
-                "status": "success",
-                "amount": "460.50",
+                "merchant_reference": payment.tx_ref,
+                "status": "SUCCESS",
+                "amount": 46_050,
                 "currency": "ETB",
             },
         },
@@ -210,11 +210,11 @@ async def test_late_success_with_chapa_needs_a_manual_refund_listed_for_admins(
     assert payment.status == PaymentStatus.SUCCEEDED
     assert await order_statuses(db_session, checkout) == [OrderStatus.CANCELLED] * 2
     refunds = await refunds_of(db_session, payment)
-    assert {r.status for r in refunds} == {RefundStatus.MANUAL_REQUIRED}
+    assert {r.status for r in refunds} == {RefundStatus.REQUESTED}
 
     response = await client.get(
         ADMIN_REFUNDS_URL,
-        params={"status": "manual_required"},
+        params={"status": "requested"},
         headers=auth_headers(parties.admin),
     )
     assert response.status_code == 200, response.text

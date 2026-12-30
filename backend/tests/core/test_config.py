@@ -25,6 +25,9 @@ SERVICE_ACCOUNT_JSON = json.dumps(
 )
 
 
+LIVE_CHAPA_KEY = "CHAPA_LIVE_PRIV_key"
+
+
 def make_settings(**overrides: Any) -> Settings:
     """Build settings from explicit values only, ignoring the environment."""
     values: dict[str, Any] = {
@@ -45,13 +48,14 @@ def make_settings(**overrides: Any) -> Settings:
         "s3_public_bucket": "public",
         "s3_private_bucket": "private",
         "payment_provider": "chapa",
-        "chapa_secret_key": "CHASECK_TEST-key",
+        "chapa_secret_key": "CHAPA_TEST_PRIV_key",
         "chapa_webhook_secret": "webhook-secret",
         "payment_return_url": "https://app.example/payments/return",
-        "payment_callback_url": "https://api.example/api/v1/payments/callbacks/chapa",
         "push_provider": "fcm",
         "fcm_service_account_json": SERVICE_ACCOUNT_JSON,
     }
+    if overrides.get("env") == "prod":
+        values["chapa_secret_key"] = LIVE_CHAPA_KEY  # a test key is refused there
     return Settings.model_validate(values | overrides)
 
 
@@ -227,7 +231,7 @@ def test_fake_google_provider_allowed_in_dev() -> None:
 
 @pytest.mark.parametrize(
     "missing",
-    ["chapa_secret_key", "chapa_webhook_secret", "payment_return_url", "payment_callback_url"],
+    ["chapa_secret_key", "chapa_webhook_secret", "payment_return_url"],
 )
 def test_chapa_provider_requires_its_settings(missing: str) -> None:
     with pytest.raises(ValidationError, match=missing.upper()):
@@ -247,7 +251,6 @@ def test_fake_payment_provider_allowed_outside_prod_without_chapa_settings(env: 
         chapa_secret_key="",
         chapa_webhook_secret="",
         payment_return_url="",
-        payment_callback_url="",
     )
 
     assert settings.payment_provider == "fake"
@@ -353,3 +356,15 @@ def test_load_settings_or_exit_returns_settings_when_valid() -> None:
         assert load_settings_or_exit("worker").env in ("dev", "staging", "prod")
     finally:
         get_settings.cache_clear()
+
+
+def test_prod_refuses_a_chapa_test_key() -> None:
+    with pytest.raises(ValidationError, match="CHAPA_SECRET_KEY must be a live key"):
+        make_settings(env="prod", chapa_secret_key="CHAPA_TEST_PRIV_key")
+
+
+@pytest.mark.parametrize("provider", ["chapa", "fake"])
+def test_staging_refuses_a_chapa_live_key(provider: str) -> None:
+    with pytest.raises(ValidationError, match="CHAPA_SECRET_KEY must be a test key"):
+        make_settings(env="staging", payment_provider=provider, chapa_secret_key=LIVE_CHAPA_KEY)
+    assert make_settings(env="staging").chapa_secret_key is not None

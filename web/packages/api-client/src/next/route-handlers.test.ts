@@ -45,6 +45,21 @@ describe("sign-in handlers", () => {
     expect(cookies.find((c) => c.startsWith("t_rt="))).toMatch(/Max-Age=2592000/);
   });
 
+  it("posts Google's ID token to the API and keeps the session in cookies", async () => {
+    const api = fakeApi({ "POST /api/v1/auth/google": () => json(200, { ...pair(), is_new_user: false }) });
+    vi.stubGlobal("fetch", api.fetch);
+
+    const response = await handlers.google(
+      request("/api/auth/google", { method: "POST", headers: sameOrigin, body: { id_token: "google-token" } }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ user: pair().user, is_new_user: false });
+    expect(api.calls[0]?.body).toEqual({ id_token: "google-token", role_hint: "customer" });
+    expect(setCookies(response)).toHaveLength(2);
+    expect(setCookies(response).every((c) => /HttpOnly/i.test(c))).toBe(true);
+  });
+
   it("refuses a role this app does not serve, revokes the tokens and sets no session", async () => {
     const merchant = pair("merchant_owner");
     const api = fakeApi({

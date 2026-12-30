@@ -67,4 +67,4 @@ class RefundNotFound(NotFound):
 class InvalidRefundStatus(Conflict):
     # details: status
     default_code = "INVALID_REFUND_STATUS"
-    default_message = "Only a refund waiting to be done by hand can be marked refunded."
+    default_message = "Only a refund to do by hand, or one that failed, can be marked refunded."

@@ -8,9 +8,10 @@ versions instead of a unique violation.
 Code that prices or dispatches orders reads the settings with
 ``get_current_settings`` (Redis, 60 s) and records ``snapshot.version``.
 
-The parcel (AdamaGo Send) settings live in the same versioned rows but are
-saved on their own (``update_parcel_settings``); each save carries the other
-group's values over unchanged into the new version.
+The parcel (AdamaGo Send) and withdrawal settings live in the same versioned
+rows but are saved on their own (``update_parcel_settings``,
+``update_withdrawal_settings``); each save carries the other groups' values
+over unchanged into the new version.
 
 The cache is invalidated twice on a change: in the request, before the commit,
 and in a background task after the response, which runs after the commit, so
@@ -40,6 +41,7 @@ from app.modules.platform_settings.schemas import (
     PlatformSettingsOut,
     PlatformSettingsSnapshot,
     PlatformSettingsValues,
+    WithdrawalSettingsValues,
 )
 
 SETTINGS_LOCK_KEY = 7_401_002
@@ -86,9 +88,28 @@ def parcel_columns(values: ParcelSettingsValues) -> dict[str, Any]:
     return columns
 
 
+def withdrawal_values(row: PlatformSettings) -> WithdrawalSettingsValues:
+    return WithdrawalSettingsValues(
+        **{name: getattr(row, name) for name in WithdrawalSettingsValues.model_fields}
+    )
+
+
+def _all_columns(row: PlatformSettings) -> dict[str, Any]:
+    """Every setting of a version, as column values to carry into the next one."""
+    return {
+        **_values(row),
+        **parcel_columns(parcel_values(row)),
+        **withdrawal_values(row).model_dump(),
+    }
+
+
 def _snapshot(row: PlatformSettings) -> PlatformSettingsSnapshot:
     return PlatformSettingsSnapshot(
-        id=row.id, version=row.version, parcels=parcel_values(row), **_values(row)
+        id=row.id,
+        version=row.version,
+        parcels=parcel_values(row),
+        withdrawals=withdrawal_values(row),
+        **_values(row),
     )
 
 
@@ -99,6 +120,7 @@ def _out(row: PlatformSettings) -> PlatformSettingsOut:
         created_at=row.created_at,
         created_by_user_id=row.created_by_user_id,
         parcels=parcel_values(row),
+        withdrawals=withdrawal_values(row),
         **_values(row),
     )
 
@@ -165,14 +187,14 @@ async def update_settings(
 ) -> PlatformSettingsOut:
     """Save ``data`` as the next version, audited with the values before and after.
 
-    The parcel settings are carried over unchanged. Sending the values already
+    The parcel and withdrawal settings are carried over unchanged. Sending the values already
     in force changes nothing: no version, no audit row.
     """
     await repository.lock_versions(session, SETTINGS_LOCK_KEY)
     current = await _latest(session)
     if _values(current) == data.model_dump():
         return _out(current)
-    columns = {**data.model_dump(), **parcel_columns(parcel_values(current))}
+    columns = {**_all_columns(current), **data.model_dump()}
     return await _save_version(session, redis, background_tasks, actor, current, columns)
 
 
@@ -191,8 +213,32 @@ async def update_parcel_settings(
     current = await _latest(session)
     if parcel_values(current) == data:
         return _out(current)
-    columns = {**_values(current), **parcel_columns(data)}
+    columns = {**_all_columns(current), **parcel_columns(data)}
     return await _save_version(session, redis, background_tasks, actor, current, columns)
+
+
+async def update_withdrawal_settings(
+    session: AsyncSession,
+    redis: Redis,
+    background_tasks: BackgroundTasks,
+    actor: AdminActor,
+    data: WithdrawalSettingsValues,
+) -> PlatformSettingsOut:
+    """Save ``data`` as the withdrawal settings of the next version; the rest is carried over.
+
+    Audited like ``update_settings``; the values already in force change nothing.
+    """
+    await repository.lock_versions(session, SETTINGS_LOCK_KEY)
+    current = await _latest(session)
+    if withdrawal_values(current) == data:
+        return _out(current)
+    columns = {**_all_columns(current), **data.model_dump()}
+    return await _save_version(session, redis, background_tasks, actor, current, columns)
+
+
+async def withdrawal_settings(session: AsyncSession) -> WithdrawalSettingsValues:
+    """The withdrawal settings in force, always from the database: money is checked with them."""
+    return withdrawal_values(await _latest(session))
 
 
 def quote_delivery_fee(distance_m: float, settings: PlatformSettingsValues) -> int:

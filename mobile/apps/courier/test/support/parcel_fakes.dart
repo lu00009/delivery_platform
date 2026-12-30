@@ -2,7 +2,6 @@ import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:core/core.dart';
-import 'package:courier/src/delivery/delivery_models.dart';
 import 'package:courier/src/onboarding/image_pipeline.dart';
 import 'package:courier/src/parcels/parcel_api.dart';
 import 'package:courier/src/parcels/parcel_models.dart';
@@ -104,9 +103,10 @@ class FakeCourierParcelApi implements CourierParcelApi {
   }) async => calls.add('issue ${type.apiValue}');
 
   @override
-  Future<ListPage<ParcelEarning>> earnings({int page = 1}) async => ListPage(
+  Future<Paged<ParcelEarning>> earnings({int page = 1}) async => Paged(
     items: page == 1 ? earningList : const [],
     page: page,
+    pageSize: 20,
     hasNext: false,
   );
 }

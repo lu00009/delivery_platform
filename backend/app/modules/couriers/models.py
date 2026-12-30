@@ -102,6 +102,8 @@ class Courier(IdTimestampMixin, Base):
     # Null until the first rating.
     rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
     rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The automatic weekly payout; the payee can switch it off.
+    auto_weekly_payout: Mapped[bool] = mapped_column(default=True, server_default="true")
 
 
 class CourierDocument(IdTimestampMixin, Base):

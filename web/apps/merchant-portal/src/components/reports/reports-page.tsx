@@ -7,7 +7,6 @@ import { Select } from "@adamago/ui/components/select";
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
 import { Input } from "@adamago/ui/components/input";
-import { Pager as PagerButtons } from "@adamago/ui/components/pager";
 import { cn } from "@adamago/ui/lib/cn";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -15,6 +14,7 @@ import { useState } from "react";
 
 import { Field, FieldError } from "@adamago/ui/components/field";
 import { PageHeader } from "@adamago/ui/components/page-header";
+import { ListPager } from "@/components/list-pager";
 import { ListSkeleton, QueryError } from "@/components/query-state";
 import { Section } from "@/components/section";
 import { api } from "@/lib/api";
@@ -28,8 +28,8 @@ type Period = "7" | "30" | "month" | "custom";
 
 /**
  * The owner's reports: totals for a period (orders, sales, commission, net,
- * waiting payout), daily sales, monthly sales for a year, completed orders
- * and payouts. Days and months are Adama days; orders count on the day
+ * waiting payout), daily sales, monthly sales for a year and completed
+ * orders. Payouts are on the Earnings page. Days and months are Adama days; orders count on the day
  * they were delivered.
  */
 export function ReportsPage() {
@@ -73,7 +73,6 @@ export function ReportsPage() {
       {customInvalid ? <FieldError>{t("rangeInvalid")}</FieldError> : <DailyReport from={range.from} to={range.to} />}
       <MonthlyReport />
       <CompletedOrders />
-      <Payouts />
     </div>
   );
 }
@@ -215,19 +214,6 @@ function TotalsTable({ rows, firstColumn }: { rows: (Totals & { key: string; lab
   );
 }
 
-function Pager({ page, hasNext, onPage }: { page: number; hasNext: boolean; onPage: (page: number) => void }) {
-  const t = useTranslations("reports");
-  if (page === 1 && !hasNext) return null;
-  return (
-    <PagerButtons
-      page={page}
-      hasNext={hasNext}
-      onPage={onPage}
-      labels={{ nav: t("pages"), page: t("page", { page }), previous: t("previous"), next: t("next") }}
-    />
-  );
-}
-
 function CompletedOrders() {
   const t = useTranslations("reports");
   const format = useFormat();
@@ -279,57 +265,7 @@ function CompletedOrders() {
           </Table>
         </TableCard>
       ) : null}
-      {query.data ? <Pager page={page} hasNext={query.data.has_next} onPage={setPage} /> : null}
-    </Section>
-  );
-}
-
-function Payouts() {
-  const t = useTranslations("reports");
-  const format = useFormat();
-  const { merchantId } = useMerchant();
-  const [page, setPage] = useState(1);
-  const query = useQuery({
-    queryKey: ["reports", merchantId, "payouts", page],
-    queryFn: () =>
-      unwrap(api.GET("/api/v1/merchant/payouts", { params: { query: { merchant_id: merchantId, page, page_size: 20 } } })),
-    placeholderData: keepPreviousData,
-  });
-  return (
-    <Section title={t("payoutsTitle")} description={t("payoutsHint")}>
-      {query.isPending ? <ListSkeleton rows={3} /> : null}
-      {query.isError ? <QueryError error={query.error} onRetry={() => { void query.refetch(); }} /> : null}
-      {query.isSuccess && query.data.items.length === 0 ? <EmptyState bare title={t("noPayouts")} /> : null}
-      {query.isSuccess && query.data.items.length > 0 ? (
-        <TableCard bare>
-          <Table>
-            <TableHead>
-              <tr>
-                <Th>{t("payoutPeriod")}</Th>
-                <Th numeric>{t("amount")}</Th>
-                <Th>{t("payoutStatus")}</Th>
-                <Th>{t("method")}</Th>
-                <Th>{t("reference")}</Th>
-              </tr>
-            </TableHead>
-            <tbody>
-              {query.data.items.map((payout) => (
-                <Tr key={payout.id}>
-                  <Td>{t("periodRange", { from: format.day(payout.period_start), to: format.day(payout.period_end) })}</Td>
-                  <Td numeric className="font-medium">{format.money(payout.amount_santim)}</Td>
-                  <Td>
-                    {t(`payoutStatuses.${payout.status}`)}
-                    {payout.paid_at ? ` · ${format.dateTime(payout.paid_at)}` : ""}
-                  </Td>
-                  <Td>{payout.method ? t(`methods.${payout.method}`) : "—"}</Td>
-                  <Td className="font-mono">{payout.reference ?? "—"}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableCard>
-      ) : null}
-      {query.data ? <Pager page={page} hasNext={query.data.has_next} onPage={setPage} /> : null}
+      {query.data ? <ListPager page={page} hasNext={query.data.has_next} onPage={setPage} /> : null}
     </Section>
   );
 }

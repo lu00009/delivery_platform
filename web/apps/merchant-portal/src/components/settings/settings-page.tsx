@@ -45,7 +45,9 @@ export function SettingsPage() {
       <ProfileSection key={`profile-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
       <ImagesSection merchant={owner} refresh={refresh} locked={locked} />
       <HoursSection key={`hours-${owner.updated_at}`} merchant={owner} refresh={refresh} locked={locked} />
-      <PayoutSection merchant={owner} />
+      <div id="payout-account" className="scroll-mt-20">
+        <PayoutSection merchant={owner} />
+      </div>
       <StaffSection merchantId={owner.id} />
     </div>
   );

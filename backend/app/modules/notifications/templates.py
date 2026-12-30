@@ -2,6 +2,8 @@
 
 Each kind has a title and a body per language. Bodies take ``{code}`` (the
 order's short code) and, for refunds, ``{amount}`` (ETB, e.g. ``305.00``).
+The payout texts are also sent as SMS; their ``{code}`` is the transfer's
+reference, or the new payout account with its number masked.
 Every kind must have every language: ``tests/modules/notifications`` checks it.
 """
 
@@ -138,6 +140,59 @@ TEMPLATES: Final[dict[NotificationKind, dict[Language, Text]]] = {
         AM: Text("ማድረሱ ለሌላ ተሰጥቷል", "{code} ለሌላ አድራሽ ተሰጥቷል። ወደዚያ አይሂዱ።"),
         OM: Text(
             "Geejjibni jijjiirameera", "{code} geejjibaa biraatiif kennameera. Achi hin deemina."
+        ),
+    },
+    # Payouts, push and SMS. The Amharic and Afaan Oromo wording needs a native-speaker review.
+    K.PAYOUT_PAID: {
+        EN: Text("Payout sent", "AdamaGo sent you ETB {amount}. Reference: {code}."),
+        AM: Text("ክፍያ ተልኳል", "አዳማጎ {amount} ብር ልኮልዎታል። ማጣቀሻ: {code}"),
+        OM: Text("Kaffaltiin ergameera", "AdamaGo qarshii {amount} isiniif erge. Wabii: {code}."),
+    },
+    K.PAYOUT_FAILED: {
+        EN: Text(
+            "Payout failed",
+            "AdamaGo could not send you ETB {amount}. The money is back in your balance. "
+            "Check your payout account.",
+        ),
+        AM: Text(
+            "ክፍያው አልተላከም",
+            "አዳማጎ {amount} ብር መላክ አልቻለም። ገንዘቡ ወደ ሂሳብዎ ተመልሷል። የክፍያ መቀበያዎን ያረጋግጡ።",
+        ),
+        OM: Text(
+            "Kaffaltiin hin milkoofne",
+            "AdamaGo qarshii {amount} erguu hin dandeenye. Maallaqni herrega keessanitti "
+            "deebi'eera. Herrega kaffaltii keessan mirkaneessaa.",
+        ),
+    },
+    K.PAYOUT_ACCOUNT_NEEDED: {
+        EN: Text(
+            "Add your payout account",
+            "Your weekly AdamaGo payout is waiting. Add or correct your payout account in the app.",
+        ),
+        AM: Text(
+            "የክፍያ መቀበያ ያስገቡ",
+            "ሳምንታዊ የአዳማጎ ክፍያዎ እየጠበቀ ነው። በመተግበሪያው የክፍያ መቀበያዎን ያስገቡ ወይም ያስተካክሉ።",
+        ),
+        OM: Text(
+            "Herrega kaffaltii galchaa",
+            "Kaffaltiin AdamaGo torbanii isin eegaa jira. Appii keessatti herrega kaffaltii "
+            "galchaa yookaan sirreessaa.",
+        ),
+    },
+    K.PAYOUT_ACCOUNT_CHANGED: {
+        EN: Text(
+            "Payout account changed",
+            "Your AdamaGo payout account is now {code}. Withdrawals are paused for 24 hours. "
+            "Not you? Contact support now.",
+        ),
+        AM: Text(
+            "የክፍያ መቀበያዎ ተቀይሯል",
+            "የአዳማጎ ክፍያ መቀበያዎ አሁን {code} ነው። ገንዘብ ማውጣት ለ24 ሰዓት ቆሟል። እርስዎ ካልሆኑ ወዲያውኑ ያሳውቁን።",
+        ),
+        OM: Text(
+            "Herregni kaffaltii jijjiirameera",
+            "Herregni kaffaltii AdamaGo keessan amma {code} dha. Maallaqa baasuun sa'aatii 24f "
+            "dhaabbateera. Isin miti yoo ta'e amma nu qunnamaa.",
         ),
     },
 }

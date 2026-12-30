@@ -143,6 +143,20 @@ String _server(ServerFailure f, CoreLocalizations l) {
       return l.errorParcelNotCancellable;
     case 'PARCEL_NOT_FOUND':
       return l.errorParcelNotFound;
+    case 'PAYOUT_ACCOUNT_NOT_FOUND':
+      return l.errorPayoutAccountMissing;
+    case 'PAYOUT_ACCOUNT_UNVERIFIED':
+      return l.errorPayoutAccountUnverified;
+    case 'WITHDRAWALS_PAUSED':
+      return l.errorWithdrawalsPaused;
+    case 'PAYEE_NOT_ACTIVE':
+      return l.payoutBlockedNotActive;
+    case 'WITHDRAWAL_BELOW_MINIMUM':
+      return l.errorWithdrawalBelowMinimum;
+    case 'WITHDRAWAL_LIMIT_REACHED':
+      return l.errorWithdrawalLimit;
+    case 'AVAILABLE_BALANCE_TOO_LOW':
+      return l.errorAvailableBalanceTooLow;
     case 'INVALID_REFRESH_TOKEN':
     case 'REFRESH_TOKEN_EXPIRED':
     case 'REFRESH_TOKEN_REUSED':

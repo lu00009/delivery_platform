@@ -20,6 +20,7 @@ BEFORE_ON_FOOT_REMOVAL = "d0f2a4c6e8b9"
 ON_FOOT_REMOVAL = "e1a3c5d7f9b0"
 BEFORE_INSURANCE_REMOVAL = "f2b4d6e8a0c1"
 INSURANCE_REMOVAL = "a3c5e7f9b1d2"
+WITHDRAWALS = "b4d6f8a0c2e3"
 
 
 @pytest.fixture
@@ -176,3 +177,48 @@ async def test_the_insurance_downgrade_restores_the_columns_and_the_document_typ
     columns = await courier_columns(connection)
     assert {"insurance_policy_number", "insurance_expires_on"} <= columns
     assert "insurance" in await enum_values(connection, "courier_document_type")
+
+
+async def test_the_withdrawals_migration_keeps_old_payouts_and_can_be_undone(
+    migration_connection: AsyncConnection,
+) -> None:
+    connection = migration_connection
+    await connection.run_sync(revert_migrations, INSURANCE_REMOVAL)
+    courier_id = await insert_old_courier(connection, 9, "bicycle", "approved")
+    admin_id, payout_id = uuid7(), uuid7()
+    await connection.execute(
+        text("INSERT INTO users (id, email, role) VALUES (:id, 'finance@example.com', 'admin')"),
+        {"id": admin_id},
+    )
+    await connection.execute(
+        text(
+            "INSERT INTO payouts (id, party_type, party_id, amount_santim, period_start, "
+            "period_end, status, created_by_admin_id) VALUES (:id, 'courier', :party, 5000, "
+            "'2026-12-01', '2026-12-07', 'requested', :admin)"
+        ),
+        {"id": payout_id, "party": courier_id, "admin": admin_id},
+    )
+
+    await connection.run_sync(run_migrations, WITHDRAWALS)
+
+    row = (
+        await connection.execute(
+            text(
+                "SELECT kind::text, fee_santim, provider, status::text FROM payouts WHERE id = :id"
+            ),
+            {"id": payout_id},
+        )
+    ).one()
+    assert tuple(row) == ("admin", 0, "manual", "requested")
+    weekly = await connection.scalar(
+        text("SELECT auto_weekly_payout FROM couriers WHERE id = :id"), {"id": courier_id}
+    )
+    assert weekly is True
+
+    await connection.run_sync(revert_migrations, INSURANCE_REMOVAL)
+
+    assert await enum_values(connection, "payout_status") == ["requested", "paid", "cancelled"]
+    status = await connection.scalar(
+        text("SELECT status::text FROM payouts WHERE id = :id"), {"id": payout_id}
+    )
+    assert status == "requested"

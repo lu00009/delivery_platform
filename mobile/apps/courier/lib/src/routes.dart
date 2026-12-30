@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'location/permission_screen.dart';
 import 'onboarding/application_screen.dart';
 import 'onboarding/registration_screen.dart';
-import 'payout_account/payout_account_screen.dart';
+import 'providers.dart';
 
 /// Courier routes on top of the shared ones (`/` is the courier gate,
 /// `/sign-in`, `/add-phone`):
@@ -27,7 +27,12 @@ final List<RouteBase> courierRoutes = [
   GoRoute(path: '/permissions', builder: (_, _) => const PermissionScreen()),
   GoRoute(
     path: payoutAccountPath,
-    builder: (_, _) => const PayoutAccountScreen(),
+    builder: (_, _) => Consumer(
+      builder: (_, ref, _) => PayoutAccountScreen(
+        merchantId: null,
+        payeeName: ref.watch(courierProfileProvider).value?.fullName ?? '',
+      ),
+    ),
   ),
 ];
 

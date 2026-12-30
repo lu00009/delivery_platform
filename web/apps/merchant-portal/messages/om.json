@@ -12,6 +12,7 @@
     "label": "Kutaalee",
     "orders": "Ajajoota",
     "menu": "Meenuu",
+    "earnings": "Galii",
     "reports": "Gabaasa",
     "settings": "Qindaa'ina",
     "status": "Haala galmee",
@@ -158,7 +159,7 @@
   },
   "payoutAccount": {
     "title": "Herrega kaffaltii",
-    "hint": "Faayinaansiin AdamaGo galii keessan asitti erga. Maqaan herrega baankii ykn waalleetii Telebirr waliin wal simuu qaba.",
+    "hint": "Galiin keessan asitti ergama. Herregni maqaa daldala keessaniin ta'uu qaba.",
     "method": "Kan itti kaffalamu",
     "bank": "Herrega baankii",
     "telebirr": "Telebirr",
@@ -175,7 +176,14 @@
     "save": "Herrega kaffaltii olkaa'i",
     "saved": "Herregni kaffaltii olkaa'ameera.",
     "loadError": "Herregni kaffaltii fe'amuu hin dandeenye.",
-    "retry": "Irra deebi'ii yaali"
+    "retry": "Irra deebi'ii yaali",
+    "nameMismatch": "Herregni kun maqaa {name} miti. Hanga jijjiirtanitti yookaan deeggarsi maqicha fudhatutti maallaqa baasuun hin danda'amu.",
+    "paused": "Herregni waan jijjiirameef maallaqa baasuun hanga {time} dhaabbateera.",
+    "codeTitle": "Jijjiirama mirkaneessaa",
+    "codeBody": "Koodii lakkoofsa 6 bilbila keessanitti ergineerra. Jijjiirama booda maallaqa baasuun sa'aatii 24f ni dhaabbata.",
+    "code": "Koodii",
+    "codeInvalid": "Lakkoofsota 6 galchaa.",
+    "codeResend": "Irra deebi'ii ergi"
   },
   "status": {
     "title": "Haala galmee",
@@ -500,6 +508,67 @@
     "rejected": "Didameera",
     "failed": "Hin milkoofne"
   },
+  "earnings": {
+    "title": "Galii",
+    "subtitle": "Haftee herrega keessanii, maallaqa baafattan fi kaffaltiiwwan.",
+    "available": "Kan baafamuu danda'u",
+    "availableHint": "Kana amma baasuu dandeessu.",
+    "pending": "Eegaa jira",
+    "pendingHint": "Ajajoota guyyoota {days} darban geeffaman, yookaan komii yookaan deebii maallaqaa qaban.",
+    "onTheWay": "Ergamaa jira",
+    "onTheWayHint": "Kaffaltiiwwan isiniif ergamaa jiran.",
+    "blocked": {
+      "not_active": "Suuqiiwwan mirkanaa'an qofatu maallaqa baasuu danda'a. Deeggarsa qunnamaa.",
+      "no_account": "Maallaqa baasuuf herrega kaffaltii galchaa.",
+      "account_unverified": "Herregni kaffaltii maqaa {name} miti. Jijjiiraa yookaan deeggarsa qunnamaa.",
+      "account_changed": "Herregni kaffaltii waan jijjiirameef maallaqa baasuun hanga {time} dhaabbateera.",
+      "daily_limit": "Yeroo {count} kan har'aa fixxaniittu. Bor irra deebi'aa yaalaa.",
+      "below_minimum": "{amount} irraa eegalee baasuu dandeessu."
+    },
+    "withdraw": "Maallaqa baasi",
+    "withdrawn": "Gaaffiin keessan ga'eera. Yeroo ergamu SMS'n isin beeksifna.",
+    "amountEtb": "Hamma (ETB)",
+    "amountHint": "{min} hanga {max}.",
+    "amountErrors": {
+      "invalid": "Hamma galchaa, fkn. 1500.00.",
+      "belowMinimum": "Yoo xiqqaate {min}.",
+      "tooMuch": "Yoo baay'ate {max}."
+    },
+    "fee": "Kaffaltii tajaajilaa",
+    "youReceive": "Kan isin ga'u",
+    "sentTo": "Kan itti ergamu",
+    "leftToday": "Yeroo har'a hafe",
+    "weeklyTitle": "Kaffaltii torbanii ofumaan",
+    "weeklyHint": "Wiixata hunda 09:00 (ganama sa'aatii 3) haftee baafamuu danda'u hunda isiniif ergina. Kaffaltii malee.",
+    "weeklyNext": "Kaffaltii itti aanu: {time}",
+    "weeklyNone": "Dhaameera. Yeroo barbaaddan baasaa.",
+    "weeklyOn": "Kaffaltiin torbanii banameera.",
+    "weeklyOff": "Kaffaltiin torbanii dhaameera.",
+    "accountTitle": "Herrega kaffaltii",
+    "noAccount": "Ammaaf herregni kaffaltii hin jiru.",
+    "addAccount": "Herrega galchi",
+    "changeAccount": "Herrega jijjiiri",
+    "historyTitle": "Kaffaltiiwwan",
+    "noPayouts": "Ammaaf kaffaltiin hin jiru.",
+    "requestedOn": "Kan gaafatame",
+    "kind": "Gosa",
+    "amount": "Hamma",
+    "status": "Haala",
+    "reference": "Wabii",
+    "feeOf": "Kaffaltii tajaajilaa {fee}",
+    "kinds": {
+      "admin": "AdamaGo'n",
+      "on_demand": "Kan baafame",
+      "weekly": "Torbanii"
+    },
+    "statuses": {
+      "requested": "Gaafatameera",
+      "processing": "Ergamaa jira",
+      "paid": "Kaffalameera",
+      "failed": "Hin milkoofne, maallaqni deebi'eera",
+      "cancelled": "Haqameera"
+    }
+  },
   "reports": {
     "title": "Gabaasa",
     "subtitle": "Gurgurtaa fi galii guyyaa Adaamaatiin. Ajajni guyyaa geeffametti lakkaa'ama.",
@@ -545,24 +614,6 @@
     "previous": "Kan duraa",
     "next": "Kan itti aanu",
     "page": "Fuula {page}",
-    "payoutsTitle": "Kaffaltiiwwan",
-    "payoutsHint": "Maallaqa AdamaGo dabarsa baankii ykn Telebirr'iin siif erge.",
-    "noPayouts": "Ammaaf kaffaltiin hin jiru.",
-    "payoutPeriod": "Kanaaf",
-    "periodRange": "{from} – {to}",
-    "amount": "Hamma",
-    "payoutStatus": "Haala",
-    "method": "Mala",
-    "reference": "Wabii",
-    "payoutStatuses": {
-      "requested": "Kaffalamaa jira",
-      "paid": "Kaffalameera",
-      "cancelled": "Haqameera"
-    },
-    "methods": {
-      "bank_transfer": "Dabarsa baankii",
-      "telebirr": "Telebirr"
-    },
     "pages": "Fuulota"
   },
   "merchantErrors": {
@@ -585,6 +636,13 @@
     "fileTooLarge": "Faayiliin baay'ee guddaadha.",
     "uploadFailed": "Olkaa'insi hin xumuramne. Irra deebi'ii yaali.",
     "importInvalid": "Tarreewwan tokko tokko rakkoo qabu; homtuu hin galle.",
-    "invalidDateRange": "Yeroo yoo baay'ate waggaa tokkoo filadhu."
+    "invalidDateRange": "Yeroo yoo baay'ate waggaa tokkoo filadhu.",
+    "payeeNotActive": "Suuqiiwwan mirkanaa'an qofatu maallaqa baasuu danda'a. Deeggarsa qunnamaa.",
+    "payoutAccountMissing": "Dura herrega kaffaltii galchaa.",
+    "payoutAccountUnverified": "Herregni kaffaltii maqaa daldala keessaniin ta'uu qaba. Jijjiiraa yookaan deeggarsa qunnamaa.",
+    "withdrawalsPaused": "Herregni kaffaltii erga jijjiiramee booda maallaqa baasuun sa'aatii 24f ni dhaabbata.",
+    "withdrawalBelowMinimum": "Hammi kun hamma xiqqaa baafamuu danda'uu gadi.",
+    "withdrawalLimitReached": "Kan har'aa baaftanii fixxaniittu. Bor irra deebi'aa yaalaa.",
+    "availableBalanceTooLow": "Hammi kun kan baasuu dandeessan caala."
   }
 }

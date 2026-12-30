@@ -41,6 +41,11 @@ class NotificationKind(StrEnum):
     # Parcels: the courier
     PARCEL_NEW_OFFER = "parcel_new_offer"
     JOB_REASSIGNED = "job_reassigned"
+    # Payouts (payouts.notify): the courier or the merchant's owner
+    PAYOUT_PAID = "payout_paid"
+    PAYOUT_FAILED = "payout_failed"
+    PAYOUT_ACCOUNT_NEEDED = "payout_account_needed"
+    PAYOUT_ACCOUNT_CHANGED = "payout_account_changed"
 
 
 class Notification(IdTimestampMixin, Base):
@@ -61,7 +66,8 @@ class Notification(IdTimestampMixin, Base):
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # The order_events row (payload["event_id"]) that caused it.
+    # What caused it: an order_events or parcel_events row (payload["event_id"]), or
+    # a payout's status change or account change.
     event_id: Mapped[uuid.UUID]
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"))
     # A NotificationKind value; a string so new kinds need no enum migration.

@@ -20,6 +20,8 @@ COURIER_OFFER_TIMEOUT_RANGE_SEC = (10, 600)
 MAX_BPS = 10_000  # 100 %
 MAX_FREE_WAIT_MIN = 120
 MAX_DECLARED_VALUE_SANTIM = 10_000_000  # 100,000 ETB: the most an admin may allow
+MAX_MIN_WITHDRAWAL_SANTIM = 1_000_000  # 10,000 ETB
+MAX_WITHDRAWALS_PER_DAY = 50
 
 # AdamaGo Send parcel sizes, smallest first. The parcels module has the enum;
 # the settings hold one pricing row per size, in columns parcel_<size>_*.
@@ -82,6 +84,13 @@ PARCEL_DEFAULT_VALUES: dict[str, object] = {
     "parcel_return_fee_bps": 5_000,
     "parcel_max_declared_value_santim": 500_000,
     "parcel_courier_share_bps": 8_000,
+}
+
+# Withdrawal settings, added later still: each column's server default.
+WITHDRAWAL_DEFAULT_VALUES: dict[str, int] = {
+    "min_withdrawal_santim": 10_000,
+    "max_withdrawals_per_day": 3,
+    "withdrawal_fee_santim": 0,
 }
 
 
@@ -188,6 +197,19 @@ class PlatformSettings(IdTimestampMixin, Base):
             name="courier_offer_timeout_sec_range",
         ),
         *(CheckConstraint(condition, name=name) for name, condition in PARCEL_CHECKS),
+        CheckConstraint(
+            f"min_withdrawal_santim BETWEEN 1 AND {MAX_MIN_WITHDRAWAL_SANTIM}",
+            name="min_withdrawal_santim_range",
+        ),
+        CheckConstraint(
+            f"max_withdrawals_per_day BETWEEN 1 AND {MAX_WITHDRAWALS_PER_DAY}",
+            name="max_withdrawals_per_day_range",
+        ),
+        # Below the minimum, so a withdrawal always sends something.
+        CheckConstraint(
+            "withdrawal_fee_santim >= 0 AND withdrawal_fee_santim < min_withdrawal_santim",
+            name="withdrawal_fee_santim_range",
+        ),
     )
 
     version: Mapped[int] = mapped_column(Integer, unique=True)
@@ -272,3 +294,10 @@ class PlatformSettings(IdTimestampMixin, Base):
     )
     # Courier's share of the parcel fee; the platform keeps the rest as commission.
     parcel_courier_share_bps: Mapped[int] = _parcel_column(Integer, "parcel_courier_share_bps")
+
+    # Withdrawals by couriers and merchants. The weekly payout has no fee.
+    min_withdrawal_santim: Mapped[int] = mapped_column(
+        BigInteger, default=10_000, server_default="10000"
+    )
+    max_withdrawals_per_day: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    withdrawal_fee_santim: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

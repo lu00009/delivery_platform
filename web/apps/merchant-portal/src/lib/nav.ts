@@ -6,11 +6,12 @@ import {
   Settings,
   Store,
   UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
 
 import type { MyMerchant } from "./merchant";
 
-export type NavKey = "orders" | "menu" | "reports" | "settings" | "status" | "register";
+export type NavKey = "orders" | "menu" | "earnings" | "reports" | "settings" | "status" | "register";
 
 export interface NavItem {
   key: NavKey;
@@ -21,6 +22,7 @@ export interface NavItem {
 const ITEMS: Record<NavKey, NavItem> = {
   orders: { key: "orders", href: "/orders", icon: ClipboardList },
   menu: { key: "menu", href: "/menu", icon: UtensilsCrossed },
+  earnings: { key: "earnings", href: "/earnings", icon: Wallet },
   reports: { key: "reports", href: "/reports", icon: ChartColumn },
   settings: { key: "settings", href: "/settings", icon: Settings },
   status: { key: "status", href: "/status", icon: BadgeCheck },
@@ -34,13 +36,13 @@ export function isLive(merchant: MyMerchant): boolean {
 
 /**
  * The sections someone may open. Staff: orders and the menu. Owners: the
- * registration until approved; then orders, menu, reports and settings.
+ * registration until approved; then orders, menu, earnings, reports and settings.
  */
 export function navItems(merchant: MyMerchant | null): NavItem[] {
   if (!merchant) return [ITEMS.register];
   if (merchant.view === "staff") return [ITEMS.orders, ITEMS.menu];
   if (!isLive(merchant)) return [ITEMS.status, ITEMS.menu, ITEMS.settings];
-  const items = [ITEMS.orders, ITEMS.menu, ITEMS.reports, ITEMS.settings];
+  const items = [ITEMS.orders, ITEMS.menu, ITEMS.earnings, ITEMS.reports, ITEMS.settings];
   return merchant.status === "suspended" ? [ITEMS.status, ...items] : items;
 }
 

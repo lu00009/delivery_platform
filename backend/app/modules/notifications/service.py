@@ -175,6 +175,24 @@ async def notify_for_event(
         outgoing = await _record(session, payload, planned)
         await session.commit()
 
+    sent, removed = await _push(sessionmaker, adapter, outgoing, now)
+    logger.info(
+        "notifications.sent",
+        event_id=str(payload["event_id"]),
+        notified=len(outgoing),
+        pushes_sent=sent,
+        tokens_removed=removed,
+    )
+    return NotifyResult(notified=len(outgoing), pushes_sent=sent, tokens_removed=removed)
+
+
+async def _push(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    adapter: PushAdapter,
+    outgoing: list[_Outgoing],
+    now: datetime,
+) -> tuple[int, int]:
+    """Push each notification to its devices, then record the outcome. (sent, tokens removed)"""
     pushed: list[uuid.UUID] = []
     dead: set[str] = set()
     sent = 0
@@ -205,14 +223,63 @@ async def notify_for_event(
             await repository.mark_pushed(session, pushed, now)
             await repository.delete_tokens(session, dead)
             await session.commit()
-    logger.info(
-        "notifications.sent",
-        event_id=str(payload["event_id"]),
-        notified=len(outgoing),
-        pushes_sent=sent,
-        tokens_removed=len(dead),
-    )
-    return NotifyResult(notified=len(outgoing), pushes_sent=sent, tokens_removed=len(dead))
+    return sent, len(dead)
+
+
+@dataclass(frozen=True)
+class UserMessage:
+    """What a user was told, for the caller to send by SMS as well."""
+
+    text: templates.Text
+    phone: str | None
+
+
+async def notify_user(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    adapter: PushAdapter,
+    now: datetime,
+    *,
+    user_id: uuid.UUID,
+    kind: NotificationKind,
+    event_id: uuid.UUID,
+    code: str,
+    amount_santim: int,
+    extra_data: Mapping[str, str],
+) -> UserMessage | None:
+    """Notify one user of something that is not an order event; pushed once per event.
+
+    Returns the text also when the event was already pushed (a retried task),
+    or None when the user no longer exists.
+    """
+    async with sessionmaker() as session:
+        users = await repository.users_by_ids(session, [user_id])
+        if not users:
+            return None
+        [user] = users
+        text = templates.render(
+            kind, user.preferred_language, code=code, amount_santim=amount_santim
+        )
+        data = {"type": kind.value, "event_id": str(event_id), **extra_data}
+        notification_id = await repository.insert_if_new(
+            session,
+            user_id=user.id,
+            event_id=event_id,
+            order_id=None,
+            kind=kind.value,
+            title=text.title,
+            body=text.body,
+            data=data,
+            language=user.preferred_language,
+        )
+        outgoing = []
+        if notification_id is not None:
+            tokens = await repository.device_tokens(session, user.id)
+            planned = rules.Planned(kind, rules.Audience.CUSTOMER)
+            outgoing.append(_Outgoing(notification_id, tokens, text, data, planned))
+        message = UserMessage(text=text, phone=user.phone)
+        await session.commit()
+    await _push(sessionmaker, adapter, outgoing, now)
+    return message
 
 
 # ---------------------------------------------------------------------------

@@ -303,11 +303,6 @@ class CourierLocalizationsOm extends CourierLocalizations {
   }
 
   @override
-  String earningsPending(String amount) {
-    return 'Ammallee hin kaffalamne: $amount';
-  }
-
-  @override
   String get earningsTabDeliveries => 'Geejjiboota';
 
   @override
@@ -315,36 +310,6 @@ class CourierLocalizationsOm extends CourierLocalizations {
 
   @override
   String get deliveriesEmpty => 'Ammaaf geejjibni hin jiru';
-
-  @override
-  String get payoutsEmpty => 'Ammaaf kaffaltiin hin jiru';
-
-  @override
-  String get loadMoreFailed => 'Dabalataan fe\'uun hin danda\'amne.';
-
-  @override
-  String payoutPeriod(String start, String end) {
-    return '$start – $end';
-  }
-
-  @override
-  String get payoutRequested => 'Gaafatameera';
-
-  @override
-  String get payoutPaid => 'Kaffalameera';
-
-  @override
-  String get payoutCancelled => 'Haqameera';
-
-  @override
-  String payoutViaBank(String reference) {
-    return 'Dabarsa baankii · $reference';
-  }
-
-  @override
-  String payoutViaTelebirr(String reference) {
-    return 'Telebirr · $reference';
-  }
 
   @override
   String homeActiveDelivery(String code) {
@@ -356,50 +321,6 @@ class CourierLocalizationsOm extends CourierLocalizations {
 
   @override
   String get homeSeeEarnings => 'Galii ilaali';
-
-  @override
-  String get payoutAccountTitle => 'Herrega kaffaltii';
-
-  @override
-  String get payoutAccountIntro =>
-      'Galii keessan asitti ergina. Maqaan herrega baankii ykn waalleetii Telebirr waliin wal simuu qaba.';
-
-  @override
-  String get payoutMethodBank => 'Herrega baankii';
-
-  @override
-  String get payoutMethodTelebirr => 'Telebirr';
-
-  @override
-  String get payoutHolderName => 'Maqaa abbaa herregaa';
-
-  @override
-  String get payoutHolderNameInvalid => 'Maqaa herrega irra jiru galchi.';
-
-  @override
-  String get payoutBankName => 'Baankii';
-
-  @override
-  String get payoutBankNameHint => 'Fkn. Baankii Daldalaa Itoophiyaa';
-
-  @override
-  String get payoutBankNameInvalid => 'Maqaa baankii galchi.';
-
-  @override
-  String get payoutAccountNumber => 'Lakkoofsa herregaa';
-
-  @override
-  String get payoutAccountNumberInvalid => 'Lakkoofsa 6 hanga 30 fayyadami.';
-
-  @override
-  String get payoutTelebirrPhone => 'Lakkoofsa bilbilaa Telebirr';
-
-  @override
-  String get payoutTelebirrPhoneInvalid =>
-      'Lakkoofsa moobaayilii Itoophiyaa galchi, fkn. 0911234567.';
-
-  @override
-  String get payoutAccountSaved => 'Herregni kaffaltii olkaa\'ameera.';
 
   @override
   String get payoutAccountMissing =>

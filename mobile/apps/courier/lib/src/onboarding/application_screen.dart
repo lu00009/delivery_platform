@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../delivery/delivery_models.dart';
 import '../delivery/part2_common.dart';
-import '../payout_account/payout_account_screen.dart';
 import '../providers.dart';
 import '../widgets/labels.dart';
 import 'document_upload.dart';
@@ -91,8 +89,10 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
     final busy = required.any(
       (t) => ref.watch(documentUploadProvider(t).select((s) => s.busy)),
     );
-    final account = ref.watch(payoutAccountProvider);
-    final complete = required.every(uploaded.contains) && account.value != null;
+    final payouts = ref.watch(payoutSummaryProvider(null));
+    final complete =
+        required.every(uploaded.contains) &&
+        payouts.value?.payoutAccount != null;
     final failure = _failure;
     return Scaffold(
       appBar: AppBar(
@@ -122,7 +122,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> {
               ],
               _DetailsCard(profile: profile),
               const SizedBox(height: AdamaGoSpace.s12),
-              _PayoutAccountCard(account: account),
+              _PayoutAccountCard(payouts: payouts),
               const SizedBox(height: AdamaGoSpace.s24),
               Text(l.courierDocuments, style: AdamaGoText.heading2),
               const SizedBox(height: AdamaGoSpace.s4),
@@ -321,15 +321,16 @@ class _Progress extends StatelessWidget {
 
 /// The payout account: its summary and Change, or Add while missing.
 class _PayoutAccountCard extends ConsumerWidget {
-  const _PayoutAccountCard({required this.account});
+  const _PayoutAccountCard({required this.payouts});
 
-  final AsyncValue<PayoutAccount?> account;
+  final AsyncValue<PayoutSummary> payouts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(courierStringsProvider);
     final c = AdamaGoColors.of(context);
-    final a = account.value;
+    final l = context.l10n;
+    final a = payouts.value?.payoutAccount;
     return AgCard(
       child: Row(
         children: [
@@ -339,14 +340,14 @@ class _PayoutAccountCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.payoutAccountTitle, style: AdamaGoText.title),
-                if (account.isLoading && a == null)
+                Text(l.payoutAccountTitle, style: AdamaGoText.title),
+                if (payouts.isLoading && a == null)
                   const LinearProgressIndicator()
                 else
                   Text(
                     a == null
                         ? s.payoutAccountMissing
-                        : payoutAccountSummary(s, a),
+                        : payoutAccountSummary(l, a),
                     style: TextStyle(
                       color: a == null ? c.error : c.textSecondary,
                     ),

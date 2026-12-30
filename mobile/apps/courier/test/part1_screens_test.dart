@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:courier/src/courier_gate.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permission_screen.dart';
@@ -106,11 +107,14 @@ void main() {
           ],
         ),
       );
-      final deliveries = FakeDeliveryApi()..account = null;
+      final payouts = FakePayoutApi(
+        summary: payoutSummaryOf(blocked: WithdrawalBlock.notActive)
+            .copyWith(payoutAccount: null),
+      );
       await pumpCourier(
         tester,
         const CourierGate(),
-        await courierOverrides(api: api, deliveries: deliveries),
+        await courierOverrides(api: api, payouts: payouts),
       );
       expect(
         find.text('Not added yet. You need it to submit.'),
@@ -142,10 +146,10 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(
-        deliveries.calls,
+        payouts.calls,
         contains(
-          'put payout-account:bankTransfer:Abebe Kebede'
-          ':Awash Bank:013245678901:null',
+          'account:bankTransfer:Abebe Kebede'
+          ':Awash Bank:013245678901:null:null',
         ),
       );
 

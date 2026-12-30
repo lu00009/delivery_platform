@@ -4,7 +4,6 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../orders/order_widgets.dart';
 import '../providers.dart';
 
 /// Same limit as the API (`CANCEL_REASON_MAX_LENGTH`).

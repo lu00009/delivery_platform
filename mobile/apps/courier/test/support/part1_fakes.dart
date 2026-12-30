@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:core/core.dart';
+import 'package:core/testing.dart';
 import 'package:courier/src/location/location_tracker.dart';
 import 'package:courier/src/location/permissions.dart';
 import 'package:courier/src/onboarding/image_pipeline.dart';
@@ -363,6 +364,7 @@ Future<List<Override>> courierOverrides({
   FakePhotoPicker? picker,
   FakeEncoder? encoder,
   FakeDeliveryApi? deliveries,
+  FakePayoutApi? payouts,
   SessionState session = const SignedIn(courierUser),
   DateTime? now,
   DateTime Function()? clock,
@@ -379,6 +381,7 @@ Future<List<Override>> courierOverrides({
     ),
     courierApiProvider.overrideWithValue(api),
     deliveryApiProvider.overrideWithValue(deliveries ?? FakeDeliveryApi()),
+    payoutApiProvider.overrideWith((ref, _) => payouts ?? FakePayoutApi()),
     courierParcelApiProvider.overrideWithValue(FakeCourierParcelApi()),
     uploadApiProvider.overrideWithValue(uploads ?? FakeUploadApi()),
     permissionGatewayProvider.overrideWithValue(

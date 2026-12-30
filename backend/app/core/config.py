@@ -23,6 +23,8 @@ StorageProvider = Literal["s3", "cloudinary"]
 GoogleAuthProvider = Literal["google", "fake"]
 # chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
 PaymentProviderSetting = Literal["chapa", "fake"]
+# manual: finance sends payouts outside the app and records the reference.
+PayoutProviderSetting = Literal["manual"]
 # fcm: Firebase Cloud Messaging HTTP v1. fake: log and record pushes (dev only).
 PushProviderSetting = Literal["fcm", "fake"]
 # Place search besides our own landmarks (app/core/geocoder.py). none: no external search.
@@ -85,6 +87,11 @@ class Settings(BaseSettings):
     chapa_secret_key: SecretStr | None = None
     # HMAC-SHA256 key for webhook signatures (Chapa dashboard > Webhooks).
     chapa_webhook_secret: SecretStr | None = None
+
+    payout_provider: PayoutProviderSetting = "manual"
+    # Earnings can be withdrawn this many days after the delivery: the payment
+    # provider settles to the platform's bank one to two business days later.
+    settlement_hold_days: int = Field(default=2, ge=0, le=30)
 
     push_provider: PushProviderSetting = "fake"
     # The Firebase service account key file's JSON, on one line. Required for fcm;

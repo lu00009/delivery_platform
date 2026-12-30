@@ -66,7 +66,7 @@ Do not pass `--flavor`. The flavor comes from the config file alone, the same wa
 | `MAP_PROVIDER` | customer address picker map: `osm` (`flutter_map` with `MAP_TILE_URL` tiles) or `google` (Google Maps); empty means `osm`, anything else fails at start-up | `osm` |
 | `GOOGLE_MAPS_API_KEY` | Google Maps key, Android `com.google.android.geo.API_KEY` and iOS `GMSApiKey` (needed only with `MAP_PROVIDER=google`; restrict it to the app IDs in Google Cloud Console) | empty |
 | `MAP_TILE_URL`, `MAP_ATTRIBUTION` | customer map picker: tile URL template (`{z}/{x}/{y}`) and the credit the provider requires; optional | OpenStreetMap's public tiles in every flavor for now. Their [usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light use only: switch to a commercial or self-hosted tile server before a public release |
-| `WEB_PORTAL_URL` | merchant app: links to the merchant web portal (registration, products, payouts); empty hides the links | dev: `http://10.0.2.2:3001`; staging/prod: placeholders |
+| `WEB_PORTAL_URL` | merchant app: links to the merchant web portal (registration, products); empty hides the links | dev: `http://10.0.2.2:3001`; staging/prod: placeholders |
 
 The staging and prod hosts are placeholders (`api.staging.example.com`, `api.example.com`) until deployment exists. None of these values is a secret: they ship inside the app. Keep real keys out of the repo anyway (AGENTS.md).
 
@@ -142,7 +142,8 @@ Images: `AgImage` decodes each image at the size it is shown, which keeps memory
 | `/permissions` | precise location (required), background location, notifications: one step at a time, each explained; pops `true` when the courier can go online |
 | `/offer` | the incoming offer, full screen: countdown, earning, distances, mini map; accept or decline with a reason |
 | `/delivery` | the active delivery: steps in order, Navigate, items, delivery code, report an issue |
-| `/earnings` | totals (today, week, month), pending payout, delivery history, payouts |
+| `/earnings` | available and pending balance with Withdraw, totals (today, week, month), delivery and package history, payouts with the weekly payout switch |
+| `/payout-account` | where payouts are sent; a change is confirmed with an SMS code |
 
 **Documents.** Camera or gallery (`image_picker`; no `CAMERA` permission, the camera app is used through an intent). Every photo is re-encoded as JPEG under 1.5 MB (`flutter_image_compress`), which also drops EXIF and its GPS position. Then presign → PUT with progress → confirm → attach. Retry reuses the compressed photo with a new presigned URL.
 
@@ -162,7 +163,7 @@ Permissions: `permission_handler` is used on Android only (background location, 
 
 **New-order alarm.** The new-order push is data-only on Android (high priority). The app, or the background handler when it is not running, shows a notification on the `new_orders_v1` channel: the alarm audio stream, the insistent flag (sound and vibration repeat until cancelled), a full-screen intent over the lock screen (`USE_FULL_SCREEN_INTENT`; Android 14+ asks once to allow it), and a timeout 30 s after the latest deadline. In the app a full-screen overlay rings until someone taps "Stop the sound and view" or opens the order; acknowledged ids are kept on the device. The order list decides: the alarm stops once no unacknowledged order is new (accepted elsewhere, rejected, timed out). iOS gets a normal time-sensitive alert: iOS has no looping alarm for apps.
 
-**Products** lists the catalog with search and availability switches, and "mark all shown" available or sold out (`POST /merchants/{id}/products/availability`, 200 ids a call). **Today** shows sales from today's orders; the owner also sees earnings and the pending payout. **Settings**: keep the screen awake (counter tablets, `wakelock_plus`, kept on the device), store open/closed (also in the Orders bar; closing asks first), full-screen alerts, the portal, language, theme, sign out.
+**Products** lists the catalog with search and availability switches, and "mark all shown" available or sold out (`POST /merchants/{id}/products/availability`, 200 ids a call). **Today** shows sales from today's orders; the owner also sees earnings and the pending payout, and opens **Earnings** (`/earnings`, also from Settings): balances, Withdraw, the weekly payout, the payout account and every payout (core's `src/payouts/`, shared with the courier app). **Settings**: keep the screen awake (counter tablets, `wakelock_plus`, kept on the device), store open/closed (also in the Orders bar; closing asks first), full-screen alerts, the portal, language, theme, sign out.
 
 Android: `compileSdk = 37` (flutter_local_notifications 23), core library desugaring, and the alarm sound in `res/raw/new_order_alarm.wav`.
 

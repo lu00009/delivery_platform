@@ -68,13 +68,21 @@ when an admin gives a courier a bonus): platform ``adjustment`` -amount,
 courier ``adjustment`` +amount. All of it is the courier's; it is paid out
 with their next payout.
 
-**Payout** (``payout:<payout id>``, from ``payouts.service`` when an admin
-marks a payout paid): the party -amount, ``payment_gateway`` +amount.
+**Payout reservation** (``payout_reserve:<payout id>``, from ``payouts`` when a
+payout is requested): the party ``payout_reserve`` -amount,
+``payouts_pending`` +amount. The money has left the party's balance, so it
+cannot be requested twice. ``payout_release:<payout id>`` is the reverse, when
+the payout fails or is cancelled.
+
+**Payout** (``payout:<payout id>``, from ``payouts`` when the payout is paid):
+the reservation is reversed (``payout_reserve``) and replaced by the payout
+(``payout``): the party -amount, ``payment_gateway`` +(amount - fee). The
+withdrawal fee, if any, is the platform's (``adjustment`` +fee).
 """
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
@@ -88,6 +96,7 @@ from app.modules.ledger import repository
 from app.modules.ledger.errors import InvalidDateRange
 from app.modules.ledger.models import (
     GATEWAY_ACCOUNT,
+    PAYOUTS_PENDING_ACCOUNT,
     PLATFORM_ACCOUNT,
     LedgerEntry,
     LedgerEntryType,
@@ -179,6 +188,14 @@ def parcel_goodwill_key(refund_id: uuid.UUID) -> str:
 
 def payout_key(payout_id: uuid.UUID) -> str:
     return f"payout:{payout_id}"
+
+
+def payout_reserve_key(payout_id: uuid.UUID) -> str:
+    return f"payout_reserve:{payout_id}"
+
+
+def payout_release_key(payout_id: uuid.UUID) -> str:
+    return f"payout_release:{payout_id}"
 
 
 @dataclass(frozen=True)
@@ -493,16 +510,53 @@ async def customer_balances(session: AsyncSession, page: PageParams) -> Page[Cus
     )
 
 
-async def record_payout(
+def _reservation(account: str, amount_santim: int) -> list[Posting]:
+    return [
+        Posting(account, T.PAYOUT_RESERVE, -amount_santim),
+        Posting(PAYOUTS_PENDING_ACCOUNT, T.PAYOUT_RESERVE, amount_santim),
+    ]
+
+
+async def reserve_payout(
     session: AsyncSession, payout_id: uuid.UUID, account: str, amount_santim: int
 ) -> bool:
-    """Money transferred to a merchant or courier."""
+    """Take a requested payout's amount out of the party's balance. False if already done."""
+    return await post(
+        session,
+        payout_reserve_key(payout_id),
+        _reservation(account, amount_santim),
+        payout_id=payout_id,
+    )
+
+
+async def release_payout(
+    session: AsyncSession, payout_id: uuid.UUID, account: str, amount_santim: int
+) -> bool:
+    """Give a failed or cancelled payout's reserved amount back to the party."""
+    return await post(
+        session,
+        payout_release_key(payout_id),
+        _reservation(account, -amount_santim),
+        payout_id=payout_id,
+    )
+
+
+async def record_payout(
+    session: AsyncSession,
+    payout_id: uuid.UUID,
+    account: str,
+    amount_santim: int,
+    fee_santim: int = 0,
+) -> bool:
+    """A reserved payout was sent: the party got ``amount - fee``, the platform keeps the fee."""
     return await post(
         session,
         payout_key(payout_id),
         [
+            *_reservation(account, -amount_santim),
             Posting(account, T.PAYOUT, -amount_santim),
-            Posting(GATEWAY_ACCOUNT, T.PAYOUT, amount_santim),
+            Posting(GATEWAY_ACCOUNT, T.PAYOUT, amount_santim - fee_santim),
+            Posting(PLATFORM_ACCOUNT, T.ADJUSTMENT, fee_santim),
         ],
         payout_id=payout_id,
     )
@@ -524,6 +578,17 @@ async def record_courier_bonus(
 
 async def balance(session: AsyncSession, account: str) -> int:
     return await repository.balance(session, account)
+
+
+async def held(
+    session: AsyncSession, accounts: Sequence[str], settled_before: datetime
+) -> dict[str, int]:
+    """Per account, money of recent, disputed or being refunded jobs (``repository.held``)."""
+    return await repository.held(session, accounts, settled_before)
+
+
+async def has_entries(session: AsyncSession, account: str) -> bool:
+    return await repository.has_entries(session, account)
 
 
 async def lock_account(session: AsyncSession, account: str) -> None:
@@ -596,6 +661,8 @@ async def daily_earnings(
                 day.adjustments_santim += row.amount_santim
             case T.PAYOUT:
                 day.payouts_santim -= row.amount_santim
+            case T.PAYOUT_RESERVE:
+                pass  # money set aside for a payout is neither earned nor paid yet
             case _:
                 day.adjustments_santim += row.amount_santim
     return [days[d] for d in sorted(days)]
@@ -713,15 +780,14 @@ async def _earnings(
     days = await daily_earnings(session, account, gross_type, start, end)
     if party_type == PayoutPartyType.COURIER:
         await _add_parcel_split(session, account, days, start, end)
+    open_payouts = await payouts_repository.open_totals(session, party_type, party_id)
     return EarningsOut(
         from_date=start,
         to_date=end,
         days=[_day_out(d) for d in days],
         totals=_totals(days),
-        pending_payout_santim=await balance(session, account),
-        requested_payout_santim=await payouts_repository.requested_total(
-            session, party_type, party_id
-        ),
+        pending_payout_santim=await balance(session, account) + open_payouts.reserved,
+        requested_payout_santim=open_payouts.total,
     )
 
 

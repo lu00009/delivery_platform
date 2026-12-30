@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -18,6 +19,18 @@ from tests.modules.orders.helpers import Parties, insert_parties
 from tests.modules.realtime.wsclient import AsgiWebSocket
 
 Connect = Callable[..., AsgiWebSocket]
+
+
+@pytest.fixture
+async def app(app: FastAPI) -> FastAPI:
+    """The app with its routes built.
+
+    FastAPI builds them on the first request of the process, which takes
+    seconds with coverage on: longer than the client waits for a handshake.
+    """
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await client.get("/no-such-path")
+    return app
 
 
 @pytest.fixture

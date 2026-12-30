@@ -257,19 +257,6 @@ Map<String, FieldError>? _phoneError(String field, String raw) =>
       null => null,
     };
 
-/// Birr as typed ("1500", "1,500", "12.50") in santim; null if not a
-/// non-negative amount with at most 2 decimals.
-Money? parseBirr(String raw) {
-  final compact = raw.replaceAll(RegExp(r'[\s,]'), '');
-  final match = RegExp(r'^(\d{1,9})(?:\.(\d{1,2}))?$').firstMatch(compact);
-  if (match == null) {
-    return null;
-  }
-  final birr = int.parse(match.group(1)!);
-  final cents = (match.group(2) ?? '').padRight(2, '0');
-  return Money(birr * 100 + int.parse(cents));
-}
-
 // ---------------------------------------------------------------------------
 
 final sendControllerProvider =

@@ -4006,6 +4006,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payout-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payout Options
+         * @description What a payout account may be: the banks to choose from, and whether Telebirr is offered.
+         */
+        get: operations["payout_options_api_v1_payout_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/couriers/me/payout-account": {
         parameters: {
             query?: never;
@@ -4030,8 +4050,9 @@ export interface paths {
          *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
          *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
          *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-         *     is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
-         *     new account.
+         *     is a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in
+         *     ``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.
+         *     Payouts requested from now on go to the new account.
          *
          *     Once approved, or with any earnings, a change needs ``otp_code`` from the
          *     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
@@ -4094,8 +4115,9 @@ export interface paths {
          *     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
          *     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
          *     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-         *     is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
-         *     new account.
+         *     is a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in
+         *     ``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.
+         *     Payouts requested from now on go to the new account.
          *
          *     Once approved, or with any earnings, a change needs ``otp_code`` from the
          *     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
@@ -11234,6 +11256,22 @@ export interface components {
          * @enum {string}
          */
         PayoutMethod: "bank_transfer" | "telebirr";
+        /**
+         * PayoutOptionsOut
+         * @description What a payout account may be.
+         */
+        PayoutOptionsOut: {
+            /**
+             * Telebirr
+             * @description False: money cannot be sent to Telebirr now.
+             */
+            telebirr: boolean;
+            /**
+             * Banks
+             * @description The banks to choose from, for bank_name. Null: any bank may be typed.
+             */
+            banks: string[] | null;
+        };
         /** PayoutOut */
         PayoutOut: {
             /**
@@ -11262,9 +11300,14 @@ export interface components {
             batch_id: string | null;
             /**
              * Provider
-             * @description manual: finance sends the money.
+             * @description manual: finance sends the money. chapa: Chapa does.
              */
             provider: string;
+            /**
+             * Provider Status
+             * @description An automatic provider's last word, such as pending, blocked or auth_needed; or low_balance, exceeds_balance (both wait), not_found or amount_mismatch.
+             */
+            provider_status: string | null;
             /** Amount Santim */
             amount_santim: number;
             /**
@@ -25549,6 +25592,44 @@ export interface operations {
             };
         };
     };
+    payout_options_api_v1_payout_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOptionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_courier_payout_account_api_v1_couriers_me_payout_account_get: {
         parameters: {
             query?: never;
@@ -25674,6 +25755,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25877,6 +25967,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

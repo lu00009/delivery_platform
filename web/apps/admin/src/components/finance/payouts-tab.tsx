@@ -35,6 +35,19 @@ type Method = Schemas["PayoutMethod"];
 const STATUSES: Status[] = ["requested", "processing", "paid", "failed", "cancelled"];
 const KINDS: Schemas["PayoutKind"][] = ["on_demand", "weekly", "admin"];
 const METHODS: Method[] = ["bank_transfer", "telebirr"];
+/** What an automatic provider, or our API about it, says; other words are shown as they are. */
+const PROVIDER_STATUSES = [
+  "pending",
+  "blocked",
+  "auth_needed",
+  "otp_needed",
+  "otp_failed",
+  "reversed",
+  "low_balance",
+  "exceeds_balance",
+  "not_found",
+  "amount_mismatch",
+] as const;
 const REFERENCE_MAX = 128;
 const REASON_MAX = 500;
 
@@ -107,6 +120,7 @@ export function PayoutsTab() {
               {p.reference ? ` · ${p.reference}` : ""}
             </span>
           ) : null}
+          <ProviderStatus payout={p} />
           {p.failure_reason ? <span className="text-caption text-error">{p.failure_reason}</span> : null}
           {p.note ? <span className="text-caption text-text-secondary">{p.note}</span> : null}
         </span>
@@ -198,7 +212,24 @@ function PayTo({ payout }: { payout: Payout }) {
   );
 }
 
-/** requested -> processing: tells the others that someone is sending it. */
+/** Who sends an open payout when it is not finance, and what they last said. */
+function ProviderStatus({ payout }: { payout: Payout }) {
+  const t = useTranslations("finance");
+  if (payout.provider === "manual" || (payout.status !== "requested" && payout.status !== "processing")) return null;
+  const known = oneOf(payout.provider_status ?? undefined, PROVIDER_STATUSES);
+  const waits = known !== undefined && known !== "pending";
+  return (
+    <span className={waits ? "text-caption text-warning" : "text-caption text-text-secondary"}>
+      {t("byChapa")}
+      {known ? ` · ${t(`payoutProviderStatus.${known}`)}` : payout.provider_status ? ` · ${payout.provider_status}` : ""}
+    </span>
+  );
+}
+
+/**
+ * requested -> processing: tells the others that someone is sending it. Takes a
+ * payout that Chapa has not sent yet over from Chapa.
+ */
 function StartPayoutButton({ payout }: { payout: Payout }) {
   const t = useTranslations("finance");
   const client = useQueryClient();
@@ -219,7 +250,7 @@ function StartPayoutButton({ payout }: { payout: Payout }) {
         mutation.mutate();
       }}
     >
-      {t("startPayout")}
+      {t(payout.provider === "manual" ? "startPayout" : "sendByHand")}
     </Button>
   );
 }

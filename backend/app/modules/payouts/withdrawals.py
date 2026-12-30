@@ -25,6 +25,7 @@ from app.core.pagination import Page, PageParams
 from app.modules.browse.service import LOCAL_TIMEZONE
 from app.modules.idempotency import service as idempotency
 from app.modules.ledger import service as ledger
+from app.modules.payments import queue
 from app.modules.payouts import accounts, notify, parties, repository, service
 from app.modules.payouts.errors import (
     AvailableBalanceTooLow,
@@ -243,6 +244,8 @@ async def withdraw(
         account,
         actor_user_id=user.id,
     )
+    if provider.automatic:
+        queue.after_commit(session, queue.RUN_TRANSFERS_TASK)
     out = service.courier_payout_out(payout)
     await idempotency.finish(session, claim, status=201, body=out.model_dump(mode="json"))
     return out

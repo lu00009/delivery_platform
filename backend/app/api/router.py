@@ -52,6 +52,7 @@ from app.modules.payouts.router import courier_bonus_router as courier_bonuses_r
 from app.modules.payouts.router import courier_router as courier_payouts_router
 from app.modules.payouts.router import merchant_account_router as merchant_payout_account_router
 from app.modules.payouts.router import merchant_router as merchant_payouts_router
+from app.modules.payouts.router import payout_options_router
 from app.modules.platform_settings.router import admin_router as admin_settings_router
 from app.modules.promos.router import admin_router as admin_promos_router
 from app.modules.realtime.router import ticket_router as realtime_ticket_router
@@ -120,6 +121,7 @@ api_router.include_router(admin_customers_router)
 api_router.include_router(admin_audit_router)
 api_router.include_router(admin_reports_router)
 api_router.include_router(merchant_payouts_router)
+api_router.include_router(payout_options_router)
 api_router.include_router(courier_payout_account_router)
 api_router.include_router(merchant_payout_account_router)
 api_router.include_router(admin_courier_bonuses_router)

@@ -12,12 +12,12 @@ from app.core.redis import get_redis
 from app.core.sms import SmsAdapterDep
 from app.db.session import SessionDep
 from app.modules.admins.dependencies import FinancePayout, FinanceView
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import CurrentUser, require_roles
 from app.modules.auth.schemas import OtpRequestOut
 from app.modules.browse.router import NowDep
 from app.modules.idempotency.dependencies import IdempotencyKeyHeader
 from app.modules.merchants.router import MerchantIdQuery
-from app.modules.payouts import accounts, funds, parties, service, withdrawals
+from app.modules.payouts import accounts, banks, funds, parties, service, withdrawals
 from app.modules.payouts.models import PayoutKind, PayoutPartyType, PayoutStatus
 from app.modules.payouts.providers import PayoutProvider, build_payout_provider
 from app.modules.payouts.schemas import (
@@ -37,6 +37,7 @@ from app.modules.payouts.schemas import (
     PayoutCreateIn,
     PayoutFailIn,
     PayoutMarkPaidIn,
+    PayoutOptionsOut,
     PayoutOut,
     PayoutPreferencesIn,
     PayoutSummaryOut,
@@ -49,6 +50,7 @@ courier_router = APIRouter(prefix="/courier/payouts", tags=["courier earnings"])
 merchant_router = APIRouter(prefix="/merchant/payouts", tags=["merchant earnings"])
 admin_bonus_router = APIRouter(prefix="/admin/couriers", tags=["admin: payouts"])
 courier_bonus_router = APIRouter(prefix="/courier/bonuses", tags=["courier earnings"])
+payout_options_router = APIRouter(prefix="/payout-options", tags=["payout accounts"])
 courier_account_router = APIRouter(prefix="/couriers/me/payout-account", tags=["couriers"])
 merchant_account_router = APIRouter(
     prefix="/merchants/{merchant_id}/payout-account", tags=["merchants"]
@@ -504,6 +506,14 @@ async def list_my_bonuses(
 # Payout accounts
 
 
+@payout_options_router.get("", response_model=PayoutOptionsOut, responses=_errors(401, 502))
+async def payout_options(
+    _: CurrentUser, redis: RedisDep, provider: ProviderDep, now: NowDep
+) -> PayoutOptionsOut:
+    """What a payout account may be: the banks to choose from, and whether Telebirr is offered."""
+    return await banks.options(redis, provider, now)
+
+
 @courier_account_router.get(
     "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 422)
 )
@@ -541,7 +551,7 @@ async def request_courier_payout_account_otp(
 
 
 @courier_account_router.put(
-    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 409, 422, 429)
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 409, 422, 429, 502)
 )
 async def put_courier_payout_account(
     body: PayoutAccountChangeIn,
@@ -549,6 +559,7 @@ async def put_courier_payout_account(
     session: SessionDep,
     redis: RedisDep,
     settings: SettingsDep,
+    provider: ProviderDep,
     now: NowDep,
 ) -> PayoutAccountOut:
     """Enter or replace the account the courier is paid to. Required to submit for review.
@@ -558,8 +569,9 @@ async def put_courier_payout_account(
     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-    is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
-    new account.
+    is a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in
+    ``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.
+    Payouts requested from now on go to the new account.
 
     Once approved, or with any earnings, a change needs ``otp_code`` from the
     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
@@ -568,7 +580,7 @@ async def put_courier_payout_account(
     """
     party = await parties.of_courier(session, user)
     return await accounts.put_account(
-        session, redis, settings, user, party.party_type, party.id, body, now
+        session, redis, settings, provider, user, party.party_type, party.id, body, now
     )
 
 
@@ -611,7 +623,7 @@ async def request_merchant_payout_account_otp(
 
 
 @merchant_account_router.put(
-    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 409, 422, 429)
+    "", response_model=PayoutAccountOut, responses=_errors(401, 403, 404, 409, 422, 429, 502)
 )
 async def put_merchant_payout_account(
     merchant_id: uuid.UUID,
@@ -620,6 +632,7 @@ async def put_merchant_payout_account(
     session: SessionDep,
     redis: RedisDep,
     settings: SettingsDep,
+    provider: ProviderDep,
     now: NowDep,
 ) -> PayoutAccountOut:
     """Enter or replace the account the merchant is paid to. Required to submit for review.
@@ -630,8 +643,9 @@ async def put_merchant_payout_account(
     ``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;
     ``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422
     ``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile
-    is a 422 ``INVALID_PHONE``. Payouts requested from now on go to the
-    new account.
+    is a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in
+    ``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.
+    Payouts requested from now on go to the new account.
 
     Once approved, or with any earnings, a change needs ``otp_code`` from the
     ``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),
@@ -640,5 +654,5 @@ async def put_merchant_payout_account(
     """
     party = await parties.of_owner(session, user, merchant_id)
     return await accounts.put_account(
-        session, redis, settings, user, party.party_type, party.id, body, now
+        session, redis, settings, provider, user, party.party_type, party.id, body, now
     )

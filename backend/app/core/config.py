@@ -24,7 +24,8 @@ GoogleAuthProvider = Literal["google", "fake"]
 # chapa: Chapa hosted checkout. fake: a local page with Success/Fail buttons (dev only).
 PaymentProviderSetting = Literal["chapa", "fake"]
 # manual: finance sends payouts outside the app and records the reference.
-PayoutProviderSetting = Literal["manual"]
+# chapa: sent from our Chapa balance.
+PayoutProviderSetting = Literal["manual", "chapa"]
 # fcm: Firebase Cloud Messaging HTTP v1. fake: log and record pushes (dev only).
 PushProviderSetting = Literal["fcm", "fake"]
 # Place search besides our own landmarks (app/core/geocoder.py). none: no external search.
@@ -210,6 +211,12 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError(f"PAYMENT_PROVIDER=chapa requires {', '.join(missing)}")
+        if self.payout_provider == "chapa" and (
+            self.chapa_secret_key is None or self.chapa_webhook_secret is None
+        ):
+            raise ValueError(
+                "PAYOUT_PROVIDER=chapa requires CHAPA_SECRET_KEY and CHAPA_WEBHOOK_SECRET"
+            )
         # The fake provider lets anyone mark a payment as paid: never in production.
         if self.payment_provider == "fake" and self.env == "prod":
             raise ValueError("PAYMENT_PROVIDER must not be 'fake' when ENV=prod")

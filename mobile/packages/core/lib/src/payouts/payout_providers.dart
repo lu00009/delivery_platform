@@ -14,6 +14,14 @@ final payoutApiProvider = Provider.family<PayoutApi, PayeeId>(
       PayoutApi(ref.watch(dioProvider), merchantId: merchantId),
 );
 
+/// `GET /payout-options`: what the payout account may be.
+final payoutChoicesProvider = FutureProvider.autoDispose
+    .family<PayoutChoices, PayeeId>(
+      (ref, merchantId) => ref.watch(payoutApiProvider(merchantId)).choices(),
+      // The API client already retries reads.
+      retry: (_, _) => null,
+    );
+
 /// `GET …/payouts/summary`: balances, rules, weekly payout and account.
 final payoutSummaryProvider = AsyncNotifierProvider.autoDispose
     .family<PayoutSummaryController, PayoutSummary, PayeeId>(

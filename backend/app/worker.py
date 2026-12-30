@@ -39,6 +39,7 @@ UNACCEPTED_ORDERS_SWEEP_SECONDS = 60.0  # orders.service.sweep_unaccepted
 EXPIRED_OFFERS_SWEEP_SECONDS = 30.0  # dispatch.service.sweep_expired_offers
 CLOSED_PAYMENTS_RECHECK_SECONDS = 600.0  # payments.service.recheck_closed_payments
 REFUNDS_TRACK_SECONDS = 600.0  # payments.service.track_refunds
+PAYOUT_TRANSFERS_SECONDS = 300.0  # payouts.transfers.run
 
 celery_app = Celery(
     "delivery_platform",
@@ -101,6 +102,11 @@ celery_app.conf.update(
             "task": "payments.track_refunds",
             "schedule": REFUNDS_TRACK_SECONDS,
             "options": {"expires": REFUNDS_TRACK_SECONDS},
+        },
+        "run-payout-transfers": {
+            "task": "payouts.run_transfers",
+            "schedule": PAYOUT_TRANSFERS_SECONDS,
+            "options": {"expires": PAYOUT_TRANSFERS_SECONDS},
         },
         "purge-idempotency-keys": {
             "task": "idempotency.purge_expired",

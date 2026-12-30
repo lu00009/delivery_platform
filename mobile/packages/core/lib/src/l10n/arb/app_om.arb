@@ -791,6 +791,7 @@
   "payoutBankName": "Baankii",
   "payoutBankNameHint": "Fkn. Baankii Daldalaa Itoophiyaa",
   "payoutBankNameInvalid": "Maqaa baankii galchi.",
+  "payoutBankChoose": "Baankii keessan filadhaa.",
   "payoutAccountNumber": "Lakkoofsa herregaa",
   "payoutAccountNumberInvalid": "Lakkoofsa 6 hanga 30 fayyadami.",
   "payoutTelebirrPhone": "Lakkoofsa bilbilaa Telebirr",

@@ -24,6 +24,7 @@ from app.modules.payouts.models import (
 )
 from app.modules.payouts.providers import (
     ManualProvider,
+    PayoutBank,
     Transfer,
     TransferStatus,
     transfer_reference,
@@ -283,8 +284,10 @@ async def test_the_manual_provider_sends_nothing() -> None:
     )
 
     assert provider.automatic is False and provider.name == "manual"
-    assert transfer.reference == f"PO-{payout_id.hex}"
-    assert (await provider.send(transfer)).status == TransferStatus.QUEUED
+    assert transfer.reference.startswith("PO-") and len(transfer.reference) == 20
+    bank = PayoutBank("telebirr", "telebirr", 1, None, telebirr=True)
+    assert (await provider.send(transfer, bank)).status == TransferStatus.QUEUED
+    assert (await provider.banks(), await provider.available_santim()) == ([], 0)
     assert (await provider.verify(transfer.reference)).status == TransferStatus.QUEUED
 
 

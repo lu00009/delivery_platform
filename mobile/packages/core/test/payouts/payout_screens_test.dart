@@ -327,6 +327,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a bank is chosen from the list when there is one', (
+      tester,
+    ) async {
+      api
+        ..offered = const PayoutChoices(
+          telebirr: false,
+          banks: ['Awash Bank', 'Zemen Bank'],
+        )
+        // Typed before there was a list.
+        ..current = payoutSummaryOf().copyWith(
+          payoutAccount: payoutAccountOf(
+            method: PayoutMethod.bankTransfer,
+            bankName: 'CBE',
+            accountNumber: '1000123456789',
+          ),
+        );
+      await pump(tester, location: payoutAccountPath);
+      expect(find.text('Telebirr'), findsNothing);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose your bank.'), findsNWidgets(2));
+      expect(api.calls, isEmpty);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zemen Bank').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        api.calls.single,
+        'account:bankTransfer:Abebe Kebede:Zemen Bank:1000123456789:null:null',
+      );
+    });
+
     testWidgets('an account in another name says what happens', (tester) async {
       api.current = payoutSummaryOf(blocked: WithdrawalBlock.accountUnverified)
           .copyWith(payoutAccount: payoutAccountOf(verified: false));

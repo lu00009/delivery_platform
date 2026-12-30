@@ -15,6 +15,9 @@ class FakePayoutApi implements PayoutApi {
   PayoutSummary current;
   List<Payout> history = const [];
 
+  /// Answered by [choices]: any bank, and Telebirr.
+  PayoutChoices offered = const PayoutChoices(telebirr: true, banks: null);
+
   /// Writes, in order.
   final List<String> calls = [];
 
@@ -81,6 +84,9 @@ class FakePayoutApi implements PayoutApi {
     history = [payout, ...history];
     return payout;
   }
+
+  @override
+  Future<PayoutChoices> choices() async => offered;
 
   @override
   Future<OtpRequestResult> requestAccountCode() async {

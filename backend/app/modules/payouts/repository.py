@@ -19,6 +19,7 @@ from app.modules.payouts.models import (
     PayoutBatch,
     PayoutKind,
     PayoutPartyType,
+    PayoutProviderName,
     PayoutStatus,
     PayoutStatusHistory,
     PlatformFundsReport,
@@ -129,6 +130,53 @@ async def lock(session: AsyncSession, payout_id: uuid.UUID) -> Payout | None:
         .where(Payout.id == payout_id)
         .with_for_update()
         .execution_options(populate_existing=True)
+    )
+    return payout
+
+
+# pg_try_advisory_xact_lock key: one run of ``transfers.run`` at a time.
+TRANSFERS_ADVISORY_LOCK_KEY = 0x7061_796F_7574  # "payout"
+
+
+async def try_transfers_lock(session: AsyncSession) -> bool:
+    """Held until the transaction ends; False if another run has it."""
+    taken = await session.scalar(
+        select(func.pg_try_advisory_xact_lock(TRANSFERS_ADVISORY_LOCK_KEY))
+    )
+    return bool(taken)
+
+
+async def due(session: AsyncSession, provider: PayoutProviderName, limit: int) -> list[Payout]:
+    """What the provider has yet to be asked to send, oldest first."""
+    result = await session.scalars(
+        select(Payout)
+        .where(Payout.status == PayoutStatus.REQUESTED, Payout.provider == provider.value)
+        .order_by(Payout.created_at, Payout.id)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def under_way(
+    session: AsyncSession, provider: PayoutProviderName, limit: int
+) -> list[uuid.UUID]:
+    """What the provider was asked to send and has not settled, latest first."""
+    result = await session.scalars(
+        select(Payout.id)
+        .where(
+            Payout.status == PayoutStatus.PROCESSING,
+            Payout.provider == provider.value,
+            Payout.transfer_reference.is_not(None),
+        )
+        .order_by(Payout.processing_at.desc())
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def by_transfer_reference(session: AsyncSession, reference: str) -> Payout | None:
+    payout: Payout | None = await session.scalar(
+        select(Payout).where(Payout.transfer_reference == reference)
     )
     return payout
 

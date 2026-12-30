@@ -18,6 +18,8 @@ from app.db.base import Base, IdTimestampMixin
 REFERENCE_MAX_LENGTH = 128
 NOTE_MAX_LENGTH = 500
 PROVIDER_MAX_LENGTH = 20
+TRANSFER_REFERENCE_MAX_LENGTH = 20
+PROVIDER_STATUS_MAX_LENGTH = 32
 BANK_NAME_MAX_LENGTH = 100
 ACCOUNT_HOLDER_MAX_LENGTH = 200
 ACCOUNT_NUMBER_MAX_LENGTH = 30
@@ -58,6 +60,7 @@ class PayoutKind(StrEnum):
 
 class PayoutProviderName(StrEnum):
     MANUAL = "manual"  # finance sends the money and records the reference
+    CHAPA = "chapa"  # Chapa sends it from our Chapa balance
 
 
 class PayoutMethod(StrEnum):
@@ -165,6 +168,12 @@ class Payout(IdTimestampMixin, Base):
         default=PayoutProviderName.MANUAL.value,
         server_default=PayoutProviderName.MANUAL.value,
     )
+    # Our reference at an automatic provider; set just before it is asked to send.
+    transfer_reference: Mapped[str | None] = mapped_column(
+        String(TRANSFER_REFERENCE_MAX_LENGTH), unique=True
+    )
+    # The provider's last word, or ours (``low_balance``, ``not_found``, ...), for finance.
+    provider_status: Mapped[str | None] = mapped_column(String(PROVIDER_STATUS_MAX_LENGTH))
     processing_at: Mapped[datetime | None]
     failed_at: Mapped[datetime | None]
     # Shown to finance; the party only sees that it failed.

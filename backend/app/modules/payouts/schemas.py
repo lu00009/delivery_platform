@@ -117,6 +117,15 @@ class PayoutAccountOut(BaseModel):
     )
 
 
+class PayoutOptionsOut(BaseModel):
+    """What a payout account may be."""
+
+    telebirr: bool = Field(description="False: money cannot be sent to Telebirr now.")
+    banks: list[str] | None = Field(
+        description="The banks to choose from, for bank_name. Null: any bank may be typed."
+    )
+
+
 class PayoutCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -169,7 +178,11 @@ class PayoutOut(BaseModel):
     )
     kind: PayoutKind
     batch_id: uuid.UUID | None = Field(description="The weekly run it belongs to.")
-    provider: str = Field(description="manual: finance sends the money.")
+    provider: str = Field(description="manual: finance sends the money. chapa: Chapa does.")
+    provider_status: str | None = Field(
+        description="An automatic provider's last word, such as pending, blocked or auth_needed; "
+        "or low_balance, exceeds_balance (both wait), not_found or amount_mismatch."
+    )
     amount_santim: int
     fee_santim: int = Field(description="Kept by the platform out of amount_santim.")
     send_santim: int = Field(description="What the party receives: amount - fee.")

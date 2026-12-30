@@ -238,6 +238,14 @@ def test_chapa_provider_requires_its_settings(missing: str) -> None:
         make_settings(**{missing: ""})
 
 
+@pytest.mark.parametrize("missing", ["chapa_secret_key", "chapa_webhook_secret"])
+def test_chapa_payouts_require_their_settings(missing: str) -> None:
+    changes = {"payout_provider": "chapa", "payment_provider": "fake"}
+    assert make_settings(**changes).payout_provider == "chapa"
+    with pytest.raises(ValidationError, match=missing.upper()):
+        make_settings(**changes, **{missing: ""})
+
+
 def test_fake_payment_provider_refused_in_prod() -> None:
     with pytest.raises(ValidationError, match="PAYMENT_PROVIDER must not be 'fake'"):
         make_settings(env="prod", payment_provider="fake")

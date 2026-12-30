@@ -18508,6 +18508,53 @@
         }
       }
     },
+    "/api/v1/payout-options": {
+      "get": {
+        "tags": [
+          "payout accounts"
+        ],
+        "summary": "Payout Options",
+        "description": "What a payout account may be: the banks to choose from, and whether Telebirr is offered.",
+        "operationId": "payout_options_api_v1_payout_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOptionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/couriers/me/payout-account": {
       "get": {
         "tags": [
@@ -18579,7 +18626,7 @@
           "couriers"
         ],
         "summary": "Put Courier Payout Account",
-        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Payouts requested from now on go to the\nnew account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
+        "description": "Enter or replace the account the courier is paid to. Required to submit for review.\n\n404 ``COURIER_NOT_FOUND`` without a courier profile.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in\n``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.\nPayouts requested from now on go to the new account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
         "operationId": "put_courier_payout_account_api_v1_couriers_me_payout_account_put",
         "requestBody": {
           "content": {
@@ -18654,6 +18701,16 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/json": {
                 "schema": {
@@ -18830,7 +18887,7 @@
           "merchants"
         ],
         "summary": "Put Merchant Payout Account",
-        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. Payouts requested from now on go to the\nnew account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
+        "description": "Enter or replace the account the merchant is paid to. Required to submit for review.\n\nOwner only (staff get 403 ``FORBIDDEN``); 404 ``MERCHANT_NOT_FOUND`` for a\nmerchant the caller does not own.\n\n``method`` ``bank_transfer`` needs ``bank_name`` and ``account_number``;\n``telebirr`` needs ``telebirr_phone``. The other method's fields are a 422\n``VALIDATION_FAILED``; a Telebirr number that is not an Ethiopian mobile\nis a 422 ``INVALID_PHONE``. A bank (or Telebirr) that is not in\n``GET /payout-options`` is a 422 ``PAYOUT_DESTINATION_UNSUPPORTED``.\nPayouts requested from now on go to the new account.\n\nOnce approved, or with any earnings, a change needs ``otp_code`` from the\n``/otp`` endpoint (409 ``PAYOUT_OTP_REQUIRED``, 422 ``OTP_INVALID`` or ``OTP_EXPIRED``),\npauses withdrawals for 24 hours and is confirmed by SMS. Sending the saved\nvalues again changes nothing.",
         "operationId": "put_merchant_payout_account_api_v1_merchants__merchant_id__payout_account_put",
         "security": [
           {
@@ -18929,6 +18986,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         }
       }
@@ -37111,6 +37178,37 @@
         "title": "PayoutMethod",
         "description": "How the money is sent."
       },
+      "PayoutOptionsOut": {
+        "properties": {
+          "telebirr": {
+            "type": "boolean",
+            "title": "Telebirr",
+            "description": "False: money cannot be sent to Telebirr now."
+          },
+          "banks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banks",
+            "description": "The banks to choose from, for bank_name. Null: any bank may be typed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "telebirr",
+          "banks"
+        ],
+        "title": "PayoutOptionsOut",
+        "description": "What a payout account may be."
+      },
       "PayoutOut": {
         "properties": {
           "id": {
@@ -37168,7 +37266,19 @@
           "provider": {
             "type": "string",
             "title": "Provider",
-            "description": "manual: finance sends the money."
+            "description": "manual: finance sends the money. chapa: Chapa does."
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Status",
+            "description": "An automatic provider's last word, such as pending, blocked or auth_needed; or low_balance, exceeds_balance (both wait), not_found or amount_mismatch."
           },
           "amount_santim": {
             "type": "integer",
@@ -37392,6 +37502,7 @@
           "kind",
           "batch_id",
           "provider",
+          "provider_status",
           "amount_santim",
           "fee_santim",
           "send_santim",

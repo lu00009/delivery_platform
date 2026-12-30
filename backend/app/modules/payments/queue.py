@@ -24,6 +24,9 @@ PROCESS_WEBHOOK_TASK = "payments.process_webhook_event"
 RECONCILE_TASK = "payments.reconcile"
 SEND_REFUND_TASK = "payments.send_refund"
 TRACK_REFUNDS_TASK = "payments.track_refunds"
+# The payouts module's tasks (payouts.transfers).
+CHECK_PAYOUT_TASK = "payouts.check_transfer"
+RUN_TRANSFERS_TASK = "payouts.run_transfers"
 
 
 def after_commit(

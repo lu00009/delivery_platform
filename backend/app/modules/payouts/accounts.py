@@ -32,7 +32,7 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.errors import OtpExpired, OtpInvalid, PhoneRequired
 from app.modules.auth.schemas import OtpRequestOut
 from app.modules.ledger import service as ledger
-from app.modules.payouts import notify, parties, repository
+from app.modules.payouts import banks, notify, parties, repository
 from app.modules.payouts.errors import PayoutAccountNotFound, PayoutOtpRequired
 from app.modules.payouts.models import (
     PayoutAccount,
@@ -41,6 +41,7 @@ from app.modules.payouts.models import (
     PayoutMethod,
     PayoutPartyType,
 )
+from app.modules.payouts.providers import PayoutProvider
 from app.modules.payouts.repository import PartyInfo
 from app.modules.payouts.schemas import (
     NameApprovalIn,
@@ -188,6 +189,7 @@ async def put_account(
     session: AsyncSession,
     redis: Redis,
     settings: Settings,
+    provider: PayoutProvider,
     user: User,
     party_type: PayoutPartyType,
     party_id: uuid.UUID,
@@ -200,6 +202,7 @@ async def put_account(
     current = await repository.get_account(session, party_type, party_id)
     if current is not None and all(getattr(current, k) == v for k, v in values.items()):
         return account_out(current, party.name, now)
+    values["bank_name"] = await banks.check(redis, provider, data.method, data.bank_name, now)
     protected = await needs_otp(session, party)
     if protected:
         if user.phone is None:

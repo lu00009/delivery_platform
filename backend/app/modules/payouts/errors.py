@@ -23,6 +23,12 @@ class PayoutAccountNotFound(NotFound):
     default_message = "No payout account has been entered yet."
 
 
+class PayoutDestinationUnsupported(ValidationFailed):
+    # details: method
+    default_code = "PAYOUT_DESTINATION_UNSUPPORTED"
+    default_message = "Money cannot be sent to this bank. Choose one from the list."
+
+
 class PayoutOtpRequired(Conflict):
     default_code = "PAYOUT_OTP_REQUIRED"
     default_message = "Enter the code sent to your phone to change the payout account."

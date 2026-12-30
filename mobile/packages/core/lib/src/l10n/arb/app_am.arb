@@ -791,6 +791,7 @@
   "payoutBankName": "ባንክ",
   "payoutBankNameHint": "ለምሳሌ የኢትዮጵያ ንግድ ባንክ",
   "payoutBankNameInvalid": "የባንኩን ስም ያስገቡ።",
+  "payoutBankChoose": "ባንክዎን ይምረጡ።",
   "payoutAccountNumber": "የሂሳብ ቁጥር",
   "payoutAccountNumberInvalid": "ከ6 እስከ 30 አሃዞች ይጠቀሙ።",
   "payoutTelebirrPhone": "የቴሌብር ስልክ ቁጥር",

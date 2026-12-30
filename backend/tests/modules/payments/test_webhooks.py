@@ -304,7 +304,7 @@ async def test_webhook_for_an_unknown_tx_ref_is_noted(
     assert event.note == "No payment has this tx_ref."
 
 
-async def test_payout_webhook_is_only_noted(
+async def test_payout_webhook_asks_about_that_payout(
     client: AsyncClient,
     db_session: AsyncSession,
     db_sessionmaker: Sessions,
@@ -316,7 +316,7 @@ async def test_payout_webhook_is_only_noted(
     await _process_all(db_sessionmaker, chapa, queued)
     (event,) = await webhook_events(db_session)
     assert event.processed is True
-    assert event.note == "Payouts are not sent through Chapa."
+    assert queued[-1] == ("payouts.check_transfer", ("PO-1",))
 
 
 # ---------------------------------------------------------------------------

@@ -209,12 +209,48 @@ def _customer_fields(customer: User) -> dict[str, str]:
     return fields
 
 
-def _json(response: httpx.Response) -> dict[str, Any]:
+def json_body(response: httpx.Response) -> dict[str, Any]:
     try:
         body = response.json()
     except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
+
+
+class ChapaClient:
+    """Chapa's API v2 with our key; used for payments and for payouts."""
+
+    def __init__(
+        self, *, base_url: str, secret_key: str, backoff_seconds: float = VERIFY_BACKOFF_SECONDS
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._secret_key = secret_key
+        self.backoff = backoff_seconds
+
+    def http(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            base_url=self._base_url,
+            timeout=PROVIDER_TIMEOUT_SECONDS,
+            headers={"Authorization": f"Bearer {self._secret_key}"},
+        )
+
+    async def get(
+        self, path: str, *, params: dict[str, str] | None = None, **log: str
+    ) -> httpx.Response:
+        """GET with retries on network errors and 5xx. Raises ``PaymentProviderError``."""
+        async with self.http() as client:
+            for attempt in range(1, VERIFY_ATTEMPTS + 1):
+                try:
+                    response = await client.get(path, params=params)
+                except httpx.HTTPError as exc:
+                    if attempt == VERIFY_ATTEMPTS:
+                        logger.warning("chapa.get_failed", error=type(exc).__name__, **log)
+                        raise PaymentProviderError() from exc
+                else:
+                    if response.status_code < 500 or attempt == VERIFY_ATTEMPTS:
+                        return response
+                await asyncio.sleep(self.backoff * 2 ** (attempt - 1))
+        raise AssertionError("unreachable")  # pragma: no cover
 
 
 # "Verify Payment" and "Test and live mode" pages, in lower case. "incomplete"
@@ -238,7 +274,7 @@ _CHAPA_REFUND_STATUSES = {
 }
 
 
-def _status(data: dict[str, Any]) -> str:
+def chapa_status(data: dict[str, Any]) -> str:
     return str(data.get("status") or "").strip().lower()
 
 
@@ -251,10 +287,10 @@ class ChapaProvider:
         return_url: str | None,
         verify_backoff_seconds: float = VERIFY_BACKOFF_SECONDS,
     ) -> None:
-        self._base_url = base_url.rstrip("/")
-        self._secret_key = secret_key
+        self._chapa = ChapaClient(
+            base_url=base_url, secret_key=secret_key, backoff_seconds=verify_backoff_seconds
+        )
         self._return_url = return_url
-        self._backoff = verify_backoff_seconds
 
     @property
     def name(self) -> PaymentProviderName:
@@ -263,13 +299,6 @@ class ChapaProvider:
     @property
     def refunds_in_background(self) -> bool:
         return True
-
-    def _client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=self._base_url,
-            timeout=PROVIDER_TIMEOUT_SECONDS,
-            headers={"Authorization": f"Bearer {self._secret_key}"},
-        )
 
     async def initialize(self, payment: Payment, customer: User) -> InitResult:
         parcel = payment.parcel_id is not None
@@ -289,7 +318,7 @@ class ChapaProvider:
         if self._return_url:
             body["return_url"] = self._return_url
         try:
-            async with self._client() as client:
+            async with self._chapa.http() as client:
                 response = await client.post(
                     "/payments/hosted", json=body, headers={"Idempotency-Key": payment.tx_ref}
                 )
@@ -298,7 +327,7 @@ class ChapaProvider:
                 "chapa.initialize_failed", tx_ref=payment.tx_ref, error=type(exc).__name__
             )
             raise PaymentProviderError() from exc
-        data = _json(response)
+        data = json_body(response)
         checkout_url = (data.get("data") or {}).get("checkout_url")
         if not response.is_success or data.get("status") != "success" or not checkout_url:
             logger.warning(
@@ -310,25 +339,10 @@ class ChapaProvider:
             raise PaymentProviderError()
         return InitResult(checkout_url=str(checkout_url), raw=data)
 
-    async def _get(self, path: str, **log: str) -> httpx.Response:
-        """GET with retries on network errors and 5xx. Raises ``PaymentProviderError``."""
-        async with self._client() as client:
-            for attempt in range(1, VERIFY_ATTEMPTS + 1):
-                try:
-                    response = await client.get(path)
-                except httpx.HTTPError as exc:
-                    if attempt == VERIFY_ATTEMPTS:
-                        logger.warning("chapa.get_failed", error=type(exc).__name__, **log)
-                        raise PaymentProviderError() from exc
-                else:
-                    if response.status_code < 500 or attempt == VERIFY_ATTEMPTS:
-                        return response
-                await asyncio.sleep(self._backoff * 2 ** (attempt - 1))
-        raise AssertionError("unreachable")  # pragma: no cover
-
     async def verify(self, tx_ref: str) -> VerifyResult:
-        response = await self._get(f"/payments/{quote(tx_ref, safe='')}/verify", tx_ref=tx_ref)
-        body = _json(response)
+        path = f"/payments/{quote(tx_ref, safe='')}/verify"
+        response = await self._chapa.get(path, tx_ref=tx_ref)
+        body = json_body(response)
         if response.status_code == 404 and (body.get("error") or {}).get("code") == "NOT_FOUND":
             return VerifyResult(status=VerifiedStatus.NOT_FOUND, raw=body)
         data = body.get("data")
@@ -344,7 +358,7 @@ class ChapaProvider:
         reference = data.get("chapa_reference")
         currency = data.get("currency")
         return VerifyResult(
-            status=_CHAPA_STATUSES.get(_status(data), VerifiedStatus.PENDING),
+            status=_CHAPA_STATUSES.get(chapa_status(data), VerifiedStatus.PENDING),
             amount_santim=whole_santim(data.get("amount")),
             currency=str(currency) if currency is not None else None,
             fee_santim=whole_santim(data.get("service_fee")),
@@ -362,7 +376,7 @@ class ChapaProvider:
             "reason": reason[:CHAPA_REASON_MAX_LENGTH],
         }
         response = await self._post_refund(request, reference)
-        body = _json(response)
+        body = json_body(response)
         if not response.is_success or body.get("status") != "success":
             message = str(body.get("message"))[:200]
             logger.warning(
@@ -385,10 +399,10 @@ class ChapaProvider:
         A refusal counts only as the first answer: after an unclear one it may
         mean that the earlier attempt went through.
         """
-        async with self._client() as client:
+        async with self._chapa.http() as client:
             for attempt in range(1, REFUND_ATTEMPTS + 1):
                 if attempt > 1:
-                    await asyncio.sleep(self._backoff * 2 ** (attempt - 2))
+                    await asyncio.sleep(self._chapa.backoff * 2 ** (attempt - 2))
                 try:
                     response = await client.post(
                         "/refunds", json=request, headers={"Idempotency-Key": reference}
@@ -398,7 +412,7 @@ class ChapaProvider:
                         "chapa.refund_no_answer", reference=reference, error=type(exc).__name__
                     )
                     continue
-                if response.status_code < 500 and _json(response):
+                if response.status_code < 500 and json_body(response):
                     if response.is_success or attempt == 1:
                         return response
                     break
@@ -408,10 +422,10 @@ class ChapaProvider:
         raise PaymentProviderError()
 
     async def verify_refund(self, provider_reference: str) -> RefundResult:
-        response = await self._get(
+        response = await self._chapa.get(
             f"/refunds/{quote(provider_reference, safe='')}/verify", refund=provider_reference
         )
-        body = _json(response)
+        body = json_body(response)
         data = body.get("data")
         if response.status_code != 200 or not isinstance(data, dict):
             logger.warning(
@@ -424,7 +438,7 @@ class ChapaProvider:
 
     @staticmethod
     def _refund_result(body: dict[str, Any], data: dict[str, Any]) -> RefundResult:
-        provider_status = _status(data)
+        provider_status = chapa_status(data)
         # An unknown status is still in progress: verify asks again.
         status = _CHAPA_REFUND_STATUSES.get(provider_status, RefundStatus.REQUESTED)
         reference = data.get("chapa_reference")

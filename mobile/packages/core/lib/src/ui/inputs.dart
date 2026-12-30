@@ -64,6 +64,69 @@ class AgTextField extends StatelessWidget {
     final c = AdamaGoColors.of(context);
     final text = Theme.of(context).textTheme;
     final err = error;
+    return _Labelled(
+      label: label,
+      helper: helper,
+      error: err,
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        readOnly: readOnly,
+        autofocus: autofocus,
+        maxLines: maxLines,
+        minLines: maxLines > 1 ? 3 : 1,
+        maxLength: maxLength,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        inputFormatters: inputFormatters,
+        autofillHints: autofillHints,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        style: text.bodyLarge,
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixText: prefixText,
+          prefixStyle: AdamaGoText.tabular(text.bodyLarge!)
+              .copyWith(color: c.textSecondary),
+          prefixIcon: prefixIcon == null
+              ? null
+              : Icon(prefixIcon, color: c.textSecondary),
+          suffixIcon:
+              suffix ??
+              (success
+                  ? Icon(AgIcons.checkCircle, color: c.success)
+                  : err != null
+                  ? Icon(AgIcons.warningCircle, color: c.error)
+                  : null),
+          // Error text is drawn below (with an icon), not by InputDecoration,
+          // but the red border still needs the error state.
+          errorText: err == null ? null : '',
+          errorStyle: const TextStyle(height: 0, fontSize: 0),
+        ),
+      ),
+    );
+  }
+}
+
+/// The label above a field and the helper or error text below it.
+class _Labelled extends StatelessWidget {
+  const _Labelled({
+    required this.label,
+    required this.helper,
+    required this.error,
+    required this.child,
+  });
+
+  final String label;
+  final String? helper;
+  final String? error;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AdamaGoColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final err = error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -76,42 +139,7 @@ class AgTextField extends StatelessWidget {
           ).copyWith(color: c.text),
         ),
         const SizedBox(height: AdamaGoSpace.s8),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          readOnly: readOnly,
-          autofocus: autofocus,
-          maxLines: maxLines,
-          minLines: maxLines > 1 ? 3 : 1,
-          maxLength: maxLength,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          inputFormatters: inputFormatters,
-          autofillHints: autofillHints,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          style: text.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixText: prefixText,
-            prefixStyle: AdamaGoText.tabular(text.bodyLarge!)
-                .copyWith(color: c.textSecondary),
-            prefixIcon: prefixIcon == null
-                ? null
-                : Icon(prefixIcon, color: c.textSecondary),
-            suffixIcon:
-                suffix ??
-                (success
-                    ? Icon(AgIcons.checkCircle, color: c.success)
-                    : err != null
-                    ? Icon(AgIcons.warningCircle, color: c.error)
-                    : null),
-            // Error text is drawn below (with an icon), not by InputDecoration,
-            // but the red border still needs the error state.
-            errorText: err == null ? null : '',
-            errorStyle: const TextStyle(height: 0, fontSize: 0),
-          ),
-        ),
+        child,
         if (err != null || helper != null) ...[
           const SizedBox(height: AdamaGoSpace.s4),
           Row(
@@ -138,6 +166,57 @@ class AgTextField extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One of [options], chosen from a menu, in the look of [AgTextField].
+class AgSelectField extends StatelessWidget {
+  const AgSelectField({
+    super.key,
+    required this.label,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+    this.error,
+  });
+
+  final String label;
+  final List<String> options;
+
+  /// Null until one is chosen.
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => _Labelled(
+    label: label,
+    helper: null,
+    error: error,
+    child: DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      style: Theme.of(context).textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: hint,
+        errorText: error == null ? null : '',
+        errorStyle: const TextStyle(height: 0, fontSize: 0),
+      ),
+      items: [
+        for (final option in options)
+          DropdownMenuItem(
+            value: option,
+            child: Text(option, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (option) {
+        if (option != null) {
+          onChanged(option);
+        }
+      },
+    ),
+  );
 }
 
 /// Ethiopian phone field: `+251` prefix, accepts `09…`/`07…` or the 9 digits

@@ -6,6 +6,7 @@ import { Button } from "@adamago/ui/components/button";
 import { Dialog, DialogFooter } from "@adamago/ui/components/dialog";
 import { Input } from "@adamago/ui/components/input";
 import { Notice } from "@adamago/ui/components/notice";
+import { Select } from "@adamago/ui/components/select";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -18,6 +19,7 @@ import { useFormat } from "@/lib/format";
 
 export type PayoutAccount = Schemas["PayoutAccountOut"];
 type Method = Schemas["PayoutMethod"];
+type Options = Schemas["PayoutOptionsOut"];
 
 /** Same rules as the API (payouts/schemas.py, core/phone.py). */
 const OTP_CODE = /^\d{6}$/;
@@ -44,6 +46,14 @@ export function usePayoutAccount(merchantId: string) {
         throw error;
       }
     },
+  });
+}
+
+/** What an account may be: Telebirr or not, and the banks to choose from (null: any). */
+function usePayoutOptions() {
+  return useQuery({
+    queryKey: ["payout-options"],
+    queryFn: () => unwrap(api.GET("/api/v1/payout-options")),
   });
 }
 
@@ -81,7 +91,8 @@ export function PayoutAccountForm({
   actions: (pending: boolean) => ReactNode;
 }) {
   const query = usePayoutAccount(merchantId);
-  if (query.isPending) {
+  const options = usePayoutOptions();
+  if (query.isPending || options.isPending) {
     return (
       <div role="status" className="flex flex-col gap-3">
         <Skeleton className="h-10" />
@@ -90,14 +101,22 @@ export function PayoutAccountForm({
       </div>
     );
   }
-  if (query.isError) {
-    return <LoadError onRetry={() => void query.refetch()} />;
+  if (query.isError || options.isError) {
+    return (
+      <LoadError
+        onRetry={() => {
+          if (query.isError) void query.refetch();
+          if (options.isError) void options.refetch();
+        }}
+      />
+    );
   }
   return (
     <Form
       key={query.data?.updated_at ?? "new"}
       merchantId={merchantId}
       initial={query.data}
+      options={options.data}
       defaultHolder={defaultHolder}
       onSaved={onSaved}
       actions={actions}
@@ -120,12 +139,14 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 function Form({
   merchantId,
   initial,
+  options,
   defaultHolder,
   onSaved,
   actions,
 }: {
   merchantId: string;
   initial: PayoutAccount | null;
+  options: Options;
   defaultHolder: string;
   onSaved: () => void;
   actions: (pending: boolean) => ReactNode;
@@ -134,9 +155,16 @@ function Form({
   const id = useId();
   const client = useQueryClient();
   const showError = useErrorToast();
-  const [method, setMethod] = useState<Method>(initial?.method ?? "bank_transfer");
+  const [method, setMethod] = useState<Method>(
+    options.telebirr ? (initial?.method ?? "bank_transfer") : "bank_transfer",
+  );
   const [holder, setHolder] = useState(initial?.account_holder_name ?? defaultHolder);
-  const [bank, setBank] = useState(initial?.bank_name ?? "");
+  const { banks } = options;
+  // A bank typed before there was a list must be chosen from it now.
+  const [bank, setBank] = useState(() => {
+    const saved = initial?.bank_name ?? "";
+    return banks === null || banks.includes(saved) ? saved : "";
+  });
   const [number, setNumber] = useState(initial?.account_number ?? "");
   const [phone, setPhone] = useState(initial?.telebirr_phone ? `0${initial.telebirr_phone.slice(4)}` : "");
   const [errors, setErrors] = useState<Errors>({});
@@ -190,7 +218,7 @@ function Form({
     const found: Errors = {};
     if (holder.trim().length < 2) found.holder = t("holderInvalid");
     if (method === "bank_transfer") {
-      if (bank.trim().length < 2) found.bank = t("bankInvalid");
+      if (bank.trim().length < 2) found.bank = t(banks === null ? "bankInvalid" : "bankChoose");
       if (!ACCOUNT_NUMBER.test(digits)) found.number = t("numberInvalid");
     } else if (!ETHIOPIAN_MOBILE.test(mobile)) {
       found.phone = t("phoneInvalid");
@@ -206,7 +234,7 @@ function Form({
 
   const methods: { value: Method; label: string }[] = [
     { value: "bank_transfer", label: t("bank") },
-    { value: "telebirr", label: t("telebirr") },
+    ...(options.telebirr ? [{ value: "telebirr" as const, label: t("telebirr") }] : []),
   ];
 
   const pending = save.isPending || sendCode.isPending;
@@ -252,16 +280,36 @@ function Form({
       {method === "bank_transfer" ? (
         <>
           <Field id={`${id}-bank`} label={t("bankName")} error={errors.bank}>
-            <Input
-              id={`${id}-bank`}
-              maxLength={100}
-              placeholder={t("bankNameHint")}
-              value={bank}
-              aria-invalid={errors.bank ? true : undefined}
-              onChange={(event) => {
-                setBank(event.target.value);
-              }}
-            />
+            {banks === null ? (
+              <Input
+                id={`${id}-bank`}
+                maxLength={100}
+                placeholder={t("bankNameHint")}
+                value={bank}
+                aria-invalid={errors.bank ? true : undefined}
+                onChange={(event) => {
+                  setBank(event.target.value);
+                }}
+              />
+            ) : (
+              <Select
+                id={`${id}-bank`}
+                value={bank}
+                aria-invalid={errors.bank ? true : undefined}
+                onChange={(event) => {
+                  setBank(event.target.value);
+                }}
+              >
+                <option value="" disabled>
+                  {t("bankChoose")}
+                </option>
+                {banks.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </Field>
           <Field id={`${id}-number`} label={t("number")} error={errors.number}>
             <Input

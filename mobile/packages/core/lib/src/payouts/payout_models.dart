@@ -99,6 +99,21 @@ abstract class PayoutAccount with _$PayoutAccount {
       _$PayoutAccountFromJson(json);
 }
 
+/// `PayoutOptionsOut`: what a payout account may be.
+@freezed
+abstract class PayoutChoices with _$PayoutChoices {
+  const factory PayoutChoices({
+    /// False: money cannot be sent to Telebirr now.
+    required bool telebirr,
+
+    /// The banks to choose from; null when any bank may be typed.
+    required List<String>? banks,
+  }) = _PayoutChoices;
+
+  factory PayoutChoices.fromJson(Map<String, Object?> json) =>
+      _$PayoutChoicesFromJson(json);
+}
+
 /// `PayoutSummaryOut`: the balances, the withdrawal rules, the weekly payout
 /// and the payout account.
 @freezed

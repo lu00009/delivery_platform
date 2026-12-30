@@ -73,9 +73,36 @@ How the money customers paid reaches the couriers and merchants who earned it. C
 
 ### Which provider sends the money
 
-`PAYOUT_PROVIDER` chooses how payouts are sent. **This release has one value, `manual`:** finance sends the money outside the app (bank or Telebirr) and records the result in the admin app.
+`PAYOUT_PROVIDER` chooses how payouts are sent:
 
-**Chapa payouts are not in this release.** They are planned as a separate change on top of the `PayoutProvider` interface (`payouts/providers.py`), which says what an automatic provider must do. Chapa's API v2 has `POST /payouts`, a verify call, `GET /payouts/banks` and payout webhook events. It names banks by its own `bank_slug`; the app stores the bank's name only.
+- `manual` (default): finance sends the money outside the app (bank or Telebirr) and records the result in the admin app.
+- `chapa`: the worker sends withdrawals and weekly payouts from our Chapa balance. It needs `CHAPA_SECRET_KEY` and `CHAPA_WEBHOOK_SECRET`. A payout that finance creates in the admin app is still sent by hand.
+
+### Payouts through Chapa
+
+**Before switching it on:**
+
+1. Ask Chapa to enable API transfers for the account. On 2026-12-30 our test account answered "API transfers are disabled for this business", so **no payout has been sent through Chapa yet**, not even in test mode.
+2. Turn on payout events for the webhook from [Setup](#setup).
+3. Keep money in the Chapa balance. Chapa takes its fee for each payout from there too; the app does not record that fee.
+
+**Where money can go:** payees choose their bank from Chapa's list (`GET /payouts/banks`, fetched once a day). Telebirr is offered while it is on that list; it was on 2026-12-30. M-Pesa and CBE Birr are not offered, because the payout account form has no place for them. In test mode only "Test Bank" accepts payouts.
+
+**How one is sent** (`payouts/transfers.py`, every 5 minutes and right after a withdrawal):
+
+1. The payout must fit in Chapa's available balance (`GET /balances`). If not, it stays *Requested* and finance is alerted.
+2. It becomes *Being sent*, then goes to `POST /payouts`, once. If the answer is unclear it is never sent again.
+3. It is *Paid* only when `GET /payouts/{reference}/verify` says `SUCCESS` for exactly our amount, or that plus Chapa's fee. A webhook only makes the worker ask.
+
+| What happens | Result |
+| --- | --- |
+| Chapa refuses the account number (`INVALID_FORMAT`), or says `FAILED` or `REVERSED` | *Failed*: the money returns to the payee's balance, and they are told |
+| Chapa refuses for any other reason, or the bank or amount is outside what it takes | Back to *Requested*, for finance to send by hand; the reason is on the payout |
+| Chapa says `BLOCKED`, `AUTH_NEEDED` or `OTP_NEEDED` | Stays *Being sent*; finance acts in the Chapa dashboard |
+| Chapa still does not know the payout after 10 minutes, or reports another amount | Stays *Being sent*; finance checks the Chapa dashboard, then marks it paid or failed |
+| Chapa reverses a payout already *Paid*, or pays one marked *Failed* | Nothing changes here; finance corrects it by hand |
+
+Except for a plain failure's message to the payee, each of these raises one Sentry alert. **Send by hand** in the admin queue takes a waiting payout away from Chapa. If you switch back to `manual`, use it for the payouts still waiting, and check the Chapa dashboard for those being sent.
 
 ### Balances
 
@@ -138,6 +165,9 @@ The task was written for API v1. The account's key is for v2, so v2's docs win.
 | Phone | `09XXXXXXXX` | International format, `+251…` | As v2 |
 | Callback | `callback_url` queues a verify | Accepted but never called | No callback endpoint |
 | Refund | `POST /v1/refund/{tx_ref}`, states initiated, processing, refunded, reversed | `POST /v2/refunds`, states `PENDING`, `SUCCESS`, `FAILED` | As v2 |
+| Payout | `POST /v1/transfers`, `bank_code` | `POST /v2/payouts`, `bank_slug` | As v2 |
+| Payout approval | An endpoint that approves each transfer, `CHAPA_APPROVAL_SECRET` | Not in v2 | No endpoint and no such variable |
+| Unknown payout | | The docs say HTTP 404; the API answers 400 with `NOT_FOUND` | Both are accepted |
 | What the signature hashes | body, or the secret | `x-chapa-signature`: the body. `chapa-signature`: the secret itself | Accept either hash in either header |
 
 A signature of the secret alone does not prove what the body says. That is acceptable only because every event is checked with Chapa before anything changes. The log line `payment.webhook_received` says which signature matched, for example `x-chapa-signature:body`.
@@ -151,5 +181,7 @@ Chapa's docs do not settle these. Check them in test mode:
 - How often and for how long a failed webhook is sent again.
 - Where to choose who pays Chapa's fee, the customer or us. Look in the dashboard's settings or ask Chapa.
 - Whether live refunds also succeed at once, as they do in test mode, or stay `PENDING` for a while. Both are handled.
+- Everything about payouts after Chapa accepts one: how long it stays `PENDING`, whether the verified `amount` includes the fee, the account number format for Telebirr (we send `2519…`, as in the docs' example), and what Chapa answers when its balance is too low.
+- How Chapa handles a payout that needs approval (`AUTH_NEEDED`, `OTP_NEEDED`), and whether API payouts ever do.
 - What webhooks from Chapa really contain. None has been received yet; the code follows the docs.
 - Limits on the length of customer names, `customization[title]` and `customization[description]`.

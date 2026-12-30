@@ -169,6 +169,7 @@
     "bankName": "ባንክ",
     "bankNameHint": "ለምሳሌ የኢትዮጵያ ንግድ ባንክ",
     "bankInvalid": "የባንኩን ስም ያስገቡ።",
+    "bankChoose": "ባንክዎን ይምረጡ።",
     "number": "የሂሳብ ቁጥር",
     "numberInvalid": "ከ6 እስከ 30 አሃዞች ይጠቀሙ።",
     "phone": "የቴሌብር ስልክ ቁጥር",

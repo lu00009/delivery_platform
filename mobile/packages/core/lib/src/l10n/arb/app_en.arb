@@ -2245,6 +2245,8 @@
   "@payoutBankNameHint": {},
   "payoutBankNameInvalid": "Enter the bank's name.",
   "@payoutBankNameInvalid": {},
+  "payoutBankChoose": "Choose your bank.",
+  "@payoutBankChoose": {},
   "payoutAccountNumber": "Account number",
   "@payoutAccountNumber": {},
   "payoutAccountNumberInvalid": "Use 6 to 30 digits.",

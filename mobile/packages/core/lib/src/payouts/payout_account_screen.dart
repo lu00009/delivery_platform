@@ -54,16 +54,22 @@ class PayoutAccountScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = payoutSummaryProvider(merchantId);
+    final choices = payoutChoicesProvider(merchantId);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.payoutAccountTitle)),
       body: ConnectivityBanner(
         child: AsyncValueView<PayoutSummary>(
           value: ref.watch(provider),
           onRetry: () => ref.invalidate(provider),
-          data: (s) => _AccountForm(
-            merchantId: merchantId,
-            payeeName: s.payoutAccount?.expectedName ?? payeeName,
-            summary: s,
+          data: (s) => AsyncValueView<PayoutChoices>(
+            value: ref.watch(choices),
+            onRetry: () => ref.invalidate(choices),
+            data: (c) => _AccountForm(
+              merchantId: merchantId,
+              payeeName: s.payoutAccount?.expectedName ?? payeeName,
+              summary: s,
+              choices: c,
+            ),
           ),
         ),
       ),
@@ -76,11 +82,13 @@ class _AccountForm extends ConsumerStatefulWidget {
     required this.merchantId,
     required this.payeeName,
     required this.summary,
+    required this.choices,
   });
 
   final PayeeId merchantId;
   final String payeeName;
   final PayoutSummary summary;
+  final PayoutChoices choices;
 
   @override
   ConsumerState<_AccountForm> createState() => _AccountFormState();
@@ -88,14 +96,21 @@ class _AccountForm extends ConsumerStatefulWidget {
 
 class _AccountFormState extends ConsumerState<_AccountForm> {
   late final PayoutAccount? _initial = widget.summary.payoutAccount;
-  late PayoutMethod _method = switch (_initial?.method) {
-    PayoutMethod.bankTransfer => PayoutMethod.bankTransfer,
-    _ => PayoutMethod.telebirr,
-  };
+  late PayoutMethod _method =
+      !widget.choices.telebirr || _initial?.method == PayoutMethod.bankTransfer
+      ? PayoutMethod.bankTransfer
+      : PayoutMethod.telebirr;
   late final _holder = TextEditingController(
     text: _initial?.accountHolderName ?? widget.payeeName,
   );
-  late final _bank = TextEditingController(text: _initial?.bankName);
+  late final List<String>? _banks = widget.choices.banks;
+
+  /// A bank typed before there was a list must be chosen from it now.
+  late final _bank = TextEditingController(
+    text: _banks?.contains(_initial?.bankName) ?? true
+        ? _initial?.bankName
+        : null,
+  );
   late final _number = TextEditingController(text: _initial?.accountNumber);
   late final _phone = TextEditingController(text: _initial?.telebirrPhone);
 
@@ -122,7 +137,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
 
   String? _bankError(CoreLocalizations l) =>
       !_telebirr && _bank.text.trim().length < 2
-      ? l.payoutBankNameInvalid
+      ? (_banks == null ? l.payoutBankNameInvalid : l.payoutBankChoose)
       : null;
 
   String? _numberError(CoreLocalizations l) =>
@@ -251,7 +266,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           runSpacing: AdamaGoSpace.s8,
           children: [
             for (final (method, label, icon) in [
-              (PayoutMethod.telebirr, l.payoutMethodTelebirr, AgIcons.phone),
+              if (widget.choices.telebirr)
+                (PayoutMethod.telebirr, l.payoutMethodTelebirr, AgIcons.phone),
               (PayoutMethod.bankTransfer, l.payoutMethodBank, AgIcons.bank),
             ])
               AgChip(
@@ -287,15 +303,25 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
             onChanged: (_) => setState(() {}),
           )
         else ...[
-          AgTextField(
-            label: l.payoutBankName,
-            controller: _bank,
-            hint: l.payoutBankNameHint,
-            error: shown(_bankError(l)),
-            textInputAction: TextInputAction.next,
-            maxLength: 100,
-            onChanged: (_) => setState(() {}),
-          ),
+          if (_banks case final banks?)
+            AgSelectField(
+              label: l.payoutBankName,
+              hint: l.payoutBankChoose,
+              options: banks,
+              value: _bank.text.isEmpty ? null : _bank.text,
+              error: shown(_bankError(l)),
+              onChanged: (bank) => setState(() => _bank.text = bank),
+            )
+          else
+            AgTextField(
+              label: l.payoutBankName,
+              controller: _bank,
+              hint: l.payoutBankNameHint,
+              error: shown(_bankError(l)),
+              textInputAction: TextInputAction.next,
+              maxLength: 100,
+              onChanged: (_) => setState(() {}),
+            ),
           const SizedBox(height: AdamaGoSpace.s16),
           AgTextField(
             label: l.payoutAccountNumber,

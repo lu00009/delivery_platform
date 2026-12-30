@@ -63,6 +63,10 @@ void main() {
               },
               final p when p.endsWith('payout-account') =>
                 _summaryJson['payout_account'],
+              'payout-options' => {
+                'telebirr': false,
+                'banks': ['Awash Bank'],
+              },
               final p when p.endsWith('/payouts') => {
                 'items': [_payoutJson],
                 'page': 1,
@@ -125,6 +129,13 @@ void main() {
       sent.any((o) => o.queryParameters.containsKey('merchant_id')),
       false,
     );
+  });
+
+  test('what a payout account may be', () async {
+    final choices = await api(merchantId: 'm1').choices();
+    expect(choices.telebirr, false);
+    expect(choices.banks, ['Awash Bank']);
+    expect(sent.single.path, 'payout-options');
   });
 
   test("an owner's calls name the store", () async {

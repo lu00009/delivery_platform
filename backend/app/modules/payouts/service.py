@@ -9,7 +9,8 @@ A payout is asked for by an admin (``create_payout``), by the payee
 (``withdrawals.withdraw``) or by the weekly job (``withdrawals.run_weekly``);
 all three go through ``request``. With the ``manual`` provider finance then
 sends the money outside the app and marks the payout paid with its reference,
-or failed. An automatic provider ends in ``confirm_paid`` or ``fail``.
+or failed. An automatic provider (``transfers.py``) ends in ``confirm_paid``
+or ``fail``, or gives the payout back with ``hand_over``.
 
 A party's money is counted once: requesting a payout takes its amount out of
 the ledger balance at once (``payout_reserve``), and ``paid``, ``failed`` or
@@ -52,6 +53,7 @@ from app.modules.payouts.models import (
     PayoutKind,
     PayoutMethod,
     PayoutPartyType,
+    PayoutProviderName,
     PayoutStatus,
     PayoutStatusHistory,
 )
@@ -91,6 +93,7 @@ def payout_out(payout: Payout) -> PayoutOut:
         kind=payout.kind,
         batch_id=payout.batch_id,
         provider=payout.provider,
+        provider_status=payout.provider_status,
         amount_santim=payout.amount_santim,
         fee_santim=payout.fee_santim,
         send_santim=payout.amount_santim - payout.fee_santim,
@@ -304,6 +307,28 @@ async def start(
     return payout
 
 
+async def lock_for_provider(session: AsyncSession, payout_id: uuid.UUID) -> Payout:
+    """The payout locked, whatever its status, to apply a provider's answer."""
+    payout, _ = await _lock_payout(session, payout_id, tuple(PayoutStatus))
+    return payout
+
+
+async def hand_over(
+    session: AsyncSession, payout_id: uuid.UUID, reason: str, now: datetime
+) -> Payout:
+    """The provider cannot send it, and has not: finance does, by hand. Stays reserved."""
+    payout, _ = await _lock_payout(session, payout_id, OPEN_PAYOUT_STATUSES)
+    before = payout.status
+    payout.status = PayoutStatus.REQUESTED
+    payout.processing_at = None
+    payout.provider = PayoutProviderName.MANUAL.value
+    payout.provider_status = None
+    payout.note = reason
+    await repository.save(session)
+    await _add_history(session, payout, before, None, reason)
+    return payout
+
+
 async def _pay(
     session: AsyncSession,
     payout: Payout,
@@ -415,6 +440,9 @@ async def start_by_admin(
     session: AsyncSession, actor: AdminActor, payout_id: uuid.UUID, now: datetime
 ) -> PayoutOut:
     payout = await start(session, payout_id, now, actor_user_id=actor.user.id)
+    # Finance sends it: no provider must.
+    payout.provider = PayoutProviderName.MANUAL.value
+    payout.provider_status = None
     await _audit(session, actor, "start", payout, PayoutStatus.REQUESTED)
     return payout_out(payout)
 
@@ -441,6 +469,9 @@ async def mark_paid(
     payout, party = await _lock_payout(session, payout_id, OPEN_PAYOUT_STATUSES)
     await _check_still_owed(session, payout)
     before = payout.status
+    if before == PayoutStatus.REQUESTED:  # no provider was asked to send it
+        payout.provider = PayoutProviderName.MANUAL.value
+        payout.provider_status = None
     await _pay(
         session,
         payout,

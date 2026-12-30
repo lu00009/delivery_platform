@@ -51,6 +51,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.pagination import Page, PageParams
+from app.core.references import short_reference
 from app.db.ids import uuid7
 from app.modules.audit.dependencies import AdminActor
 from app.modules.audit.errors import InvalidDateRange
@@ -117,7 +118,6 @@ from app.modules.users.models import User
 logger = structlog.get_logger(__name__)
 
 IDEMPOTENCY_SCOPE = "payments.initiate"
-_BASE36: Final = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 RECONCILE_AFTER: Final = timedelta(minutes=3)
 PAYMENT_TIMEOUT: Final = timedelta(minutes=30)
 RECONCILE_BATCH_SIZE = 100
@@ -148,18 +148,8 @@ WEBHOOK_HEADERS_KEPT = (
 )
 
 
-def _short_reference(prefix: str, row_id: uuid.UUID) -> str:
-    """``DP-0A1B2C...``: 20 characters, Chapa's limit, from a UUIDv7's 74 random bits and more."""
-    value = row_id.int % 36**17
-    digits = ""
-    for _ in range(17):
-        value, digit = divmod(value, 36)
-        digits = _BASE36[digit] + digits
-    return f"{prefix}-{digits}"
-
-
 def new_tx_ref(payment_id: uuid.UUID) -> str:
-    return _short_reference("DP", payment_id)
+    return short_reference("DP", payment_id)
 
 
 def _is_final(payment: Payment) -> bool:
@@ -828,7 +818,7 @@ async def request_refund(
 
 def refund_reference(refund_id: uuid.UUID) -> str:
     """Our reference of the refund, sent to the provider; unique per refund."""
-    return _short_reference("RF", refund_id)
+    return short_reference("RF", refund_id)
 
 
 async def _refund_processed(
@@ -1301,7 +1291,8 @@ async def process_webhook_event(
         if _is_refund_event(data):
             event.note = await _process_refund_event(session, provider, payment, now)
         elif data.get("webhook_type") == "payout":
-            event.note = "Payouts are not sent through Chapa."
+            # Whatever it says, the worker asks Chapa about that payout.
+            queue.after_commit(session, queue.CHECK_PAYOUT_TASK, event.tx_ref or "")
         elif payment is None:
             event.note = "No payment has this tx_ref."
         else:

@@ -169,6 +169,7 @@
     "bankName": "Bank",
     "bankNameHint": "e.g. Commercial Bank of Ethiopia",
     "bankInvalid": "Enter the bank's name.",
+    "bankChoose": "Choose your bank.",
     "number": "Account number",
     "numberInvalid": "Use 6 to 30 digits.",
     "phone": "Telebirr phone number",

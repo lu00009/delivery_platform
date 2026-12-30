@@ -73,6 +73,13 @@ class PayoutApi {
     Payout.fromJson,
   );
 
+  /// `GET /payout-options`: the banks to choose from, and whether Telebirr is
+  /// offered.
+  Future<PayoutChoices> choices() => callApi(
+    () => _dio.get<Map<String, Object?>>('payout-options'),
+    PayoutChoices.fromJson,
+  );
+
   /// `POST …/payout-account/otp`: texts the payee the code that confirms a
   /// change of the account. 429 `RATE_LIMITED`; 403 `PHONE_REQUIRED`.
   Future<OtpRequestResult> requestAccountCode() => callApi(
@@ -83,7 +90,7 @@ class PayoutApi {
   /// `PUT …/payout-account`: enters or replaces it. A bank account sends
   /// [bankName] and [accountNumber], Telebirr [telebirrPhone]. 409
   /// `PAYOUT_OTP_REQUIRED` without a needed [otpCode]; 422 `INVALID_PHONE`,
-  /// `OTP_INVALID`, `OTP_EXPIRED`.
+  /// `OTP_INVALID`, `OTP_EXPIRED`, `PAYOUT_DESTINATION_UNSUPPORTED`.
   Future<PayoutAccount> saveAccount({
     required PayoutMethod method,
     required String accountHolderName,

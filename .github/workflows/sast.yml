@@ -15,8 +15,11 @@ on:
   schedule:
     - cron: "17 3 * * 1" # Mondays 03:17 UTC: picks up new registry rules
 
+# A new push to a pull request replaces its older run. On main every commit keeps its
+# own run: Render deploys only commits whose checks passed, so a cancelled run would
+# leave that commit's changes undeployed.
 concurrency:
-  group: sast-${{ github.head_ref || github.ref }}
+  group: sast-${{ github.head_ref || github.sha }}
   cancel-in-progress: true
 
 permissions:

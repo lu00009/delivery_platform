@@ -16,11 +16,13 @@ Chapa's older API v1 ([developer.chapa.co](https://developer.chapa.co), keys `CH
 | `CHAPA_SECRET_KEY` | the private key |
 | `CHAPA_WEBHOOK_SECRET` | the webhook secret from step 2 |
 | `CHAPA_BASE_URL` | leave at `https://api.chapa.global/v2` |
-| `PAYMENT_RETURN_URL` | `https://<customer-web>/checkout/return` (Chapa refuses anything but HTTPS, also in test mode) |
+| `PAYMENT_RETURN_URL` | optional: `https://<customer-web>/checkout/return` (Chapa refuses anything but HTTPS, also in test mode) |
 
 The API refuses to start with `ENV=prod` and `PAYMENT_PROVIDER=fake` or a test key, and with `ENV=staging` and a live key.
 
-`PAYMENT_RETURN_URL` serves both clients. The website's page polls the payment's status. The mobile app polls by itself when the customer comes back to it, so it needs no deep link.
+`PAYMENT_RETURN_URL` is only for payments made on the website: its page polls the payment's status. Without it, website customers stay on Chapa's receipt.
+
+Customers of the mobile app always stay on Chapa's receipt. They close it and are back in the app, which then polls the status by itself. The app asks for this with `return_to: app` on `POST /payments/initiate`.
 
 Chapa cannot reach a computer behind a router. Without a webhook, a payment is confirmed by the reconciliation job, 3 to 5 minutes after it started.
 

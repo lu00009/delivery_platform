@@ -231,11 +231,15 @@ def test_fake_google_provider_allowed_in_dev() -> None:
 
 @pytest.mark.parametrize(
     "missing",
-    ["chapa_secret_key", "chapa_webhook_secret", "payment_return_url"],
+    ["chapa_secret_key", "chapa_webhook_secret"],
 )
 def test_chapa_provider_requires_its_settings(missing: str) -> None:
     with pytest.raises(ValidationError, match=missing.upper()):
         make_settings(**{missing: ""})
+
+
+def test_payment_return_url_is_optional() -> None:
+    assert make_settings(payment_return_url="").payment_return_url is None
 
 
 @pytest.mark.parametrize("missing", ["chapa_secret_key", "chapa_webhook_secret"])

@@ -10965,6 +10965,11 @@ export interface components {
              * @description A parcel of yours in pending_payment (AdamaGo Send).
              */
             parcel_id?: string | null;
+            /**
+             * @description web: the provider sends the customer to the website's return page. app: the customer stays on the provider's receipt and closes it to be back in the app. An attempt that is already open keeps its own.
+             * @default web
+             */
+            return_to: components["schemas"]["ReturnTo"];
         };
         /** PaymentInitiateOut */
         PaymentInitiateOut: {
@@ -12495,6 +12500,12 @@ export interface components {
          * @enum {string}
          */
         ReportKind: "sales" | "merchants" | "couriers" | "cancellations" | "commission" | "settlement";
+        /**
+         * ReturnTo
+         * @description Where the customer goes after paying.
+         * @enum {string}
+         */
+        ReturnTo: "web" | "app";
         /**
          * ReverseOut
          * @description ``name`` and ``source`` are null when nothing is known about the point.

@@ -55,7 +55,7 @@ export function PaymentReturn() {
       const payment = await unwrap(
         browserApi.POST("/api/v1/payments/initiate", {
           params: { header: { "Idempotency-Key": newIdempotencyKey() } },
-          body: { checkout_group_id: current.checkoutGroupId },
+          body: { checkout_group_id: current.checkoutGroupId, return_to: "web" },
         }),
       );
       savePendingPayment({ ...current, paymentId: payment.payment_id });

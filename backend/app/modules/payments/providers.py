@@ -104,8 +104,14 @@ class PaymentProvider(Protocol):
         """True: refunds are sent by a worker after the request's transaction commits."""
         ...
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
-        """Register the payment with the provider and return its checkout URL. Never retried."""
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
+        """Register the payment with the provider and return its checkout URL. Never retried.
+
+        ``to_app``: the customer pays from the app. They stay on the provider's receipt and
+        close it themselves, so no return URL is sent.
+        """
         ...
 
     async def verify(self, tx_ref: str) -> VerifyResult:
@@ -300,7 +306,9 @@ class ChapaProvider:
     def refunds_in_background(self) -> bool:
         return True
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
         parcel = payment.parcel_id is not None
         target = "parcel_id" if parcel else "checkout_group_id"
         body: dict[str, Any] = {
@@ -315,7 +323,7 @@ class ChapaProvider:
         }
         if details := _customer_fields(customer):
             body["customer"] = details
-        if self._return_url:
+        if self._return_url and not to_app:
             body["return_url"] = self._return_url
         try:
             async with self._chapa.http() as client:
@@ -495,7 +503,9 @@ class FakeProvider:
     async def _store(self, tx_ref: str, state: dict[str, Any]) -> None:
         await self._redis.set(self._key(tx_ref), json.dumps(state), ex=FAKE_TTL_SECONDS)
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
         await self._store(
             payment.tx_ref, {"status": "pending", "amount_santim": payment.amount_santim}
         )

@@ -163,6 +163,19 @@ async def test_chapa_initialize_sends_santim_and_the_customer(chapa: ChapaProvid
 
 
 @respx.mock
+async def test_chapa_keeps_the_apps_customers_on_its_receipt(chapa: ChapaProvider) -> None:
+    route = respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
+        200,
+        json={"status": "success", "data": {"checkout_url": "https://checkout.chapa.global/CHabc"}},
+    )
+
+    await chapa.initialize(_payment(), _customer(), to_app=True)
+
+    sent = json.loads(route.calls.last.request.content)
+    assert "return_url" not in sent
+
+
+@respx.mock
 @pytest.mark.parametrize("phone", [None, "+25191122334", "+251111223344", "0911223344"])
 async def test_chapa_initialize_omits_what_is_unknown_or_invalid(
     chapa: ChapaProvider, phone: str | None

@@ -83,8 +83,9 @@ class Settings(BaseSettings):
     public_api_base_url: str = "http://localhost:8000"
     # The recipient's parcel tracking link is "<this>/<token>" (customer-web's page).
     parcel_tracking_url_base: str = "http://localhost:3000/track"
-    # Where the provider sends the customer after paying (the app or web page,
-    # which then polls GET /payments/{id}/status). Required for chapa.
+    # The website page the provider opens after a payment made on the website (it then
+    # polls GET /payments/{id}/status). None: customers stay on the provider's receipt,
+    # as they always do when paying in the app.
     payment_return_url: str | None = None
     chapa_base_url: str = "https://api.chapa.global/v2"
     chapa_secret_key: SecretStr | None = None
@@ -205,7 +206,6 @@ class Settings(BaseSettings):
                 for name in (
                     "chapa_secret_key",
                     "chapa_webhook_secret",
-                    "payment_return_url",
                 )
                 if getattr(self, name) is None
             ]

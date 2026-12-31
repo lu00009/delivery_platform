@@ -1,5 +1,6 @@
 """POST /payments/initiate and GET /payments/{id}/status."""
 
+import json
 import re
 from collections.abc import Callable
 
@@ -67,6 +68,51 @@ async def test_initiate_returns_a_checkout_url(
     assert body["checkout_url"] == f"http://api.test/api/v1/payments/fake/{body['tx_ref']}"
     payment = await db_session.get_one(Payment, body["payment_id"])
     assert payment.checkout_group_id == checkout.group.id
+
+
+@pytest.mark.parametrize(
+    ("extra", "return_url"),
+    [
+        ({}, "https://app.test/payments/return"),
+        ({"return_to": "web"}, "https://app.test/payments/return"),
+        ({"return_to": "app"}, None),
+    ],
+)
+@respx.mock
+async def test_initiate_tells_the_provider_where_to_return(
+    client: AsyncClient,
+    use_chapa: ChapaProvider,
+    checkout: Checkout,
+    headers: dict[str, str],
+    extra: dict[str, str],
+    return_url: str | None,
+) -> None:
+    route = respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
+        200, json={"status": "success", "data": {"checkout_url": "https://chapa.test/x"}}
+    )
+
+    response = await client.post(
+        INITIATE_URL,
+        json={"checkout_group_id": str(checkout.group.id), **extra},
+        headers={**headers, **_key()},
+    )
+
+    assert response.status_code == 200, response.text
+    sent = json.loads(route.calls.last.request.content)
+    assert sent.get("return_url") == return_url
+
+
+async def test_initiate_refuses_an_unknown_return_target(
+    client: AsyncClient, checkout: Checkout, headers: dict[str, str]
+) -> None:
+    response = await client.post(
+        INITIATE_URL,
+        json={"checkout_group_id": str(checkout.group.id), "return_to": "https://evil.example"},
+        headers={**headers, **_key()},
+    )
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_FAILED"
 
 
 async def test_initiate_reuses_the_open_payment(

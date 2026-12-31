@@ -51,6 +51,9 @@ class PaymentApi {
 
   final Dio _dio;
 
+  /// After paying, the customer closes the provider's receipt themselves.
+  static const _returnTo = 'app';
+
   /// `POST /payments/initiate`: the provider's checkout URL. An open attempt
   /// is returned again; after a failed one a new attempt starts. Use one
   /// [idempotencyKey] per attempt, the same one when retrying it.
@@ -60,7 +63,7 @@ class PaymentApi {
   }) => callApi(
     () => _dio.post<Map<String, Object?>>(
       'payments/initiate',
-      data: {'checkout_group_id': checkoutGroupId},
+      data: {'checkout_group_id': checkoutGroupId, 'return_to': _returnTo},
       options: Options(headers: {'Idempotency-Key': idempotencyKey}),
     ),
     PaymentSession.fromJson,
@@ -74,7 +77,7 @@ class PaymentApi {
   }) => callApi(
     () => _dio.post<Map<String, Object?>>(
       'payments/initiate',
-      data: {'parcel_id': parcelId},
+      data: {'parcel_id': parcelId, 'return_to': _returnTo},
       options: Options(headers: {'Idempotency-Key': idempotencyKey}),
     ),
     PaymentSession.fromJson,

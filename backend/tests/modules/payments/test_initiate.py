@@ -3,17 +3,20 @@
 import json
 import re
 from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 import respx
 from httpx import AsyncClient, Response
+from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.ids import uuid7
 from app.modules.orders import state_machine
 from app.modules.orders.models import OrderStatus
-from app.modules.payments.models import Payment
+from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.payments.providers import ChapaProvider
 from app.modules.users.models import User, UserRole
 from tests.factories import UserFactory
@@ -275,6 +278,39 @@ async def test_status_is_read_only_and_not_final_while_open(
     assert body["is_final"] is False
     assert body["paid_at"] is None
     assert body["amount_santim"] == GROUP_TOTAL
+
+
+async def test_polling_an_open_payment_asks_the_provider_at_most_every_few_seconds(
+    client: AsyncClient,
+    payment: Payment,
+    headers: dict[str, str],
+    redis: Redis,
+    queued: list[tuple[str, tuple[Any, ...]]],
+) -> None:
+    queued.clear()
+    for _ in range(3):
+        assert (await client.get(status_url(payment.id), headers=headers)).status_code == 200
+
+    assert queued == [("payments.verify_payment", (str(payment.id),))]
+    assert 0 < await redis.ttl(f"payments:verify:{payment.id}") <= 5
+
+
+async def test_polling_a_finished_payment_asks_nobody(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    payment: Payment,
+    headers: dict[str, str],
+    queued: list[tuple[str, tuple[Any, ...]]],
+) -> None:
+    payment.status = PaymentStatus.SUCCEEDED
+    payment.paid_at = datetime.now(UTC)
+    await db_session.flush()
+    queued.clear()
+
+    response = await client.get(status_url(payment.id), headers=headers)
+
+    assert response.json()["is_final"] is True
+    assert queued == []
 
 
 async def test_status_of_another_customers_payment_is_not_found(

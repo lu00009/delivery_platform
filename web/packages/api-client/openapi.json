@@ -10184,7 +10184,7 @@
           "payments"
         ],
         "summary": "Payment Status",
-        "description": "Poll after the checkout page redirects back; the redirect itself proves nothing.\n\nThe payment becomes ``succeeded`` only after the server verified it with\nthe provider. Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.",
+        "description": "Poll after the checkout page redirects back; the redirect itself proves nothing.\n\nThe payment becomes ``succeeded`` only after the server verified it with\nthe provider; while it is open, polling makes a worker ask the provider\n(at most every 5 s). Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.",
         "operationId": "payment_status_api_v1_payments__payment_id__status_get",
         "security": [
           {

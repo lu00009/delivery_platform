@@ -190,7 +190,7 @@ class BuildTest(unittest.TestCase):
         self.assertIn('[data-theme="dark"] {', css)
         self.assertIn("@media (prefers-color-scheme: dark)", css)
         self.assertIn(':root:not([data-theme="light"])', css)
-        self.assertEqual(css.count("--ag-color-primary: #10B981;"), 2)
+        self.assertEqual(css.count("--ag-color-primary: #34D399;"), 2)
         self.assertIn(":lang(am)", css)
 
     def test_tailwind_uses_css_variables(self) -> None:

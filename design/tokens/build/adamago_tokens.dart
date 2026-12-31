@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source: design/tokens/adamago.json
 // Regenerate: python3 design/tokens/scripts/build_tokens.py (or: make tokens)
-// AdamaGo tokens 4.0.0.
+// AdamaGo tokens 4.1.0.
 
 import 'package:flutter/material.dart';
 
@@ -131,29 +131,29 @@ class AdamaGoColors extends ThemeExtension<AdamaGoColors> {
   );
 
   static const AdamaGoColors dark = AdamaGoColors(
-    primary: Color(0xFF10B981),
-    action: Color(0xFF10B981),
+    primary: Color(0xFF34D399),
+    action: Color(0xFF34D399),
     onAction: Color(0xFF0F172A),
-    actionPressed: Color(0xFF34D399),
-    primarySoft: Color(0xFF064E3B),
-    onPrimarySoft: Color(0xFFF1F5F9),
+    actionPressed: Color(0xFF6EE7B7),
+    primarySoft: Color(0xFF065F46),
+    onPrimarySoft: Color(0xFFF8FAFC),
     accent: Color(0xFFFB923C),
     onAccent: Color(0xFF0F172A),
-    accentText: Color(0xFFFB923C),
-    bg: Color(0xFF0F172A),
-    surface: Color(0xFF1E293B),
-    surface2: Color(0xFF334155),
-    border: Color(0xFF334155),
-    borderStrong: Color(0xFF475569),
-    text: Color(0xFFF1F5F9),
-    textSecondary: Color(0xFF94A3B8),
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    error: Color(0xFFF87171),
-    info: Color(0xFF60A5FA),
+    accentText: Color(0xFFFDBA74),
+    bg: Color(0xFF1E293B),
+    surface: Color(0xFF2C3A4F),
+    surface2: Color(0xFF3D4D65),
+    border: Color(0xFF46566E),
+    borderStrong: Color(0xFF64748B),
+    text: Color(0xFFF8FAFC),
+    textSecondary: Color(0xFFB6C2D1),
+    success: Color(0xFF6EE7B7),
+    warning: Color(0xFFFCD34D),
+    error: Color(0xFFFCA5A5),
+    info: Color(0xFF93C5FD),
     iconLine: Color(0xFF0F172A),
-    iconBg: Color(0xFF10B981),
-    iconSelectedBg: Color(0xFF047857),
+    iconBg: Color(0xFF34D399),
+    iconSelectedBg: Color(0xFF059669),
   );
 
   /// The tokens of the current theme, falling back to [light] or [dark]

@@ -1,16 +1,16 @@
 {
   "$description": "AdamaGo design tokens. Single source of truth for colors, type, spacing, radius and shadow. Edit this file, then run `make tokens` (see design/README.md). Pixel values are logical pixels (dp in Flutter, CSS px on the web).",
   "name": "AdamaGo",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "color": {
     "primary": {
       "light": "#059669",
-      "dark": "#10B981",
+      "dark": "#34D399",
       "usage": "Active tab icon, live tracking line, progress, map route, app icon; as text only at 24 px and larger. Never small white text on it."
     },
     "action": {
       "light": "#047857",
-      "dark": "#10B981",
+      "dark": "#34D399",
       "usage": "Primary button fill; links, focus ring and the selected state of controls."
     },
     "on-action": {
@@ -20,17 +20,17 @@
     },
     "action-pressed": {
       "light": "#065F46",
-      "dark": "#34D399",
+      "dark": "#6EE7B7",
       "usage": "Pressed and hovered primary button."
     },
     "primary-soft": {
       "light": "#ECFDF5",
-      "dark": "#064E3B",
+      "dark": "#065F46",
       "usage": "Selected chips and options. Background only, never for navigation."
     },
     "on-primary-soft": {
       "light": "#065F46",
-      "dark": "#F1F5F9",
+      "dark": "#F8FAFC",
       "usage": "Label and check icon on primary-soft."
     },
     "accent": {
@@ -45,62 +45,62 @@
     },
     "accent-text": {
       "light": "#C2410C",
-      "dark": "#FB923C",
+      "dark": "#FDBA74",
       "usage": "Tangerine text at any size, e.g. a deal price."
     },
     "bg": {
       "light": "#F8FAFC",
-      "dark": "#0F172A",
+      "dark": "#1E293B",
       "usage": "App and page background (the gray canvas)."
     },
     "surface": {
       "light": "#FFFFFF",
-      "dark": "#1E293B",
+      "dark": "#2C3A4F",
       "usage": "Cards, sheets, inputs."
     },
     "surface-2": {
       "light": "#F1F5F9",
-      "dark": "#334155",
+      "dark": "#3D4D65",
       "usage": "Grouped sections, raised sections, skeletons."
     },
     "border": {
       "light": "#E2E8F0",
-      "dark": "#334155",
+      "dark": "#46566E",
       "usage": "Dividers, cards and tables. Decorative only, never the only sign of focus or state."
     },
     "border-strong": {
       "light": "#CBD5E1",
-      "dark": "#475569",
+      "dark": "#64748B",
       "usage": "Outline of inputs, selects and secondary buttons, and of a card under the pointer. Decorative only."
     },
     "text": {
       "light": "#0F172A",
-      "dark": "#F1F5F9",
+      "dark": "#F8FAFC",
       "usage": "Headings, body text, prices and everyday icons."
     },
     "text-secondary": {
       "light": "#475569",
-      "dark": "#94A3B8",
+      "dark": "#B6C2D1",
       "usage": "Captions, meta, placeholders, inactive tab labels. On bg and surface only."
     },
     "success": {
       "light": "#047857",
-      "dark": "#34D399",
+      "dark": "#6EE7B7",
       "usage": "Delivered, paid, open now. Always with a check icon and text."
     },
     "warning": {
       "light": "#B45309",
-      "dark": "#FBBF24",
+      "dark": "#FCD34D",
       "usage": "Pending, closing soon, price changed. Always with an icon and text."
     },
     "error": {
       "light": "#B91C1C",
-      "dark": "#F87171",
+      "dark": "#FCA5A5",
       "usage": "Failed, rejected, validation errors, destructive button fill. Always with an icon and text."
     },
     "info": {
       "light": "#1D4ED8",
-      "dark": "#60A5FA",
+      "dark": "#93C5FD",
       "usage": "Neutral notices. Always with an icon and text."
     },
     "icon-line": {
@@ -110,12 +110,12 @@
     },
     "icon-bg": {
       "light": "#059669",
-      "dark": "#10B981",
+      "dark": "#34D399",
       "usage": "The circle behind a line icon on empty and error states: the green of the active tab. Item icons sit on surface-2 instead."
     },
     "icon-selected-bg": {
       "light": "#065F46",
-      "dark": "#047857",
+      "dark": "#059669",
       "usage": "The circle of a selected item icon, with a bold label. On bg only."
     }
   },

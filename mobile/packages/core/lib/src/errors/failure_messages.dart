@@ -24,6 +24,9 @@ extension AppFailureMessage on AppFailure {
 }
 
 String _server(ServerFailure f, CoreLocalizations l) {
+  if (f.isAppOutdated) {
+    return l.errorAppOutdated;
+  }
   switch (f.code) {
     case 'INVALID_COURIER_STATUS':
     case 'COURIER_NOT_AVAILABLE':

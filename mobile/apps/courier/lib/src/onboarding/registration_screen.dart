@@ -11,6 +11,9 @@ import '../widgets/labels.dart';
 final RegExp nationalIdPattern = RegExp(r'^[A-Za-z0-9/ -]{4,50}$');
 final RegExp platePattern = RegExp(r'^[A-Za-z0-9 -]{2,20}$');
 
+/// The text fields of the request that have a place for an error in the form.
+const _fields = {'full_name', 'national_id_number', 'plate_number'};
+
 /// The courier's details: creates the profile (`POST /couriers/me`) or
 /// changes it (`PATCH /couriers/me`, while draft or rejected).
 ///
@@ -38,6 +41,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   bool _saving = false;
   AppFailure? _failure;
 
+  /// Fields the server refused; one is cleared when the courier changes it.
+  Set<String> _refused = const {};
+
   @override
   void dispose() {
     _name.dispose();
@@ -47,20 +53,33 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   }
 
   String? get _nameError =>
-      _name.text.trim().isEmpty ? context.l10n.courierFullNameRequired : null;
+      _name.text.trim().isEmpty || _refused.contains('full_name')
+      ? context.l10n.courierFullNameRequired
+      : null;
+
+  String? get _vehicleError =>
+      _vehicle == null ? context.l10n.courierVehicleRequired : null;
 
   String? get _nationalIdError {
     final v = _nationalId.text.trim();
-    return v.isNotEmpty && !nationalIdPattern.hasMatch(v)
+    if (v.isEmpty) {
+      return context.l10n.courierNationalIdRequired;
+    }
+    return !nationalIdPattern.hasMatch(v) ||
+            _refused.contains('national_id_number')
         ? context.l10n.courierNationalIdInvalid
         : null;
   }
 
   String? get _plateError {
     final v = _plate.text.trim();
-    return _vehicle?.isMotor == true &&
-            v.isNotEmpty &&
-            !platePattern.hasMatch(v)
+    if (_vehicle?.isMotor != true) {
+      return null;
+    }
+    if (v.isEmpty) {
+      return context.l10n.courierPlateRequired;
+    }
+    return !platePattern.hasMatch(v) || _refused.contains('plate_number')
         ? context.l10n.courierPlateInvalid
         : null;
   }
@@ -69,7 +88,12 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       _nameError == null &&
       _nationalIdError == null &&
       _plateError == null &&
-      _vehicle != null;
+      _vehicleError == null;
+
+  void _changed(String field) => setState(() {
+    _refused = _refused.difference({field});
+    _failure = null;
+  });
 
   Future<void> _save() async {
     setState(() => _showErrors = true);
@@ -107,7 +131,12 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         // Created on an earlier try whose answer was lost: load it.
         await ref.read(courierProfileProvider.notifier).refresh();
       } else if (mounted) {
-        setState(() => _failure = f);
+        setState(() {
+          _failure = f;
+          if (f is ServerFailure && !f.isAppOutdated) {
+            _refused = f.invalidFields.intersection(_fields);
+          }
+        });
       }
     } finally {
       if (mounted) {
@@ -121,6 +150,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     final l = context.l10n;
     final failure = _failure;
     final vehicle = _vehicle;
+    // What is wrong with each field is said below it.
+    final problem = _showErrors && !_valid
+        ? l.courierCheckFields
+        : failure?.message(l);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -150,7 +183,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.name],
               maxLength: 200,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _changed('full_name'),
             ),
             const SizedBox(height: AdamaGoSpace.s16),
             Text(l.courierVehicle, style: AdamaGoText.title),
@@ -171,10 +204,22 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                     label: vehicleLabel(l, v),
                     icon: vehicleIcon(v),
                     selected: vehicle == v,
-                    onSelected: (_) => setState(() => _vehicle = v),
+                    onSelected: (_) {
+                      _vehicle = v;
+                      _changed('vehicle_type');
+                    },
                   ),
               ],
             ),
+            if (_showErrors && _vehicleError != null) ...[
+              const SizedBox(height: AdamaGoSpace.s8),
+              Text(
+                _vehicleError!,
+                style: AdamaGoText.caption.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ],
             const SizedBox(height: AdamaGoSpace.s16),
             AgTextField(
               label: l.courierNationalId,
@@ -182,7 +227,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               error: _showErrors ? _nationalIdError : null,
               textInputAction: TextInputAction.next,
               maxLength: 50,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _changed('national_id_number'),
             ),
             if (vehicle?.isMotor ?? false) ...[
               const SizedBox(height: AdamaGoSpace.s16),
@@ -191,19 +236,19 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 controller: _plate,
                 error: _showErrors ? _plateError : null,
                 maxLength: 20,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => _changed('plate_number'),
               ),
             ],
-            if (failure != null) ...[
+            if (problem != null) ...[
               const SizedBox(height: AdamaGoSpace.s16),
-              AgBanner(message: failure.message(l), tone: StatusTone.error),
+              AgBanner(message: problem, tone: StatusTone.error),
             ],
             const SizedBox(height: AdamaGoSpace.s24),
             AgButton(
               label: widget.profile == null ? l.commonContinue : l.commonSave,
               loading: _saving,
               size: AgButtonSize.large,
-              onPressed: _saving || (_showErrors && !_valid) ? null : _save,
+              onPressed: _saving ? null : _save,
             ),
           ],
         ),

@@ -204,6 +204,8 @@ void main() {
       );
       await tester.tap(find.text('Car'));
       await tester.pumpAndSettle();
+      await tester.enterText(field('Plate number'), 'AA 3 12345');
+      await tester.pumpAndSettle();
       final save = find.text('Save');
       await tester.scrollUntilVisible(
         save,
@@ -297,6 +299,106 @@ void main() {
       expect(api.calls, contains('create:Chaltu Abdi:motorbike:AA 3 12345'));
       // The gate moves on to the documents.
       expect(find.text('Your application'), findsOneWidget);
+    });
+
+    /// Sends a complete form that the server refuses with [errors].
+    Future<void> sendRefused(
+      WidgetTester tester,
+      List<Map<String, Object?>> errors,
+    ) async {
+      final api = FakeCourierApi();
+      await pumpCourier(
+        tester,
+        const CourierGate(),
+        await courierOverrides(api: api, now: now),
+      );
+      await tester.enterText(field('Full name'), 'Chaltu Abdi');
+      await tester.tap(find.text('Motorbike'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('National ID number'), 'AA123456');
+      await tester.enterText(field('Plate number'), 'AA 3 12345');
+      await tester.pumpAndSettle();
+      api.failNext = ServerFailure(
+        statusCode: 422,
+        code: 'VALIDATION_ERROR',
+        details: {'errors': errors},
+      );
+      final list = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Continue'),
+        200,
+        scrollable: list,
+      );
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('says what is missing in each field', (tester) async {
+      final api = FakeCourierApi();
+      await pumpCourier(
+        tester,
+        const CourierGate(),
+        await courierOverrides(api: api, now: now),
+      );
+      await tester.enterText(field('Full name'), 'Chaltu Abdi');
+      final list = find.byType(Scrollable).first;
+      final go = find.text('Continue');
+      await tester.scrollUntilVisible(go, 200, scrollable: list);
+      await tester.tap(go);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose how you deliver.'), findsOneWidget);
+      expect(find.text('Enter your national ID number.'), findsOneWidget);
+      expect(
+        find.text('Please check the fields marked in red.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Motorbike'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose how you deliver.'), findsNothing);
+      expect(
+        find.text('Enter the plate number of your vehicle.'),
+        findsOneWidget,
+      );
+      expect(api.calls.where((c) => c.startsWith('create')), isEmpty);
+    });
+
+    testWidgets('marks the field the server refused until it is changed', (
+      tester,
+    ) async {
+      await sendRefused(tester, [
+        {
+          'loc': ['body', 'plate_number'],
+          'type': 'string_pattern_mismatch',
+        },
+      ]);
+      const plateError = 'Use 2 to 20 letters, digits, spaces or -.';
+      expect(find.text(plateError), findsOneWidget);
+      expect(
+        find.text('Please check the fields marked in red.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(field('Plate number'), 'AA 3 54321');
+      await tester.pumpAndSettle();
+      expect(find.text(plateError), findsNothing);
+      expect(find.text('Please check the fields marked in red.'), findsNothing);
+    });
+
+    testWidgets('an app older than the server asks for an update', (
+      tester,
+    ) async {
+      await sendRefused(tester, [
+        {
+          'loc': ['body', 'insurance_policy_number'],
+          'type': 'extra_forbidden',
+        },
+      ]);
+      expect(
+        find.text('This app is out of date. Please update it, then try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Please check the fields marked in red.'), findsNothing);
     });
   });
 

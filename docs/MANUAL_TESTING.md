@@ -178,7 +178,7 @@ pnpm --filter @adamago/merchant-portal dev        # merchant    → http://local
 ### 4.2 Courier — mobile app
 
 **New courier registration** (use an unused phone, e.g. `0900000301`)
-- [ ] Sign in → registration form. Plate and insurance (policy number, expiry date) required for a motorbike or car, not for a bicycle.
+- [ ] Sign in → registration form. Plate number required for a motorbike or car, not asked for a bicycle. Leave everything empty and continue → each field says what is missing.
 - [ ] Application: each required document tile → camera or gallery → upload progress → done. Kill network mid-upload → retry works.
 - [ ] Payout account: bank or Telebirr. Submitting is refused until it is filled in.
 - [ ] Submit → "pending" screen.

@@ -2,7 +2,7 @@
 
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

@@ -5,17 +5,18 @@ import { Textarea } from "@adamago/ui/components/textarea";
 import { Select } from "@adamago/ui/components/select";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { History, MessageSquareWarning, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
 import { EntityPicker } from "@/components/entity-picker";
 import { FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -118,7 +119,7 @@ export function ComplaintDetail({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("complaint")}</CardTitle>
+            <CardTitle icon={MessageSquareWarning} tone="warning">{t("complaint")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p className="whitespace-pre-wrap text-body-sm">{complaint.description}</p>
@@ -128,7 +129,7 @@ export function ComplaintDetail({ id }: { id: string }) {
                   label: t("filer"),
                   value:
                     complaint.created_by_role === "customer" ? (
-                      <Link className="underline" href={`/customers/${complaint.created_by_user_id}`}>
+                      <Link className="font-medium text-action hover:underline" href={`/customers/${complaint.created_by_user_id}`}>
                         {t("viewCustomer")}
                       </Link>
                     ) : (
@@ -144,11 +145,11 @@ export function ComplaintDetail({ id }: { id: string }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("order")}</CardTitle>
+            <CardTitle icon={ShoppingBag}>{t("order")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {complaint.order_id ? (
-              <Link className="underline" href={`/orders/${complaint.order_id}`}>
+              <Link className="font-medium text-action hover:underline" href={`/orders/${complaint.order_id}`}>
                 {t("viewOrder")}
               </Link>
             ) : (
@@ -160,7 +161,7 @@ export function ComplaintDetail({ id }: { id: string }) {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t("activity")}</CardTitle>
+          <CardTitle icon={History}>{t("activity")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <form noValidate onSubmit={addNote} className="flex flex-col gap-2">
@@ -198,7 +199,7 @@ export function ComplaintDetail({ id }: { id: string }) {
                 {event.note ? <span className="whitespace-pre-wrap">{event.note}</span> : null}
                 {event.event_type === "order_linked" ? (
                   event.order_id ? (
-                    <Link className="underline" href={`/orders/${event.order_id}`}>
+                    <Link className="font-medium text-action hover:underline" href={`/orders/${event.order_id}`}>
                       {t("viewOrder")}
                     </Link>
                   ) : (

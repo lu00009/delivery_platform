@@ -3,7 +3,7 @@
 import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent } from "@adamago/ui/components/card";
+import { Card, CardContent } from "@/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { popupContent, useLeaflet } from "@/components/map/use-leaflet";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 

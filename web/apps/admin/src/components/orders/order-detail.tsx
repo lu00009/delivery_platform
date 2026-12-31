@@ -1,18 +1,21 @@
 "use client";
 
 import { Notice } from "@adamago/ui/components/notice";
-import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableHead, Td, Th, Tr } from "@/components/table";
 import { unwrap } from "@adamago/api-client";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bike, CreditCard, Flag, History, Send, ShoppingBag, Store, TriangleAlert, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
-import { StatusBadge } from "@/components/status-badge";
+import { MoneyLines } from "@/components/money-lines";
+import { HistoryList } from "@/components/history-list";
+import { StatusBadge, statusTone } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime, formatDistance, formatSantim } from "@/lib/format";
 import { Can } from "@/lib/permissions";
@@ -29,6 +32,8 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
   const tVehicle = useTranslations("vehicle");
   const tOffer = useTranslations("offerStatus");
   const tIssue = useTranslations("deliveryIssue");
+  /** The reason is an issue type (`WRONG_LOCATION`) or free text. */
+  const attentionReason = (reason: string) => (tIssue.has(reason as "OTHER") ? tIssue(reason as "OTHER") : reason);
   const tPayment = useTranslations("paymentStatus");
   const tRefund = useTranslations("refundStatus");
   const client = useQueryClient();
@@ -85,14 +90,14 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
             <p className="font-medium">
               {tAttention(order.attention ?? "other")} · {formatDateTime(order.needs_attention_at)}
             </p>
-            {order.needs_attention_reason ? <p>{order.needs_attention_reason}</p> : null}
+            {order.needs_attention_reason ? <p>{attentionReason(order.needs_attention_reason)}</p> : null}
           </div>
         </Notice>
       ) : null}
       {order.cancel_reason || order.settlement ? (
         <Card>
           <CardHeader>
-            <CardTitle>{t("outcome")}</CardTitle>
+            <CardTitle icon={Flag} tone="warning">{t("outcome")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -109,7 +114,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
       <div className="grid gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>{t("customer")}</CardTitle>
+            <CardTitle icon={UserRound} tone="info">{t("customer")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Fields
@@ -117,7 +122,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                 {
                   label: t("name"),
                   value: (
-                    <Link className="underline" href={`/customers/${order.customer.id}`}>
+                    <Link className="font-medium text-action hover:underline" href={`/customers/${order.customer.id}`}>
                       {order.customer.name}
                     </Link>
                   ),
@@ -133,7 +138,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("merchant")}</CardTitle>
+            <CardTitle icon={Store} tone="accent">{t("merchant")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -141,7 +146,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                 {
                   label: t("name"),
                   value: (
-                    <Link className="underline" href={`/merchants/${order.merchant.id}`}>
+                    <Link className="font-medium text-action hover:underline" href={`/merchants/${order.merchant.id}`}>
                       {order.merchant.name}
                     </Link>
                   ),
@@ -155,7 +160,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("courier")}</CardTitle>
+            <CardTitle icon={Bike} tone="primary">{t("courier")}</CardTitle>
           </CardHeader>
           <CardContent>
             {order.courier ? (
@@ -164,14 +169,22 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                   {
                     label: t("name"),
                     value: (
-                      <Link className="underline" href={`/couriers/${order.courier.id}`}>
+                      <Link className="font-medium text-action hover:underline" href={`/couriers/${order.courier.id}`}>
                         {order.courier.name}
                       </Link>
                     ),
                   },
                   { label: t("phone"), value: order.courier.phone },
                   { label: t("vehicle"), value: tVehicle(order.courier.vehicle_type) },
-                  { label: t("online"), value: order.courier.is_online ? t("yes") : t("no") },
+                  {
+                    label: t("online"),
+                    value: (
+                      <StatusBadge
+                        status={order.courier.is_online ? "active" : "offline"}
+                        label={order.courier.is_online ? t("yes") : t("no")}
+                      />
+                    ),
+                  },
                   { label: t("lastLocation"), value: formatDateTime(order.courier.location_at) },
                   { label: t("otpAttempts"), value: String(order.delivery_otp_attempts) },
                 ]}
@@ -193,10 +206,10 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("items")}</CardTitle>
+            <CardTitle icon={ShoppingBag}>{t("items")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2 border-b border-border pb-4">
               {order.items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-4 text-body-sm">
                   <span>
@@ -212,13 +225,17 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                 </li>
               ))}
             </ul>
+            <MoneyLines
+              lines={[
+                { label: t("subtotal"), santim: order.subtotal_santim },
+                { label: t("deliveryFee"), santim: order.delivery_fee_santim },
+                { label: t("serviceFee"), santim: order.service_fee_santim },
+                { label: t("discount"), santim: order.discount_santim },
+              ]}
+              total={{ label: t("total"), santim: order.total_santim }}
+            />
             <Fields
               items={[
-                { label: t("subtotal"), value: formatSantim(order.subtotal_santim) },
-                { label: t("deliveryFee"), value: formatSantim(order.delivery_fee_santim) },
-                { label: t("serviceFee"), value: formatSantim(order.service_fee_santim) },
-                { label: t("discount"), value: formatSantim(order.discount_santim) },
-                { label: t("total"), value: <strong>{formatSantim(order.total_santim)}</strong> },
                 { label: t("commission"), value: formatSantim(order.commission_santim) },
                 { label: t("courierEarning"), value: formatSantim(order.courier_earning_santim) },
               ]}
@@ -227,7 +244,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("payment")}</CardTitle>
+            <CardTitle icon={CreditCard}>{t("payment")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Fields
@@ -286,28 +303,23 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t("history")}</CardTitle>
+          <CardTitle icon={History}>{t("history")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ol className="flex flex-col gap-3 border-l border-border pl-4">
-            {order.history.map((change, index) => (
-              <li key={`${change.created_at}-${String(index)}`} className="flex flex-col gap-1 text-body-sm">
-                <span className="font-medium">
-                  {change.from_status ? `${tStatus(change.from_status)} → ` : ""}
-                  {tStatus(change.to_status)}
-                </span>
-                <span className="text-caption text-text-secondary">
-                  {formatDateTime(change.created_at)} · {tActor(change.actor_role)}
-                </span>
-                {change.reason ? <span>{change.reason}</span> : null}
-              </li>
-            ))}
-          </ol>
+          <HistoryList
+            entries={order.history.map((change, index) => ({
+              key: `${change.created_at}-${String(index)}`,
+              title: tStatus(change.to_status),
+              meta: `${formatDateTime(change.created_at)} · ${tActor(change.actor_role)}`,
+              note: change.reason,
+              tone: statusTone(change.to_status),
+            }))}
+          />
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>{t("offers")}</CardTitle>
+          <CardTitle icon={Send}>{t("offers")}</CardTitle>
         </CardHeader>
         <CardContent>
           {order.offers.length === 0 ? (
@@ -332,7 +344,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                     <Tr key={offer.id}>
                       <Td>{offer.round}</Td>
                       <Td>
-                        <Link className="underline" href={`/couriers/${offer.courier_id}`}>
+                        <Link className="font-medium text-action hover:underline" href={`/couriers/${offer.courier_id}`}>
                           {offer.courier_name}
                         </Link>
                       </Td>
@@ -355,7 +367,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>{t("issues")}</CardTitle>
+          <CardTitle icon={TriangleAlert}>{t("issues")}</CardTitle>
         </CardHeader>
         <CardContent>
           {order.delivery_issues.length === 0 ? (
@@ -368,7 +380,7 @@ export function OrderDetail({ id, tileHost }: { id: string; tileHost: string | n
                   <span className="text-caption text-text-secondary">{formatDateTime(issue.created_at)}</span>
                   {issue.note ? <span>{issue.note}</span> : null}
                   {issue.photo_url ? (
-                    <a className="underline" href={issue.photo_url} target="_blank" rel="noopener noreferrer">
+                    <a className="font-medium text-action hover:underline" href={issue.photo_url} target="_blank" rel="noopener noreferrer">
                       {t("viewPhoto")}
                     </a>
                   ) : null}

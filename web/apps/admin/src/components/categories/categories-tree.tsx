@@ -11,7 +11,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";

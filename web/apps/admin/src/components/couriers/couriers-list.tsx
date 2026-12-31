@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { Initials } from "@/components/person";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -56,9 +57,12 @@ export function CouriersList() {
       header: t("name"),
       sort: "full_name",
       cell: (c) => (
-        <Link href={`/couriers/${c.id}`} className="font-medium hover:underline">
-          {c.full_name}
-        </Link>
+        <span className="flex items-center gap-2.5">
+          <Initials name={c.full_name} />
+          <Link href={`/couriers/${c.id}`} className="font-semibold hover:underline">
+            {c.full_name}
+          </Link>
+        </span>
       ),
     },
     { key: "phone", header: t("phone"), cell: (c) => c.phone ?? "—" },
@@ -73,7 +77,7 @@ export function CouriersList() {
       cell: (c) => (
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={c.status} label={tStatus(c.status)} />
-          {c.is_online ? <span className="text-caption text-success">{t("online")}</span> : null}
+          {c.is_online ? <StatusBadge status="active" label={t("online")} /> : null}
         </span>
       ),
     },

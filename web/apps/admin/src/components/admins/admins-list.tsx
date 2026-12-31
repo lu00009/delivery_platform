@@ -10,7 +10,7 @@ import { toast } from "@adamago/ui/components/toaster";
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";

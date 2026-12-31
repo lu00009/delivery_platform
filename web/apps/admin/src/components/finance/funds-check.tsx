@@ -2,13 +2,14 @@
 
 import { unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Stat } from "@adamago/ui/components/card";
+import { Stat } from "@/components/card";
 import { Field } from "@adamago/ui/components/field";
 import { Input } from "@adamago/ui/components/input";
 import { Notice } from "@adamago/ui/components/notice";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Landmark, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -36,11 +37,15 @@ export function FundsCheck() {
     <section aria-label={t("title")} className="mb-4 flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Stat
+          icon={Send}
+          tone="warning"
           label={t("needed")}
           value={formatSantim(funds.open_santim)}
           hint={t("openPayouts", { count: funds.open_count })}
         />
         <Stat
+          icon={Landmark}
+          tone="primary"
           label={t("inBank")}
           value={reported === null ? "—" : formatSantim(reported - funds.paid_since_santim)}
           hint={

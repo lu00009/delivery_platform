@@ -42,7 +42,25 @@ const STATUS_TONES: Record<string, Tone> = {
   // Everything else (draft, cancelled, expired, refunded, …) is over or not started: neutral.
 };
 
-/** A status badge; `label` is the human text, `status` picks the dot's color. */
+/** The label keeps the text color: the tint and the dot only help scanning. */
+const TINTS: Record<Tone, string> = {
+  neutral: "border-transparent bg-surface-2",
+  info: "border-info/20 bg-info/10",
+  success: "border-success/20 bg-success/10",
+  warning: "border-warning/30 bg-warning/15",
+  error: "border-error/20 bg-error/10",
+};
+
+export function statusTone(status: string): Tone {
+  return STATUS_TONES[status] ?? "neutral";
+}
+
+/** A status badge; `label` is the human text, `status` picks the color. */
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  return <Badge tone={STATUS_TONES[status] ?? "neutral"}>{label}</Badge>;
+  const tone = statusTone(status);
+  return (
+    <Badge tone={tone} className={TINTS[tone]}>
+      {label}
+    </Badge>
+  );
 }

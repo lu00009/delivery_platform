@@ -25,6 +25,10 @@ export interface ShellNavGroup {
 interface AppShellProps {
   /** The app's name, at the top of the sidebar. */
   brand: string;
+  /** Before the name: the app's mark. Decorative. */
+  brandMark?: ReactNode;
+  /** The current page in the menu: gray, or green for a sidebar that stands out more. */
+  activeTone?: "neutral" | "primary";
   /** The accessible name of the navigation. */
   navLabel: string;
   nav: ShellNavGroup[];
@@ -41,7 +45,17 @@ interface AppShellProps {
  * The frame of the signed-in dashboards: a fixed sidebar and a slim top bar.
  * On phones and small tablets the sidebar is a drawer behind the menu button.
  */
-export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, children }: AppShellProps) {
+export function AppShell({
+  brand,
+  brandMark,
+  activeTone = "neutral",
+  navLabel,
+  nav,
+  navHeader,
+  toolbar,
+  controls,
+  children,
+}: AppShellProps) {
   const t = useTranslations("common");
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -61,9 +75,12 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
   }
 
   const heading = (
-    <div className="flex min-w-0 flex-col">
-      <span className="truncate font-display text-label">{brand}</span>
-      {navHeader}
+    <div className="flex min-w-0 items-center gap-2.5">
+      {brandMark}
+      <div className="flex min-w-0 flex-col">
+        <span className="truncate font-display text-label">{brand}</span>
+        {navHeader}
+      </div>
     </div>
   );
   const hasNav = nav.some((group) => group.items.length > 0);
@@ -73,7 +90,7 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
       {hasNav ? (
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface lg:flex">
           <div className="flex min-h-14 items-center border-b border-border px-4 py-2">{heading}</div>
-          <ShellNav label={navLabel} groups={nav} />
+          <ShellNav label={navLabel} groups={nav} activeTone={activeTone} />
         </aside>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -116,7 +133,7 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
                 <X aria-hidden />
               </IconButton>
             </div>
-            <ShellNav label={navLabel} groups={nav} onNavigate={close} />
+            <ShellNav label={navLabel} groups={nav} activeTone={activeTone} onNavigate={close} />
             {controls ? (
               <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">{controls}</div>
             ) : null}
@@ -127,7 +144,19 @@ export function AppShell({ brand, navLabel, nav, navHeader, toolbar, controls, c
   );
 }
 
-function ShellNav({ label, groups, onNavigate }: { label: string; groups: ShellNavGroup[]; onNavigate?: () => void }) {
+function ShellNav({
+  label,
+  groups,
+  activeTone,
+  onNavigate,
+}: {
+  label: string;
+  groups: ShellNavGroup[];
+  activeTone: "neutral" | "primary";
+  onNavigate?: () => void;
+}) {
+  const activeClass =
+    activeTone === "primary" ? "bg-primary/15 font-semibold text-on-primary-soft" : "bg-surface-2 font-medium text-text";
   return (
     <nav aria-label={label} className="flex flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
       {groups
@@ -144,7 +173,7 @@ function ShellNav({ label, groups, onNavigate }: { label: string; groups: ShellN
                     onClick={onNavigate}
                     className={cn(
                       "flex min-h-control-sm items-center gap-2.5 rounded-input px-2 text-body-sm transition-colors focus-visible:-outline-offset-2",
-                      item.active ? "bg-surface-2 font-medium text-text" : "text-text-secondary hover:bg-bg hover:text-text",
+                      item.active ? activeClass : "text-text-secondary hover:bg-bg hover:text-text",
                     )}
                   >
                     <item.icon aria-hidden className={cn("size-4 shrink-0", item.active && "text-action")} />

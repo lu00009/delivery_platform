@@ -1,26 +1,39 @@
 "use client";
 
 import { unwrap } from "@adamago/api-client";
-import { Card, CardContent, Stat } from "@adamago/ui/components/card";
+import { Card, CardContent, Stat } from "@/components/card";
+import type { Tone } from "@adamago/ui/components/badge";
+import { cn } from "@adamago/ui/lib/cn";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
+import { Banknote, Bike, CircleX, ClipboardList, PackageCheck, Radio, Store, TriangleAlert, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import type { ComponentProps } from "react";
 
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { statusTone } from "@/components/status-badge";
 import { QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatCount, formatDate, formatDateTime, formatSantim } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 
 const REFRESH_MS = 30_000;
+/** The bars use the colors of the status badges. */
+const BARS: Record<Tone, string> = {
+  neutral: "bg-text-secondary",
+  info: "bg-info",
+  success: "bg-success",
+  warning: "bg-warning",
+  error: "bg-error",
+};
 
 /** A figure that opens its list, when the admin may see it. */
-function LinkedStat({ href, ...stat }: { label: string; value: string; href?: string }) {
+function LinkedStat({ href, ...stat }: ComponentProps<typeof Stat> & { href?: string }) {
   if (!href) return <Stat {...stat} />;
   return (
     <Link href={href} className="rounded-card">
-      <Stat {...stat} className="transition-colors hover:border-border-strong hover:bg-bg" />
+      <Stat {...stat} className="transition-colors hover:border-border-strong hover:bg-primary/5" />
     </Link>
   );
 }
@@ -66,21 +79,29 @@ export function OverviewPage() {
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <LinkedStat
+            icon={Users}
+            tone="info"
             label={t("customers")}
             value={formatCount(data.customers_total)}
             href={can("customers.view") ? "/customers" : undefined}
           />
           <LinkedStat
+            icon={Store}
+            tone="accent"
             label={t("merchants")}
             value={formatCount(data.merchants_approved)}
             href={can("merchants.view") ? "/merchants?status=approved" : undefined}
           />
           <LinkedStat
+            icon={Bike}
+            tone="primary"
             label={t("couriers")}
             value={formatCount(data.couriers_approved)}
             href={can("couriers.view") ? "/couriers?status=approved" : undefined}
           />
           <LinkedStat
+            icon={Radio}
+            tone="primary"
             label={t("couriersOnline")}
             value={formatCount(data.couriers_online)}
             href={can("couriers.view") ? "/couriers?status=approved&is_online=true" : undefined}
@@ -92,12 +113,40 @@ export function OverviewPage() {
           {t("today")}
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <Stat label={t("ordersToday")} value={formatCount(data.orders_today)} />
-          <Stat label={t("delivered")} value={formatCount(data.deliveries_completed_today)} />
-          <Stat label={t("cancelled")} value={formatCount(data.orders_cancelled_today)} />
-          <Stat label={t("sales")} value={formatSantim(data.sales_today_santim)} />
-          <Stat label={t("platformEarnings")} value={formatSantim(data.platform_earnings_today_santim)} />
-          <Stat label={t("needsAttention")} value={formatCount(data.orders_needing_attention)} />
+          <Stat
+            icon={ClipboardList}
+            label={t("ordersToday")}
+            value={formatCount(data.orders_today)}
+          />
+          <Stat
+            icon={PackageCheck}
+            tone="success"
+            label={t("delivered")}
+            value={formatCount(data.deliveries_completed_today)}
+          />
+          <Stat
+            icon={CircleX}
+            label={t("cancelled")}
+            value={formatCount(data.orders_cancelled_today)}
+          />
+          <Stat
+            icon={Banknote}
+            tone="success"
+            label={t("sales")}
+            value={formatSantim(data.sales_today_santim)}
+          />
+          <Stat
+            icon={Wallet}
+            tone="success"
+            label={t("platformEarnings")}
+            value={formatSantim(data.platform_earnings_today_santim)}
+          />
+          <Stat
+            icon={TriangleAlert}
+            tone={data.orders_needing_attention > 0 ? "warning" : "neutral"}
+            label={t("needsAttention")}
+            value={formatCount(data.orders_needing_attention)}
+          />
         </div>
         <Card>
           <CardContent className="flex flex-col gap-3 p-4">
@@ -109,9 +158,9 @@ export function OverviewPage() {
                 {active.map((item) => (
                   <li key={item.status} className="grid grid-cols-[8rem_1fr_3rem] sm:grid-cols-[10rem_1fr_3rem] items-center gap-3 text-body-sm">
                     <span>{tStatus(item.status)}</span>
-                    <span className="h-1.5 rounded-chip bg-surface-2" aria-hidden>
+                    <span className="h-2 rounded-chip bg-surface-2" aria-hidden>
                       <span
-                        className="block h-1.5 rounded-chip bg-primary"
+                        className={cn("block h-2 rounded-chip", BARS[statusTone(item.status)])}
                         style={{ width: `${Math.max(2, (item.count / Math.max(1, data.orders_today)) * 100)}%` }}
                       />
                     </span>

@@ -36,6 +36,7 @@ export function PageHeader({
   description,
   breadcrumbs,
   badge,
+  icon,
   actions,
 }: {
   title: string;
@@ -43,18 +44,23 @@ export function PageHeader({
   breadcrumbs?: Crumb[];
   /** Next to the title, e.g. the status of an order. */
   badge?: ReactNode;
+  /** Before the title: the section's icon. Decorative. */
+  icon?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
       {breadcrumbs ? <Breadcrumbs items={breadcrumbs} current={title} /> : null}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-display text-h1">{title}</h1>
-            {badge}
+        <div className="flex min-w-0 items-center gap-3">
+          {icon}
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="font-display text-h1">{title}</h1>
+              {badge}
+            </div>
+            {description ? <p className="text-body-sm text-text-secondary">{description}</p> : null}
           </div>
-          {description ? <p className="text-body-sm text-text-secondary">{description}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>

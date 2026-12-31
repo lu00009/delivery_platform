@@ -134,7 +134,7 @@ export function ExportPanel({ params }: { params: ReportParams }) {
         ) : recent.isError ? (
           <p role="alert" className="text-body-sm text-error">
             {t("exportsError")}{" "}
-            <button type="button" className="underline" onClick={() => void recent.refetch()}>
+            <button type="button" className="font-medium text-action hover:underline" onClick={() => void recent.refetch()}>
               {t("retry")}
             </button>
           </p>

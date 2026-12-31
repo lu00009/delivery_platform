@@ -2,13 +2,14 @@
 
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ShoppingBag, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -94,7 +95,7 @@ export function CustomerDetail({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("info")}</CardTitle>
+            <CardTitle icon={UserRound} tone="info">{t("info")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -113,7 +114,7 @@ export function CustomerDetail({ id }: { id: string }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("orderTotals")}</CardTitle>
+            <CardTitle icon={ShoppingBag}>{t("orderTotals")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields

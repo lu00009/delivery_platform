@@ -420,7 +420,7 @@ export function ReassignDialog({ order, pending, run }: ActionProps) {
         {nearby.isError ? (
           <p role="alert" className="p-2 text-body-sm text-error">
             {t("couriersError")}{" "}
-            <button type="button" className="underline" onClick={() => void nearby.refetch()}>
+            <button type="button" className="font-medium text-action hover:underline" onClick={() => void nearby.refetch()}>
               {t("retry")}
             </button>
           </p>

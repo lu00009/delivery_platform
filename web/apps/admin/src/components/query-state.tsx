@@ -36,7 +36,7 @@ export function Fields({ items }: { items: { label: string; value: ReactNode }[]
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 flex-col gap-0.5">
           <dt className="text-caption text-text-secondary">{item.label}</dt>
-          <dd className="break-words text-body-sm">{item.value ?? "—"}</dd>
+          <dd className="break-words text-body-sm font-medium">{item.value ?? "—"}</dd>
         </div>
       ))}
     </dl>

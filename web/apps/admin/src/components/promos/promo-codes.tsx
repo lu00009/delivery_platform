@@ -13,7 +13,7 @@ import { useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { type Column, DataTable } from "@/components/data-table";
 import { FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { formatHundredths, parseHundredths } from "@/components/settings/settings-fields";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";

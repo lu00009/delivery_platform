@@ -1,5 +1,5 @@
 import { EmptyState } from "@adamago/ui/components/states";
-import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@/components/table";
 import type { ReactNode } from "react";
 
 export interface ReportColumn<Row> {

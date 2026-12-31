@@ -97,6 +97,10 @@ Names are roles, not hues, so light and dark swap cleanly. Never put raw hex val
 - **`text-secondary` goes on `bg` and `surface` only.** On `surface-2` and `primary-soft` it falls below 4.5:1 in dark mode; use `text` or `on-primary-soft` there.
 - **`border` is decorative.** Focus is a 2 px `action` ring with a 2 px offset, never only a border color change.
 - **Status colors** (`success`, `warning`, `error`, `info`) always pair with text, never color alone. Use them on `surface` or `bg` (both checked), not on a tint of themselves. The button that confirms something destructive has an `error` fill with an `on-action` label; the button that opens that dialog is a secondary button with an `error` label.
+- **The admin site is more colorful**, so long lists are easier to scan (`web/apps/admin/src/components`: `card`, `table`, `page-header`, `status-badge`, `icon-tile`). These exceptions apply there only:
+  - Table headers and the current page in the sidebar: 15 % `primary` with an `on-primary-soft` label. Rows: 5 % `primary` on hover.
+  - Status badges: a 10 to 15 % tint of the status color, still with the label in `text` and a dot in the status color.
+  - Icon tiles before titles and figures: the icon in its color on a 10 to 15 % tint of it, decorative only. Customers are `info`, stores `accent`, couriers `primary`; everything else is `surface-2`, or a status color when it means one.
 - **Dark mode** is Deep Slate, not pure black, and uses no shadows: raise elements with `surface` and `surface-2` instead. It follows the system setting by default.
 - Any new foreground/background combination needs a contrast check: add it to `contrast-pairs.json`.
 

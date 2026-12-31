@@ -3,13 +3,14 @@
 import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { useQuery } from "@tanstack/react-query";
+import { Bike, FileText, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { DocumentViewer } from "@/components/document-viewer";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -142,7 +143,7 @@ export function CourierDetail({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("info")}</CardTitle>
+            <CardTitle icon={UserRound} tone="primary">{t("info")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -164,7 +165,7 @@ export function CourierDetail({ id }: { id: string }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("vehicleInfo")}</CardTitle>
+            <CardTitle icon={Bike} tone="primary">{t("vehicleInfo")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -180,7 +181,7 @@ export function CourierDetail({ id }: { id: string }) {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t("documents")}</CardTitle>
+          <CardTitle icon={FileText}>{t("documents")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {missing.length > 0 ? (

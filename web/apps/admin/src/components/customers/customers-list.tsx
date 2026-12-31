@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { Initials } from "@/components/person";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatCount, formatDateTime } from "@/lib/format";
@@ -41,9 +42,12 @@ export function CustomersList() {
       header: t("name"),
       sort: "full_name",
       cell: (c) => (
-        <Link href={`/customers/${c.id}`} className="font-medium hover:underline">
-          {c.full_name ?? t("noName")}
-        </Link>
+        <span className="flex items-center gap-2.5">
+          <Initials name={c.full_name ?? "?"} />
+          <Link href={`/customers/${c.id}`} className="font-semibold hover:underline">
+            {c.full_name ?? t("noName")}
+          </Link>
+        </span>
       ),
     },
     { key: "phone", header: t("phone"), cell: (c) => c.phone ?? "—" },

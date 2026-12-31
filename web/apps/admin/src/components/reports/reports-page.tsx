@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { DateFilter, FilterBar, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -252,7 +252,7 @@ function MerchantsReport({ params }: { params: ReportParams }) {
       key: "name",
       header: t("col.merchant"),
       cell: (r) => (
-        <Link className="underline" href={`/merchants/${r.merchant_id}`}>
+        <Link className="font-medium text-action hover:underline" href={`/merchants/${r.merchant_id}`}>
           {r.merchant_name}
         </Link>
       ),
@@ -299,7 +299,7 @@ function CouriersReport({ params }: { params: ReportParams }) {
       key: "name",
       header: t("col.courier"),
       cell: (r) => (
-        <Link className="underline" href={`/couriers/${r.courier_id}`}>
+        <Link className="font-medium text-action hover:underline" href={`/couriers/${r.courier_id}`}>
           {r.courier_name}
         </Link>
       ),
@@ -429,7 +429,7 @@ function SettlementReport({ params }: { params: ReportParams }) {
       key: "name",
       header: params.party_type === "merchant" ? t("col.merchant") : t("col.courier"),
       cell: (r) => (
-        <Link className="underline" href={`/${r.party_type}s/${r.party_id}`}>
+        <Link className="font-medium text-action hover:underline" href={`/${r.party_type}s/${r.party_id}`}>
           {r.name}
         </Link>
       ),

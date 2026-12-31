@@ -1,13 +1,14 @@
 "use client";
 
-import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableHead, Td, Th, Tr } from "@/components/table";
 import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
@@ -201,7 +202,7 @@ export function ParcelSettings({ current, queryKey }: { current: Settings; query
       <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={tp("title")}>
         <Card>
           <CardHeader>
-            <CardTitle>{tp("title")}</CardTitle>
+            <CardTitle icon={Package}>{tp("title")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             <label className="flex items-center gap-3 text-body-sm">

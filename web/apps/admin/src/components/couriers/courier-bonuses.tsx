@@ -1,13 +1,14 @@
 "use client";
 
-import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableHead, Td, Th, Tr } from "@/components/table";
 import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Gift } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -44,7 +45,7 @@ export function CourierBonuses({ courierId, courierName }: { courierId: string; 
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>{t("title")}</CardTitle>
+        <CardTitle icon={Gift}>{t("title")}</CardTitle>
         <Can permission="finance.payout">
           <GiveBonusDialog courierId={courierId} courierName={courierName} />
         </Can>

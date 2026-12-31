@@ -36504,6 +36504,11 @@
             ],
             "title": "Parcel Id",
             "description": "A parcel of yours in pending_payment (AdamaGo Send)."
+          },
+          "return_to": {
+            "$ref": "#/components/schemas/ReturnTo",
+            "description": "After paying: web is the website's return page, app a page that opens the customer app. An attempt that is already open keeps its own.",
+            "default": "web"
           }
         },
         "additionalProperties": false,
@@ -40203,6 +40208,15 @@
           "settlement"
         ],
         "title": "ReportKind"
+      },
+      "ReturnTo": {
+        "type": "string",
+        "enum": [
+          "web",
+          "app"
+        ],
+        "title": "ReturnTo",
+        "description": "Where the provider sends the customer after paying."
       },
       "ReverseOut": {
         "properties": {

@@ -86,7 +86,7 @@ export function CheckoutView() {
         browserApi.POST("/api/v1/payments/initiate", {
           // Per checkout group: retrying after a failure here reuses the same payment.
           params: { header: { "Idempotency-Key": `pay-${placed.checkout_group_id}` } },
-          body: { checkout_group_id: placed.checkout_group_id },
+          body: { checkout_group_id: placed.checkout_group_id, return_to: "web" },
         }),
       );
       savePendingPayment({

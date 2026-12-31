@@ -31,6 +31,21 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The website's payment return page opens <application id>://payment-return. -->
+        <activity
+            android:name=".PaymentReturnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="${applicationId}" android:host="payment-return"/>
+            </intent-filter>
+        </activity>
         <!-- Google Maps key from the flavor config (GOOGLE_MAPS_API_KEY); unused with MAP_PROVIDER=osm. -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

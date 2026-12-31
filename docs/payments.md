@@ -20,7 +20,9 @@ Chapa's older API v1 ([developer.chapa.co](https://developer.chapa.co), keys `CH
 
 The API refuses to start with `ENV=prod` and `PAYMENT_PROVIDER=fake` or a test key, and with `ENV=staging` and a live key.
 
-`PAYMENT_RETURN_URL` serves both clients. The website's page polls the payment's status. The mobile app polls by itself when the customer comes back to it, so it needs no deep link.
+`PAYMENT_RETURN_URL` serves both clients. The website's page polls the payment's status. The mobile app polls by itself when the customer comes back to it.
+
+A payment started in the app (`return_to: app` on `POST /payments/initiate`) returns to `PAYMENT_RETURN_URL` + `/app/<ENV>` instead. That website page needs no sign-in and opens the customer app of that environment (`com.adamago.customer.dev://payment-return`), with a button in case the browser blocks it. On iOS it asks the customer to close the page. The website must be deployed for this to work, also when the API runs on your computer.
 
 Chapa cannot reach a computer behind a router. Without a webhook, a payment is confirmed by the reconciliation job, 3 to 5 minutes after it started.
 

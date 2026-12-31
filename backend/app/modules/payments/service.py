@@ -111,6 +111,7 @@ from app.modules.payments.schemas import (
     PaymentStatusOut,
     RefundMarkProcessedIn,
     RefundOut,
+    ReturnTo,
     WebhookAckOut,
 )
 from app.modules.users.models import User
@@ -204,14 +205,17 @@ async def initiate(
         user_id=customer.id,
         scope=IDEMPOTENCY_SCOPE,
         key=idempotency_key,
-        payload=data.model_dump(mode="json"),
+        # Not part of what is paid, so not of the key either.
+        payload=data.model_dump(mode="json", exclude={"return_to"}),
         now=now,
     )
     if claim.replay is not None:
         return PaymentInitiateOut.model_validate(claim.replay)
 
     if data.parcel_id is not None:
-        out = await _initiate_parcel(session, provider, customer, data.parcel_id, now)
+        out = await _initiate_parcel(
+            session, provider, customer, data.parcel_id, now, data.return_to
+        )
         await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
         return out
 
@@ -224,7 +228,9 @@ async def initiate(
     if payment is not None and payment.status == PaymentStatus.SUCCEEDED:
         out = _initiate_out(payment)  # already paid (e.g. a late success): that payment
     else:
-        out = await _initiate_unpaid(session, provider, customer, group, payment, now)
+        out = await _initiate_unpaid(
+            session, provider, customer, group, payment, now, data.return_to
+        )
     await idempotency.finish(session, claim, status=200, body=out.model_dump(mode="json"))
     return out
 
@@ -236,6 +242,7 @@ async def _initiate_unpaid(
     group: CheckoutGroup,
     payment: Payment | None,
     now: datetime,
+    return_to: ReturnTo,
 ) -> PaymentInitiateOut:
     """Reuse the open attempt, or start one (a retry if the last attempt failed)."""
     orders = await repository.orders_of_group(session, group.id)
@@ -247,7 +254,7 @@ async def _initiate_unpaid(
         if group.total_santim <= 0:
             raise NothingToPay()
         return await _create_payment(
-            session, provider, customer, group.total_santim, group_id=group.id
+            session, provider, customer, group.total_santim, return_to, group_id=group.id
         )
     if payment.status in OPEN_STATUSES:
         return _initiate_out(payment)  # reuse: never two active attempts
@@ -264,7 +271,9 @@ async def _initiate_unpaid(
     if result.status == VerifiedStatus.PENDING or payment.amount_mismatch:
         raise PaymentStillPending(details={"payment_id": str(payment.id)})
     logger.info("payment.retry", previous_payment_id=str(payment.id))
-    return await _create_payment(session, provider, customer, group.total_santim, group_id=group.id)
+    return await _create_payment(
+        session, provider, customer, group.total_santim, return_to, group_id=group.id
+    )
 
 
 async def _initiate_parcel(
@@ -273,6 +282,7 @@ async def _initiate_parcel(
     sender: User,
     parcel_id: uuid.UUID,
     now: datetime,
+    return_to: ReturnTo,
 ) -> PaymentInitiateOut:
     """Pay for a parcel: one payment per parcel, retried like a checkout's (FX8).
 
@@ -290,7 +300,7 @@ async def _initiate_parcel(
         raise OrdersNotPayable(details={"parcel_status": parcel.status.value})
     if payment is None:
         return await _create_payment(
-            session, provider, sender, parcel.total_santim, parcel_id=parcel.id
+            session, provider, sender, parcel.total_santim, return_to, parcel_id=parcel.id
         )
     if payment.status in OPEN_STATUSES:
         return _initiate_out(payment)
@@ -306,7 +316,7 @@ async def _initiate_parcel(
         raise PaymentStillPending(details={"payment_id": str(payment.id)})
     logger.info("payment.retry", previous_payment_id=str(payment.id))
     return await _create_payment(
-        session, provider, sender, parcel.total_santim, parcel_id=parcel.id
+        session, provider, sender, parcel.total_santim, return_to, parcel_id=parcel.id
     )
 
 
@@ -315,6 +325,7 @@ async def _create_payment(
     provider: PaymentProvider,
     customer: User,
     amount_santim: int,
+    return_to: ReturnTo,
     *,
     group_id: uuid.UUID | None = None,
     parcel_id: uuid.UUID | None = None,
@@ -331,7 +342,7 @@ async def _create_payment(
         status=PaymentStatus.INITIATED,
     )
     # Not retried: if this fails nothing is saved and the next attempt uses a new tx_ref.
-    result = await provider.initialize(payment, customer)
+    result = await provider.initialize(payment, customer, to_app=return_to is ReturnTo.APP)
     payment.checkout_url = result.checkout_url
     payment.raw_init_response = result.raw
     await repository.add_payment(session, payment)

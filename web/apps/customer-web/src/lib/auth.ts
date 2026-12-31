@@ -10,5 +10,5 @@ export const authConfig: AuthAppConfig = {
   apiBaseUrl: env.API_BASE_URL,
   loginPath: "/login",
   homePath: "/",
-  publicPaths: ["/", "/login", "/search", "/cart", "/m/*"],
+  publicPaths: ["/", "/login", "/search", "/cart", "/m/*", "/checkout/return/app/*"],
 };

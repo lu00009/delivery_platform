@@ -170,7 +170,11 @@
     "trackOrderN": "Ajaja {n} hordofi",
     "failed": "Kaffaltiin hin xumuramne",
     "failedBody": "Maallaqni isin irraa hin muramne. Irra deebi'uu dandeessu.",
-    "tryAgain": "Irra deebi'ii kaffali"
+    "tryAgain": "Irra deebi'ii kaffali",
+    "appReturnTitle": "Gara appiitti deebi'aa",
+    "appReturnBody": "Kaffaltiin keessan mirkanaa'aa jira. Bu'aa isaa appiin ni agarsiisa.",
+    "appReturnOpen": "Gara appiitti deebi'i",
+    "appReturnClose": "Gara appiitti deebi'uuf fuula kana cufaa."
   },
   "orders": {
     "title": "Ajajawwan koo",

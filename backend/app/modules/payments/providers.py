@@ -104,8 +104,13 @@ class PaymentProvider(Protocol):
         """True: refunds are sent by a worker after the request's transaction commits."""
         ...
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
-        """Register the payment with the provider and return its checkout URL. Never retried."""
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
+        """Register the payment with the provider and return its checkout URL. Never retried.
+
+        ``to_app``: the customer pays from the app and goes back there afterwards.
+        """
         ...
 
     async def verify(self, tx_ref: str) -> VerifyResult:
@@ -285,12 +290,14 @@ class ChapaProvider:
         base_url: str,
         secret_key: str,
         return_url: str | None,
+        app_return_url: str | None = None,
         verify_backoff_seconds: float = VERIFY_BACKOFF_SECONDS,
     ) -> None:
         self._chapa = ChapaClient(
             base_url=base_url, secret_key=secret_key, backoff_seconds=verify_backoff_seconds
         )
         self._return_url = return_url
+        self._app_return_url = app_return_url
 
     @property
     def name(self) -> PaymentProviderName:
@@ -300,7 +307,9 @@ class ChapaProvider:
     def refunds_in_background(self) -> bool:
         return True
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
         parcel = payment.parcel_id is not None
         target = "parcel_id" if parcel else "checkout_group_id"
         body: dict[str, Any] = {
@@ -315,8 +324,8 @@ class ChapaProvider:
         }
         if details := _customer_fields(customer):
             body["customer"] = details
-        if self._return_url:
-            body["return_url"] = self._return_url
+        if return_url := self._app_return_url if to_app else self._return_url:
+            body["return_url"] = return_url
         try:
             async with self._chapa.http() as client:
                 response = await client.post(
@@ -495,7 +504,9 @@ class FakeProvider:
     async def _store(self, tx_ref: str, state: dict[str, Any]) -> None:
         await self._redis.set(self._key(tx_ref), json.dumps(state), ex=FAKE_TTL_SECONDS)
 
-    async def initialize(self, payment: Payment, customer: User) -> InitResult:
+    async def initialize(
+        self, payment: Payment, customer: User, *, to_app: bool = False
+    ) -> InitResult:
         await self._store(
             payment.tx_ref, {"status": "pending", "amount_santim": payment.amount_santim}
         )
@@ -543,6 +554,16 @@ class FakeProvider:
         return RefundResult(status=RefundStatus.PROCESSED, provider_reference=provider_reference)
 
 
+def app_return_url(settings: Settings) -> str | None:
+    """The website page that opens the customer app of this environment.
+
+    Chapa takes only https:// return URLs, so it cannot open the app itself.
+    """
+    if not settings.payment_return_url:
+        return None
+    return f"{settings.payment_return_url.rstrip('/')}/app/{settings.env}"
+
+
 def build_provider(settings: Settings, redis: Redis) -> PaymentProvider:
     if settings.payment_provider == "chapa":
         # Settings refuse to load like this; kept for the type checker.
@@ -552,5 +573,6 @@ def build_provider(settings: Settings, redis: Redis) -> PaymentProvider:
             base_url=settings.chapa_base_url,
             secret_key=settings.chapa_secret_key.get_secret_value(),
             return_url=settings.payment_return_url,
+            app_return_url=app_return_url(settings),
         )
     return FakeProvider(redis, settings.public_api_base_url)

@@ -51,6 +51,7 @@ def chapa() -> ChapaProvider:
         base_url=CHAPA_BASE,
         secret_key="CHAPA_TEST_PRIV_not-a-real-key",
         return_url="https://app.test/payments/return",
+        app_return_url="https://app.test/payments/return/app/dev",
         verify_backoff_seconds=0,
     )
 

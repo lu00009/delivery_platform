@@ -170,7 +170,11 @@
     "trackOrderN": "Track order {n}",
     "failed": "Payment not completed",
     "failedBody": "You were not charged. You can try again.",
-    "tryAgain": "Try paying again"
+    "tryAgain": "Try paying again",
+    "appReturnTitle": "Back to the app",
+    "appReturnBody": "Your payment is being confirmed. The app shows the result.",
+    "appReturnOpen": "Back to the app",
+    "appReturnClose": "Close this page to go back to the app."
   },
   "orders": {
     "title": "My orders",

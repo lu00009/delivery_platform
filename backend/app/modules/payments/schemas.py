@@ -1,10 +1,18 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.payments.models import PaymentProviderName, PaymentStatus, RefundStatus
+
+
+class ReturnTo(StrEnum):
+    """Where the provider sends the customer after paying."""
+
+    WEB = "web"
+    APP = "app"
 
 
 class PaymentInitiateIn(BaseModel):
@@ -15,6 +23,11 @@ class PaymentInitiateIn(BaseModel):
     )
     parcel_id: uuid.UUID | None = Field(
         default=None, description="A parcel of yours in pending_payment (AdamaGo Send)."
+    )
+    return_to: ReturnTo = Field(
+        default=ReturnTo.WEB,
+        description="After paying: web is the website's return page, app a page that opens the "
+        "customer app. An attempt that is already open keeps its own.",
     )
 
     @model_validator(mode="after")

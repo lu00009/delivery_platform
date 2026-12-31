@@ -62,6 +62,28 @@ final class ServerFailure extends AppFailure {
     _ => null,
   };
 
+  /// `details.errors` on `VALIDATION_ERROR`: the field and the kind of mistake.
+  Iterable<({String field, String type})> get _fieldErrors sync* {
+    if (details['errors'] case final List<Object?> errors) {
+      for (final error in errors) {
+        if (error
+            case {'loc': final List<Object?> loc, 'type': final String type}
+            when loc.isNotEmpty) {
+          yield (field: '${loc.last}', type: type);
+        }
+      }
+    }
+  }
+
+  /// The request fields the server refused (`plate_number`, …), so a form can
+  /// mark them.
+  Set<String> get invalidFields => {for (final e in _fieldErrors) e.field};
+
+  /// The server does not know a field or an option this app sent: the app is
+  /// older than the server, and correcting the form does not help.
+  bool get isAppOutdated =>
+      _fieldErrors.any((e) => e.type == 'extra_forbidden' || e.type == 'enum');
+
   @override
   String toString() =>
       'ServerFailure($statusCode $code${requestId == null ? '' : ', request_id=$requestId'})';

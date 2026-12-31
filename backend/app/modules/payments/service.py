@@ -47,6 +47,8 @@ from typing import Any, Final
 
 import sentry_sdk
 import structlog
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
@@ -122,6 +124,8 @@ IDEMPOTENCY_SCOPE = "payments.initiate"
 RECONCILE_AFTER: Final = timedelta(minutes=3)
 PAYMENT_TIMEOUT: Final = timedelta(minutes=30)
 RECONCILE_BATCH_SIZE = 100
+# The app polls the status every 3 s: the provider is asked less often.
+VERIFY_WAITING_EVERY_SECONDS: Final = 5
 
 REASON_PAYMENT_TIMEOUT = "PAYMENT_TIMEOUT"
 REASON_PAYMENT_FAILED = "PAYMENT_FAILED"
@@ -351,13 +355,32 @@ async def _create_payment(
 
 
 async def get_status(
-    session: AsyncSession, customer: User, payment_id: uuid.UUID
+    session: AsyncSession, redis: Redis, customer: User, payment_id: uuid.UUID
 ) -> PaymentStatusOut:
-    """Read only: the status changes only through webhooks and reconciliation."""
+    """Read only. While the payment is open, a worker also asks the provider about it.
+
+    So the customer who comes back from paying does not wait for a webhook or
+    for the reconciliation job.
+    """
     payment = await repository.get_payment_for_customer(session, payment_id, customer.id)
     if payment is None:
         raise PaymentNotFound(details={"payment_id": str(payment_id)})
+    if payment.status in OPEN_STATUSES and not payment.amount_mismatch:
+        await _verify_soon(redis, payment.id)
     return _status_out(payment)
+
+
+async def _verify_soon(redis: Redis, payment_id: uuid.UUID) -> None:
+    """Queue a verification, at most one per payment every ``VERIFY_WAITING_EVERY_SECONDS``."""
+    try:
+        first = await redis.set(
+            f"payments:verify:{payment_id}", "1", nx=True, ex=VERIFY_WAITING_EVERY_SECONDS
+        )
+    except RedisError as exc:
+        logger.warning("payment.verify_not_queued", error=type(exc).__name__)
+        return
+    if first:
+        queue.send(queue.VERIFY_PAYMENT_TASK, (str(payment_id),))
 
 
 # ---------------------------------------------------------------------------
@@ -1361,6 +1384,19 @@ async def verify_payment(
         status = payment.status
         await repository.commit(session)
     return status
+
+
+async def check_waiting_payment(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    provider: PaymentProvider,
+    payment_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    """``verify_payment`` for a customer who is waiting; the next poll or job tries again."""
+    try:
+        await verify_payment(sessionmaker, provider, payment_id, now)
+    except PaymentProviderError:
+        logger.warning("payment.waiting_verify_failed", payment_id=str(payment_id))
 
 
 @dataclass(frozen=True)

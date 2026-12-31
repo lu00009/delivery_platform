@@ -78,14 +78,15 @@ async def initiate(
     "/{payment_id}/status", response_model=PaymentStatusOut, responses=_errors(401, 403, 404, 422)
 )
 async def payment_status(
-    payment_id: uuid.UUID, user: Customer, session: SessionDep
+    payment_id: uuid.UUID, user: Customer, session: SessionDep, redis: RedisDep
 ) -> PaymentStatusOut:
     """Poll after the checkout page redirects back; the redirect itself proves nothing.
 
     The payment becomes ``succeeded`` only after the server verified it with
-    the provider. Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.
+    the provider; while it is open, polling makes a worker ask the provider
+    (at most every 5 s). Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.
     """
-    return await service.get_status(session, user, payment_id)
+    return await service.get_status(session, redis, user, payment_id)
 
 
 @router.post("/webhooks/chapa", response_model=WebhookAckOut, responses=_errors(401))

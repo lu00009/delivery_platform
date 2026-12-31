@@ -55,6 +55,26 @@ async def test_young_payments_are_left_alone(
     assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
 
 
+async def test_a_waiting_customers_payment_is_confirmed_without_a_webhook(
+    db_session: AsyncSession, db_sessionmaker: Sessions, payment: Payment, fake: FakeProvider
+) -> None:
+    await service.check_waiting_payment(db_sessionmaker, fake, payment.id, _later(0))
+    assert (await fresh(db_session, payment)).status == PaymentStatus.PENDING
+
+    await fake.complete(payment.tx_ref, FakeOutcome.SUCCESS)
+    await service.check_waiting_payment(db_sessionmaker, fake, payment.id, _later(0))
+    assert (await fresh(db_session, payment)).status == PaymentStatus.SUCCEEDED
+
+
+@respx.mock
+async def test_a_waiting_check_leaves_the_payment_alone_when_the_provider_is_down(
+    db_session: AsyncSession, db_sessionmaker: Sessions, payment: Payment, chapa: ChapaProvider
+) -> None:
+    respx.get(f"{CHAPA_BASE}/payments/{payment.tx_ref}/verify").respond(500)
+    await service.check_waiting_payment(db_sessionmaker, chapa, payment.id, _later(0))
+    assert (await fresh(db_session, payment)).status == PaymentStatus.INITIATED
+
+
 async def test_missed_webhook_is_caught_by_reconciliation(
     db_session: AsyncSession,
     db_sessionmaker: Sessions,

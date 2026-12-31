@@ -22,6 +22,7 @@ _KEY = "payments.queued_tasks"
 
 PROCESS_WEBHOOK_TASK = "payments.process_webhook_event"
 RECONCILE_TASK = "payments.reconcile"
+VERIFY_PAYMENT_TASK = "payments.verify_payment"
 SEND_REFUND_TASK = "payments.send_refund"
 TRACK_REFUNDS_TASK = "payments.track_refunds"
 # The payouts module's tasks (payouts.transfers).

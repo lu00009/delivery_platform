@@ -2182,7 +2182,8 @@ export interface paths {
          * @description Poll after the checkout page redirects back; the redirect itself proves nothing.
          *
          *     The payment becomes ``succeeded`` only after the server verified it with
-         *     the provider. Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.
+         *     the provider; while it is open, polling makes a worker ask the provider
+         *     (at most every 5 s). Another customer's payment is 404 ``PAYMENT_NOT_FOUND``.
          */
         get: operations["payment_status_api_v1_payments__payment_id__status_get"];
         put?: never;

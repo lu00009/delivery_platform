@@ -24,7 +24,7 @@ The API refuses to start with `ENV=prod` and `PAYMENT_PROVIDER=fake` or a test k
 
 Customers of the mobile app always stay on Chapa's receipt. They close it and are back in the app, which then polls the status by itself. The app asks for this with `return_to: app` on `POST /payments/initiate`.
 
-Chapa cannot reach a computer behind a router. Without a webhook, a payment is confirmed by the reconciliation job, 3 to 5 minutes after it started.
+Chapa cannot reach a computer behind a router. Without a webhook, a payment is confirmed a few seconds after the customer is back in the app or on the website, which poll its status. If they do not come back, the reconciliation job confirms it 3 to 5 minutes after it started.
 
 ### Check it: `chapa-smoke`
 
@@ -39,7 +39,7 @@ On 2026-12-30 these steps all worked with a test key; the refund succeeded at on
 ## How a payment works
 
 1. `POST /payments/initiate` calls Chapa's `POST /payments/hosted` and returns `checkout_url`. Chapa counts in cents of a birr, which are our santim, so amounts are sent unchanged. Name, email and phone are sent only when known and valid.
-2. Two things can report a result: the webhook and the reconciliation job (every 2 minutes). Neither is believed. Each one only makes the worker call `GET /payments/{reference}/verify`.
+2. Three things can lead to a result: the webhook, a customer waiting for it (each poll of `GET /payments/{id}/status`, at most every 5 seconds per payment) and the reconciliation job (every 2 minutes). None is believed. Each one only makes the worker call `GET /payments/{reference}/verify`.
 3. The payment becomes `succeeded` only if Chapa says `SUCCESS` for exactly our amount in ETB, or exactly our amount plus Chapa's fee (`service_fee`, see below). Any other amount or currency is held with `amount_mismatch` for a person to review, and raises a Sentry alert.
 
 **Chapa's fee** can be added to what the customer pays, so they are charged more than our app shows: a 10.00 ETB test payment was charged as 10.25, with a fee of 0.25. We record 10.00, and a refund returns 10.00, not the fee.

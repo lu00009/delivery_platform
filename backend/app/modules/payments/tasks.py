@@ -68,6 +68,16 @@ def reconcile() -> None:
     _run(lambda sm, provider: service.reconcile(sm, provider, datetime.now(UTC)))
 
 
+@celery_app.task(name=queue.VERIFY_PAYMENT_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
+def verify_payment(payment_id: str) -> None:
+    """Ask the provider about a payment its customer is waiting for. Their next poll asks again."""
+    _run(
+        lambda sm, provider: service.check_waiting_payment(
+            sm, provider, uuid.UUID(payment_id), datetime.now(UTC)
+        )
+    )
+
+
 @celery_app.task(name=queue.SEND_REFUND_TASK, ignore_result=True)  # type: ignore[untyped-decorator]
 def send_refund(refund_id: str) -> None:
     """Ask the provider for one refund. Not retried here: the provider adapter does it."""

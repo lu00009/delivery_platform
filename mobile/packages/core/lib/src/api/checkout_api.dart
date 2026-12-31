@@ -51,7 +51,7 @@ class PaymentApi {
 
   final Dio _dio;
 
-  /// After paying, the provider's page leads back to the app.
+  /// After paying, the customer closes the provider's receipt themselves.
   static const _returnTo = 'app';
 
   /// `POST /payments/initiate`: the provider's checkout URL. An open attempt

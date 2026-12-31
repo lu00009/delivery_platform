@@ -71,8 +71,12 @@ async def test_initiate_returns_a_checkout_url(
 
 
 @pytest.mark.parametrize(
-    ("extra", "path"),
-    [({}, ""), ({"return_to": "web"}, ""), ({"return_to": "app"}, "/app/dev")],
+    ("extra", "return_url"),
+    [
+        ({}, "https://app.test/payments/return"),
+        ({"return_to": "web"}, "https://app.test/payments/return"),
+        ({"return_to": "app"}, None),
+    ],
 )
 @respx.mock
 async def test_initiate_tells_the_provider_where_to_return(
@@ -81,7 +85,7 @@ async def test_initiate_tells_the_provider_where_to_return(
     checkout: Checkout,
     headers: dict[str, str],
     extra: dict[str, str],
-    path: str,
+    return_url: str | None,
 ) -> None:
     route = respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
         200, json={"status": "success", "data": {"checkout_url": "https://chapa.test/x"}}
@@ -95,7 +99,7 @@ async def test_initiate_tells_the_provider_where_to_return(
 
     assert response.status_code == 200, response.text
     sent = json.loads(route.calls.last.request.content)
-    assert sent["return_url"] == f"https://app.test/payments/return{path}"
+    assert sent.get("return_url") == return_url
 
 
 async def test_initiate_refuses_an_unknown_return_target(

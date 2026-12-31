@@ -7,7 +7,6 @@ import httpx
 import pytest
 import respx
 
-from app.core.config import Settings
 from app.db.ids import uuid7
 from app.modules.payments.errors import PaymentProviderError
 from app.modules.payments.models import Payment, PaymentProviderName, PaymentStatus, RefundStatus
@@ -19,7 +18,6 @@ from app.modules.payments.providers import (
     RefundResult,
     VerifiedStatus,
     VerifyResult,
-    app_return_url,
     match_chapa_signature,
     santim_to_etb,
     whole_santim,
@@ -165,7 +163,7 @@ async def test_chapa_initialize_sends_santim_and_the_customer(chapa: ChapaProvid
 
 
 @respx.mock
-async def test_chapa_sends_the_apps_customers_back_to_the_app(chapa: ChapaProvider) -> None:
+async def test_chapa_keeps_the_apps_customers_on_its_receipt(chapa: ChapaProvider) -> None:
     route = respx.post(f"{CHAPA_BASE}/payments/hosted").respond(
         200,
         json={"status": "success", "data": {"checkout_url": "https://checkout.chapa.global/CHabc"}},
@@ -174,17 +172,7 @@ async def test_chapa_sends_the_apps_customers_back_to_the_app(chapa: ChapaProvid
     await chapa.initialize(_payment(), _customer(), to_app=True)
 
     sent = json.loads(route.calls.last.request.content)
-    assert sent["return_url"] == "https://app.test/payments/return/app/dev"
-
-
-def test_app_return_url_names_the_environment(settings: Settings) -> None:
-    def url(**update: object) -> str | None:
-        return app_return_url(settings.model_copy(update=update))
-
-    web = "https://web.test/checkout/return"
-    assert url(payment_return_url=web, env="staging") == f"{web}/app/staging"
-    assert url(payment_return_url=f"{web}/", env="prod") == f"{web}/app/prod"
-    assert url(payment_return_url=None) is None
+    assert "return_url" not in sent
 
 
 @respx.mock

@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('payments started in the app lead back to it', () async {
+  test('payments started in the app say so', () async {
     final sent = <Object?>[];
     final dio = Dio(BaseOptions(baseUrl: 'https://api.example/api/v1/'))
       ..interceptors.add(

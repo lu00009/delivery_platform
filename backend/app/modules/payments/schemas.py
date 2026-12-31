@@ -9,7 +9,7 @@ from app.modules.payments.models import PaymentProviderName, PaymentStatus, Refu
 
 
 class ReturnTo(StrEnum):
-    """Where the provider sends the customer after paying."""
+    """Where the customer goes after paying."""
 
     WEB = "web"
     APP = "app"
@@ -26,8 +26,9 @@ class PaymentInitiateIn(BaseModel):
     )
     return_to: ReturnTo = Field(
         default=ReturnTo.WEB,
-        description="After paying: web is the website's return page, app a page that opens the "
-        "customer app. An attempt that is already open keeps its own.",
+        description="web: the provider sends the customer to the website's return page. app: the "
+        "customer stays on the provider's receipt and closes it to be back in the app. An "
+        "attempt that is already open keeps its own.",
     )
 
     @model_validator(mode="after")

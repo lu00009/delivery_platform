@@ -11,7 +11,7 @@ import '../payment/payment_screen.dart';
 import 'checkout_controller.dart';
 
 /// Checkout: delivery address, the quote per merchant (subtotal, delivery
-/// fee, service fee, discount, total), promo code, payment method, and the
+/// fee, service fee, discount, total), promo code, how it is paid, and the
 /// grand total right above Pay (SRS rule 9).
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -108,12 +108,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
             ),
             const SizedBox(height: AdamaGoSpace.s16),
-            AgCard(
-              child: _MethodPicker(
-                value: s.method,
-                onChanged: s.placed || s.paying ? null : _controller.setMethod,
-              ),
-            ),
+            const AgCard(child: _PaymentMethod()),
             const SizedBox(height: AdamaGoSpace.s16),
             _Totals(quote: q),
           ] else if (s.quoting) ...[
@@ -400,16 +395,14 @@ class _PromoField extends StatelessWidget {
   }
 }
 
-class _MethodPicker extends StatelessWidget {
-  const _MethodPicker({required this.value, required this.onChanged});
-
-  final PaymentMethod value;
-  final ValueChanged<PaymentMethod>? onChanged;
+/// How the order is paid. There is nothing to choose: every payment goes
+/// through Chapa, whose page offers the ways to pay.
+class _PaymentMethod extends StatelessWidget {
+  const _PaymentMethod();
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final change = onChanged;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -417,29 +410,8 @@ class _MethodPicker extends StatelessWidget {
           l.checkoutPaymentMethod,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        RadioGroup<PaymentMethod>(
-          groupValue: value,
-          onChanged: (m) {
-            if (m != null && change != null) {
-              change(m);
-            }
-          },
-          child: Column(
-            children: [
-              for (final (method, label) in [
-                (PaymentMethod.chapa, l.paymentMethodChapa),
-                (PaymentMethod.telebirr, l.paymentMethodTelebirr),
-                (PaymentMethod.cbeBirr, l.paymentMethodCbeBirr),
-              ])
-                RadioListTile<PaymentMethod>(
-                  value: method,
-                  enabled: change != null,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(label),
-                ),
-            ],
-          ),
-        ),
+        const SizedBox(height: AdamaGoSpace.s8),
+        Text(l.paymentMethodChapa),
       ],
     );
   }

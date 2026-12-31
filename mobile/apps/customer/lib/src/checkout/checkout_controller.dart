@@ -21,7 +21,6 @@ class CheckoutState {
     this.quoting = false,
     this.quoteFailure,
     this.promoFailure,
-    this.method = PaymentMethod.chapa,
     this.paying = false,
     this.payFailure,
     this.pricesUpdated = false,
@@ -42,7 +41,6 @@ class CheckoutState {
 
   /// The promo code just tried was refused; [quote] is the last good one.
   final AppFailure? promoFailure;
-  final PaymentMethod method;
   final bool paying;
   final AppFailure? payFailure;
 
@@ -50,7 +48,7 @@ class CheckoutState {
   /// at the new total and tap Pay again.
   final bool pricesUpdated;
 
-  /// The orders exist: address, promo and method can no longer change.
+  /// The orders exist: address and promo can no longer change.
   final bool placed;
 
   bool get canPay => quote != null && !quoting && !paying;
@@ -63,7 +61,6 @@ class CheckoutState {
     bool? quoting,
     ValueGetter<AppFailure?>? quoteFailure,
     ValueGetter<AppFailure?>? promoFailure,
-    PaymentMethod? method,
     bool? paying,
     ValueGetter<AppFailure?>? payFailure,
     bool? pricesUpdated,
@@ -78,7 +75,6 @@ class CheckoutState {
     quoting: quoting ?? this.quoting,
     quoteFailure: quoteFailure == null ? this.quoteFailure : quoteFailure(),
     promoFailure: promoFailure == null ? this.promoFailure : promoFailure(),
-    method: method ?? this.method,
     paying: paying ?? this.paying,
     payFailure: payFailure == null ? this.payFailure : payFailure(),
     pricesUpdated: pricesUpdated ?? this.pricesUpdated,
@@ -97,9 +93,8 @@ final checkoutProvider =
 ///   placing answers `QUOTE_EXPIRED`: if the numbers are the same, placing
 ///   continues with the new quote; otherwise the customer sees the new total
 ///   first (SRS rule 9). `QUOTE_CHANGED` always stops for review.
-/// - `POST /checkout/place` gets one Idempotency-Key per attempt (quote and
-///   method), reused when Pay is tapped again after a failure, so the orders
-///   are placed once. Once placed, Pay only retries the payment start, with
+/// - `POST /checkout/place` gets one Idempotency-Key per quote, reused when
+///   Pay is tapped again after a failure, so the orders are placed once. Once placed, Pay only retries the payment start, with
 ///   its own key per checkout.
 class CheckoutController extends Notifier<CheckoutState> {
   static const _uuid = Uuid();
@@ -110,7 +105,7 @@ class CheckoutController extends Notifier<CheckoutState> {
   Timer? _expiry;
   int _quoteRun = 0;
   String? _placeKey;
-  Object? _placeKeyFor;
+  String? _placeKeyFor;
   PlacedCheckout? _placed;
   String? _payKey;
   String? _payKeyFor;
@@ -167,12 +162,6 @@ class CheckoutController extends Notifier<CheckoutState> {
     final promo = state.quote?.promoCode;
     state = state.copyWith(address: () => address, quote: () => null);
     await _quote(promo: promo);
-  }
-
-  void setMethod(PaymentMethod method) {
-    if (!state.placed) {
-      state = state.copyWith(method: method);
-    }
   }
 
   /// Quotes again with [code]; a refused code keeps the last quote.
@@ -302,17 +291,17 @@ class CheckoutController extends Notifier<CheckoutState> {
     Quote quote, {
     required bool renewOnExpiry,
   }) async {
-    final attempt = (quote.quoteId, state.method);
-    if (attempt != _placeKeyFor) {
+    if (quote.quoteId != _placeKeyFor) {
       _placeKey = _uuid.v4();
-      _placeKeyFor = attempt;
+      _placeKeyFor = quote.quoteId;
     }
     try {
       final placed = await ref
           .read(checkoutApiProvider)
           .place(
             quoteId: quote.quoteId,
-            method: state.method,
+            // Chapa's page offers the ways to pay.
+            method: PaymentMethod.chapa,
             idempotencyKey: _placeKey!,
           );
       _placed = placed;

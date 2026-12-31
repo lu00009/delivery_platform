@@ -16,7 +16,7 @@ Chapa's older API v1 ([developer.chapa.co](https://developer.chapa.co), keys `CH
 | `CHAPA_SECRET_KEY` | the private key |
 | `CHAPA_WEBHOOK_SECRET` | the webhook secret from step 2 |
 | `CHAPA_BASE_URL` | leave at `https://api.chapa.global/v2` |
-| `PAYMENT_RETURN_URL` | `https://<customer-web>/checkout/return` (Chapa asks for HTTPS) |
+| `PAYMENT_RETURN_URL` | `https://<customer-web>/checkout/return` (Chapa refuses anything but HTTPS, also in test mode) |
 
 The API refuses to start with `ENV=prod` and `PAYMENT_PROVIDER=fake` or a test key, and with `ENV=staging` and a live key.
 

@@ -115,7 +115,7 @@
     "deliveryAddress": "የማድረሻ አድራሻ",
     "addAddress": "ሌላ አድራሻ ጨምር",
     "paymentMethod": "የክፍያ ዘዴ",
-    "methods": { "telebirr": "ቴሌብር", "cbe_birr": "ሲቢኢ ብር", "chapa": "ካርድ ወይም ባንክ (ቻፓ)" },
+    "payWithChapa": "ቻፓ (ካርድ፣ ባንክ ወይም የሞባይል ቦርሳ)",
     "digitalOnly": "በኦንላይን ብቻ ይክፈሉ፦ በእጅ ጥሬ ገንዘብ ክፍያ የለም።",
     "summary": "ማጠቃለያ",
     "promo": "የቅናሽ ኮድ",

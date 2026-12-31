@@ -37,7 +37,7 @@ once. A user's own places are never cached.
 | `GEOCODER_PROVIDER` | Variables | Cached | Before using it |
 | --- | --- | --- | --- |
 | `none` (default) | none | | Landmarks and own places only. |
-| `photon` | `PHOTON_BASE_URL` | yes | `photon.komoot.io` is a shared demo server that throttles heavy use. Run your own for production. Data is OpenStreetMap (ODbL): the credit must stay visible. |
+| `photon` | `PHOTON_BASE_URL` | yes | `photon.komoot.io` is a shared demo server that throttles heavy use and answers 403 to clients that send no name of their own (we send `place-search/1.0`). Run your own for production. Data is OpenStreetMap (ODbL): the credit must stay visible. |
 | `maptiler` | `MAPTILER_API_KEY` | no | Its terms expect end users to call MapTiler directly, unless a proxy is approved: ask MapTiler first, because our server calls it. The free plan is for non-commercial use. |
 | `google` | `GOOGLE_GEOCODING_API_KEY` | no | Names and addresses may not be stored. Google limits how its results are used with other maps: check the terms, and prefer it with `MAP_PROVIDER=google` in the apps. Restrict the key to the Geocoding API and the server's address. |
 

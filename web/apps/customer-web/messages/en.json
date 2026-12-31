@@ -115,7 +115,7 @@
     "deliveryAddress": "Delivery address",
     "addAddress": "Add another address",
     "paymentMethod": "Payment",
-    "methods": { "telebirr": "telebirr", "cbe_birr": "CBE Birr", "chapa": "Card or bank (Chapa)" },
+    "payWithChapa": "Chapa (card, bank or mobile wallet)",
     "digitalOnly": "Pay online only: no cash on delivery.",
     "summary": "Summary",
     "promo": "Promo code",

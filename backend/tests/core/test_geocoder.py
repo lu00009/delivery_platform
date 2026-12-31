@@ -66,6 +66,8 @@ async def test_photon_places(language: str, lang: str, respx_mock: respx.MockRou
         "bbox": "39.2,8.4,39.4,8.6",
         "lang": lang,
     }
+    # The public server answers 403 to httpx's own name.
+    assert route.calls.last.request.headers["user-agent"] == "place-search/1.0"
 
 
 async def test_maptiler_places(respx_mock: respx.MockRouter) -> None:

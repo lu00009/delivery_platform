@@ -115,7 +115,7 @@
     "deliveryAddress": "Teessoo itti geessamu",
     "addAddress": "Teessoo biraa dabali",
     "paymentMethod": "Kaffaltii",
-    "methods": { "telebirr": "telebirr", "cbe_birr": "CBE Birr", "chapa": "Kaardii ykn baankii (Chapa)" },
+    "payWithChapa": "Chapa (kaardii, baankii ykn korojoo moobaayilaa)",
     "digitalOnly": "Toora interneetii qofaan kaffalaa: maallaqa harkaa hin fudhannu.",
     "summary": "Cuunfaa",
     "promo": "Koodii hir'isaa",

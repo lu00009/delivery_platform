@@ -29,6 +29,8 @@ from fastapi import Depends
 from app.core.config import Settings, get_settings
 
 GEOCODER_TIMEOUT_SECONDS: Final = 3.0
+# photon.komoot.io answers 403 to an HTTP library's default name.
+USER_AGENT: Final = "place-search/1.0"
 COUNTRY: Final = "ET"
 MAPTILER_URL: Final = "https://api.maptiler.com/geocoding"
 GOOGLE_URL: Final = "https://maps.googleapis.com/maps/api/geocode/json"
@@ -81,7 +83,9 @@ async def _get_json(url: str, params: Mapping[str, str | int | float]) -> dict[s
     try:
         async with asyncio.timeout(GEOCODER_TIMEOUT_SECONDS):
             async with httpx.AsyncClient(timeout=GEOCODER_TIMEOUT_SECONDS) as client:
-                response = await client.get(url, params=dict(params))
+                response = await client.get(
+                    url, params=dict(params), headers={"User-Agent": USER_AGENT}
+                )
     except (httpx.HTTPError, TimeoutError) as exc:
         raise GeocoderError(type(exc).__name__) from None
     if response.status_code != httpx.codes.OK:

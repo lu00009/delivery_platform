@@ -22,9 +22,6 @@ import { AddressForm } from "./address-form";
 import { Price } from "./cards";
 import { LoadError } from "./states";
 
-type PaymentMethod = Schemas["PaymentMethod"];
-const METHODS: PaymentMethod[] = ["telebirr", "cbe_birr", "chapa"];
-
 export function CheckoutView() {
   const t = useTranslations("checkout");
   const shopError = useShopErrorText();
@@ -38,7 +35,6 @@ export function CheckoutView() {
   const [adding, setAdding] = useState(false);
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<string | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>("telebirr");
   const promoId = useId();
 
   // The one chosen here, else the default address, else the first one.
@@ -69,12 +65,11 @@ export function CheckoutView() {
     };
   }, [quote.data, quote]);
 
-  // One Idempotency-Key per (quote, method): a double click or a retry after a
-  // lost response places the order once; a new quote or method is a new order.
+  // One Idempotency-Key per quote: a double click or a retry after a lost
+  // response places the order once; a new quote is a new order.
   const placeKey = useRef<{ for: string; key: string } | null>(null);
   function keyFor(quoteId: string): string {
-    const scope = `${quoteId}:${method}`;
-    if (placeKey.current?.for !== scope) placeKey.current = { for: scope, key: newIdempotencyKey() };
+    if (placeKey.current?.for !== quoteId) placeKey.current = { for: quoteId, key: newIdempotencyKey() };
     return placeKey.current.key;
   }
 
@@ -84,7 +79,7 @@ export function CheckoutView() {
       const placed = await unwrap(
         browserApi.POST("/api/v1/checkout/place", {
           params: { header: { "Idempotency-Key": keyFor(current.quote_id) } },
-          body: { quote_id: current.quote_id, payment_method: method },
+          body: { quote_id: current.quote_id, payment_method: "chapa" },
         }),
       );
       const payment = await unwrap(
@@ -185,22 +180,8 @@ export function CheckoutView() {
           <h2 id="pay-heading" className="font-display text-title">
             {t("paymentMethod")}
           </h2>
-          <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="pay-heading">
-            {METHODS.map((value) => (
-              <label key={value} className={choiceVariants({ selected: method === value })}>
-                <input
-                  type="radio"
-                  name="method"
-                  className="size-4 shrink-0 coarse:size-5"
-                  checked={method === value}
-                  onChange={() => {
-                    setMethod(value);
-                  }}
-                />
-                {t(`methods.${value}`)}
-              </label>
-            ))}
-          </div>
+          {/* Nothing to choose: every payment goes through Chapa, whose page offers the ways to pay. */}
+          <p className="text-body">{t("payWithChapa")}</p>
           <p className="text-caption font-normal text-text-secondary">{t("digitalOnly")}</p>
         </section>
       </div>

@@ -30,7 +30,7 @@ docker compose -f infra/docker-compose.dev.yml --env-file .env exec api \
 # prompts for a password; add --role operations|finance|support for other admin roles
 ```
 
-Check: http://localhost:8000/health answers, http://localhost:8000/docs opens.
+Check: http://localhost:8000/api/v1/health answers, http://localhost:8000/docs opens.
 
 Keep a log window open during every test, because SMS codes are printed there:
 

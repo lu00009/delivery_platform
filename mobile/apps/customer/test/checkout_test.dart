@@ -57,6 +57,7 @@ void main() {
     final calls = fakes.checkout.placeCalls;
     expect(calls.map((c) => c.quoteId), ['q1', 'q2']);
     expect(calls[1].key, isNot(calls[0].key));
+    expect(calls.map((c) => c.method), everyElement(PaymentMethod.chapa));
     expect(fakes.checkout.quoteCalls, hasLength(2));
     // Payment started and its page opened.
     expect(fakes.payments.initiateCalls.single.group, 'g1');

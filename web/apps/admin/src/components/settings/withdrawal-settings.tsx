@@ -2,11 +2,12 @@
 
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/card";
 import { Field } from "@adamago/ui/components/field";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
@@ -69,7 +70,7 @@ export function WithdrawalSettings({
     <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={tw("title")}>
       <Card>
         <CardHeader>
-          <CardTitle>{tw("title")}</CardTitle>
+          <CardTitle icon={Wallet}>{tw("title")}</CardTitle>
           <CardDescription>{tw("hint")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

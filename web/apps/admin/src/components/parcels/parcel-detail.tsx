@@ -2,17 +2,19 @@
 
 import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
+import { Bike, Clock, CreditCard, Flag, History, KeyRound, Lock, Package, TriangleAlert, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
-import { StatusBadge } from "@/components/status-badge";
+import { MoneyLines } from "@/components/money-lines";
+import { HistoryList } from "@/components/history-list";
+import { StatusBadge, statusTone } from "@/components/status-badge";
 import { api } from "@/lib/api";
 import { formatDateTime, formatDistance, formatSantim } from "@/lib/format";
 import { Can } from "@/lib/permissions";
@@ -117,7 +119,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       {parcel.cancel_reason || parcel.refusal_reason || parcel.settlement || typeof parcel.return_fee_santim === "number" ? (
         <Card>
           <CardHeader>
-            <CardTitle>{t("outcome")}</CardTitle>
+            <CardTitle icon={Flag} tone="warning">{t("outcome")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Fields
@@ -143,7 +145,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>{t("sender")}</CardTitle>
+            <CardTitle icon={UserRound} tone="info">{t("sender")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -151,7 +153,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
                 {
                   label: t("account"),
                   value: (
-                    <Link className="underline" href={`/customers/${parcel.sender_user_id}`}>
+                    <Link className="font-medium text-action hover:underline" href={`/customers/${parcel.sender_user_id}`}>
                       {t("viewCustomer")}
                     </Link>
                   ),
@@ -167,7 +169,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("recipient")}</CardTitle>
+            <CardTitle icon={UserRoundCheck} tone="info">{t("recipient")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -183,7 +185,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("courier")}</CardTitle>
+            <CardTitle icon={Bike} tone="primary">{t("courier")}</CardTitle>
           </CardHeader>
           <CardContent>
             {parcel.courier ? (
@@ -192,7 +194,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
                   {
                     label: t("name"),
                     value: (
-                      <Link className="underline" href={`/couriers/${parcel.courier.id}`}>
+                      <Link className="font-medium text-action hover:underline" href={`/couriers/${parcel.courier.id}`}>
                         {parcel.courier.name}
                       </Link>
                     ),
@@ -227,7 +229,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("item")}</CardTitle>
+            <CardTitle icon={Package}>{t("item")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Fields
@@ -256,7 +258,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("codes")}</CardTitle>
+            <CardTitle icon={KeyRound}>{t("codes")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -289,14 +291,18 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("money")}</CardTitle>
+            <CardTitle icon={CreditCard}>{t("money")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <MoneyLines
+              lines={[
+                { label: t("baseFee"), santim: parcel.base_fee_santim },
+                { label: t("distanceFee"), santim: parcel.distance_fee_santim },
+              ]}
+              total={{ label: t("total"), santim: parcel.total_santim }}
+            />
             <Fields
               items={[
-                { label: t("baseFee"), value: formatSantim(parcel.base_fee_santim) },
-                { label: t("distanceFee"), value: formatSantim(parcel.distance_fee_santim) },
-                { label: t("total"), value: <strong>{formatSantim(parcel.total_santim)}</strong> },
                 { label: t("commission"), value: formatSantim(parcel.commission_santim) },
                 { label: t("courierEarning"), value: formatSantim(parcel.courier_earning_santim) },
                 { label: t("paid"), value: formatSantim(parcel.paid_santim) },
@@ -331,7 +337,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("waits")}</CardTitle>
+            <CardTitle icon={Clock}>{t("waits")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {parcel.waits.length === 0 ? (
@@ -363,7 +369,7 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t("issues")}</CardTitle>
+          <CardTitle icon={TriangleAlert}>{t("issues")}</CardTitle>
         </CardHeader>
         <CardContent>
           {parcel.issues.length === 0 ? (
@@ -384,23 +390,18 @@ export function ParcelDetail({ id, tileHost }: { id: string; tileHost: string | 
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>{t("timeline")}</CardTitle>
+          <CardTitle icon={History}>{t("timeline")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ol className="flex flex-col gap-3 border-l border-border pl-4">
-            {parcel.history.map((change, index) => (
-              <li key={`${change.created_at}-${String(index)}`} className="flex flex-col gap-1 text-body-sm">
-                <span className="font-medium">
-                  {change.from_status ? `${tStatus(change.from_status)} → ` : ""}
-                  {tStatus(change.to_status)}
-                </span>
-                <span className="text-caption text-text-secondary">
-                  {formatDateTime(change.created_at)} · {tActor(change.actor_role)}
-                </span>
-                {change.reason ? <span>{change.reason}</span> : null}
-              </li>
-            ))}
-          </ol>
+          <HistoryList
+            entries={parcel.history.map((change, index) => ({
+              key: `${change.created_at}-${String(index)}`,
+              title: tStatus(change.to_status),
+              meta: `${formatDateTime(change.created_at)} · ${tActor(change.actor_role)}`,
+              note: change.reason,
+              tone: statusTone(change.to_status),
+            }))}
+          />
         </CardContent>
       </Card>
     </>

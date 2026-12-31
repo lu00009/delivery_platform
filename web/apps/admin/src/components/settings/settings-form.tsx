@@ -1,18 +1,19 @@
 "use client";
 
-import { Table, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableHead, Td, Th, Tr } from "@/components/table";
 import { Field } from "@adamago/ui/components/field";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { Input } from "@adamago/ui/components/input";
 import { toast } from "@adamago/ui/components/toaster";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bike, ClipboardList, Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 
 import { FormDialog } from "@/components/form-dialog";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -22,6 +23,8 @@ import { WithdrawalSettings } from "./withdrawal-settings";
 import { type Draft, FIELDS, fromDraft, GROUPS, toDraft, validate } from "./settings-fields";
 
 type Settings = Schemas["PlatformSettingsOut"];
+
+const GROUP_ICONS = { fees: Percent, dispatch: Bike, orders: ClipboardList } as const;
 
 const QUERY_KEY = ["admin", "settings"];
 
@@ -93,7 +96,7 @@ function SettingsEditor({ current }: { current: Settings }) {
         {GROUPS.map((group) => (
           <Card key={group}>
             <CardHeader>
-              <CardTitle>{t(`group.${group}`)}</CardTitle>
+              <CardTitle icon={GROUP_ICONS[group]}>{t(`group.${group}`)}</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {FIELDS.filter((field) => field.group === group).map((field) =>

@@ -2,16 +2,17 @@
 
 import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Activity, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 import { useLeaflet, popupContent } from "@/components/map/use-leaflet";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { QueryError } from "@/components/query-state";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -81,7 +82,7 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>{t("summary")}</CardTitle>
+              <CardTitle icon={Activity} tone="primary">{t("summary")}</CardTitle>
             </CardHeader>
             <CardContent>
               {query.isPending ? (
@@ -102,7 +103,7 @@ export function LiveMap({ tileHost }: { tileHost: string | null }) {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>{t("needsAttention")}</CardTitle>
+              <CardTitle icon={TriangleAlert} tone="warning">{t("needsAttention")}</CardTitle>
             </CardHeader>
             <CardContent>
               {query.isPending ? (

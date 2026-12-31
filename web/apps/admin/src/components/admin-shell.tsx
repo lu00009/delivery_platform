@@ -1,12 +1,22 @@
 "use client";
 
 import { AppShell } from "@adamago/ui/app/app-shell";
+import { Truck } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { activeNavItem, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 import { usePermissions } from "@/lib/permissions";
+
+/** A green square with the delivery truck, until the designer delivers the logo. */
+function BrandMark() {
+  return (
+    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-input bg-action text-on-action">
+      <Truck className="size-5" />
+    </span>
+  );
+}
 
 /** The dashboard frame, listing the sections the admin's role allows. */
 export function AdminShell({ brand, controls, children }: { brand: string; controls: ReactNode; children: ReactNode }) {
@@ -26,7 +36,11 @@ export function AdminShell({ brand, controls, children }: { brand: string; contr
   }));
 
   return (
-    <AppShell brand={brand} navLabel={t("label")} nav={nav} controls={controls}>
+    <AppShell
+      brand={brand}
+      brandMark={<BrandMark />}
+      activeTone="primary"
+      navLabel={t("label")} nav={nav} controls={controls}>
       {children}
     </AppShell>
   );

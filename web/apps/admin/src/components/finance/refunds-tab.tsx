@@ -53,7 +53,7 @@ export function RefundsTab() {
       header: t("order"),
       cell: (r) =>
         r.order_id ? (
-          <Link className="underline" href={`/orders/${r.order_id}`}>
+          <Link className="font-medium text-action hover:underline" href={`/orders/${r.order_id}`}>
             {t("viewOrder")}
           </Link>
         ) : (

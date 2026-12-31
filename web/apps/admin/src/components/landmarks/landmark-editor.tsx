@@ -2,10 +2,10 @@
 
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent } from "@adamago/ui/components/card";
+import { Card, CardContent } from "@/components/card";
 import { Field, FieldError } from "@adamago/ui/components/field";
 import { Input } from "@adamago/ui/components/input";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { Select } from "@adamago/ui/components/select";
 import { Textarea } from "@adamago/ui/components/textarea";
 import { toast } from "@adamago/ui/components/toaster";

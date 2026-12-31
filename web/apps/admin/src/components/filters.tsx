@@ -13,7 +13,7 @@ const SEARCH_DELAY_MS = 350;
 
 /** A row of filters above a table. */
 export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-x-3 gap-y-2">{children}</div>;
+  return <div className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-card border border-border bg-surface p-3">{children}</div>;
 }
 
 /** Free-text filter written to the URL param `name` after the admin stops typing. */

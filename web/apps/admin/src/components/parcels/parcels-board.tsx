@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityFilter } from "@/components/entity-picker";
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";

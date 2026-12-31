@@ -4,7 +4,7 @@ import { Button } from "@adamago/ui/components/button";
 import { Pager } from "@adamago/ui/components/pager";
 import { Skeleton } from "@adamago/ui/components/skeleton";
 import { EmptyState, LoadFailed } from "@adamago/ui/components/states";
-import { Table, TableCard, TableHead, Td, Th, Tr } from "@adamago/ui/components/table";
+import { Table, TableCard, TableHead, Td, Th, Tr } from "@/components/table";
 import { cn } from "@adamago/ui/lib/cn";
 import { useApiErrorText } from "@adamago/ui/lib/use-api-error-toast";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -92,7 +92,7 @@ export function DataTable<Row>({
   function sortIcon(column: Column<Row>) {
     if (sort === column.sort) return <ArrowUp aria-hidden className="size-3.5" />;
     if (sort === `-${column.sort ?? ""}`) return <ArrowDown aria-hidden className="size-3.5" />;
-    return <ArrowUpDown aria-hidden className="size-3.5 opacity-40" />;
+    return <ArrowUpDown aria-hidden className="size-3.5 opacity-50" />;
   }
 
   function ariaSort(column: Column<Row>): "ascending" | "descending" | undefined {
@@ -184,7 +184,7 @@ export function DataTable<Row>({
                 {column.sort ? (
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-input hover:text-text"
+                    className="inline-flex items-center gap-1 rounded-input hover:underline"
                     onClick={() => {
                       toggleSort(column);
                     }}

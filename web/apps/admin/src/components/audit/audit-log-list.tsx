@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { compact } from "@/lib/query";

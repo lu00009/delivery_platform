@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityFilter } from "@/components/entity-picker";
 import { DateFilter, FilterBar, SelectFilter } from "@/components/filters";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { UrlTabs, useUrlTab } from "@/components/url-tabs";
 import { api } from "@/lib/api";
@@ -45,6 +45,7 @@ export function OrdersBoard() {
   const t = useTranslations("orders");
   const tStatus = useTranslations("orderStatus");
   const tAttention = useTranslations("attention");
+  const tIssue = useTranslations("deliveryIssue");
   const router = useRouter();
   const { get, page } = useUrlState();
   const tab = useUrlTab(TABS);
@@ -87,7 +88,11 @@ export function OrdersBoard() {
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{tAttention(o.attention ?? "other")}</span>
                 {o.needs_attention_reason ? (
-                  <span className="text-caption text-text-secondary">{o.needs_attention_reason}</span>
+                  <span className="text-caption text-text-secondary">
+                    {tIssue.has(o.needs_attention_reason as "OTHER")
+                      ? tIssue(o.needs_attention_reason as "OTHER")
+                      : o.needs_attention_reason}
+                  </span>
                 ) : null}
               </span>
             ),

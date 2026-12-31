@@ -3,14 +3,15 @@
 import { Notice } from "@adamago/ui/components/notice";
 import { type Schemas, unwrap } from "@adamago/api-client";
 import { Button } from "@adamago/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@adamago/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/card";
 import { useQuery } from "@tanstack/react-query";
+import { Clock, FileText, MapPin, Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ActionDialog } from "@/components/action-dialog";
 import { DocumentViewer } from "@/components/document-viewer";
 import { LocationMap } from "@/components/location-map";
-import { PageHeader } from "@adamago/ui/components/page-header";
+import { PageHeader } from "@/components/page-header";
 import { DetailSkeleton, Fields, QueryError } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { api } from "@/lib/api";
@@ -155,7 +156,7 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t("info")}</CardTitle>
+            <CardTitle icon={Store} tone="accent">{t("info")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Fields
@@ -186,7 +187,7 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{t("location")}</CardTitle>
+            <CardTitle icon={MapPin} tone="accent">{t("location")}</CardTitle>
           </CardHeader>
           <CardContent>
             {merchant.latitude !== null && merchant.longitude !== null && tileHost ? (
@@ -204,7 +205,7 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t("documents")}</CardTitle>
+          <CardTitle icon={FileText}>{t("documents")}</CardTitle>
         </CardHeader>
         <CardContent>
           <DocumentViewer
@@ -216,7 +217,7 @@ export function MerchantDetail({ id, tileHost }: { id: string; tileHost: string 
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>{t("hours")}</CardTitle>
+          <CardTitle icon={Clock}>{t("hours")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Fields items={hours} />
